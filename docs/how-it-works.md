@@ -1647,6 +1647,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `settings(prefix)` | `hypr-user.lua` | the settings whose key starts with it, by key (`user/monitors.lua`: the Screens page's) |
 | `bind(name, action, opts)` | `hypr-user.lua` | my shortcuts (keys from the Settings app) |
 | `peek_screen(screen, address...)`, `peek_end()` | `user/windows.lua` | window peek (overlay `WindowPeek.qml`): only those windows on that screen, the others faded out; all back |
+| `lock_refocus()` | `user/desktop.lua` | the lock screen (overlay `lock_sleep`) while none of its screens has the keyboard, after waking |
 | `goto_workspace(n)` | `user/workspaces.lua` | switcher, the bar's workspaces and workspace previews (overlay), game-focus |
 | `clean_workspace(n)`, `merge_target(n, has)` | `user/workspaces.lua` | the Super+Tab switcher's ×: workspace n's windows to `merge_target`'s (the nearest other with windows, the previous on a tie; tests/workspace-merge.sh) |
 | `screens_changed()` | `user/workspaces.lua` | itself, after the reload a screen change makes (windows back to a returning screen) |

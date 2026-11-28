@@ -2512,6 +2512,52 @@ def lock_intro():
     return {"modules/lock/LockSurface.qml": surface, "modules/lock/Center.qml": center, "modules/lock/Content.qml": content}
 
 
+def lock_sleep():
+    # Going to sleep: the screens black at once, not the lock screen coming in on them first (Caelestia locks as logind
+    # says it will sleep, and the screens went off only a second later, at the sleep hook's screens-off). The lock
+    # still locks then, its screens' content hidden (Hyprland draws black under a lock) till the PC wakes, shown whole
+    # as the screens come back. And the keyboard after waking: the sleep's switch to a text console takes every
+    # keyboard away, and Hyprland drops a change of keyboard focus while it has none (its SeatManager, "setKeyboardFocus
+    # without a valid keyboard capability"), so with the lock's screens remade meanwhile typing went nowhere until a
+    # click. While locked and no lock screen has the keyboard: Hyprland asked to hand it over again (dots.lock_refocus,
+    # desktop.lua), every 0.3 s till one has it
+    idle_rel = first("modules/IdleMonitors.qml", "daemons/IdleMonitors.qml")  # (main moved it)
+    idle = swap(read(idle_rel), """        function onAboutToSleep(): void {
+            if (GlobalConfig.general.idle.lockBeforeSleep)
+                root.lock.lock.locked = true;
+        }
+""", """        function onAboutToSleep(): void {
+            AgrosLock.sleeping = true; // caelestia-overlay (lock_sleep): the lock screen hidden till it wakes
+            if (GlobalConfig.general.idle.lockBeforeSleep)
+                root.lock.lock.locked = true;
+        }
+
+        function onResumed(): void {
+            AgrosLock.sleeping = false;
+        }
+""", "the lock before sleep")
+    surface = insert(read("modules/lock/LockSurface.qml"), "    contentItem.Tokens.screen: screen.name\n", """
+    // caelestia-overlay (lock_sleep): hidden while the PC goes to sleep; whether this screen has the keyboard, counted
+    contentItem.opacity: AgrosLock.sleeping ? 0 : 1
+    readonly property bool agrosKeyboard: contentItem.Window.active
+    onAgrosKeyboardChanged: AgrosLock.keyboard += agrosKeyboard ? 1 : -1
+    Component.onDestruction: {
+        if (agrosKeyboard)
+            AgrosLock.keyboard -= 1;
+    }
+""", before=False)
+    lock = insert(read("modules/lock/Lock.qml"), "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it
+    Timer {
+        running: lock.locked && !AgrosLock.sleeping && AgrosLock.keyboard <= 0
+        interval: 300
+        repeat: true
+        onTriggered: Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"])
+    }
+
+""")
+    return {idle_rel: idle, "modules/lock/LockSurface.qml": surface, "modules/lock/Lock.qml": lock}
+
+
 def battery_suspend():
     # A critical battery hibernates where the system can, else suspends: an AgrOS install has no swap to hibernate into
     # (zram only), and there Caelestia's hibernate call did nothing after its "Hibernating in 5 seconds" (a toast) and
@@ -3868,6 +3914,7 @@ FEATURES = (
     ("the tray opens over the dock, nothing beside it squeezed", tray_over_dock),
     ("the shell in four windows, each redrawn on its own (less GPU)", split_windows),
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
+    ("going to sleep: the screens black at once, typing on the lock straight after waking", lock_sleep),
 )
 
 
@@ -3898,7 +3945,7 @@ def turned_off():
 # Features that build on another's version of a file (or, the utilities sidebar, on its trigger's geometry; the sidebar's
 # shape on the utilities panel's height, known while closed only with sidebar_notifs_only) and don't fit without it: off when that one is off or skipped. Several: it needs one of them (window peek: the dock's or the
 # workspace preview's popout, the previews it works on), off when all are
-NEEDS = {"bar_side": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "top_edge_one_panel": ("sidebar_from_top",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
+NEEDS = {"bar_side": ("split_windows",), "lock_sleep": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "top_edge_one_panel": ("sidebar_from_top",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
 # ...and features that need every one of a list: off when any of them is off or skipped
