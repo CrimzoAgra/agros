@@ -39,7 +39,7 @@ shown; "from": "caelestia-options" lists every one of them, by area. Saved in Ca
 which Caelestia watches: they apply at once. The default is AgrOS's own value where it ships one (/etc/skel), else
 Caelestia's. caelestia-vars.<variable>: one of Caelestia's Hyprland variables (gaps, borders...), through
 hypr-vars.lua like its shortcuts. "from": "screens" lists the connected screens' settings (screens.<description>.mode,
-scale, position, enabled, hdr, brightness, black, gamma and saturation (a screen that takes HDR), by its connector's name for a screen with no description: screens.Virtual-1.mode;
+scale, position, enabled, hdr, brightness, peak, floor, gamma and saturation (a screen that takes HDR), by its connector's name for a screen with no description: screens.Virtual-1.mode;
 screens.main), read by user/monitors.lua; "from": "binds" the shortcuts no setting changes
 (Hyprland's list of binds), to show and to find clashes with."""
 import fcntl
@@ -603,9 +603,11 @@ def screen_id(m):
     return m.get("description") or m.get("name") or ""
 
 
-def supports_hdr(name):
-    """Whether the screen on connector <name> takes HDR: its EDID's CTA-861 extension with an HDR static metadata block
-    listing PQ (SMPTE ST 2084), as Hyprland reads it (it doesn't say so itself). SYSFS: another /sys, the tests'"""
+def edid_hdr(name):
+    """What the screen on connector <name> says of HDR in its EDID: None when it doesn't take it (no CTA-861 extension
+    with an HDR static metadata block listing PQ, SMPTE ST 2084: as Hyprland reads it, which doesn't say so itself),
+    else its peak and its darkest in nits, as it claims them (None each where it doesn't say). SYSFS: another /sys, the
+    tests'"""
     for path in glob.glob(f"{os.environ.get('SYSFS', '/sys')}/class/drm/card*-{name}/edid"):
         try:
             with open(path, "rb") as f:
@@ -619,10 +621,21 @@ def supports_hdr(name):
             j, end = 4, block[2] or 4  # (its data blocks: from byte 4 to its first detailed timing)
             while j < min(end, 127):
                 tag, size = block[j] >> 5, block[j] & 0x1F
-                if tag == 7 and size >= 2 and j + 2 < len(block) and block[j + 1] == 6:  # (extended tag 6: HDR static metadata; within the block, a malformed one)
-                    return bool(block[j + 2] & 0x04)  # (its EOTFs: bit 2, PQ)
+                data = block[j + 1:j + 1 + size]  # (within the block, a malformed one's size past its end)
+                if tag == 7 and len(data) >= 2 and data[0] == 6:  # (extended tag 6: HDR static metadata)
+                    if not data[1] & 0x04:  # (its EOTFs: bit 2, PQ)
+                        return None
+                    # (its desired content luminances, where given: the peak 50 * 2^(n/32), the darkest a share of it)
+                    peak = 50 * 2 ** (data[3] / 32) if len(data) > 3 and data[3] else None
+                    low = peak * (data[5] / 255) ** 2 / 100 if peak and len(data) > 5 else None
+                    return {"peak": round(peak) if peak else None, "floor": round(low, 4) if low is not None else None}
                 j += 1 + size
-    return False
+    return None
+
+
+def supports_hdr(name):
+    """Whether the screen on connector <name> takes HDR (game-hdr asks too)"""
+    return edid_hdr(name) is not None
 
 
 def screens_groups():
@@ -666,27 +679,35 @@ def screens_groups():
                             " the mouse somewhere else than the pointer."},
         ]})
         # Its HDR settings, a folded group of their own (opened by its header): only where the screen takes it (HDR set on
-        # one that doesn't shows wrong colours). White and black set by sliders, each with the AgrOS logo drawn just
-        # off its background, to move until it's barely seen (on the screen the Settings window is on)
-        if supports_hdr(m["name"]):
+        # one that doesn't shows wrong colours). The desktop's brightness a slider, applied as it moves. White and black
+        # (what the screen can really show: its peak and its darkest, which games and HDR video are told) calibrated as
+        # a game does it, on the whole screen: the AgrOS logo at the slider's level on the signal's maximum, or on
+        # none, moved until it's barely seen (the Settings app's calibration, AgrosHdrCalibrate.qml; hdr-pattern)
+        claims = edid_hdr(m["name"])
+        if claims:
+            def calibrated(field, kind, label, top, what):
+                return {"key": f"screens.{d}.{field}", "label": label, "type": "number", "default": 0, "min": 0,
+                        "max": top, "apply": "hypr", "calibrate": kind, "screen": m["name"], "edid": claims[field],
+                        "description": what}
             groups.append({"title": f"{m['name']} HDR{': ' + what if what else ''}", "fold": True, "settings": [
                 {"key": f"screens.{d}.hdr", "label": "HDR", "type": "choice", "default": "", "apply": "hypr",
                  "description": "Automatic: the desktop in SDR, switched to HDR while a fullscreen game or video in HDR"
-                                " asks for it. Always: the whole desktop in HDR (10-bit), its SDR colours shown in it as the"
-                                " settings below set them (open Settings on this screen to set them).",
+                                " asks for it. Always: the whole desktop in HDR (10-bit), its SDR picture shown in it as"
+                                " the settings below set it.",
                  "pattern": "hdr",
                  "options": [{"value": "", "label": "Automatic"}, {"value": "on", "label": "Always"}]},
-                {"key": f"screens.{d}.brightness", "label": "White (brightness in HDR)", "type": "number",
-                 "default": 250, "min": 80, "max": 1000, "step": 10, "apply": "hypr", "live": True, "pattern": "hdr-white",
-                 "description": "How bright the desktop's white is with HDR always on, in nits (the screen's own"
-                                " brightness control is locked in HDR). Move it until the logo is only just seen on the"
-                                " white. Games and videos in HDR set their own."},
-                {"key": f"screens.{d}.black", "label": "Black (black level in HDR)", "type": "number", "default": 0,
-                 "min": -0.2, "max": 0.5, "step": 0.005, "apply": "hypr", "live": True, "pattern": "hdr-black",
-                 "description": "How dark the desktop's darkest tones are with HDR always on, in nits. Above 0: black"
-                                " lighter. Below 0: the darkest greys black too, as a screen's own SDR mode shows them"
-                                " (Hyprland's SDR in HDR keeps them). Move it until the logo is only just seen on the"
-                                " black."},
+                {"key": f"screens.{d}.brightness", "label": "Desktop brightness in HDR", "type": "number",
+                 "default": 250, "min": 80, "max": 600, "step": 10, "apply": "hypr", "live": True,
+                 "description": "How bright the desktop is with HDR always on: its white, in nits (the screen's own"
+                                " brightness control is locked in HDR). Games and videos in HDR set their own."},
+                calibrated("peak", "white", "White (the screen's HDR peak)", 10000,
+                           "The brightest this screen really shows, in nits: what games and HDR video are told, and"
+                           " where HDR brighter than it is brought down to. Calibrate it as in a game: with HDR on"
+                           " Always, the logo on white, moved until it's barely seen."),
+                calibrated("floor", "black", "Black (the screen's HDR black level)", 5,
+                           "The darkest this screen really shows, in nits, told to games and HDR video. Calibrate it"
+                           " as in a game: with HDR on Always, the logo on black, moved until it's barely seen. The"
+                           " desktop's own black is always true black."),
                 {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
                  "description": "How the desktop's dark tones are shown with HDR always on. 2.2, as most screens show"
                                 " SDR: deeper shadows. sRGB: lighter ones.",

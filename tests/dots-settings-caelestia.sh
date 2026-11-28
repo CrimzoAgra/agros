@@ -87,28 +87,38 @@ assert json.loads(run("get", scale)) == "1.75", "the scale set read as the defau
 # HDR offered only for a screen that takes it (its EDID: a CTA-861 block's HDR static metadata with PQ, here DP-2's;
 # DP-1's lists only SDR)
 os.makedirs(f"{t}/sys/class/drm/card0-DP-1"); os.makedirs(f"{t}/sys/class/drm/card0-DP-2")
-def edid(eotf):
-    cta = bytes([0x02, 0x03, 8, 0, 0xE3, 0x06, eotf, 0x01]) + bytes(120)
-    return bytes(128) + cta
+def edid(eotf, *luminances):
+    # (the HDR static metadata block: its EOTFs, its descriptors, then the luminances a screen claims, where it does)
+    data = bytes([0x06, eotf, 0x01, *luminances])
+    cta = bytes([0x02, 0x03, 5 + len(data), 0, 0xE0 | len(data)]) + data
+    return bytes(128) + cta + bytes(128 - len(cta))
 open(f"{t}/sys/class/drm/card0-DP-1/edid", "wb").write(edid(0x01))
-open(f"{t}/sys/class/drm/card0-DP-2/edid", "wb").write(edid(0x05))
+open(f"{t}/sys/class/drm/card0-DP-2/edid", "wb").write(edid(0x05, 139, 75, 0))
+open(f"{t}/sys/class/drm/card0-DP-3/edid", "wb").write(edid(0x05)) if os.makedirs(f"{t}/sys/class/drm/card0-DP-3") is None else None
 os.environ["SYSFS"] = f"{t}/sys"
 assert not ds.supports_hdr("DP-1") and ds.supports_hdr("DP-2") and not ds.supports_hdr("DP-9"), "HDR read wrong"
+# ...and what it claims it can show (its peak 50 * 2^(139/32) nits, its darkest), None each where it doesn't say
+assert ds.edid_hdr("DP-2") == {"peak": 1015, "floor": 0.0}, ds.edid_hdr("DP-2")
+assert ds.edid_hdr("DP-3") == {"peak": None, "floor": None}, ds.edid_hdr("DP-3")
 ds.hyprctl = lambda *a: [{"description": f"Screen {n}", "name": f"DP-{n}", "make": "M", "model": "S", "width": 1920,
                           "height": 1080, "refreshRate": 60.0, "scale": 1.0} for n in (1, 2)] if a[0] == "monitors" else []
 keys = [s["key"] for g in ds.screens_groups() for s in g["settings"]]
 assert "screens.Screen 2.hdr" in keys and "screens.Screen 1.hdr" not in keys, keys
-for f in ("brightness", "black", "gamma", "saturation"):
+for f in ("brightness", "peak", "floor", "gamma", "saturation"):
     assert f"screens.Screen 2.{f}" in keys and f"screens.Screen 1.{f}" not in keys, (f, keys)
-# ...in a folded group of their own (a submenu), white and black as sliders with the logo to set them by
+# ...in a folded group of their own (a submenu): the desktop's brightness a slider applied as it moves; white and black
+# (the screen's peak and its darkest) rows that calibrate on that screen, with what its EDID claims; no black level for
+# the desktop (always true black)
 hdr = [g for g in ds.screens_groups() if any(s["key"] == "screens.Screen 2.hdr" for s in g["settings"])]
 assert len(hdr) == 1 and hdr[0].get("fold") is True and "HDR" in hdr[0]["title"], hdr
 rows = {s["key"].rsplit(".", 1)[1]: s for s in hdr[0]["settings"]}
-assert rows["brightness"]["type"] == "number" and rows["brightness"]["pattern"] == "hdr-white", rows["brightness"]
-assert rows["black"]["type"] == "number" and rows["black"]["pattern"] == "hdr-black", rows["black"]
+assert rows["brightness"]["type"] == "number" and rows["brightness"].get("live") is True, rows["brightness"]
+assert "black" not in rows, rows.keys()
+assert (rows["peak"]["calibrate"], rows["peak"]["screen"], rows["peak"]["edid"]) == ("white", "DP-2", 1015), rows["peak"]
+assert (rows["floor"]["calibrate"], rows["floor"]["screen"], rows["floor"]["edid"]) == ("black", "DP-2", 0.0), rows["floor"]
+assert ds.check("screens.Screen 2.peak", rows["peak"], 931) is None and ds.check("screens.Screen 2.floor", rows["floor"], 0.004) is None
 # ...a brightness saved as text (by the choice it was before) read as its number, not the default
 assert ds.current(rows["brightness"], {"screens.Screen 2.brightness": "200"}) == 200, "a brightness saved as text lost"
-assert ds.current(rows["black"], {"screens.Screen 2.black": "0.05"}) == 0.05, "a black level saved as text lost"
 del os.environ["SYSFS"]
 # A screen with no description (a VM's, with no EDID): listed all the same, its settings by its connector's name, as
 # user/monitors.lua reads them. None from Hyprland said as that, not as no Hyprland session

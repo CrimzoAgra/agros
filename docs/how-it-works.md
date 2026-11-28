@@ -279,6 +279,20 @@ Windows, Sound & network), each with a button to its whole page.
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
     (below); `screens.crossing` by `user/crossing.lua`. The page's drag view (`arrange` row) saves every screen's position
+  - a screen that takes HDR (PQ in its EDID's HDR static metadata, read by `dots-settings`: Hyprland doesn't say) has
+    a folded group of its own, "<connector> HDR": `screens.<description>.hdr` ("on": the desktop always in HDR, 10-bit;
+    else Hyprland's own, HDR only while a fullscreen game or video asks), `.brightness` (the desktop's white in nits,
+    a slider applied as it moves), `.gamma`, `.saturation`, and `.peak` / `.floor`: what the screen can really show,
+    its brightest and its darkest in nits (0: its EDID's claim). `user/monitors.lua` gives Hyprland these as the
+    monitor's `max_luminance` / `min_luminance`, which it tells games and HDR video, maps HDR past, and sends on to the
+    screen; the desktop's own SDR picture goes from true black (`sdr_min_luminance` 0: any floor leaves every black
+    grey) to `.brightness`. The two are calibrated as a game does it (`AgrosHdrCalibrate.qml`, each row's Calibrate
+    button, with HDR on Always): over the whole of that screen, a box with the AgrOS logo and a slider to move until
+    the logo is barely seen. White: the box at the signal's maximum, the logo at the slider's nits (it fades once that
+    passes the screen's real peak). Black: the box at no signal, the logo at the slider's nits. The box's levels are
+    exact PQ signal values by `~/.local/bin/hdr-pattern`: a screen shader (`decoration.screen_shader`), which Hyprland
+    runs last, on the picture already in the screen's signal, and sends on untouched; the shell's window only draws
+    the logo's shape for it to go by. (An SDR window couldn't: Hyprland scales a logo and its ground together.)
   - a `get` / `set` shell command (the window mode, the wallpaper and colour scheme through the `caelestia` command,
     the keyboard layout through `localectl`); `options_cmd` lists a choice's options from a command (fonts, schemes,
     wallpapers, the screens)
@@ -776,6 +790,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed) puts it in every installed game's Steam
   launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
   command prefix when there are no Lutris system settings yet
+- **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
+  `hide`): the screen shader described with the Screens page's HDR settings above, written under
+  `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
+  off too (AgrOS's config sets no screen shader)
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes

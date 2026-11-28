@@ -79,8 +79,9 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.Fast One.mode"] = "3840x2160@60.00", ["screens.Off One.mode"] = "1920x1080@60.00",
                ["screens.Off One.scale"] = "0", ["screens.Off One.position"] = "left of it",
                ["screens.DP-5.scale"] = "1.25", ["screens.DP-5.enabled"] = false, ["screens.Other One.hdr"] = "on", ["screens.Other One.brightness"] = "300",
-               ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = os.getenv("BLACK") or "0.05",
-               ["screens.Fast One.hdr"] = "" }
+               ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = "0.05",
+               ["screens.Other One.peak"] = os.getenv("WHITE"), ["screens.Other One.floor"] = os.getenv("FLOOR"),
+               ["screens.Fast One.hdr"] = "", ["screens.Fast One.peak"] = os.getenv("FAST_WHITE") }
 local list = { { name = "DP-1", description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
                    { width = 1920, height = 1080, refresh_rate = 143.98 } } },
@@ -100,6 +101,7 @@ hl = { get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off liste
            io.write(r.output, " ", tostring(r.mode), " ", tostring(r.scale), " ", tostring(r.position), " ",
                     tostring(r.disabled), "\n")
            if r.cm then io.write("cm ", r.output, " ", r.cm, " ", tostring(r.bitdepth), " ", tostring(r.sdr_eotf), " ", tostring(r.sdr_min_luminance), " ", tostring(r.sdr_max_luminance), " ", tostring(r.sdrsaturation), "\n") end
+           if r.max_luminance or r.min_luminance then io.write("can ", r.output, " ", tostring(r.max_luminance), " ", tostring(r.min_luminance), "\n") end
        end, bind = function() end, dsp = { exec_cmd = function() end } }
 dots = { setting = function(k) return mine[k] end, settings = function() return mine end }
 dofile(".config/caelestia/user/monitors.lua")'; }
@@ -108,10 +110,18 @@ grep -qx "desc:Fast One 1920x1080@143.98 1.5 auto-right true" <<<"$out" ||
     fail "a screen's settings not over its rule (fastest rate kept, scale, to the main one's right, off): $out"
 # (a mode that isn't text, from a hand edit: left out; the second screen off would be every screen: it stays on)
 grep -qx "desc:Other One preferred auto 0x0 nil" <<<"$out" || fail "the main screen not at 0x0, or every screen off: $out"
-# (HDR always: 10-bit, HDR colour, SDR as an SDR screen shows it, its white as set; Automatic, empty: Hyprland's own, no colour mode set)
-grep -qx "cm desc:Other One hdr 10 gamma22 0.05 300 1.2" <<<"$out" && ! grep -q "^cm desc:Fast One" <<<"$out" || fail "HDR not as set: $out"
-# (a black below 0, the darkest greys clipped to black: kept as set)
-grep -qx "cm desc:Other One hdr 10 gamma22 -0.05 300 1.2" <<<"$(BLACK=-0.05 settings)" || fail "a black below 0 not kept: $(BLACK=-0.05 settings | grep '^cm')"
+# (HDR always: 10-bit, HDR colour, SDR as an SDR screen shows it, its white as set, its black true black whatever an
+# older black level saved says; Automatic, empty: Hyprland's own, no colour mode set)
+grep -qx "cm desc:Other One hdr 10 gamma22 0 300 1.2" <<<"$out" && ! grep -q "^cm desc:Fast One" <<<"$out" || fail "HDR not as set: $out"
+# (what the screen can show, calibrated: its peak and its darkest to Hyprland, whole nits for the peak; not calibrated,
+# none: its EDID's. On a screen whose HDR is Automatic too: a game's HDR uses them)
+grep -q "^can " <<<"$out" && fail "a peak or black level set for a screen never calibrated: $out"
+out=$(WHITE=931.4 FLOOR=0.004 FAST_WHITE=600 settings)
+grep -qx "can desc:Other One 931 0.004" <<<"$out" || fail "the calibrated peak and black level not set: $(grep '^can' <<<"$out")"
+grep -qx "can desc:Fast One 600 nil" <<<"$out" || fail "a calibrated peak not set on a screen whose HDR is Automatic: $(grep '^can' <<<"$out")"
+out=$(WHITE=20 FLOOR=0 settings)
+grep -q "^can " <<<"$out" && fail "a peak too low to be one, or no black level, set: $(grep '^can' <<<"$out")"
+out=$(settings)
 out=$(settings 1)
 # (and a scale and position from a hand edit that Hyprland can't take left out: the rule that applied, to the main's right)
 grep -qx "desc:Off One 1920x1080@60.00 auto auto-right nil" <<<"$out" ||

@@ -140,7 +140,7 @@ ConnectedRect {
                         choice: root.buttons ? buttonsC : root.long ? pickC : menuC,
                         startup: startupC,
                         keys: keysC,
-                        number: root.setting?.integer === true ? spinC : sliderC,
+                        number: root.setting?.calibrate ? calibrateC : root.setting?.integer === true ? spinC : sliderC,
                         text: fieldC,
                         json: jsonC
                     })[root.type] ?? null
@@ -155,43 +155,7 @@ ConnectedRect {
             sourceComponent: listC
         }
 
-        // The logo for the white (about 245 of 255 on white) or the black (about 5 of 255 on black): the slider set where
-    // it's only just seen. The logo itself (its colour #bec4ee) faint over its background, no shader: a MultiEffect mask
-    // drew nothing here
-    Component {
-        id: hdrLogoC
-
-        Rectangle {
-            id: logoBox
-
-            readonly property bool white: root.setting?.pattern === "hdr-white"
-
-            implicitHeight: 150
-            radius: Tokens.rounding.medium
-            color: white ? "#ffffff" : "#000000"
-
-            Image {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: -12
-                width: 96
-                height: 96
-                sourceSize: Qt.size(96, 96)
-                source: "file:///usr/share/icons/hicolor/scalable/apps/agros-logo.svg"
-                opacity: logoBox.white ? 0.15 : 0.025
-            }
-
-            StyledText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Tokens.padding.small
-                text: qsTr("Move the slider until the logo is barely visible")
-                color: logoBox.white ? "#404040" : "#a0a0a0"
-                font: Tokens.font.label.medium
-            }
-        }
-    }
-
-    // Pictures: the one set outlined
+        // Pictures: the one set outlined
         Loader {
             Layout.fillWidth: true
             active: root.type === "image"
@@ -205,15 +169,6 @@ ConnectedRect {
             active: root.setting?.pattern === "hdr"
             visible: active
             sourceComponent: hdrPatternC
-        }
-
-        // ...and the white's and the black's: the AgrOS logo just off its background, to move the slider until it's
-        // barely seen ("pattern": "hdr-white", "hdr-black")
-        Loader {
-            Layout.fillWidth: true
-            active: root.setting?.pattern === "hdr-white" || root.setting?.pattern === "hdr-black"
-            visible: active
-            sourceComponent: hdrLogoC
         }
     }
 
@@ -533,6 +488,32 @@ ConnectedRect {
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.medium
                 horizontalAlignment: Text.AlignRight
+            }
+        }
+    }
+
+    // A screen's HDR white or black ("calibrate"): what it's set to, and the button that calibrates it on the whole of
+    // that screen (AgrosHdrCalibrate.qml). With HDR on Always there: its picture in SDR has no such levels to show
+    Component {
+        id: calibrateC
+
+        RowLayout {
+            spacing: Tokens.spacing.medium
+
+            StyledText {
+                text: root.value > 0 ? `${root.value} nits` : root.setting?.edid != null ? `The screen's own (${root.setting.edid} nits)` : "The screen's own"
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.label.medium
+            }
+
+            TextButton {
+                readonly property bool hdrOn: AgrosSettings.byKey[root.key.replace(/\.[^.]+$/, ".hdr")]?.value === "on"
+
+                text: hdrOn ? "Calibrate" : "Needs HDR on Always"
+                type: TextButton.Tonal
+                enabled: hdrOn
+                opacity: hdrOn ? 1 : 0.5
+                onClicked: AgrosSettings.startHdrCal(root.key)
             }
         }
     }

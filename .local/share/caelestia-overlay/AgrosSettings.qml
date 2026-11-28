@@ -43,6 +43,20 @@ Singleton {
 
     // Recording a shortcut (AgrosKeyCapture.qml): Hyprland switches to a submap with no binds (dots-capture,
     // user/keys.lua) so every key reaches Nexus; Esc there switches back too. capture: { key, modifier } of the setting
+    // A screen's HDR being calibrated (AgrosHdrCalibrate.qml, over the whole of that screen): { key: the row's that
+    // started it (screens.<id>.peak or .floor), screen: its connector's name, step: "white" or "black" }
+    property var hdrCal: null
+    function startHdrCal(key: string): void {
+        const s = byKey[key];
+        if (s?.calibrate && s.screen)
+            hdrCal = { key, screen: s.screen, step: s.calibrate };
+    }
+    function endHdrCal(): void {
+        hdrCal = null;
+        // (the pattern taken off: once more a moment later, for a level still on its way as the window closed)
+        Quickshell.execDetached(["sh", "-c", '"$0" hide; sleep 0.5; "$0" hide', `${Quickshell.env("HOME")}/.local/bin/hdr-pattern`]);
+    }
+
     property var capture: null
     property string captureHint // why the last keys weren't taken
     function startCapture(key: string, modifier: bool): void {

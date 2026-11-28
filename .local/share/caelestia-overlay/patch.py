@@ -1005,6 +1005,9 @@ def nexus_pages():
         z: 10
     }
 
+    // caelestia-overlay: a screen's HDR calibrated, on the whole of that screen (a window of its own, over everything)
+    AgrosHdrCalibrate {}
+
 """)
 
     # What's left of dots-settings's pages, at the end of Nexus's own (their content: the page's one ColumnLayout)
@@ -1178,6 +1181,7 @@ PageBase {
 
     files = components("services/AgrosSettings.qml", "modules/nexus/common/AgrosRow.qml",
                        "modules/nexus/common/AgrosSections.qml", "modules/nexus/common/AgrosKeyCapture.qml",
+                       "modules/nexus/common/AgrosHdrCalibrate.qml",
                        "modules/nexus/common/AgrosSkeleton.qml", "modules/nexus/common/AgrosScreenWalls.qml",
                        "modules/nexus/common/AgrosSearch.qml",
                        "modules/nexus/pages/AgrosPage.qml", "modules/nexus/pages/AgrosHome.qml",

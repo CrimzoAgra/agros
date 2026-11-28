@@ -48,6 +48,20 @@ Every screen runs at its own resolution and its fastest refresh rate, without yo
 the **Screens** page of Desktop Settings. Leave a screen's position empty to have it to the right of the others; don't
 place one left of or above another at 0x0, as Proton games then aim the mouse somewhere else than the pointer.
 
+### HDR
+
+A screen that supports HDR has its own **HDR** section on the Screens page (click its title to open it):
+
+- **HDR**: *Automatic* keeps the desktop in SDR and switches to HDR while a fullscreen game or video in HDR asks for
+  it. *Always* shows the whole desktop in HDR.
+- **Desktop brightness in HDR**: how bright the desktop is with HDR always on. The screen changes as you move the
+  slider. (The monitor's own brightness buttons are usually locked in HDR.)
+- **White** and **Black**: what your screen can really show, its brightest and its darkest. Games and HDR video are told
+  these, so they don't blow out highlights or crush shadows. Set them the way a game's HDR screen does: with HDR on
+  Always, press **Calibrate**, and move the slider until the AgrOS logo is barely visible, first on white, then on
+  black. Press Done to keep them, Esc to cancel.
+- **Gamma** and **Colour**: how the desktop's dark tones and colours are shown in HDR.
+
 ## Keyboard layout
 
 Your layout is the one you picked in the installer. Change it under **Mouse and keyboard** in Desktop Settings: `pt`,

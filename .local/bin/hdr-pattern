@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""A game's HDR calibration pattern on a screen, drawn by Hyprland itself (the Settings app's HDR calibration).
+
+  hdr-pattern show <screen> white|black <nits> <width> <height>
+        In the middle of <screen> (its connector's name: DP-1), a box <width> x <height> (as the shell sizes it, before
+        the screen's scale): where the shell drew something bright (the logo), the signal for <nits>; the rest of the
+        box, the pattern's ground: the signal's maximum (white: the logo fades into it once <nits> passes what the
+        screen can really show) or none at all (black: the logo fades into it once <nits> is under what it can show).
+        As a game's calibration screen does it: exact PQ signal values, whatever the desktop's own brightness. By a
+        screen shader (decoration.screen_shader): Hyprland runs it last, on the picture already in the screen's
+        signal, and sends its result on untouched. Only on a screen in HDR (its SDR picture has no such levels).
+  hdr-pattern hide
+        The shader taken off again (a config reload does it too: AgrOS's config sets none).
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+NAME = "agros-hdr-pattern"
+
+SHADER = """#version 300 es
+// AgrOS's HDR calibration pattern (hdr-pattern): made for one screen and one level, not to be edited
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+uniform int wl_output;
+uniform vec2 fullSize;
+layout(location = 0) out vec4 fragColor;
+void main() {
+    vec4 c = texture(tex, v_texcoord);
+    vec2 d = abs(v_texcoord - 0.5) * fullSize;
+    if (wl_output == %(output)d && d.x < %(half_w).1f && d.y < %(half_h).1f) {
+        // (the logo: where the shell's picture is bright, by its signal against the desktop's white)
+        float logo = smoothstep(%(low).6f, %(high).6f, c.g);
+        c = vec4(vec3(mix(%(ground).6f, %(level).6f, logo)), 1.0);
+    }
+    fragColor = c;
+}
+"""
+
+
+def pq(nits: float) -> float:
+    """The PQ signal (SMPTE ST 2084, 0 to 1) for a brightness in nits"""
+    y = (max(0.0, min(nits, 10000.0)) / 10000.0) ** 0.1593017578125
+    return ((0.8359375 + 18.8515625 * y) / (1 + 18.6875 * y)) ** 78.84375
+
+
+def hyprctl(*args: str) -> str:
+    return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5).stdout
+
+
+def set_shader(path: str) -> None:
+    quoted = path.replace("\\", "\\\\").replace('"', '\\"')
+    out = hyprctl("eval", f'hl.config({{ decoration = {{ screen_shader = "{quoted}" }} }})').strip()
+    if out != "ok":
+        sys.exit(f"hdr-pattern: Hyprland didn't take the shader: {out}")
+
+
+def show(screen: str, kind: str, nits: float, width: float, height: float) -> None:
+    try:
+        monitor = next(m for m in json.loads(hyprctl("-j", "monitors")) if m.get("name") == screen)
+    except (ValueError, StopIteration):
+        sys.exit(f"hdr-pattern: no screen {screen}")
+    if monitor.get("colorManagementPreset") not in ("hdr", "hdredid"):
+        sys.exit(f"hdr-pattern: {screen} isn't in HDR (Settings: HDR, Always)")
+    scale = monitor.get("scale") or 1
+    white = pq((monitor.get("sdrMaxLuminance") or 80) * (monitor.get("sdrBrightness") or 1))
+    text = SHADER % {
+        "output": monitor["id"], "half_w": width * scale / 2, "half_h": height * scale / 2,
+        "low": 0.15 * white, "high": 0.6 * white,
+        "ground": 1.0 if kind == "white" else 0.0, "level": pq(nits),
+    }
+    # (under another name each time: Hyprland reads a shader again when its setting changes)
+    old = glob.glob(f"{RUN}/{NAME}-*.frag")
+    path = f"{RUN}/{NAME}-{'b' if any(p.endswith('-a.frag') for p in old) else 'a'}.frag"
+    with open(path, "w") as f:
+        f.write(text)
+    set_shader(path)
+    for p in old:
+        if p != path:
+            os.remove(p)
+
+
+def hide() -> None:
+    set_shader("")
+    for p in glob.glob(f"{RUN}/{NAME}-*.frag"):
+        os.remove(p)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args == ["hide"]:
+        hide()
+    elif len(args) == 6 and args[0] == "show" and args[2] in ("white", "black"):
+        try:
+            nits, width, height = float(args[3]), float(args[4]), float(args[5])
+        except ValueError:
+            sys.exit(__doc__)
+        show(args[1], args[2], nits, width, height)
+    else:
+        sys.exit(__doc__)
