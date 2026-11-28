@@ -658,36 +658,6 @@ def screens_groups():
              "options": [{"value": "", "label": "Landscape"}, {"value": "1", "label": "Portrait"},
                          {"value": "2", "label": "Landscape (flipped)"},
                          {"value": "3", "label": "Portrait (flipped)"}]},
-            # (only where the screen takes it: HDR set on one that doesn't shows wrong colours)
-            *([{"key": f"screens.{d}.hdr", "label": "HDR", "type": "choice", "default": "", "apply": "hypr",
-                "description": "Automatic: the desktop in SDR, switched to HDR while a fullscreen game or video in HDR"
-                               " asks for it. Always: the whole desktop in HDR (10-bit), its SDR colours shown in it, as"
-                               " the settings below set them: the pattern under this helps (open Settings on this screen).",
-                "pattern": "hdr",
-                "options": [{"value": "", "label": "Automatic"}, {"value": "on", "label": "Always"}]},
-               {"key": f"screens.{d}.brightness", "label": "Brightness in HDR", "type": "choice", "default": "",
-                "apply": "hypr",
-                "description": "How bright the desktop is with HDR always on (the screen's own brightness control is"
-                               " locked in HDR): its white, in nits. Games and videos in HDR set their own.",
-                "options": [{"value": "", "label": "250 nits"}] + [
-                    {"value": str(n), "label": f"{n} nits"} for n in (100, 150, 200, 300, 350, 400, 450, 500)]},
-               {"key": f"screens.{d}.black", "label": "Black level in HDR", "type": "choice", "default": "",
-                "apply": "hypr",
-                "description": "How dark black is with HDR always on. The pattern's first steps should be just told apart"
-                               " from black: lost in it, a level up; greyish, a level down.",
-                "options": [{"value": "", "label": "Deepest"}, {"value": "0.005", "label": "0.005 nits"},
-                            {"value": "0.05", "label": "0.05 nits"}, {"value": "0.2", "label": "0.2 nits"}]},
-               {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
-                "description": "How the desktop's dark tones are shown with HDR always on. 2.2, as most screens show"
-                               " SDR: deeper shadows. sRGB: lighter ones.",
-                "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}]},
-               {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
-                "apply": "hypr",
-                "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"
-                               " look pale next to this screen's own SDR mode, which stretches them).",
-                "options": [{"value": "", "label": "100%"}] + [
-                    {"value": str(n), "label": f"{n}%"} for n in (110, 120, 130, 140, 150)]}]
-              if supports_hdr(m["name"]) else []),
             # (checked here: a typo reached Hyprland's monitor rule)
             {"key": f"screens.{d}.position", "label": "Position", "type": "text", "default": "", "apply": "hypr",
              "placeholder": "Automatic", "pattern": r"(\d+x\d+)?", "format": "whole pixels as WxH, like 1920x0",
@@ -695,6 +665,37 @@ def screens_groups():
                             " 0x0. Empty: to the right of the others. Not left of or above 0x0: Proton games then aim"
                             " the mouse somewhere else than the pointer."},
         ]})
+        # Its HDR settings, a folded group of their own (opened by its header): only where the screen takes it (HDR set on
+        # one that doesn't shows wrong colours). White and black set by sliders, each with the AgrOS logo drawn just
+        # off its background, to move until it's barely seen (on the screen the Settings window is on)
+        if supports_hdr(m["name"]):
+            groups.append({"title": f"{m['name']} HDR{': ' + what if what else ''}", "fold": True, "settings": [
+                {"key": f"screens.{d}.hdr", "label": "HDR", "type": "choice", "default": "", "apply": "hypr",
+                 "description": "Automatic: the desktop in SDR, switched to HDR while a fullscreen game or video in HDR"
+                                " asks for it. Always: the whole desktop in HDR (10-bit), its SDR colours shown in it as the"
+                                " settings below set them (open Settings on this screen to set them).",
+                 "pattern": "hdr",
+                 "options": [{"value": "", "label": "Automatic"}, {"value": "on", "label": "Always"}]},
+                {"key": f"screens.{d}.brightness", "label": "White (brightness in HDR)", "type": "number",
+                 "default": 250, "min": 80, "max": 1000, "step": 10, "apply": "hypr", "pattern": "hdr-white",
+                 "description": "How bright the desktop's white is with HDR always on, in nits (the screen's own"
+                                " brightness control is locked in HDR). Move it until the logo is only just seen on the"
+                                " white. Games and videos in HDR set their own."},
+                {"key": f"screens.{d}.black", "label": "Black (black level in HDR)", "type": "number", "default": 0,
+                 "min": 0, "max": 0.5, "step": 0.005, "apply": "hypr", "pattern": "hdr-black",
+                 "description": "How dark the desktop's black is with HDR always on, in nits. Move it until the logo is"
+                                " only just seen on the black."},
+                {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
+                 "description": "How the desktop's dark tones are shown with HDR always on. 2.2, as most screens show"
+                                " SDR: deeper shadows. sRGB: lighter ones.",
+                 "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}]},
+                {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
+                 "apply": "hypr",
+                 "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"
+                                " look pale next to this screen's own SDR mode, which stretches them).",
+                 "options": [{"value": "", "label": "100%"}] + [
+                     {"value": str(n), "label": f"{n}%"} for n in (110, 120, 130, 140, 150)]},
+            ]})
     return groups
 
 
@@ -911,6 +912,13 @@ def current(setting, saved):
         value = caelestia_value(setting, at(caelestia_file(setting["key"].split(".", 1)[0]), setting["path"]))
         return setting["caelestia_default"] if value is MISSING else value
     value = saved.get(setting["key"], setting["default"])
+    # (a number saved as text, by a setting that was a choice before: the number; "200" nits stays 200, not the default)
+    if setting["type"] == "number" and isinstance(value, str):
+        try:
+            value = float(value)
+            value = int(value) if value == int(value) else value
+        except ValueError:
+            pass
     # Saved before the setting changed (an option gone, another type, a narrower range or another form): its default,
     # as shown and as applied
     if setting["type"] == "choice" and not setting.get("open") and value not in [o["value"] for o in setting.get("options", [])]:

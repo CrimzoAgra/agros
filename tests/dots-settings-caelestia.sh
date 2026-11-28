@@ -100,6 +100,15 @@ keys = [s["key"] for g in ds.screens_groups() for s in g["settings"]]
 assert "screens.Screen 2.hdr" in keys and "screens.Screen 1.hdr" not in keys, keys
 for f in ("brightness", "black", "gamma", "saturation"):
     assert f"screens.Screen 2.{f}" in keys and f"screens.Screen 1.{f}" not in keys, (f, keys)
+# ...in a folded group of their own (a submenu), white and black as sliders with the logo to set them by
+hdr = [g for g in ds.screens_groups() if any(s["key"] == "screens.Screen 2.hdr" for s in g["settings"])]
+assert len(hdr) == 1 and hdr[0].get("fold") is True and "HDR" in hdr[0]["title"], hdr
+rows = {s["key"].rsplit(".", 1)[1]: s for s in hdr[0]["settings"]}
+assert rows["brightness"]["type"] == "number" and rows["brightness"]["pattern"] == "hdr-white", rows["brightness"]
+assert rows["black"]["type"] == "number" and rows["black"]["pattern"] == "hdr-black", rows["black"]
+# ...a brightness saved as text (by the choice it was before) read as its number, not the default
+assert ds.current(rows["brightness"], {"screens.Screen 2.brightness": "200"}) == 200, "a brightness saved as text lost"
+assert ds.current(rows["black"], {"screens.Screen 2.black": "0.05"}) == 0.05, "a black level saved as text lost"
 del os.environ["SYSFS"]
 # A screen with no description (a VM's, with no EDID): listed all the same, its settings by its connector's name, as
 # user/monitors.lua reads them. None from Hyprland said as that, not as no Hyprland session

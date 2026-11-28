@@ -155,7 +155,43 @@ ConnectedRect {
             sourceComponent: listC
         }
 
-        // Pictures: the one set outlined
+        // The logo for the white (about 245 of 255 on white) or the black (about 5 of 255 on black): the slider set where
+    // it's only just seen. The logo itself (its colour #bec4ee) faint over its background, no shader: a MultiEffect mask
+    // drew nothing here
+    Component {
+        id: hdrLogoC
+
+        Rectangle {
+            id: logoBox
+
+            readonly property bool white: root.setting?.pattern === "hdr-white"
+
+            implicitHeight: 150
+            radius: Tokens.rounding.medium
+            color: white ? "#ffffff" : "#000000"
+
+            Image {
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: -12
+                width: 96
+                height: 96
+                sourceSize: Qt.size(96, 96)
+                source: "file:///usr/share/icons/hicolor/scalable/apps/agros-logo.svg"
+                opacity: logoBox.white ? 0.15 : 0.025
+            }
+
+            StyledText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Tokens.padding.small
+                text: qsTr("Move the slider until the logo is barely visible")
+                color: logoBox.white ? "#404040" : "#a0a0a0"
+                font: Tokens.font.label.medium
+            }
+        }
+    }
+
+    // Pictures: the one set outlined
         Loader {
             Layout.fillWidth: true
             active: root.type === "image"
@@ -169,6 +205,15 @@ ConnectedRect {
             active: root.setting?.pattern === "hdr"
             visible: active
             sourceComponent: hdrPatternC
+        }
+
+        // ...and the white's and the black's: the AgrOS logo just off its background, to move the slider until it's
+        // barely seen ("pattern": "hdr-white", "hdr-black")
+        Loader {
+            Layout.fillWidth: true
+            active: root.setting?.pattern === "hdr-white" || root.setting?.pattern === "hdr-black"
+            visible: active
+            sourceComponent: hdrLogoC
         }
     }
 

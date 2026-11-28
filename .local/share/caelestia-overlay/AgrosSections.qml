@@ -45,7 +45,8 @@ ColumnLayout {
                 if (keys.length)
                     out.push({
                         title: g.title ?? "",
-                        keys
+                        keys,
+                        fold: g.fold === true // (a submenu: starts closed, its header opening it; a screen's HDR settings)
                     });
             }
         return out;
@@ -102,7 +103,7 @@ ColumnLayout {
                         required property string modelData
                         required property int index
                         readonly property var keys: root.groups.find(g => g.title === modelData)?.keys ?? []
-                        readonly property bool folds: root.foldOver >= 0 && keys.length > root.foldOver
+                        readonly property bool folds: root.groups.find(g => g.title === modelData)?.fold === true || root.foldOver >= 0 && keys.length > root.foldOver
                         property bool open: !folds
 
                         Layout.fillWidth: true
