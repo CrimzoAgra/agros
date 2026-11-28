@@ -49,6 +49,16 @@ mkdir -p "$t/ho me"
 HOME="$t/ho me" PATH=$t/bin:$PATH python3 "$here/.local/bin/appimage-open" --install "$t/again.AppImage" || fail "not installed"
 grep -qxF "Exec=\"$t/ho me/Applications/demo.AppImage\" %U" "$t/ho me/.local/share/applications/demo.desktop" ||
     fail "the program not quoted: $(grep ^Exec "$t/ho me/.local/share/applications/demo.desktop")"
+# From another drive that runs programs (a USB stick in ext4 or NTFS; here the runtime folder, another filesystem than
+# the home's: /dev/shm): copied, the drive's file kept (moved across drives, it was deleted from the stick)
+other=$(mktemp -d /dev/shm/appimage-other.XXXXXX); cp "$t/orig.AppImage" "$other/Demo.AppImage"
+if [[ $(stat -c %d "$other") != $(stat -c %d "$t") ]]; then
+    mkdir -p "$t/other-home"
+    HOME=$t/other-home PATH=$t/bin:$PATH python3 "$here/.local/bin/appimage-open" --install "$other/Demo.AppImage" || fail "not installed"
+    [[ -x $t/other-home/Applications/demo.AppImage && -f $other/Demo.AppImage ]] ||
+        fail "from another drive: not installed, or the drive's file deleted"
+fi
+rm -rf "${other:?}"
 # Not an AppImage that runs here (a file of another kind): said, not a traceback
 printf 'not a program' >"$t/broken.AppImage"
 out=$(HOME=$t/home PATH=$t/bin:$PATH python3 "$here/.local/bin/appimage-open" --install "$t/broken.AppImage" 2>&1) &&

@@ -347,7 +347,12 @@ def main() -> None:
             # running copy keeps its mounted old file; the new one is used from its next start
             if not install_only:
                 close_running(dest)
-            shutil.move(src, f"{dest}.new")
+            # (moved from your own drive, Downloads; copied from another one, a USB stick that runs programs (ext4,
+            # NTFS): moved across drives it was deleted from the stick)
+            if os.stat(src).st_dev == os.stat(os.path.dirname(APPS)).st_dev:
+                shutil.move(src, f"{dest}.new")
+            else:
+                shutil.copy2(src, f"{dest}.new")
             os.replace(f"{dest}.new", dest)
         if icon:
             os.makedirs(ICONS, exist_ok=True)
