@@ -4,6 +4,8 @@ After=auto-update.service
 
 [Service]
 Type=oneshot
+# (multi-user.target waits on it: a hung grub-mkconfig (os-prober, a drive not answering) held the boot up for good)
+TimeoutStartSec=5min
 ExecStart=/usr/lib/agros/boot-video-mode/boot-video-mode
 
 [Install]

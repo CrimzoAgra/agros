@@ -23,6 +23,8 @@ STUB
 printf '#!/bin/sh\n[ -n "$BT_ACTIVE" ]\n' >"$t/bin/systemctl"
 printf '#!/bin/sh\necho "logger $*" >>"%s/calls"\n' "$t" >"$t/bin/logger"
 printf '#!/bin/sh\nexit 0\n' >"$t/bin/rfkill"
+# (systemd-run: the hook's work after waking, run here and now)
+printf '#!/bin/sh\nwhile [ "${1#-}" != "$1" ]; do shift; done\nexec "$@"\n' >"$t/bin/systemd-run"
 chmod +x "$t/bin/"* "$t/hook"
 # The kernel's adapters: a folder of their entries ($t/sys/hci0)
 mkdir -p "$t/sys/hci0"
