@@ -155,7 +155,7 @@ ConnectedRect {
             sourceComponent: listC
         }
 
-        // The logo for the white (about 245 of 255 on white) or the black (about 5 of 255 on black): the slider set where
+        // The logo for the white (about 245 of 255 on white) or the black (about 2 of 255 on black): the slider set where
     // it's only just seen. The logo itself (its colour #bec4ee) faint over its background, no shader: a MultiEffect mask
     // drew nothing here
     Component {
@@ -177,7 +177,9 @@ ConnectedRect {
                 height: 96
                 sourceSize: Qt.size(96, 96)
                 source: "file:///usr/share/icons/hicolor/scalable/apps/agros-logo.svg"
-                opacity: logoBox.white ? 0.15 : 0.025
+                // (on black about 2 of 255, some 0.005 nits at 200 nits' white: at 5, 0.03 nits, a mini-LED showed it
+                // plainly at every black level)
+                opacity: logoBox.white ? 0.15 : 0.01
             }
 
             StyledText {
@@ -491,13 +493,39 @@ ConnectedRect {
                     return Math.round((step > 0 ? Math.round(v / step) * step : v) * 1000) / 1000;
                 }
 
+                // A live one ("live": the screens' HDR white and black): set as it moves too, every 250 ms at most (each
+                // change saved and applied: Hyprland reloads), and where it's let go
+                property real pending: NaN
+
                 Layout.preferredWidth: 180
                 from: root.setting?.min ?? 0
                 to: root.setting?.max ?? 1
                 stepSize: root.setting?.step ?? 0
                 value: typeof root.value === "number" ? root.value : 0
-                interactionOnMove: false
-                onInteraction: v => root.set(valueAt(v))
+                interactionOnMove: root.setting?.live === true
+                onInteraction: v => {
+                    if (!dragging) {
+                        moving.stop();
+                        pending = NaN;
+                        root.set(valueAt(v));
+                    } else {
+                        pending = valueAt(v);
+                        if (!moving.running)
+                            moving.start();
+                    }
+                }
+                onDraggingChanged: if (root.setting?.live === true)
+                    AgrosSettings.live = dragging
+
+                Timer {
+                    id: moving
+
+                    interval: 250
+                    onTriggered: if (!isNaN(slider.pending) && slider.dragging) {
+                        root.set(slider.pending);
+                        slider.pending = NaN;
+                    }
+                }
             }
 
             StyledText {

@@ -677,12 +677,12 @@ def screens_groups():
                  "pattern": "hdr",
                  "options": [{"value": "", "label": "Automatic"}, {"value": "on", "label": "Always"}]},
                 {"key": f"screens.{d}.brightness", "label": "White (brightness in HDR)", "type": "number",
-                 "default": 250, "min": 80, "max": 1000, "step": 10, "apply": "hypr", "pattern": "hdr-white",
+                 "default": 250, "min": 80, "max": 1000, "step": 10, "apply": "hypr", "live": True, "pattern": "hdr-white",
                  "description": "How bright the desktop's white is with HDR always on, in nits (the screen's own"
                                 " brightness control is locked in HDR). Move it until the logo is only just seen on the"
                                 " white. Games and videos in HDR set their own."},
                 {"key": f"screens.{d}.black", "label": "Black (black level in HDR)", "type": "number", "default": 0,
-                 "min": 0, "max": 0.5, "step": 0.005, "apply": "hypr", "pattern": "hdr-black",
+                 "min": 0, "max": 0.5, "step": 0.005, "apply": "hypr", "live": True, "pattern": "hdr-black",
                  "description": "How dark the desktop's black is with HDR always on, in nits. Move it until the logo is"
                                 " only just seen on the black."},
                 {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",

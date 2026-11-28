@@ -28,6 +28,9 @@ Singleton {
     property string updatesList
     property bool loaded
     property var queue: []
+    // (a live slider being dragged, the screens' HDR white and black: each change applied as it comes, not 0.7 s after
+    // the last one, so the screen follows the slider)
+    property bool live
     property bool again
     // How the saved changes apply (dots-settings apply's): the ones waiting for the moment after the last click, and
     // the shell's restart, waiting for Nexus to close
@@ -265,7 +268,9 @@ Singleton {
                 console.warn(`AgrOS settings: ${command.slice(1).join(" ")} failed: ${setterErr.text}`);
             }
             if (!root.queue.length) {
-                root.reload();
+                // (not while a live slider is dragged: the settings read again at each step; once it's let go)
+                if (!root.live)
+                    root.reload();
                 applyTimer.restart();
             }
             root.next();
@@ -275,7 +280,7 @@ Singleton {
     Timer {
         id: applyTimer
 
-        interval: 700
+        interval: root.live ? 120 : 700
         onTriggered: {
             if (setter.running || applier.running || root.queue.length) {
                 restart();
