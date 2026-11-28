@@ -1558,11 +1558,12 @@ def tray_click():
             }
 
             // ...and the tray's background round the whole circle, under the tray: open, it stopped at the tray's end,
-            // halfway through the circle, the dock showing behind its other half
+            // halfway through the circle, the dock showing behind its other half. Open only: closed, the tray's own
+            // background is round the arrow already, and this one doubled it, a darker disc
             StyledRect {
                 parent: root.parent
                 z: -1
-                visible: root.visible
+                visible: root.visible && root.expanded
                 x: arrowHighlight.x
                 y: arrowHighlight.y
                 implicitWidth: arrowHighlight.width
