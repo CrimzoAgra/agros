@@ -509,6 +509,21 @@ def tray_menu_gaps():
     return {rel: s}
 
 
+def menus_inside():
+    # A menu (the Settings app's choices, any other of Caelestia's) kept inside its window: opened from a button near
+    # the window's edge, it ran past it and was cut off there. Moved back in by as much as it's out
+    rel = "components/controls/Menu.qml"
+    s = swap(read(rel), "            return item.mapToItem(root.parent, off, 0).x + root.marginX;\n",
+             "            const at = item.mapToItem(root.parent, off, 0).x + root.marginX;\n"
+             "            return Math.max(0, Math.min(at, root.parent.width - width)); // caelestia-overlay: inside the window\n",
+             "the menu's place across")
+    s = swap(s, "            return item.mapToItem(root.parent, 0, off).y + root.marginY;\n",
+             "            const at = item.mapToItem(root.parent, 0, off).y + root.marginY;\n"
+             "            return Math.max(0, Math.min(at, root.parent.height - height)); // caelestia-overlay: inside the window\n",
+             "the menu's place down")
+    return {rel: s}
+
+
 def steam_installed_only():
     # Steam's tray menu: the recent games at the top only show installed games (not Proton, runtimes,
     # uninstalled games); list from ~/.local/bin/steam-installed-games, refreshed each time the menu opens
@@ -3784,6 +3799,7 @@ FEATURES = (
     ("bar logo does nothing", logo_inert),
     ("popout safe triangle", safe_triangle),
     ("Steam menu: installed games only", steam_installed_only),
+    ("menus kept inside their window", menus_inside),
     ("tray menu: a click between items counts", tray_menu_gaps),
     ("lock screen dimmed like the login screen", lock_tint),
     ("lock screen text cursor", lock_cursor),

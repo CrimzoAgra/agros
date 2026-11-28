@@ -41,12 +41,19 @@ ColumnLayout {
             for (const g of AgrosSettings.page(id)?.groups ?? []) {
                 if (skipGroups.includes(g.title ?? "") || onlyGroups.length && !onlyGroups.includes(g.title ?? ""))
                     continue;
-                const keys = (g.settings ?? []).filter(s => kinds.includes(s.type) && !skipKeys.includes(s.key) && !(skipListed && AgrosSettings.listed[s.key]) && !(s.key.startsWith("caelestia-shell.") && covered.includes(s.key.slice(16)))).map(s => s.key);
-                if (keys.length)
+                const shown = (g.settings ?? []).filter(s => kinds.includes(s.type) && !skipKeys.includes(s.key) && !(skipListed && AgrosSettings.listed[s.key]) && !(s.key.startsWith("caelestia-shell.") && covered.includes(s.key.slice(16))));
+                // (a setting with "sub": under an option row of that name, after the group's own, opened by it: a
+                // screen's HDR settings)
+                const subs = [];
+                for (const s of shown.filter(s => s.sub)) {
+                    const sub = subs.find(x => x.title === s.sub) ?? subs[subs.push({ title: s.sub, keys: [] }) - 1];
+                    sub.keys.push(s.key);
+                }
+                if (shown.length)
                     out.push({
                         title: g.title ?? "",
-                        keys,
-                        fold: g.fold === true // (a submenu: starts closed, its header opening it; a screen's HDR settings)
+                        keys: shown.filter(s => !s.sub).map(s => s.key),
+                        subs
                     });
             }
         return out;
@@ -103,7 +110,8 @@ ColumnLayout {
                         required property string modelData
                         required property int index
                         readonly property var keys: root.groups.find(g => g.title === modelData)?.keys ?? []
-                        readonly property bool folds: root.groups.find(g => g.title === modelData)?.fold === true || root.foldOver >= 0 && keys.length > root.foldOver
+                        readonly property var subs: root.groups.find(g => g.title === modelData)?.subs ?? []
+                        readonly property bool folds: root.foldOver >= 0 && keys.length > root.foldOver
                         property bool open: !folds
 
                         Layout.fillWidth: true
@@ -148,7 +156,78 @@ ColumnLayout {
 
                                 key: modelData
                                 first: index === 0
-                                last: index === group.keys.length - 1
+                                last: index === group.keys.length - 1 && group.subs.length === 0
+                            }
+                        }
+
+                        // Its sub-options: a row each (its name, opened and closed by a click), its settings under it
+                        Repeater {
+                            model: ScriptModel {
+                                values: group.open ? group.subs.map(s => s.title) : []
+                            }
+
+                            ColumnLayout {
+                                id: sub
+
+                                required property string modelData
+                                required property int index
+                                readonly property var keys: group.subs.find(s => s.title === modelData)?.keys ?? []
+                                readonly property bool end: index === group.subs.length - 1
+                                property bool open
+
+                                Layout.fillWidth: true
+                                spacing: group.spacing
+
+                                ConnectedRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: subName.implicitHeight + Tokens.padding.large * 2
+                                    first: group.keys.length === 0 && sub.index === 0
+                                    last: sub.end && !sub.open
+
+                                    RowLayout {
+                                        id: subName
+
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.leftMargin: Tokens.padding.largeIncreased
+                                        anchors.rightMargin: Tokens.padding.largeIncreased
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: sub.modelData
+                                            font: Tokens.font.body.small
+                                        }
+
+                                        MaterialIcon {
+                                            text: sub.open ? "expand_less" : "expand_more"
+                                            color: Colours.palette.m3onSurfaceVariant
+                                        }
+                                    }
+
+                                    TapHandler {
+                                        onTapped: sub.open = !sub.open
+                                    }
+
+                                    HoverHandler {
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+                                }
+
+                                Repeater {
+                                    model: ScriptModel {
+                                        values: sub.open ? sub.keys : []
+                                    }
+
+                                    AgrosRow {
+                                        required property string modelData
+                                        required property int index
+
+                                        key: modelData
+                                        first: false
+                                        last: sub.end && index === sub.keys.length - 1
+                                    }
+                                }
                             }
                         }
                     }

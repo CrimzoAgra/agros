@@ -106,12 +106,15 @@ keys = [s["key"] for g in ds.screens_groups() for s in g["settings"]]
 assert "screens.Screen 2.hdr" in keys and "screens.Screen 1.hdr" not in keys, keys
 for f in ("brightness", "peak", "floor", "gamma", "saturation"):
     assert f"screens.Screen 2.{f}" in keys and f"screens.Screen 1.{f}" not in keys, (f, keys)
-# ...in a folded group of their own (a submenu): the desktop's brightness a slider applied as it moves; white and black
-# (the screen's peak and its darkest) rows that calibrate on that screen, with what its EDID claims; no black level for
-# the desktop (always true black)
+# ...among that screen's own settings, under an option of their own ("sub": HDR, which opens them), the screen's other
+# settings not: the desktop's brightness a slider applied as it moves; white and black (the screen's peak and its
+# darkest) rows that calibrate on that screen, with what its EDID claims; no black level for the desktop (always true
+# black)
 hdr = [g for g in ds.screens_groups() if any(s["key"] == "screens.Screen 2.hdr" for s in g["settings"])]
-assert len(hdr) == 1 and hdr[0].get("fold") is True and "HDR" in hdr[0]["title"], hdr
+assert len(hdr) == 1 and hdr[0]["title"].startswith("DP-2"), hdr
 rows = {s["key"].rsplit(".", 1)[1]: s for s in hdr[0]["settings"]}
+assert {k for k, s in rows.items() if s.get("sub") == "HDR"} == {"hdr", "brightness", "peak", "floor", "gamma", "saturation"}, rows
+assert "sub" not in rows["enabled"] and "sub" not in rows["position"], rows
 assert rows["brightness"]["type"] == "number" and rows["brightness"].get("live") is True, rows["brightness"]
 assert "black" not in rows, rows.keys()
 assert (rows["peak"]["calibrate"], rows["peak"]["screen"], rows["peak"]["edid"]) == ("white", "DP-2", 1015), rows["peak"]

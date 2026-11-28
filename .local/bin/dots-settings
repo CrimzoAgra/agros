@@ -678,18 +678,19 @@ def screens_groups():
                             " 0x0. Empty: to the right of the others. Not left of or above 0x0: Proton games then aim"
                             " the mouse somewhere else than the pointer."},
         ]})
-        # Its HDR settings, a folded group of their own (opened by its header): only where the screen takes it (HDR set on
-        # one that doesn't shows wrong colours). The desktop's brightness a slider, applied as it moves. White and black
-        # (what the screen can really show: its peak and its darkest, which games and HDR video are told) calibrated as
-        # a game does it, on the whole screen: the AgrOS logo at the slider's level on the signal's maximum, or on
-        # none, moved until it's barely seen (the Settings app's calibration, AgrosHdrCalibrate.qml; hdr-pattern)
+        # Its HDR settings, an option of its own among the screen's ("sub": the row "HDR", which opens them under it):
+        # only where the screen takes it (HDR set on one that doesn't shows wrong colours). The desktop's brightness a
+        # slider, applied as it moves. White and black (what the screen can really show: its peak and its darkest,
+        # which games and HDR video are told) calibrated as a game does it, on the whole screen: the AgrOS logo at the
+        # slider's level on the signal's maximum, or on none, moved until it's barely seen (the Settings app's
+        # calibration, AgrosHdrCalibrate.qml; hdr-pattern)
         claims = edid_hdr(m["name"])
         if claims:
             def calibrated(field, kind, label, top, what):
                 return {"key": f"screens.{d}.{field}", "label": label, "type": "number", "default": 0, "min": 0,
                         "max": top, "apply": "hypr", "calibrate": kind, "screen": m["name"], "edid": claims[field],
                         "description": what}
-            groups.append({"title": f"{m['name']} HDR{': ' + what if what else ''}", "fold": True, "settings": [
+            groups[-1]["settings"] += [dict(row, sub="HDR") for row in [
                 {"key": f"screens.{d}.hdr", "label": "HDR", "type": "choice", "default": "", "apply": "hypr",
                  "description": "Automatic: the desktop in SDR, switched to HDR while a fullscreen game or video in HDR"
                                 " asks for it. Always: the whole desktop in HDR (10-bit), its SDR picture shown in it as"
@@ -718,7 +719,7 @@ def screens_groups():
                                 " look pale next to this screen's own SDR mode, which stretches them).",
                  "options": [{"value": "", "label": "100%"}] + [
                      {"value": str(n), "label": f"{n}%"} for n in (110, 120, 130, 140, 150)]},
-            ]})
+            ]]
     return groups
 
 

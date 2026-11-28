@@ -50,7 +50,7 @@ place one left of or above another at 0x0, as Proton games then aim the mouse so
 
 ### HDR
 
-A screen that supports HDR has its own **HDR** section on the Screens page (click its title to open it):
+A screen that supports HDR has an **HDR** option among its settings on the Display page (click it to open it):
 
 - **HDR**: *Automatic* keeps the desktop in SDR and switches to HDR while a fullscreen game or video in HDR asks for
   it. *Always* shows the whole desktop in HDR.

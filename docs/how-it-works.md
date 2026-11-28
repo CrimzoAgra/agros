@@ -280,7 +280,8 @@ Windows, Sound & network), each with a button to its whole page.
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
     (below); `screens.crossing` by `user/crossing.lua`. The page's drag view (`arrange` row) saves every screen's position
   - a screen that takes HDR (PQ in its EDID's HDR static metadata, read by `dots-settings`: Hyprland doesn't say) has
-    a folded group of its own, "<connector> HDR": `screens.<description>.hdr` ("on": the desktop always in HDR, 10-bit;
+    an option of its own among its settings, "HDR", which opens them under it (a setting's `sub`, `AgrosSections.qml`):
+    `screens.<description>.hdr` ("on": the desktop always in HDR, 10-bit;
     else Hyprland's own, HDR only while a fullscreen game or video asks), `.brightness` (the desktop's white in nits,
     a slider applied as it moves), `.gamma`, `.saturation`, and `.peak` / `.floor`: what the screen can really show,
     its brightest and its darkest in nits (0: its EDID's claim). `user/monitors.lua` gives Hyprland these as the
