@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# The shutdown splash upright on rotated screens (agros-boot's shutdown-splash): at shutdown, with AgrOS's splash set,
+# the theme agros-shutdown in /run/plymouth/themes, each screen's turn from the newest screens file a desktop wrote
+# (Hyprland's transform 1, 2, 3 as Plymouth angles; normal and flipped ones not turned), the titles in the system's
+# language, CachyOS's spinner frames counted; and a plymouthd.conf with that theme, Plymouth's other settings kept,
+# which Plymouth's shutdown units read (their drop-in, installed for each, from where the service writes it). Another
+# splash set: nothing made, so Plymouth's own shows
+set -euo pipefail
+# shellcheck source=lib.sh source-path=SCRIPTDIR
+. "$(dirname "$0")/lib.sh"
+b=$here/packages/agros-boot
+r=$t/root
+mkdir -p "$r/etc/plymouth" "$r/home/a/.local/state/agros" "$r/home/b/.local/state/agros" \
+    "$r/usr/share/plymouth/themes/cachyos-bootanimation"
+printf '[Daemon]\nTheme=cachyos-bootanimation-fast\nShowDelay=0\n' >"$r/etc/plymouth/plymouthd.conf"
+echo 'LANG=de_DE.UTF-8' >"$r/etc/locale.conf"
+for f in 00 01 02; do : >"$r/usr/share/plymouth/themes/cachyos-bootanimation/throbber-$f.png"; done
+# (b's the newest: a's left out)
+printf '1920 1080 1\n' >"$r/home/a/.local/state/agros/screens"
+touch -d 2000-01-01 "$r/home/a/.local/state/agros/screens"
+printf '2560 1440 0\n1920 1080 3\n1080 1920 2\n1280 1024 5\nbroken line\n' >"$r/home/b/.local/state/agros/screens"
+run() { AGROS_ROOT=$r python3 "$b/shutdown-splash"; }
+run
+th=$r/run/plymouth/themes/agros-shutdown s=$th/agros-shutdown.script
+[[ -f $s && -f $th/agros-shutdown.plymouth ]] || fail "no theme made: $(find "$r/run" 2>&1)"
+grep -qx 'ModuleName=script' "$th/agros-shutdown.plymouth" &&
+    grep -qx 'ScriptFile=/run/plymouth/themes/agros-shutdown/agros-shutdown.script' "$th/agros-shutdown.plymouth" &&
+    grep -qx 'ImageDir=/usr/share/plymouth/themes/cachyos-bootanimation' "$th/agros-shutdown.plymouth" ||
+    fail "the theme file doesn't point at its script and CachyOS's pictures: $(cat "$th/agros-shutdown.plymouth")"
+turns=$(grep -o 'turn\[turns\]\.w = [0-9]*; turn\[turns\]\.h = [0-9]*; turn\[turns\]\.a = [^;]*;' "$s")
+[[ $turns == $'turn[turns].w = 1920; turn[turns].h = 1080; turn[turns].a = Math.Pi / 2;\nturn[turns].w = 1080; turn[turns].h = 1920; turn[turns].a = Math.Pi;' ]] ||
+    fail "the screens' turns not the newest file's, as Plymouth angles (transform 3 a quarter right, 2 half): $turns"
+grep -qF 'title_text = "Neustart..."; else title_text = "Wird heruntergefahren...";' "$s" || fail "the titles not in the system's language: $(grep title_text "$s")"
+grep -qx 'frames = 3;' "$s" || fail "CachyOS's spinner frames not counted: $(grep '^frames' "$s")"
+conf=$r/run/agros-shutdown-splash/plymouthd.conf
+[[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"
+# No screens file: nothing turned, the splash still made
+rm -rf "$r/run" "$r/home"
+run
+[[ -f $s ]] && ! grep -q 'turn\[turns\]\.w' "$s" || fail "with no screens file: no theme, or a screen turned"
+# Another splash set (chosen, or AMD's): nothing made
+rm -rf "$r/run"
+printf '[Daemon]\nTheme=cachyos\n' >"$r/etc/plymouth/plymouthd.conf"
+run
+[[ ! -e $r/run ]] || fail "a shutdown splash made over another splash: $(find "$r/run")"
+# The packaging: Plymouth's four shutdown units read the service's settings, from where it writes them; it runs before
+# them; installed and enabled
+dropin=$(grep -o 'BindReadOnlyPaths=.*' "$b/plymouth-shutdown.conf")
+[[ $dropin == 'BindReadOnlyPaths=-/run/agros-shutdown-splash/plymouthd.conf:/etc/plymouth/plymouthd.conf' ]] ||
+    fail "the drop-in doesn't read the service's settings over /etc's (or isn't optional): $dropin"
+grep -q 'plymouth-$_unit.service.d/agros-shutdown-splash.conf' "$b/PKGBUILD" && grep -q 'for _unit in poweroff reboot halt kexec' "$b/PKGBUILD" ||
+    fail "the drop-in not installed for each of Plymouth's shutdown units"
+grep -qx 'Before=plymouth-poweroff.service plymouth-reboot.service plymouth-halt.service plymouth-kexec.service' "$b/agros-shutdown-splash.service" &&
+    grep -qx 'DefaultDependencies=no' "$b/agros-shutdown-splash.service" || fail "the service doesn't run before Plymouth's shutdown units"
+[[ $(grep -c 'agros-shutdown-splash.service' "$b/agros-boot.install") == 3 ]] || fail "the service not enabled at install and upgrade, disabled at removal"
+echo "ok shutdown-splash"

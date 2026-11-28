@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""The shutdown and restart splash upright on a rotated screen: Plymouth turns a screen's picture only by the panel
+orientation the kernel gives it, which NVIDIA's driver gives none, so the splash lay on its side on a screen standing
+portrait. Run as the computer shuts down or restarts (agros-shutdown-splash.service, before Plymouth starts): writes the
+theme agros-shutdown in /run/plymouth/themes (where Plymouth looks first), CachyOS's spinner and the title as AgrOS's
+splash (splash-theme's) has them, each screen's turned as the desktop turns it, and /run/agros-shutdown-splash/
+plymouthd.conf with that theme, which Plymouth's shutdown units read instead of /etc's (their drop-in). Only while that
+splash is the one set (another, chosen or AMD's, left as it is); the boot splash isn't touched. The screens' sizes and turns: what the desktop
+last wrote (user/monitors.lua: ~/.local/state/agros/screens, a line each: width height transform), the newest of any
+user's. Nothing found, or two screens of one size turned differently: that size drawn as it is
+(AGROS_ROOT: another root, the tests')"""
+import glob
+import os
+import re
+
+ROOT = os.environ.get("AGROS_ROOT", "")
+OUT = f"{ROOT}/run/agros-shutdown-splash"
+THEME = f"{ROOT}/run/plymouth/themes/agros-shutdown"
+IMAGES = f"{ROOT}/usr/share/plymouth/themes/cachyos-bootanimation"
+
+# (Hyprland's transform: 1 the picture turned a quarter left, 2 half, 3 a quarter right, as its monitor projection
+# turns it into the screen's own frame; Plymouth's Image.Rotate turns by the angle the other way round: its +pi/2
+# puts an image's top on the right. The flipped ones (4-7) left alone)
+ANGLES = {1: "-Math.Pi / 2", 2: "Math.Pi", 3: "Math.Pi / 2"}
+
+SCRIPT = """# AgrOS's shutdown splash, made at each shutdown by /usr/lib/agros/shutdown-splash: not to be edited
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+Plymouth.SetRefreshRate(30);
+
+if (Plymouth.GetMode() == "reboot") title_text = "%(restart)s"; else title_text = "%(shut)s";
+
+# Each screen the desktop turns: its size, and the angle its picture is turned by
+turns = 0;
+%(turns)s
+fun angle_for(w, h) {
+    a = 0;
+    found = 0;
+    for (k = 0; k < turns; k++) {
+        if (turn[k].w == w && turn[k].h == h) {
+            if (found && turn[k].a != a) return 0;
+            a = turn[k].a;
+            found = 1;
+        }
+    }
+    return a;
+}
+
+# An image made square (room to turn it: Image.Rotate keeps an image's size), then turned
+fun turned(image, a) {
+    if (a == 0) return image;
+    s = Math.Max(image.GetWidth(), image.GetHeight());
+    return image.Crop(-Math.Int((s - image.GetWidth()) / 2), -Math.Int((s - image.GetHeight()) / 2), s, s).Rotate(a);
+}
+
+frames = %(frames)d;
+for (f = 0; f < frames; f++) {
+    if (f < 10) n = "0" + f; else n = "" + f;
+    spinner[f] = Image("throbber-" + n + ".png");
+}
+title_image = Image.Text(title_text, 1, 1, 1, 1, "Noto Sans Medium 26");
+
+# Each screen apart (far from the others, so a sprite shows on its own only), its spinner and title placed in its
+# upright picture (the spinner in the middle, the title's middle 38%% of the way down, as the theme has them) and that
+# turned into the screen's own frame
+for (i = 0; Window.GetWidth(i); i++) {
+    w = Window.GetWidth(i);
+    h = Window.GetHeight(i);
+    a = angle_for(w, h);
+    ox = i * 100000;
+    Window.SetX(i, ox);
+    Window.SetY(i, 0);
+    # (the upright picture's size, and how far down the title's middle is from its middle)
+    if (Math.Abs(Math.Sin(a)) > 0.5) uh = w; else uh = h;
+    dy = uh * 0.382 - uh / 2;
+    for (f = 0; f < frames; f++) head[i].spinner[f] = turned(spinner[f], a);
+    head[i].sprite = Sprite(head[i].spinner[0]);
+    s = head[i].spinner[0];
+    head[i].sprite.SetPosition(ox + w / 2 - s.GetWidth() / 2, h / 2 - s.GetHeight() / 2, 1);
+    t = turned(title_image, a);
+    head[i].title = Sprite(t);
+    head[i].title.SetPosition(ox + w / 2 - dy * Math.Sin(a) - t.GetWidth() / 2, h / 2 + dy * Math.Cos(a) - t.GetHeight() / 2, 1);
+}
+heads = i;
+
+frame = 0;
+fun refresh() {
+    frame = (frame + 1) %% frames;
+    for (i = 0; i < heads; i++) head[i].sprite.SetImage(head[i].spinner[frame]);
+}
+if (frames > 0) Plymouth.SetRefreshFunction(refresh);
+"""
+
+
+def titles():
+    """The titles splash-theme gives the theme, in the system's language"""
+    try:
+        lang = re.search(r"^LANG=[\"']?(..)", open(f"{ROOT}/etc/locale.conf").read(), re.M)
+    except OSError:
+        lang = None
+    return {"pt": ("A encerrar...", "A reiniciar..."), "es": ("Apagando...", "Reiniciando..."),
+            "fr": ("Arrêt en cours...", "Redémarrage..."), "de": ("Wird heruntergefahren...", "Neustart...")
+            }.get(lang and lang.group(1), ("Shutting Down...", "Restarting..."))
+
+
+def screens():
+    """The newest screens file any user's desktop wrote: [(width, height, transform)]"""
+    files = sorted(glob.glob(f"{ROOT}/home/*/.local/state/agros/screens") + glob.glob(f"{ROOT}/root/.local/state/agros/screens"),
+                   key=lambda p: os.path.getmtime(p), reverse=True)
+    for path in files:
+        out = []
+        for line in open(path, errors="replace").read().splitlines():
+            parts = line.split()
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                out.append(tuple(int(p) for p in parts))
+        return out
+    return []
+
+
+def write(path, text):
+    """Put in place whole: Plymouth never reads half a file"""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(f"{path}.new", "w") as f:
+        f.write(text)
+    os.replace(f"{path}.new", path)
+
+
+def main():
+    try:
+        conf = open(f"{ROOT}/etc/plymouth/plymouthd.conf").read()
+    except OSError:
+        return
+    if not re.search(r"(?m)^Theme=cachyos-bootanimation-fast\s*$", conf):
+        return
+    shut, restart = titles()
+    turns = [f"turn[turns].w = {w}; turn[turns].h = {h}; turn[turns].a = {ANGLES[t]}; turns++;"
+             for w, h, t in screens() if t in ANGLES]
+    frames = len(glob.glob(f"{IMAGES}/throbber-[0-9][0-9].png"))
+    quote = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+    script = SCRIPT % {"shut": quote(shut), "restart": quote(restart), "turns": "\n".join(turns), "frames": frames}
+    write(f"{THEME}/agros-shutdown.script", script)
+    write(f"{THEME}/agros-shutdown.plymouth", "[Plymouth Theme]\nName=agros-shutdown\n"
+          "Description=AgrOS's shutdown splash, upright on every screen\nModuleName=script\n\n"
+          f"[script]\nImageDir={IMAGES.removeprefix(ROOT)}\nScriptFile=/run/plymouth/themes/agros-shutdown/agros-shutdown.script\n")
+    # (Plymouth's own settings kept, /etc's [Daemon] ShowDelay..., with this theme; the last file written, so the
+    # drop-in only finds one once the theme is there)
+    write(f"{OUT}/plymouthd.conf", re.sub(r"(?m)^Theme=.*$", "Theme=agros-shutdown", conf, count=1))
+
+
+if __name__ == "__main__":
+    main()

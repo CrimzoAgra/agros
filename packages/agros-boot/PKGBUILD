@@ -31,6 +31,12 @@ package() {
     cd "$startdir"
     install -Dm755 boot-menu "$pkgdir/usr/lib/agros/boot-menu"
     install -Dm755 splash-theme "$pkgdir/usr/lib/agros/splash-theme"
+    # The shutdown splash upright on rotated screens: made at each shutdown, read by Plymouth's shutdown units
+    install -Dm755 shutdown-splash "$pkgdir/usr/lib/agros/shutdown-splash"
+    install -Dm644 agros-shutdown-splash.service "$pkgdir/usr/lib/systemd/system/agros-shutdown-splash.service"
+    for _unit in poweroff reboot halt kexec; do
+        install -Dm644 plymouth-shutdown.conf "$pkgdir/usr/lib/systemd/system/plymouth-$_unit.service.d/agros-shutdown-splash.conf"
+    done
     install -Dm755 boot-loader "$pkgdir/usr/lib/agros/boot-loader"
     install -Dm755 "$_root/system/boot-video-mode" "$pkgdir/usr/lib/agros/boot-video-mode/boot-video-mode"
     install -Dm644 "$_root/.local/share/caelestia-greeter/screenmode.py" "$pkgdir/usr/lib/agros/boot-video-mode/screenmode.py"

@@ -295,3 +295,34 @@ if lid_closed() then dots.lid(true) end
 -- (after any game, one at a time), and that load reads the lid
 hl.bind("switch:on:Lid Switch", function() dots.lid(true) end, { locked = true })
 hl.bind("switch:off:Lid Switch", function() dots.lid(false) end, { locked = true })
+
+-- The screens' sizes and turns for the shutdown splash (agros-boot's shutdown-splash: Plymouth turns a screen only by
+-- the panel orientation the kernel gives it, which NVIDIA's driver gives none, so it reads the desktop's): a line each,
+-- width height transform, in ~/.local/state/agros/screens. Written when it changes, after the rules apply (Hyprland's
+-- start, a reload, the screens' layout changing)
+local function note_screens()
+    local lines = {}
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.width and m.height then
+            lines[#lines + 1] = string.format("%d %d %d\n", m.width, m.height, m.transform or 0)
+        end
+    end
+    local text, dir = table.concat(lines), (os.getenv("HOME") or "") .. "/.local/state/agros"
+    local old = io.open(dir .. "/screens")
+    if old then
+        local same = old:read("a") == text
+        old:close()
+        if same then return end
+    end
+    local f = io.open(dir .. "/screens.new", "w")
+    if not f then
+        os.execute("mkdir -p '" .. dir:gsub("'", "'\\''") .. "'")
+        f = io.open(dir .. "/screens.new", "w")
+        if not f then return end
+    end
+    f:write(text)
+    f:close()
+    os.rename(dir .. "/screens.new", dir .. "/screens")
+end
+dots.note_screens = note_screens
+for _, event in ipairs({ "hyprland.start", "config.reloaded", "monitor.layout_changed" }) do hl.on(event, note_screens) end

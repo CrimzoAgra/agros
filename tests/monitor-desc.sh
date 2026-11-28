@@ -6,7 +6,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 command -v lua >/dev/null || { echo "skip monitor-desc (no lua)"; exit 0; }
 out=$(cd "$here" && HOME=$t lua -e '
-hl = { get_monitors = function() return { { name = "HDMI-A-1", description = "Samsung Electric Company C24F390 SERIAL1" } } end,
+hl = { on = function() end, get_monitors = function() return { { name = "HDMI-A-1", description = "Samsung Electric Company C24F390 SERIAL1" } } end,
        monitor = function(r) io.write(r.output, "\n") end, bind = function() end,
        dsp = { exec_cmd = function() end } }
 dots = { setting = function() end, settings = function() return {} end }
@@ -24,7 +24,7 @@ mkdir -p "$t/.config/caelestia/user/hosts"
 echo 'error("a mistake")' >"$t/.config/caelestia/user/hosts/$(cat /proc/sys/kernel/hostname).lua"
 out=$(cd "$here" && HOME=$t lua -e '
 package.path = os.getenv("HOME") .. "/.config/caelestia/?.lua;" .. package.path
-hl = { get_monitors = function() return {} end, monitor = function(r) io.write("rule [", r.output, "]\n") end }
+hl = { on = function() end, get_monitors = function() return {} end, monitor = function(r) io.write("rule [", r.output, "]\n") end }
 dots = { setting = function() end, settings = function() return {} end }
 io.write(pcall(dofile, ".config/caelestia/user/monitors.lua") and "loaded\n" or "error\n")')
 [[ $out == $'rule []\nerror' ]] || { echo "FAIL: a broken host file left screens without a rule: $out"; exit 1; }
@@ -48,7 +48,7 @@ local function listed(ms) return function(o)
     for _, m in ipairs(ms) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
     return r
 end end
-hl = { get_monitors = listed({ { name = "DP-1", description = "Fast One", available_modes = modes },
+hl = { on = function() end, get_monitors = listed({ { name = "DP-1", description = "Fast One", available_modes = modes },
                                           { name = "DP-4", description = "Off One", available_modes = modes, enabled = false },
                                           { name = "DP-2", description = "Named One", available_modes = modes },
                                           { name = "Virtual-1", description = "", available_modes = {
@@ -92,7 +92,7 @@ if os.getenv("EXTRA") ~= "" then
     list[#list + 1] = { name = "DP-2", description = "Named One", available_modes = {} }
     list[#list + 1] = { name = "DP-5", description = "", available_modes = {} }
 end
-hl = { get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
+hl = { on = function() end, get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
            local r = {}
            for _, m in ipairs(list) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
            return r
@@ -149,7 +149,7 @@ local list = { { name = "eDP-1", description = "Panel" }, { name = "DP-1", descr
 -- (a third screen already off: Hyprland lists it only with all)
 if mine["screens.Dark.enabled"] == false then list[3] = { name = "DP-2", description = "Dark", enabled = false } end
 if os.getenv("REV") ~= "" then list = { list[3] or list[2], list[3] and list[2] or list[1], list[3] and list[1] } end
-hl = { get_monitors = function(o)
+hl = { on = function() end, get_monitors = function(o)
            local r = {}
            for _, m in ipairs(list) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
            return r
@@ -183,4 +183,29 @@ for rev in "" 1; do
     grep -q "^desc:Panel true" <<<"${out%%--*}" && ! grep -q "^desc:Ext true" <<<"${out%%--*}" ||
         fail "every screen off: not the main one kept on (order ${rev:-as listed}): $out"
 done
+# The screens' sizes and turns written for the shutdown splash (agros-boot's shutdown-splash): a line each, width
+# height transform, once Hyprland has applied the rules (its start, a reload); not written again when unchanged
+rm -rf "$t/.config/caelestia/user/hosts"  # (the broken host file above, out of the way)
+out=$(cd "$here" && HOME=$t lua -e '
+local on = {}
+hl = { on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
+       get_monitors = function() return { { name = "HDMI-A-1", description = "S", width = 1920, height = 1080, transform = 3 },
+                                         { name = "DP-1", description = "M", width = 2560, height = 1440, transform = 0 } } end }
+dots = { setting = function() end, settings = function() return {} end }
+dofile(".config/caelestia/user/monitors.lua")
+io.write(on["hyprland.start"] and on["config.reloaded"] and "hooked\n" or "not hooked\n")
+on["config.reloaded"]()')
+[[ $out == hooked ]] || fail "the screens file not written at Hyprland's start and reloads: $out"
+[[ $(cat "$t/.local/state/agros/screens" 2>/dev/null) == $'1920 1080 3\n2560 1440 0' ]] ||
+    fail "the screens file not as the desktop has them: $(cat "$t/.local/state/agros/screens" 2>&1)"
+touch -d 2000-01-01 "$t/.local/state/agros/screens"
+(cd "$here" && HOME=$t lua -e '
+local on = {}
+hl = { on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
+       get_monitors = function() return { { name = "HDMI-A-1", description = "S", width = 1920, height = 1080, transform = 3 },
+                                         { name = "DP-1", description = "M", width = 2560, height = 1440, transform = 0 } } end }
+dots = { setting = function() end, settings = function() return {} end }
+dofile(".config/caelestia/user/monitors.lua")
+on["config.reloaded"]()')
+[[ $(stat -c %Y "$t/.local/state/agros/screens") -lt 1000000000 ]] || fail "the screens file written again, unchanged"
 echo "ok monitor-desc"

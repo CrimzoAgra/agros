@@ -1,0 +1,15 @@
+# The shutdown and restart splash upright on rotated screens (shutdown-splash): made as the computer shuts down,
+# before Plymouth starts; its shutdown units read what it made (their drop-in, plymouth-shutdown.conf). Failing, it's
+# Plymouth's own splash as before
+[Unit]
+Description=AgrOS shutdown splash, upright on every screen
+DefaultDependencies=no
+Before=plymouth-poweroff.service plymouth-reboot.service plymouth-halt.service plymouth-kexec.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/agros/shutdown-splash
+TimeoutStartSec=5
+
+[Install]
+WantedBy=poweroff.target reboot.target halt.target kexec.target

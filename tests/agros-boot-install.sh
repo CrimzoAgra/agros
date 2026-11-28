@@ -215,7 +215,7 @@ grep -qx 'GRUB_TIMEOUT=3' "$r/etc/default/grub" && ! grep -q grub-mkconfig <<<"$
 # (the menu made again with it), and the watch turned on
 echo old >"$r/boot/grub/grub.cfg"; rm -f "$t/calls"
 pac post_upgrade >/dev/null
-grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service' <<<"$(calls)" ||
+grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service agros-shutdown-splash.service' <<<"$(calls)" ||
     fail "an upgrade to the boots counted didn't make GRUB's menu again: $(calls)"
 rm "$r/usr/lib/agros/boot-menu"
 # With AGROS_ROOT, a boot tool of the system's (here a link to one) refused before anything is done

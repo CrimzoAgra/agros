@@ -1550,6 +1550,13 @@ brings each change; nothing to run by hand).
   are underway (N%)", pacman's packages, of those its dry run counts, the first 85, its hooks the rest, 100 once
   done), and the
   shutdown splash is Plymouth's own (`plymouth-poweroff`/`-reboot`)
+- **`agros-boot`** also: the shutdown and restart splash upright on a rotated screen. Plymouth turns a screen only by
+  the panel orientation the kernel gives it, and NVIDIA's driver gives none, so it drew a portrait screen's splash on
+  its side. `monitors.lua` notes each screen's size and turn (`~/.local/state/agros/screens`); at shutdown
+  `agros-shutdown-splash.service` (`shutdown-splash`) makes the theme `agros-shutdown` in `/run/plymouth/themes`, a
+  Plymouth script drawing CachyOS's spinner and the title on each screen turned as the desktop turns it, and a
+  `plymouthd.conf` with it that Plymouth's shutdown units read instead of `/etc`'s (their drop-in). Only while AgrOS's
+  splash is the one set; the boot splash is unchanged
 - **`agros-boot`** also: no "no video" between the login screen and the desktop. `system/boot-video-mode` at every boot
   gives the kernel console each connected screen's best mode as a `video=` boot option, and only
   rebuilds the boot entries when the screens changed (a rebuild that fails, `/boot` full: the options put back, tried
