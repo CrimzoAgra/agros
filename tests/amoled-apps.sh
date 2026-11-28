@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AMOLED black in the apps (amoled-apps, cli.json's theme.postHook): in dark mode with look.amoled on (or unset),
 # Caelestia's theming run again with the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the
-# shell's), the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
+# shell's), the terminal's background opaque, the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
 # Caelestia's command a stand-in here, recording what it's given
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -14,10 +14,12 @@ cat >"$t/py/caelestia/utils/theme.py" <<'P'
 import fcntl, json, os
 def get_config():
     return {"theme": {"postHook": "~/.local/bin/amoled-apps", "enableGtk": False}, "record": {}}
+def gen_sequences(colours):
+    return f"\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:{colours['surface'][0:2]}/{colours['surface'][2:4]}/{colours['surface'][4:6]}\x1b\\"
 def apply_colours(colours, mode):
     fcntl.flock(0, fcntl.LOCK_EX | fcntl.LOCK_NB)  # (would fail here, as the calling run holds it)
     with open(os.environ["OUT"], "w") as f:
-        json.dump({"colours": colours, "mode": mode, "config": get_config()}, f)
+        json.dump({"colours": colours, "mode": mode, "config": get_config(), "terms": gen_sequences(colours)}, f)
 P
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
 run() { rm -f "$t/out"; HOME=$t/home OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
@@ -26,6 +28,8 @@ run dark
 got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
 [[ $got == '["000000","000000","000000","121216","1e1e1e","b4c5ff","dark",null,false]' ]] ||
     fail "the apps' colours not the shell's AMOLED ones, or the hook run again / its settings lost: $got"
+[[ $(jq -r .terms "$t/out") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
+    fail "the terminal's background not black and opaque: $(jq .terms "$t/out")"
 echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
 run dark
 [[ ! -e $t/out ]] || fail "AMOLED off: the apps themed black anyway"
