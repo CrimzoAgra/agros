@@ -515,11 +515,11 @@ def menus_inside():
     rel = "components/controls/Menu.qml"
     s = swap(read(rel), "            return item.mapToItem(root.parent, off, 0).x + root.marginX;\n",
              "            const at = item.mapToItem(root.parent, off, 0).x + root.marginX;\n"
-             "            return Math.max(0, Math.min(at, root.parent.width - width)); // caelestia-overlay: inside the window\n",
+             "            return root.parent ? Math.max(0, Math.min(at, root.parent.width - width)) : at; // caelestia-overlay: inside the window (once it has one)\n",
              "the menu's place across")
     s = swap(s, "            return item.mapToItem(root.parent, 0, off).y + root.marginY;\n",
              "            const at = item.mapToItem(root.parent, 0, off).y + root.marginY;\n"
-             "            return Math.max(0, Math.min(at, root.parent.height - height)); // caelestia-overlay: inside the window\n",
+             "            return root.parent ? Math.max(0, Math.min(at, root.parent.height - height)) : at; // caelestia-overlay: inside the window (once it has one)\n",
              "the menu's place down")
     return {rel: s}
 

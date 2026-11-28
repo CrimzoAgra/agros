@@ -448,6 +448,9 @@ for d, _, files in os.walk(dst):
 P
 # lint_new <Caelestia> <patched copy>: those findings, one a line (none: qmllint not installed)
 lint_new() { [[ ! -x /usr/lib/qt6/bin/qmllint ]] || python3 -I "$t/lint.py" "$1" "$2" "$(mktemp -d -p "$t")"; }
+# A menu kept inside its window, and left where it is before it has one (no parent yet: reading its size warned)
+[[ $(grep -c 'return root.parent ? Math.max(0, Math.min(at, root.parent.\(width - width\|height - height\))) : at;' \
+    "$dst/components/controls/Menu.qml") == 2 ]] || fail "menus not kept inside their window, or clamped with no window yet"
 new=$(lint_new /etc/xdg/quickshell/caelestia "$dst")
 [[ -z $new ]] || fail "the patched QML uses what Caelestia doesn't have (qmllint): $new"
 # (on any Qt: a Hyprland type imported as Quickshell passes it on not reported, a misspelt one and one used without
