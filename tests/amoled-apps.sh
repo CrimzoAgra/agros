@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AMOLED black in the apps (amoled-apps, cli.json's theme.postHook): in dark mode with look.amoled on (or unset),
 # Caelestia's theming run again with the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the
-# shell's), the terminal's background opaque, the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
+# shell's), the terminal's background 95% opaque, the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
 # Caelestia's command a stand-in here, recording what it's given
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -28,8 +28,8 @@ run dark
 got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
 [[ $got == '["000000","000000","000000","121216","1e1e1e","b4c5ff","dark",null,false]' ]] ||
     fail "the apps' colours not the shell's AMOLED ones, or the hook run again / its settings lost: $got"
-[[ $(jq -r .terms "$t/out") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
-    fail "the terminal's background not black and opaque: $(jq .terms "$t/out")"
+[[ $(jq -r .terms "$t/out") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/f2\e\\' ]] ||
+    fail "the terminal's background not black at 95%: $(jq .terms "$t/out")"
 echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
 run dark
 [[ ! -e $t/out ]] || fail "AMOLED off: the apps themed black anyway"
