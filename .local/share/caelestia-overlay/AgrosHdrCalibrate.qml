@@ -43,6 +43,11 @@ Scope {
             readonly property int boxW: Math.round(width * 0.32)
             readonly property int boxH: Math.round(height * 0.3)
             property string problem
+            // (the window at the screen's size: it opens smaller for a moment, and a pattern drawn then flickered into
+            // place; and the first pattern set: the logo's shape is only shown once the shader is there to take it,
+            // not plain on black for the moment before)
+            readonly property bool sized: width >= screen.width - 2 && height >= screen.height - 2
+            property bool ready
 
             function setLevel(): void {
                 // (with the box's size: the window opens small and grows, and a level drawn then stayed a small square
@@ -78,6 +83,7 @@ Scope {
             onBlackNitsChanged: setLevel()
             onBoxWChanged: setLevel()
             onBoxHChanged: setLevel()
+            onSizedChanged: setLevel()
             Component.onCompleted: setLevel()
 
             // The pattern's level: one hdr-pattern at a time, the latest wanted once it's done
@@ -88,7 +94,7 @@ Scope {
                 property string shown
 
                 function next(): void {
-                    if (running || wanted === shown || win.boxW <= 0)
+                    if (running || wanted === shown || !win.sized)
                         return;
                     shown = wanted;
                     command = [`${Quickshell.env("HOME")}/.local/bin/hdr-pattern`, "show", win.cal?.screen ?? "", ...wanted.split(" ")];
@@ -98,7 +104,10 @@ Scope {
                 stderr: StdioCollector {
                     onStreamFinished: win.problem = text.trim().split("\n").pop().replace(/^hdr-pattern: /, "")
                 }
-                onExited: next()
+                onExited: {
+                    win.ready = true;
+                    next();
+                }
             }
 
             Item {
@@ -124,6 +133,7 @@ Scope {
                     color: "black"
 
                     Image {
+                        visible: win.ready
                         anchors.centerIn: parent
                         height: Math.round(parent.height * 0.6)
                         width: height
