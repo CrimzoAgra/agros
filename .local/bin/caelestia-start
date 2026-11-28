@@ -79,11 +79,6 @@ if [[ -e $again ]]; then
 fi
 # (even when the build failed: Caelestia as it comes, rather than no bar at all; it daemonizes and returns. Its CLI
 # failing (a Python update it isn't rebuilt for yet): the qs it runs, directly)
-# Qt's single-threaded render loop: the shell's animations at about 60 frames a second (the screen's own rate, if it's
-# lower), not as fast as the screen goes (300 on a high refresh one): measured, half the frames drawn as it starts, and
-# steadier (the threaded one, waiting on each window's own frame from Hyprland, came 22 ms apart under load, not 16).
-# One set already (a test's) is kept
-export QSG_RENDER_LOOP=${QSG_RENDER_LOOP:-basic}
 caelestia shell -d >>"$log" 2>&1 9>&- || qs -c caelestia -n -d >>"$log" 2>&1 9>&-
 for _ in $(seq 300); do "$helpers/qs-running" /quickshell/caelestia/shell.qml && break; sleep 0.1; done
 # ...and its config loaded: it answers on its IPC. One that doesn't load leaves Quickshell running with nothing on
