@@ -983,7 +983,24 @@ hl.window_rule({ match = { modal = true }, float = true })
 local function is_settings(win)
     return win.class == "org.quickshell" and (win.title or ""):find("^Nexus") ~= nil
 end
+-- No blur behind it while it pops in (its tag, taken off once animations.lua's windowsIn, 0.5 s, is over): it's
+-- see-through and floating, so Hyprland blurred what's behind it again on every frame of the animation, and the GPU's
+-- frames came 27 ms apart instead of 20. A tag a reload left (its timer gone) taken off as the config loads
+hl.window_rule({ match = { tag = "dots_opening" }, no_blur = true })
+local function opened(address)
+    hl.dispatch(hl.dsp.window.tag({ tag = "-dots_opening", window = "address:" .. address }))
+end
+for _, w in ipairs(hl.get_windows() or {}) do
+    for _, t in ipairs(w.tags or {}) do
+        if t:gsub("%*$", "") == "dots_opening" then opened(w.address) end
+    end
+end
 local function on_open(win, retried)
+    if win and not retried and is_settings(win) then
+        hl.dispatch(hl.dsp.window.tag({ tag = "+dots_opening", window = "address:" .. win.address }))
+        local address = win.address
+        hl.timer(function() opened(address) end, { timeout = 600, type = "oneshot" })
+    end
     if win and win.floating and not retried and is_settings(win) and (win.fullscreen or 0) == 0
         and win.workspace and (win.workspace.id or 0) >= 1 then
         return place(win, cascaded(win, standard_box(win)))

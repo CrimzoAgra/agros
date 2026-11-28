@@ -718,6 +718,17 @@ WINDOWS = { nexus }
 sent = {}; fire("window.open", nexus)
 local r0 = result()
 check("settings open at the standard height", r0.h, math.floor(SCREENS[1].height * 0.6 + 0.5))
+-- Without blur behind it while it pops in: tagged as it opens, the tag taken off when the animation is over
+HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = true, {}, {}
+sent = {}; fire("window.open", nexus)
+local opening = {}
+for _, d in ipairs(sent) do if d[1] == "window.tag" then opening[#opening + 1] = d[2].tag end end
+check("settings tagged as it opens", opening[1], "+dots_opening")
+check("the tag's timer: past the pop-in", TIMER_SETS[1], 600)
+sent = {}; HELD_TIMERS[1]()
+check("the tag taken off after it", result().tag, "-dots_opening")
+HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = false, {}, {}
+sent = {}
 local qpop = { address = "0xn2", class = "org.quickshell", title = "Updates", floating = true, fullscreen = 0, pid = 1,
                tags = {}, workspace = ws(1), monitor = SCREENS[1], at = { x = 600, y = 300 }, size = { x = 700, y = 500 } }
 WINDOWS = { qpop }
