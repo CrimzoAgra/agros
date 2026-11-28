@@ -215,14 +215,15 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- HDR always ("on": the Settings app offers it on a screen that takes it): 10-bit, the desktop's SDR colours shown
     -- in it as the Settings app's HDR rows set them (calibrated against its pattern): white at .brightness nits (250;
     -- the screen's own brightness is locked in HDR), black at .black (0: Hyprland's 0.2 and 80 left the desktop grey and
-    -- washed out), .gamma "srgb" or 2.2 (Hyprland's sRGB curve lifted the darks), .saturation in % (100). Else
+    -- washed out; below 0, down to -0.5, the darkest greys clipped to black as a screen's own SDR mode shows them: its
+    -- shader clamps before encoding, nothing breaks), .gamma "srgb" or 2.2 (Hyprland's sRGB curve lifted the darks), .saturation in % (100). Else
     -- Hyprland's own: SDR, switched to HDR while a fullscreen game or video in HDR asks (render.cm_auto_hdr)
     local hdr = s.hdr == "on"
     local function within(v, lo, hi, default)
         v = tonumber(v)
         return v and v >= lo and v <= hi and v or default
     end
-    local white, black = within(s.brightness, 80, 1000, 250), within(s.black, 0, 1, 0)
+    local white, black = within(s.brightness, 80, 1000, 250), within(s.black, -0.5, 1, 0)
     local saturation = within(s.saturation, 50, 200, 100) / 100
     -- A main screen: it at 0x0, the others where the host file puts them (not at 0x0: that's the main's now), else to
     -- its right

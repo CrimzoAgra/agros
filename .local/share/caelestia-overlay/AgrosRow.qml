@@ -155,7 +155,7 @@ ConnectedRect {
             sourceComponent: listC
         }
 
-        // The logo for the white (about 245 of 255 on white) or the black (about 2 of 255 on black): the slider set where
+        // The logo for the white (about 245 of 255 on white) or the black (about 5 of 255 on black): the slider set where
     // it's only just seen. The logo itself (its colour #bec4ee) faint over its background, no shader: a MultiEffect mask
     // drew nothing here
     Component {
@@ -177,9 +177,7 @@ ConnectedRect {
                 height: 96
                 sourceSize: Qt.size(96, 96)
                 source: "file:///usr/share/icons/hicolor/scalable/apps/agros-logo.svg"
-                // (on black about 2 of 255, some 0.005 nits at 200 nits' white: at 5, 0.03 nits, a mini-LED showed it
-                // plainly at every black level)
-                opacity: logoBox.white ? 0.15 : 0.01
+                opacity: logoBox.white ? 0.15 : 0.025
             }
 
             StyledText {

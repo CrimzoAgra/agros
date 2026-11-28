@@ -79,7 +79,7 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.Fast One.mode"] = "3840x2160@60.00", ["screens.Off One.mode"] = "1920x1080@60.00",
                ["screens.Off One.scale"] = "0", ["screens.Off One.position"] = "left of it",
                ["screens.DP-5.scale"] = "1.25", ["screens.DP-5.enabled"] = false, ["screens.Other One.hdr"] = "on", ["screens.Other One.brightness"] = "300",
-               ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = "0.05",
+               ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = os.getenv("BLACK") or "0.05",
                ["screens.Fast One.hdr"] = "" }
 local list = { { name = "DP-1", description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
@@ -110,6 +110,8 @@ grep -qx "desc:Fast One 1920x1080@143.98 1.5 auto-right true" <<<"$out" ||
 grep -qx "desc:Other One preferred auto 0x0 nil" <<<"$out" || fail "the main screen not at 0x0, or every screen off: $out"
 # (HDR always: 10-bit, HDR colour, SDR as an SDR screen shows it, its white as set; Automatic, empty: Hyprland's own, no colour mode set)
 grep -qx "cm desc:Other One hdr 10 gamma22 0.05 300 1.2" <<<"$out" && ! grep -q "^cm desc:Fast One" <<<"$out" || fail "HDR not as set: $out"
+# (a black below 0, the darkest greys clipped to black: kept as set)
+grep -qx "cm desc:Other One hdr 10 gamma22 -0.05 300 1.2" <<<"$(BLACK=-0.05 settings)" || fail "a black below 0 not kept: $(BLACK=-0.05 settings | grep '^cm')"
 out=$(settings 1)
 # (and a scale and position from a hand edit that Hyprland can't take left out: the rule that applied, to the main's right)
 grep -qx "desc:Off One 1920x1080@60.00 auto auto-right nil" <<<"$out" ||

@@ -682,9 +682,11 @@ def screens_groups():
                                 " brightness control is locked in HDR). Move it until the logo is only just seen on the"
                                 " white. Games and videos in HDR set their own."},
                 {"key": f"screens.{d}.black", "label": "Black (black level in HDR)", "type": "number", "default": 0,
-                 "min": 0, "max": 0.5, "step": 0.005, "apply": "hypr", "live": True, "pattern": "hdr-black",
-                 "description": "How dark the desktop's black is with HDR always on, in nits. Move it until the logo is"
-                                " only just seen on the black."},
+                 "min": -0.2, "max": 0.5, "step": 0.005, "apply": "hypr", "live": True, "pattern": "hdr-black",
+                 "description": "How dark the desktop's darkest tones are with HDR always on, in nits. Above 0: black"
+                                " lighter. Below 0: the darkest greys black too, as a screen's own SDR mode shows them"
+                                " (Hyprland's SDR in HDR keeps them). Move it until the logo is only just seen on the"
+                                " black."},
                 {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
                  "description": "How the desktop's dark tones are shown with HDR always on. 2.2, as most screens show"
                                 " SDR: deeper shadows. sRGB: lighter ones.",
