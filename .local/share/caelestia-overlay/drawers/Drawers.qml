@@ -383,6 +383,19 @@ Variants {
                 deform: barPanelBg.deformMatrix
             }
 
+            // (across: the bar's colour, solid, behind it all along: its far end lies in the right window's part, which
+            // draws the border there, and the bar's hover tints and the edges of its icons and text over it were
+            // see-through, blended by Hyprland. In HDR that came out brighter: a second highlight round the clock and
+            // the tray's arrow, which the open tray's solid black cut through. Not with the shell see-through)
+            Rectangle {
+                visible: scope.barAcross && left.surfaceColour.a >= 1
+                x: barWrapper.x
+                y: barWrapper.y
+                width: barWrapper.width
+                height: barWrapper.height
+                color: left.surfaceColour
+            }
+
             Bar.BarWrapper {
                 id: barWrapper
 
