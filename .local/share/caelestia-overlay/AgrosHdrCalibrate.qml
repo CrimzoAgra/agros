@@ -45,7 +45,9 @@ Scope {
             property string problem
 
             function setLevel(): void {
-                pattern.wanted = step === "white" ? `white ${Math.round(white)}` : `black ${blackNits}`;
+                // (with the box's size: the window opens small and grows, and a level drawn then stayed a small square
+                // in the logo's middle until the slider moved)
+                pattern.wanted = `${step === "white" ? `white ${Math.round(white)}` : `black ${blackNits}`} ${boxW} ${boxH}`;
                 pattern.next();
             }
             function done(): void {
@@ -75,6 +77,7 @@ Scope {
             onWhiteChanged: setLevel()
             onBlackNitsChanged: setLevel()
             onBoxWChanged: setLevel()
+            onBoxHChanged: setLevel()
             Component.onCompleted: setLevel()
 
             // The pattern's level: one hdr-pattern at a time, the latest wanted once it's done
@@ -88,7 +91,7 @@ Scope {
                     if (running || wanted === shown || win.boxW <= 0)
                         return;
                     shown = wanted;
-                    command = [`${Quickshell.env("HOME")}/.local/bin/hdr-pattern`, "show", win.cal?.screen ?? "", ...wanted.split(" "), `${win.boxW}`, `${win.boxH}`];
+                    command = [`${Quickshell.env("HOME")}/.local/bin/hdr-pattern`, "show", win.cal?.screen ?? "", ...wanted.split(" ")];
                     running = true;
                 }
 
