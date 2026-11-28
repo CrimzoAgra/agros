@@ -341,7 +341,7 @@
             {
               "key": "look.amoled",
               "label": "AMOLED black",
-              "description": "Light or dark's AMOLED: in dark mode, the shell pure black.",
+              "description": "Light or dark's AMOLED: in dark mode, the shell and the apps it themes pure black.",
               "type": "bool",
               "hidden": true,
               "default": true

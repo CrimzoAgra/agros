@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# AMOLED black in the apps (amoled-apps, cli.json's theme.postHook): in dark mode with look.amoled on (or unset),
+# Caelestia's theming run again with the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the
+# shell's), the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
+# Caelestia's command a stand-in here, recording what it's given
+set -euo pipefail
+# shellcheck source=lib.sh source-path=SCRIPTDIR
+. "$(dirname "$0")/lib.sh"
+grep -q '"postHook": "~/.local/bin/amoled-apps"' "$here/.config/caelestia/cli.json" || fail "cli.json doesn't run amoled-apps after theming"
+mkdir -p "$t/py/caelestia/utils" "$t/home/.config/dots"
+: >"$t/py/caelestia/__init__.py"
+: >"$t/py/caelestia/utils/__init__.py"
+cat >"$t/py/caelestia/utils/theme.py" <<'P'
+import fcntl, json, os
+def get_config():
+    return {"theme": {"postHook": "~/.local/bin/amoled-apps", "enableGtk": False}, "record": {}}
+def apply_colours(colours, mode):
+    fcntl.flock(0, fcntl.LOCK_EX | fcntl.LOCK_NB)  # (would fail here, as the calling run holds it)
+    with open(os.environ["OUT"], "w") as f:
+        json.dump({"colours": colours, "mode": mode, "config": get_config()}, f)
+P
+colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
+run() { rm -f "$t/out"; HOME=$t/home OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
+run dark
+[[ -f $t/out ]] || fail "unset AMOLED in dark mode: the apps not themed again"
+got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
+[[ $got == '["000000","000000","000000","121216","1e1e1e","b4c5ff","dark",null,false]' ]] ||
+    fail "the apps' colours not the shell's AMOLED ones, or the hook run again / its settings lost: $got"
+echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
+run dark
+[[ ! -e $t/out ]] || fail "AMOLED off: the apps themed black anyway"
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run light
+[[ ! -e $t/out ]] || fail "light mode: the apps themed black"
+echo "ok amoled-apps"

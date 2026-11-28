@@ -383,7 +383,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     border, rounding, blur, the touchpad)
 - **`.config/caelestia/shell.json`**: Caelestia settings (AgrOS's; each account's copy changes from the Settings app,
   which puts AgrOS's value back as the default)
-- **`.config/caelestia/cli.json`**: the settings of Caelestia's command (`caelestia`). Its screen recorder
+- **`.config/caelestia/cli.json`**: the settings of Caelestia's command (`caelestia`): after it themes the apps,
+  `amoled-apps` (AMOLED black in them too, below). Its screen recorder
   (`caelestia record`: Ctrl+Alt+R and the quick settings' recorder) runs gpu-screen-recorder with
   `-fallback-cpu-encoding yes` (`record.extraArgs`): without a hardware video encoder (a VM's graphics card, VMware's)
   it refused to start ("Recording failed"); with the option it encodes on the CPU there, and still on the graphics
@@ -425,6 +426,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       Dark theme switch; `look.mode` sets the hidden `look.amoled`, `amoled`; on by default): in dark mode the scheme's backgrounds pure black, the bar, its border and the panels, the surfaces on them darkened
       to match; read live from `settings.json`, and with the scheme before the shell's first frame (it started in
       Caelestia's default dark for a moment)
+      The apps Caelestia themes (GTK and Qt apps, the terminal, Discord, Spotify, btop, fuzzel, Zed...) the same:
+      `.local/bin/amoled-apps`, Caelestia's command's `theme.postHook` (`cli.json`), themes them again with those colours
+      after each theming, and so as AMOLED is turned on or off (the mode set again)
     - Nothing redrawn while a panel just sits open: a text field's cursor stops blinking 10 s after the last key,
       click or focus, solid till the next (`cursor_blink_rest`: each blink redrew the open Super menu's window ~13
       times, and the shell's other windows once), and the dashboard's gauges jump changes under 5 points

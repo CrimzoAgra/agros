@@ -1,5 +1,8 @@
 {
     "record": {
         "extraArgs": ["-fallback-cpu-encoding", "yes"]
+    },
+    "theme": {
+        "postHook": "~/.local/bin/amoled-apps"
     }
 }

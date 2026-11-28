@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""amoled-apps: Settings' AMOLED black in the apps Caelestia themes too (GTK and Qt apps, the terminal, Discord,
+Spotify, btop, fuzzel, Zed...), not only the shell. Run by Caelestia's command after it themes them (cli.json:
+theme.postHook, with the scheme in SCHEME_MODE and SCHEME_COLOURS), so also as the Settings app turns AMOLED on or off
+(it sets the mode again). In dark mode with look.amoled on (~/.config/dots/settings.json; on unless it says off), the
+apps themed again with the shell's AMOLED colours (the overlay's amoled, Colours.qml): its backgrounds black, the
+surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming stays"""
+import colorsys
+import json
+import os
+import types
+from pathlib import Path
+
+# (as the shell's: change both together)
+BLACK = ("background", "surface", "surfaceDim", "surfaceContainerLowest", "surfaceContainerLow")
+DARKER = ("surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "surfaceVariant", "surfaceBright")
+
+
+def amoled_on():
+    try:
+        return json.loads((Path.home() / ".config/dots/settings.json").read_text()).get("look.amoled") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def darker(colour, factor=1.7):
+    """Qt.darker's: the HSV value divided by factor"""
+    h, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    return "".join(f"{round(c * 255):02x}" for c in colorsys.hsv_to_rgb(h, s, v / factor))
+
+
+def blackened(colours):
+    out = dict(colours)
+    for name in BLACK:
+        if name in out:
+            out[name] = "000000"
+    for name in DARKER:
+        if name in out:
+            out[name] = darker(out[name])
+    return out
+
+
+def main():
+    try:
+        colours = json.loads(os.environ["SCHEME_COLOURS"])
+    except (KeyError, ValueError):
+        return
+    mode = os.environ.get("SCHEME_MODE")
+    if mode != "dark" or not isinstance(colours, dict) or not amoled_on():
+        return
+    from caelestia.utils import theme
+
+    # Caelestia's own theming, run again with these colours: without its lock (held by the run that called this, which
+    # would make this one do nothing) and without its post hook (this)
+    theme.fcntl = types.SimpleNamespace(flock=lambda *_: None, LOCK_EX=0, LOCK_NB=0)
+    config = theme.get_config()
+    hooked = {k: v for k, v in config.get("theme", {}).items() if k != "postHook"}
+    theme.get_config = lambda: {**config, "theme": hooked}
+    theme.apply_colours(blackened(colours), mode)
+
+
+if __name__ == "__main__":
+    main()
