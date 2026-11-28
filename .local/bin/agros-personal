@@ -272,8 +272,13 @@ personal_restore() {
         echo "Waiting for AgrOS's first setup to finish (apps downloading)..."
         while kill -0 "$pid" 2>/dev/null && [[ -e $st/setup-running ]]; do sleep 2; done
     fi
-    list=$(personal_gpg -d "$file" | tar -itf -) ||
-        { echo "$file couldn't be read (a wrong passphrase?): nothing brought back."; return 1; }
+    # (encrypted with a passphrase, and that one: gpg passes a file that isn't encrypted at all straight through, with
+    # no passphrase asked, and one left on a drive brought anything into your home, autostart and shell setup too)
+    local sf
+    sf=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/personal-status.XXXXXX")
+    list=$(personal_gpg --status-file "$sf" -d "$file" | tar -itf -) && grep -q '^\[GNUPG:\] DECRYPTION_OKAY' "$sf" ||
+        { rm -f "$sf"; echo "$file couldn't be read (a wrong passphrase, or not a save made with one): nothing brought back."; return 1; }
+    rm -f "$sf"
     prof=$(firefox_profile)
     [[ $prof == "$HOME"/* ]] || prof=  # (kept outside your home: brought back by hand)
     # LibreWolf's files into its profile here; none yet (LibreWolf never started): left out, said below

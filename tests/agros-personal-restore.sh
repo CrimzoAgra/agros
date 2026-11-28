@@ -73,6 +73,12 @@ echo '{"services": {"weatherLocation": ""}}' >"$new/.config/caelestia/shell.json
 echo "wrong" >"$t/pass"
 run "$new" personal_main >/dev/null 2>&1 && fail "a wrong passphrase was taken"
 [[ $(cat "$new/.config/equibop/sessionData/token") == mine ]] || fail "a wrong passphrase still changed files"
+# ...nor a file on the drive that isn't encrypted at all (gpg passes it straight through, no passphrase asked): one
+# left there by anyone would unpack anything into your home
+mkdir -p "$t/plain/.config/autostart" "$t/plaindrive"; echo evil >"$t/plain/.config/autostart/evil.desktop"
+tar -C "$t/plain" -cf - .config | gpg --batch --quiet --store -z6 -o "$t/plaindrive/dotfiles-personal.tar.gpg"
+run "$new" personal_main x "$t/plaindrive" >/dev/null 2>&1 && fail "a save that isn't encrypted was taken"
+[[ ! -e $new/.config/autostart/evil.desktop ]] || fail "a save that isn't encrypted was unpacked into the home"
 echo "correct horse battery staple" >"$t/pass"
 # Wrong at the first ask only (the file's list), right at the next: nothing brought back (it was brought back over your
 # files, none of them backed up)
