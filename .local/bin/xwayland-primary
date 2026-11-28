@@ -15,7 +15,7 @@ out=$(jq -r --arg d "$main" --arg w "$ws1" '[(.[] | select($d != "" and .descrip
 # just plugged in reaches it a moment after Hyprland's reload
 for _ in $(seq 20); do
     # (xrandr says yes to a screen XWayland doesn't know yet, a warning only: asked whether it's there first)
-    xrandr --listmonitors 2>/dev/null | grep -qw -- "$out" && xrandr --output "$out" --primary 2>/dev/null && exit 0
+    grep -qw -- "$out" <<<"$(xrandr --listmonitors 2>/dev/null)" && xrandr --output "$out" --primary 2>/dev/null && exit 0
     sleep 0.5
 done
 exit 0
