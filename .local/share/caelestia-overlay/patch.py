@@ -1541,20 +1541,33 @@ def tray_click():
 """, "onPressed")
 
     tray = read("modules/bar/components/Tray.qml")
-    tray = insert(tray, "        sourceComponent: Item {\n", """            // caelestia-overlay: the arrow opens and closes the tray (not hovering), with the power button's highlight
-            StateLayer {
+    tray = insert(tray, "        sourceComponent: Item {\n", """            // caelestia-overlay: the arrow opens and closes the tray (not hovering), lit while hovered. Its hover tint
+            // only, as a StateLayer's: that one's click ripple stayed over the tint for seconds after each click, a
+            // second, darker level
+            MouseArea {
                 id: arrowHighlight
 
                 parent: root.parent // outside the tray, which clips its contents (it cut the circle in half)
                 z: 1 // in front: the tray's hidden icons lie under the arrow while it's collapsed and would take the click
                 visible: root.visible
-                anchors.fill: undefined
                 x: root.x + expandIcon.x + (expandIcon.width - width) / 2
                 y: root.y + expandIcon.y + expandIconInner.y + expandIconInner.height / 2 - height / 2
                 implicitWidth: implicitHeight
                 implicitHeight: expandIconInner.implicitHeight + Tokens.padding.small
-                radius: Tokens.rounding.full
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
                 onClicked: root.expanded = !root.expanded
+
+                StyledRect {
+                    anchors.fill: parent
+                    radius: Tokens.rounding.full
+                    color: Colours.palette.m3onSurface
+                    opacity: arrowHighlight.containsMouse ? 0.08 : 0
+
+                    Behavior on opacity {
+                        Anim {}
+                    }
+                }
             }
 
             // ...and the tray's background round the whole circle, under the tray: open, it stopped at the tray's end,
