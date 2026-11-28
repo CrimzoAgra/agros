@@ -978,33 +978,8 @@ end
 -- first-run Welcome came out at the standard size, behind the picture it was opened for). Its window objects don't
 -- say modal: only a rule's match does
 hl.window_rule({ match = { modal = true }, float = true })
--- The settings (Caelestia's Nexus, a Quickshell window that floats as it opens): a main window, at the standard size
--- and cascaded as one, not the size Nexus asks for (93% of the screen's height, nearly all of it)
-local function is_settings(win)
-    return win.class == "org.quickshell" and (win.title or ""):find("^Nexus") ~= nil
-end
--- No blur behind it while it pops in (its tag, taken off once animations.lua's windowsIn, 0.5 s, is over): it's
--- see-through and floating, so Hyprland blurred what's behind it again on every frame of the animation, and the GPU's
--- frames came 27 ms apart instead of 20. A tag a reload left (its timer gone) taken off as the config loads
-hl.window_rule({ match = { tag = "dots_opening" }, no_blur = true })
-local function opened(address)
-    hl.dispatch(hl.dsp.window.tag({ tag = "-dots_opening", window = "address:" .. address }))
-end
-for _, w in ipairs(hl.get_windows() or {}) do
-    for _, t in ipairs(w.tags or {}) do
-        if t:gsub("%*$", "") == "dots_opening" then opened(w.address) end
-    end
-end
 local function on_open(win, retried)
-    if win and not retried and is_settings(win) then
-        hl.dispatch(hl.dsp.window.tag({ tag = "+dots_opening", window = "address:" .. win.address }))
-        local address = win.address
-        hl.timer(function() opened(address) end, { timeout = 600, type = "oneshot" })
-    end
-    if win and win.floating and not retried and is_settings(win) and (win.fullscreen or 0) == 0
-        and win.workspace and (win.workspace.id or 0) >= 1 then
-        return place(win, cascaded(win, standard_box(win)))
-    end
+    -- (the settings, Caelestia's Nexus, among them: its own size, in the middle, popping in as Caelestia has it)
     if win and win.floating and not retried then return fit_popup(win) end
     -- (fullscreen: 2, or 3 maximised and fullscreen, as focus_window's; 1 is only maximised)
     if not (win and win.workspace) or win.floating or (win.fullscreen or 0) >= 2 then return end
