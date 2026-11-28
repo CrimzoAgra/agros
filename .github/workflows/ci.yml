@@ -528,6 +528,7 @@ jobs:
     outputs:
       hold: ${{ steps.install.outputs.hold }}
       note: ${{ steps.install.outputs.note }}
+      fails: ${{ steps.install.outputs.fails }}
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     container:
@@ -730,8 +731,9 @@ jobs:
     # A new ISO with the packages just published (agros-iso's ISO workflow; it skips when nothing changed). Not while an
     # Arch update breaks the tests (hold-upstream): the ISO takes today's Arch, and its upstream gate holds back only
     # Hyprland's packages, so a break elsewhere (Qt, a library Caelestia needs) went onto a new ISO
-    needs: [test, publish]
-    if: needs.test.outputs.result != 'hold-upstream'
+    # Nor when the install test found a new install failing: an ISO whose install fails
+    needs: [test, publish, install]
+    if: needs.test.outputs.result != 'hold-upstream' && needs.install.outputs.fails != '1'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:

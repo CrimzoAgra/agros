@@ -84,10 +84,10 @@ grep -q "^proc $t/.*/root/proc -t proc" "$t/mounts" || fail "the root's /proc no
     fail "an install script failing not held: $(go script)"
 [[ -z $(go hookfail) ]] || fail "a hook's failure, or another repo's package's script, held or said: $(go hookfail)"
 # (its published one fails too: not held, no help, said)
-[[ $(go "script stuck") == "agros-system: a new install fails with it, as published too (not held: no help): its install script failed" ]] ||
+[[ $(go "script stuck") == "agros-system: a new install fails with it, as published too (not held: no help): its install script failed|fails=1" ]] ||
     fail "one whose published one fails too held, or not said: $(go "script stuck")"
-# (two of Arch's packages in conflict: nothing of [agros]'s to hold, said)
-[[ $(go arch) == "a new install fails, nothing of [agros]'s to hold: :: foo and bar are in conflict. Remove bar? [y/N] error: unresolvable package conflicts detected" ]] ||
+# (two of Arch's packages in conflict: nothing of [agros]'s to hold, said, and fails=1: no ISO)
+[[ $(go arch) == "a new install fails, nothing of [agros]'s to hold: :: foo and bar are in conflict. Remove bar? [y/N] error: unresolvable package conflicts detected|fails=1" ]] ||
     fail "a failure naming no [agros] package not said: $(go arch)"
 # (a download failing: tried again, then passing; failing 3 times: said as not run, nothing held)
 [[ -z $(NETOK=2 go net) && $(wc -l <"$t/tries") == 3 ]] || fail "a download failing twice not tried again: $(cat "$t/log")"

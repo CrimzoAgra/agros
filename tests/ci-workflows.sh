@@ -86,8 +86,9 @@ else:
         if not cachy or cachy[0] > it[0]:
             bad.append("the install job doesn't set CachyOS's repo up above Arch's before the install")
         if st[it[0]].get("id") != "install" or \
-                ins.get("outputs", {}) != {"hold": "${{ steps.install.outputs.hold }}", "note": "${{ steps.install.outputs.note }}"}:
-            bad.append("the install job doesn't hand on what to hold and what to say (hold, note)")
+                ins.get("outputs", {}) != {"hold": "${{ steps.install.outputs.hold }}", "note": "${{ steps.install.outputs.note }}",
+                                           "fails": "${{ steps.install.outputs.fails }}"}:
+            bad.append("the install job doesn't hand on what to hold, what to say and whether it fails (hold, note, fails)")
     if "secrets." in json.dumps(ins):
         bad.append("a secret in the install job (it runs the packages' install scripts as root)")
 # (built and tested on CachyOS's v3 repos above Arch's, as most machines have: Quickshell built for the Qt they run)

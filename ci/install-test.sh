@@ -11,7 +11,8 @@
 # whose published one fails too isn't held (no help), said. Nothing of [agros]'s to hold (Arch's packages at odds with
 # each other), or a download that kept failing (tried 3 times: not run, not broken): said, and the release goes out as
 # it is, as it did before this test. Hooks aren't judged (a root no system has booted).
-# Writes hold=<"<name>: <why>" lines> (AGROS_HOLD_ONLY: the release job holds them) and note=<lines for CI's held issue>
+# Writes hold=<"<name>: <why>" lines> (AGROS_HOLD_ONLY: the release job holds them), note=<lines for CI's held issue> and
+# fails=1 when a new install was found failing (not when it couldn't be tried)
 # to $GITHUB_OUTPUT
 set -uo pipefail
 export LC_ALL=C
@@ -36,7 +37,7 @@ for ((round = 1; round <= ${AGROS_INSTALL_ROUNDS:-3}; round++)); do
         rm -rf "$copy" && cp -a "$dir" "$copy" &&
             AGROS_HOLD_ONLY=$(for n in "${!hold[@]}"; do echo "$n: ${hold[$n]}"; done) AGROS_HELD=/dev/null \
                 "$here/ci/build-repo.sh" "$copy" --hold-new && "$here/ci/repo-db.sh" "$copy" ||
-            { notes+=("the install couldn't be tried again with ${!hold[*]} held (the published ones not fetched)"); break; }
+            { couldnt=1; notes+=("the install couldn't be tried again with ${!hold[*]} held (the published ones not fetched)"); break; }
     fi
     # [agros]'s packages, and which are new builds
     declare -A ours=() new=()
@@ -55,7 +56,7 @@ for ((round = 1; round <= ${AGROS_INSTALL_ROUNDS:-3}; round++)); do
     chmod 0555 "$root"/{sys,proc}
     { mount proc "$root/proc" -t proc -o nosuid,noexec,nodev && mount sys "$root/sys" -t sysfs -o nosuid,noexec,nodev,ro &&
         mount --bind /dev "$root/dev" && mount run "$root/run" -t tmpfs -o nosuid,nodev,mode=0755; } ||
-        { notes+=("the install test couldn't mount its root's /proc, /sys, /dev"); break; }
+        { couldnt=1; notes+=("the install test couldn't mount its root's /proc, /sys, /dev"); break; }
     { grep -v '^[[:space:]]*NoExtract' "${PACMAN_CONF:-/etc/pacman.conf}"
         printf '\n[agros]\nSigLevel = Optional TrustedOnly\nServer = file://%s\n' "$repo"; } >"$w/pacman.conf"
     for try in 1 2 3; do
@@ -67,6 +68,7 @@ for ((round = 1; round <= ${AGROS_INSTALL_ROUNDS:-3}; round++)); do
         ((try == 3)) || sleep "${AGROS_RETRY_WAIT:-60}"
     done
     if ((rc)) && grep -Eq "$netfail" <<<"$log"; then
+        couldnt=1
         notes+=("the install test couldn't run (a download kept failing, or no room: not known whether it installs): $(grep -E "$netfail" <<<"$log" | tail -n1)")
         break
     fi
@@ -117,6 +119,8 @@ fi
     echo 'note<<EOF'
     if ((${#notes[@]})); then printf '%s\n' "${notes[@]}"; fi
     echo EOF
+    # (a new install found failing, not one that couldn't be tried: the ISO waits)
+    [[ -n $passed || -n ${couldnt:-} ]] || echo "fails=1"
 } >>"$out"
 if [[ -n $passed ]]; then echo "-- a new install goes through${hold[*]:+ with ${!hold[*]} held}"; fi
 if ((${#notes[@]})); then printf '::warning::%s\n' "${notes[@]}"; fi
