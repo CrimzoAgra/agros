@@ -432,13 +432,17 @@ texts = {os.path.join(d, f): re.sub(r"(?m)^\s*//.*|\s//.*", "", open(os.path.joi
 def used(path):
     name = os.path.basename(path)[:-4]
     return not name[0].isupper() or any(re.search(r"(?<!\bas )\b%s\b" % name, t) for p, t in texts.items() if p != path)
+# A file the overlay makes from one of Caelestia's, judged against that one too: the split shell's PartWindow.qml is its
+# ContentWindow.qml (main's game mode rounding there as in Caelestia's own, linted against the installed types)
+made_from = {"modules/drawers/PartWindow.qml": "modules/drawers/ContentWindow.qml"}
 tree(src, f"{work}/src"); tree(dst, f"{work}/dst")
 for d, _, files in os.walk(dst):
     for f in files:
         full = os.path.join(d, f)
         if f.endswith(".qml") and not os.path.islink(full) and used(full):
             rel = os.path.relpath(full, dst)
-            for w in sorted(lint(f"{work}/dst", rel) - lint(f"{work}/src", rel)):
+            base = lint(f"{work}/src", rel) | (lint(f"{work}/src", made_from[rel]) if rel in made_from else set())
+            for w in sorted(lint(f"{work}/dst", rel) - base):
                 if not blind(full, w):
                     print(f"{rel}: {w}")
 P
@@ -783,12 +787,15 @@ on_main() {
         ahead "patches no longer fit Caelestia's main: $(grep '^WARNING\|Traceback' <<<"$out" | paste -sd' ')"
     grep -q '^Traceback' <<<"$out" && return 0
     # ...and where it has a feature of its own the overlay steps aside: the sidebar's shortcut mode is its, not added twice
+    # (in the split shell's Controller.qml when that patch fits: Interactions.qml is AgrOS's own there)
+    local logic=$t/head-dst/modules/drawers/Interactions.qml
+    [[ -e $t/head-dst/modules/drawers/Controller.qml ]] && logic=$t/head-dst/modules/drawers/Controller.qml
     grep -q 'property bool sidebarShortcutActive' "$t/head-src/modules/drawers/Interactions.qml" &&
-        [[ $(grep -c 'property bool sidebarShortcutActive' "$t/head-dst/modules/drawers/Interactions.qml") == 1 ]] ||
+        [[ $(grep -c 'property bool sidebarShortcutActive' "$logic") == 1 ]] ||
         ahead "on Caelestia's main, the sidebar's shortcut mode not Caelestia's own"
     # ...and the launcher closing closes the utilities panel there too (unless hovered)
     grep -q 'root.screenState.utilities = false' <<<"$(sed -n '/^        function onLauncherChanged() {$/,/^        }$/p' \
-        "$t/head-dst/modules/drawers/Interactions.qml")" || ahead "on Caelestia's main, the launcher closing leaves the utilities panel open"
+        "$logic")" || ahead "on Caelestia's main, the launcher closing leaves the utilities panel open"
     # ...and its lock screen still hides what notifications say by lock.hideNotifs
     lock_hides_notifs "$t/head-dst/modules/lock/NotifDock.qml" || ahead "on Caelestia's main, the lock screen's notifications don't go by lock.hideNotifs"
     new=$(lint_new "$t/head-src" "$t/head-dst")

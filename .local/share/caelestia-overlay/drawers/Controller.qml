@@ -368,7 +368,7 @@ Scope {
             const showSidebar = pressed && !sidebarLeft && dragStart.x > Math.min(width - config.border.minThickness, innerX + vx(panels.sidebar));
 
             // Show sidebar on hover (top-right corner, bounded by notification panel height)
-            if (config.sidebar.showOnHover && !screenState.session) {
+            if (config.sidebar.showOnHover && config.sidebar.enabled && !screenState.session) {
                 const showSidebarHover = root.atSidebarEdge(x, y);
                 if (root.sidebarHoverOpens(showSidebarHover) && !screenState.sidebar && !screenState.dashboard)
                     screenState.sidebar = true;
@@ -412,12 +412,12 @@ Scope {
             }
 
             // Show/hide sidebar on hover
-            if (config.sidebar.showOnHover && !pressed) {
+            if (config.sidebar.showOnHover && config.sidebar.enabled && !pressed) {
                 const showSidebarHover = root.atSidebarEdge(x, y);
                 if (root.sidebarHoverOpens(showSidebarHover) && !screenState.sidebar && !screenState.dashboard) {
                     screenState.sidebar = true;
                 } else {
-                    const inSidebarArea = inSidebar(x, y) || inRightPanel(panels.sessionWrapper, x, y);
+                    const inSidebarArea = inSidebar(x, y) || inRightPanel(panels.sessionWrapper, x, y) || inUtilities(x, y);
                     if (inSidebarArea)
                         sidebarShortcutActive = false; // hovered: back to hover control
                     else if (!sidebarShortcutActive)

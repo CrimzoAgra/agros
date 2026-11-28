@@ -2564,7 +2564,9 @@ def power_menu():
         if line == "    }\n":
             text = "".join(cur).strip("\n") + "\n"
             ident = re.search(r"^        id: (\w+)$", text, re.M)
-            key = ident.group(1) if ident else ("gif" if text.startswith("    AnimatedImage {") else None)
+            # (the picture: an AnimatedImage, or main's Loader of one, left out when no GIF is set)
+            gif = text.startswith("    AnimatedImage {") or (text.startswith("    Loader {") and "sourceComponent: AnimatedImage {" in text)
+            key = ident.group(1) if ident else ("gif" if gif else None)
             if key is None or key in blocks:
                 raise LookupError(f"the session menu's blocks: {text.splitlines()[0]}")
             blocks[key] = text
@@ -3372,10 +3374,19 @@ def split_windows():
     # Caelestia's changed, or a feature's patch to them, and this one is skipped (the shell as before, one window) until
     # drawers/ is made again from the new ones
     inputs = hashlib.sha256("".join(read(f"modules/drawers/{n}") for n in SPLIT_READS).encode()).hexdigest()
-    if inputs != SPLIT_INPUTS:
+    if inputs not in SPLIT_INPUTS:
         raise LookupError(f"the drawers files changed since drawers/ was made from them (now {inputs})")
     out = {f"modules/drawers/{n}": own(f"drawers/{n}") for n in sorted(os.listdir(os.path.join(here, "drawers")))
            if n.endswith(".qml")}
+    # Main's game mode (its state in Caelestia.State, not the GameMode service of 2.5.0): the border square while it
+    # squares windows (Caelestia #2240), as its own ContentWindow has it
+    if "RuntimeState.gameMode" in read("modules/drawers/ContentWindow.qml"):
+        part = "modules/drawers/PartWindow.qml"
+        out[part] = swap(out[part], "import Caelestia.Config\n", "import Caelestia.Config\nimport Caelestia.State\n",
+                         "the part window's imports")
+        out[part] = swap(out[part], "borderRounding: contentItem.Config.border.rounding * (1 - fsTransitionProg)",
+                         'borderRounding: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0'
+                         " ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)", "the part window's rounding")
     # The lock above every menu: as it locks, the Super and power menus close, and no screen's shell holds a focus grab
     # while it's locked (Drawers.qml's, by AgrosLock.locked). Choosing Sleep left the power menu open behind the lock,
     # its grab taken up again once the shell redrew after waking, and Hyprland gave the keyboard to nothing outside it:
@@ -3782,7 +3793,10 @@ SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sa
                top_edge_one_panel, tray_click, window_peek)
 SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactions.qml", "Panels.qml", "PeekLayer.qml",
                "Regions.qml", "SnapPreview.qml")
-SPLIT_INPUTS = "c605ed0ecbb4187a5d4e41afe7d2d20c143acc454f3db7836a6343a2fcb1be32"
+# (each Caelestia drawers/ was checked against: 2.5.0's, and main's as of 2026-11-28, its sidebar shortcut mode drawers/
+# has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above)
+SPLIT_INPUTS = ("c605ed0ecbb4187a5d4e41afe7d2d20c143acc454f3db7836a6343a2fcb1be32",
+                "e2b2fbdb70f5ed8d3ded99ecb8a04125b67c99ca87851bd62b7aba4ecb45403b")
 
 
 FEATURES = (
