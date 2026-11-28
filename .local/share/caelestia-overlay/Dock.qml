@@ -119,7 +119,13 @@ ClippingRectangle {
             dropLeaving.restart();
     }
 
-    onItemsChanged: show()
+    // (a drag let go of as the list changes under it, a window opening or closing: its places are positions, and the
+    // drop moved, or pinned, the app that had come to be there)
+    onItemsChanged: {
+        if (dragFrom >= 0)
+            dragFrom = dragTo = -1;
+        show();
+    }
     Component.onCompleted: show()
 
     Timer {

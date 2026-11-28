@@ -619,7 +619,7 @@ def supports_hdr(name):
             j, end = 4, block[2] or 4  # (its data blocks: from byte 4 to its first detailed timing)
             while j < min(end, 127):
                 tag, size = block[j] >> 5, block[j] & 0x1F
-                if tag == 7 and size >= 2 and block[j + 1] == 6:  # (extended tag 6: HDR static metadata)
+                if tag == 7 and size >= 2 and j + 2 < len(block) and block[j + 1] == 6:  # (extended tag 6: HDR static metadata; within the block, a malformed one)
                     return bool(block[j + 2] & 0x04)  # (its EOTFs: bit 2, PQ)
                 j += 1 + size
     return False

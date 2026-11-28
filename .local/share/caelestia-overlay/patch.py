@@ -3092,8 +3092,9 @@ def screens_followed():
     h = swap(read(hypr), """    function monitorFor(screen: ShellScreen): HyprlandMonitor {
         return Hyprland.monitorFor(screen);
 """, """    function monitorFor(screen: ShellScreen): HyprlandMonitor {
+        const m = Hyprland.monitorFor(screen); // (first: it may add to the list read below, a binding loop each start)
         Hyprland.monitors.values; // (read: a binding calling this runs again when the monitors change)
-        return Hyprland.monitorFor(screen);
+        return m;
 """, "Hypr.monitorFor")
     rel = "modules/bar/components/workspaces/Workspaces.qml"
     w = swap(read(rel), 'readonly property bool onSpecial: monitor?.lastIpcObject.specialWorkspace?.name !== ""',
