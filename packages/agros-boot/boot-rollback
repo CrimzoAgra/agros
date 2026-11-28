@@ -28,6 +28,13 @@ if [[ -z ${BOOT_ROLLBACK_TOP:-} ]]; then
     trap 'umount "$top"' EXIT
 fi
 [[ -d $top/$snap && -d $top/$root ]] || give_up "$snap or $root not there"
+# Never twice, never over a confirmed update: the root already this snapshot brought back (GRUB's file couldn't take
+# "rollback": every boot swapped again, the restored root's changes set aside each time), or the boots after that update
+# confirmed good (clearing GRUB's file failed, the count ran out on a working system). Booted on as it is, or restarted
+# into it (the snapshot's kernel booted: the root's modules may not be its)
+rb=$top/$root/var/lib/auto-update
+[[ $(awk '{print $3}' "$rb/rolled-back" 2>/dev/null) != "$snap" ]] || { say "$snap already brought back: nothing to do"; exit 0; }
+[[ $(cat "$rb/trial-confirmed" 2>/dev/null) != "$snap" ]] || give_up "the boots after that update were confirmed good"
 # shortcut: the old roots kept beside (<root>.agros-broken-<time>) are never taken out, one a rollback; delete them by
 # hand (btrfs subvolume delete) if rollbacks ever become common
 stamp=$(date +%Y%m%d-%H%M%S)

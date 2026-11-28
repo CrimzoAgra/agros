@@ -14,14 +14,15 @@
 # GRUB's counting entry takes one off as it boots (01_agros-trial: 2, 1, 0) and at 0 boots the snapshot, which
 # boot-rollback (in the boot image) makes the system. A boot that crashes (panic=10: restarts) or hangs before here
 # counts that way too. The login screen up stops the count ("greeter"). The desktop failing (Caelestia's shell not
-# running 3 min into a session, or 3 sessions ending within 20 s) is counted apart: the first time it's tried once more,
+# running 3 min into a session, 3 sessions ending within 20 s, or a session whose boot never confirmed: a crash, a freeze) is
+# counted apart, from the moment a session shows: the first time it's tried once more,
 # the second sets the count to 0. A session still open isn't restarted under its apps: it's told (Hyprland's own
 # notification), and the next restart does it; the login screen's sessions crashing are restarted. The desktop up (its
 # shell running for 40 s): cleared. Not armed where the login screen isn't AgrOS's (greetd's caelestia-greeter: a text
 # login would never pass), nor where the snapshot's boot image lacks boot-rollback (a busybox one). A failure whose
 # count can't be written down clears it instead of restarting. Nothing done on a snapshot booted from the menu (the
 # root an overlay in RAM), nor on a boot picked from the menu past the counting entry
-# (BOOT_TRIAL_ENV, BOOT_TRIAL_CMDLINE, BOOT_TRIAL_POLL, BOOT_TRIAL_GRUB_CFG, BOOT_TRIAL_GREETD, BOOT_TRIAL_BOOT,
+# (BOOT_TRIAL_ENV, BOOT_TRIAL_CMDLINE, BOOT_TRIAL_POLL, BOOT_TRIAL_GRUB_CFG, BOOT_TRIAL_GREETD, BOOT_TRIAL_BOOT, BOOT_TRIAL_GREETER_READY,
 # BOOT_TRIAL_BOOT_ID, AUTO_UPDATE_DIR: the tests')
 set -uo pipefail
 esp() {
@@ -75,6 +76,13 @@ arm() {
         say "armed: the next boots counted, back to $rel if they fail" || { disarm; return 1; }
 }
 
+# greeter_ready: the login screen drawn (packages/agros-greeter/run's mark, in the greeter's runtime folder)
+greeter_ready() {
+    local uid
+    [[ -z ${BOOT_TRIAL_GREETER_READY:-} ]] || { [[ -e $BOOT_TRIAL_GREETER_READY ]]; return; }
+    uid=$(id -u greeter 2>/dev/null) || return 1
+    [[ -e /run/user/$uid/caelestia-greeter-ready ]]
+}
 # procs: "<user> <command line>" of every process
 procs() { ps -eo user:32=,args= 2>/dev/null; }
 # sessions: "<pid> <user>" of each desktop (Hyprland, not the login screen's; not a child it's starting, which carries
@@ -94,10 +102,7 @@ restart() { say "$1: the PC restarts"; systemctl reboot; exit 0; }
 # desktop_failed <why> [<user with a session open>]: counted (the first: tried once more; the second: the count at 0,
 # the snapshot at the next boot), then the PC restarted, or that user told. Not written down: cleared, never restarted
 desktop_failed() {
-    local second=
-    [[ $(get agros_desk) == 1 ]] && second=1
-    if [[ -n $second ]]; then set_ agros_trial=0; else set_ agros_desk=1; fi ||
-        { say "$1, but GRUB's file can't be written: cleared"; disarm; exit 0; }
+    local second=$escalated
     [[ -n ${2:-} ]] || restart "$1"
     say "$1: $2 told"
     if [[ -n $second ]]; then
@@ -113,6 +118,8 @@ watch() {
     [[ $(findmnt -no FSTYPE / 2>/dev/null) != overlay ]] || return 0
     local state n
     state=$(get agros_trial)
+    # (the boot GRUB's rollback entry started: so, whatever GRUB's file says)
+    [[ " $cmdline " != *" agros.rollback="* ]] || state=rollback
     case $state in
         rollback)
             # (boot-rollback writes rolled-back in the system it brings back, "<date> <time, UTC> <snapshot> <boot id>
@@ -129,7 +136,8 @@ watch() {
             [[ " $cmdline " == *" agros.trial "* ]] || return 0
             # (a desktop already open counts: the login screen came and went between two looks, or its text fallback)
             for ((n = 0; ; n++)); do
-                grep -qE '^greeter +qs -p /etc/greetd/' <<<"$(procs)" && break
+                # (drawn: its own ready mark, not only its process, which lives up to 20 s while it fails to start)
+                grep -qE '^greeter +qs -p /etc/greetd/' <<<"$(procs)" && greeter_ready && break
                 [[ -z $(sessions) ]] || break
                 ((n * step < 240)) || restart "the login screen didn't come up"
                 sleep "$poll"
@@ -140,17 +148,31 @@ watch() {
         # (2: a boot not through the counting entry, picked from the menu, isn't watched)
         *) return 0 ;;
     esac
-    # The desktop, once someone logs in (no time limit: the login screen waits for them)
+    # The desktop, once someone logs in (no time limit: the login screen waits for them). The attempt written down as
+    # the first session shows, before waiting on it: a crash or a freeze from then on (the PC restarted) was never
+    # counted, GRUB counting only until the login screen, and the PC came back to it each time. The first: tried once
+    # more (agros_desk); a boot after one that never confirmed: the count at 0 (the snapshot at the next restart)
     local -A since=() shell=() seen=()
-    local quick=0 pid user t all
+    local quick=0 pid user t all noted=
+    escalated=
     for ((t = 0; ; t++)); do
         seen=()
         all=$(procs)
         while read -r pid user; do
+            if [[ -z $noted ]]; then
+                noted=1
+                if [[ $(get agros_desk) == 1 ]]; then set_ agros_trial=0 && escalated=1; else set_ agros_desk=1; fi ||
+                    { say "a desktop is starting, but GRUB's file can't be written: cleared"; disarm; exit 0; }
+            fi
             seen[$pid]=1
             [[ -n ${since[$pid]:-} ]] || { since[$pid]=$t; shell[$pid]=0; }
-            grep -qE "^$user +qs -c caelestia( |$)" <<<"$all" && shell[$pid]=$((shell[$pid] + 1))
-            ((shell[$pid] * step < 40)) || { say "the desktop is up: cleared"; disarm; rm -f "$au/rolled-back" "$au/rollback-failed"; exit 0; }
+            grep -qE "^$user +qs -c caelestia -n( |$)" <<<"$all" && shell[$pid]=$((shell[$pid] + 1))
+            # (confirmed on the root too, the snapshot named: boot-rollback refuses it should clearing GRUB's file fail)
+            ((shell[$pid] * step < 40)) || {
+                say "the desktop is up: cleared"
+                mkdir -p "$au" && get agros_snap >"$au/trial-confirmed"
+                disarm; rm -f "$au/rolled-back" "$au/rollback-failed"; exit 0
+            }
             (((t - since[$pid]) * step < 180 || shell[$pid] >= 3)) ||
                 desktop_failed "Caelestia's shell didn't start in $user's desktop" "$user"
         done < <(sessions)

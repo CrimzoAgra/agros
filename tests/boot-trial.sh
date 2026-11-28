@@ -18,7 +18,8 @@ if command -v grub-script-check >/dev/null; then
 fi
 export BOOT_TRIAL_ENV=$t/esp/EFI/agros/trial.env BOOT_TRIAL_GRUB_CFG=$t/grub.cfg BOOT_TRIAL_CMDLINE=$t/cmdline \
     BOOT_TRIAL_GREETD=$t/greetd.toml BOOT_TRIAL_BOOT=$t/boot BOOT_TRIAL_BOOT_ID=$t/boot_id AUTO_UPDATE_DIR=$t/au \
-    BOOT_TRIAL_POLL=0
+    BOOT_TRIAL_POLL=0 BOOT_TRIAL_GREETER_READY=$t/greeter-ready
+: >"$t/greeter-ready"  # (the login screen drawn; taken away below where it isn't)
 mkdir -p "$t/au" "$t/snap/boot" "$t/boot"
 get() { grub-editenv "$BOOT_TRIAL_ENV" list | sed -n "s/^$1=//p"; }
 # Stand-ins: btrfs (the snapshot's path from the top), findmnt (the root's UUID, a Btrfs root), lsinitcpio (the
@@ -87,7 +88,7 @@ done
 # A desktop already open when the login screen is looked for (it came and went between two looks): taken as up, the
 # desktop watched, never restarted under it
 armed 1
-timeline "0=20 $me Hyprland" "3=20 $me Hyprland;21 $me qs -c caelestia"
+timeline "0=20 $me Hyprland" "3=20 $me Hyprland;21 $me qs -c caelestia -n -d"
 watch
 [[ ! -e $BOOT_TRIAL_ENV && ! -e $t/calls ]] || fail "an open desktop restarted for no login screen seen: $(cat "$t/calls" 2>/dev/null)"
 
@@ -125,12 +126,12 @@ watch
 [[ $(cat "$t/calls" 2>/dev/null) == "systemctl reboot" && $(get agros_desk) == 1 ]] || fail "a desktop crashing at login not a failure"
 armed greeter
 timeline "0=20 bob Hyprland" "1=20 bob Hyprland;30:20 bob Hyprland" "2=20 bob Hyprland" "3=20 bob Hyprland;31:20 bob Hyprland" \
-    "4=20 bob Hyprland" "5=20 bob Hyprland;32:20 bob Hyprland" "6=20 bob Hyprland;33 bob qs -c caelestia"
+    "4=20 bob Hyprland" "5=20 bob Hyprland;32:20 bob Hyprland" "6=20 bob Hyprland;33 bob qs -c caelestia -n -d"
 watch
 [[ ! -e $BOOT_TRIAL_ENV && ! -e $t/calls ]] || fail "a session's children taken for sessions: $(cat "$t/calls" 2>/dev/null)"
 # ...nor one session ended after a while (a log out) and the next coming up
 armed greeter
-timeline "0=20 bob Hyprland;21 bob qs -c caelestia" 15= "16=22 bob Hyprland;23 bob qs -c caelestia"
+timeline "0=20 bob Hyprland;21 bob qs -c caelestia -n -d" 15= "16=22 bob Hyprland;23 bob qs -c caelestia -n -d"
 watch
 [[ ! -e $BOOT_TRIAL_ENV && ! -e $t/calls ]] || fail "a log out taken as a failure"
 
@@ -140,6 +141,16 @@ timeline
 watch
 [[ $(cat "$t/calls") == "systemctl reboot" && $(get agros_trial) == 1 && -z $(get agros_desk) && $(cat "$t/clock") -ge 119 ]] ||
     fail "no login screen not restarted: $(grub-editenv "$BOOT_TRIAL_ENV" list)"
+
+# ...nor a login screen whose process is there but never drew (no ready mark: it fails to start, up to 20 s, then the
+# text login): restarted all the same, the count left as it is
+armed 1
+rm "$t/greeter-ready"
+timeline "0=$greeter"
+watch
+[[ $(cat "$t/calls") == "systemctl reboot" && $(get agros_trial) == 1 ]] ||
+    fail "a login screen that never drew taken as up: $(grub-editenv "$BOOT_TRIAL_ENV" list)"
+: >"$t/greeter-ready"
 
 # A failure that can't be written down (GRUB's file read-only): cleared, never restarted
 armed greeter

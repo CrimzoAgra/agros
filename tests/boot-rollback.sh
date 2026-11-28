@@ -58,6 +58,23 @@ out=$(run)
     ! compgen -G "$top/@.agros-broken-*" >/dev/null && [[ $out == *"restarts into the system as it was"* && $(cat "$t/calls") == "systemctl --no-block reboot" ]] ||
     fail "a failed rollback not undone, or the PC not restarted: $out"
 
+# Never twice: the root already the snapshot brought back (GRUB couldn't take "rollback"): nothing done, no restart
+fresh
+mkdir -p "$top/@/var/lib/auto-update"
+echo "2026-11-20 10:00 @/.snapshots/5/snapshot x 1" >"$top/@/var/lib/auto-update/rolled-back"
+rm -f "$t/calls"
+run >/dev/null
+[[ $(cat "$top/@/version") == new && ! -e $t/calls ]] && ! compgen -G "$top/@.agros-broken-*" >/dev/null ||
+    fail "a snapshot already brought back swapped in again"
+# ...nor over an update whose boots were confirmed good (clearing GRUB's file failed): the root as it is, restarted
+fresh
+mkdir -p "$top/@/var/lib/auto-update"
+echo "@/.snapshots/5/snapshot" >"$top/@/var/lib/auto-update/trial-confirmed"
+rm -f "$t/calls"
+out=$(run)
+[[ $(cat "$top/@/version") == new && $(cat "$t/calls") == "systemctl --no-block reboot" ]] ||
+    fail "a confirmed update rolled back: $out"
+
 # No agros.rollback: nothing done
 fresh
 sed -i 's/ agros.rollback=[^ ]*//' "$t/cmdline"
