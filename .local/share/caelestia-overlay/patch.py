@@ -1562,7 +1562,9 @@ def tray_click():
                     anchors.fill: parent
                     radius: Tokens.rounding.full
                     color: Colours.palette.m3onSurface
-                    opacity: arrowHighlight.containsMouse ? 0.08 : 0
+                    // (lighter than a StateLayer's 8%: as it shows under a popout opened beside it, the calendar's,
+                    // which is the one wanted; at 8% it was a second, heavier level with nothing open)
+                    opacity: arrowHighlight.containsMouse ? 0.03 : 0
 
                     Behavior on opacity {
                         Anim {}
