@@ -23,7 +23,7 @@ import qs.services
 
 Scope {
     LazyLoader {
-        active: !!AgrosSettings.hdrCal
+        active: AgrosSettings.hdrCalOpen
 
         StyledWindow {
             id: win

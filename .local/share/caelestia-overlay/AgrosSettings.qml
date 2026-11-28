@@ -45,14 +45,19 @@ Singleton {
     // user/keys.lua) so every key reaches Nexus; Esc there switches back too. capture: { key, modifier } of the setting
     // A screen's HDR being calibrated (AgrosHdrCalibrate.qml, over the whole of that screen): { key: the row's that
     // started it (screens.<id>.peak or .floor), screen: its connector's name, step: "white" or "black" }
+    // hdrCalOpen: its window there. hdrCal is left as it was on closing: the window follows it, and with it gone went to
+    // the first screen (the other monitor) for a moment before it was destroyed
     property var hdrCal: null
+    property bool hdrCalOpen
     function startHdrCal(key: string): void {
         const s = byKey[key];
-        if (s?.calibrate && s.screen)
+        if (s?.calibrate && s.screen) {
             hdrCal = { key, screen: s.screen, step: s.calibrate };
+            hdrCalOpen = true;
+        }
     }
     function endHdrCal(): void {
-        hdrCal = null;
+        hdrCalOpen = false;
         // (the pattern taken off: once more a moment later, for a level still on its way as the window closed)
         Quickshell.execDetached(["sh", "-c", '"$0" hide; sleep 0.5; "$0" hide', `${Quickshell.env("HOME")}/.local/bin/hdr-pattern`]);
     }
