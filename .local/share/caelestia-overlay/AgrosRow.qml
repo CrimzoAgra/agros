@@ -484,17 +484,26 @@ ConnectedRect {
             StyledSlider {
                 id: slider
 
+                // (Caelestia's slider takes the mouse itself: its own pressed never changes, so a release was never
+                // saved. Its interaction, as it's let go: the position, 0 to 1, made the setting's value, on its step)
+                function valueAt(pos: real): real {
+                    const v = from + pos * (to - from), step = root.setting?.step ?? 0;
+                    return Math.round((step > 0 ? Math.round(v / step) * step : v) * 1000) / 1000;
+                }
+
                 Layout.preferredWidth: 180
                 from: root.setting?.min ?? 0
                 to: root.setting?.max ?? 1
                 stepSize: root.setting?.step ?? 0
                 value: typeof root.value === "number" ? root.value : 0
-                onPressedChanged: if (!pressed) root.set(Math.round(value * 1000) / 1000)
+                interactionOnMove: false
+                onInteraction: v => root.set(valueAt(v))
             }
 
             StyledText {
                 Layout.preferredWidth: 44
-                text: (Math.round(slider.value * 100) / 100).toString()
+                // (where it's being dragged to, as it moves)
+                text: (Math.round(slider.valueAt(slider.dragging ? slider.pos : slider.visualPosition) * 1000) / 1000).toString()
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.medium
                 horizontalAlignment: Text.AlignRight
