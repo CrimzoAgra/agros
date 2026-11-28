@@ -162,7 +162,9 @@ def closing(text: str, start: int) -> int:
     return len(text)
 
 
-def set_wrapper(text: str, appid: str, want: bool) -> str:
+def set_wrapper(text: str, appid: str, want: bool, wrapper: str = SELF) -> str:
+    """The game's launch options with the wrapper (this script, or another: game-hdr uses this too) in before %command%,
+    or out. One there already left where it is: two wrappers each put back first swapped places at every Steam start"""
     apps = re.search(r'"Software"\s*\{.*?"Valve"\s*\{.*?"Steam"\s*\{.*?"apps"\s*\{', text, re.S | re.I)
     if not apps:
         return text
@@ -182,12 +184,15 @@ def set_wrapper(text: str, appid: str, want: bool) -> str:
     current = opt.group(2) if opt else ""
     # (under any home: a localconfig.vdf from another account, brought back by agros-personal, or from before the home
     # was renamed, names it where it isn't, and the game didn't start at all)
-    options = re.sub(rf"(^|\s)(?:{re.escape(SELF)}|\S*/\.local/bin/nvidia-shader-fix)\s+", r"\1", current).strip()
-    if want:
+    name = os.path.basename(wrapper)
+    mine = rf"(^|\s)(?:{re.escape(wrapper)}|\S*/\.local/bin/{re.escape(name)})\s+"
+    there = re.search(rf"(?:^|\s){re.escape(wrapper)}\s", current + " ")
+    options = current if want and there else re.sub(mine, r"\1", current).strip()
+    if want and not there:
         if "%command%" in options:
-            options = options.replace("%command%", f"{SELF} %command%", 1)
+            options = options.replace("%command%", f"{wrapper} %command%", 1)
         else:
-            options = f"{SELF} %command% {options}".strip()
+            options = f"{wrapper} %command% {options}".strip()
     if options == current:
         return text
     if opt:

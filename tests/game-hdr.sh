@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# game-hdr: a game started in HDR (Proton's Wayland driver with HDR) only when the focused screen takes HDR (its EDID);
+# a game's own setting, Settings' games.hdr off and Steam itself left alone. --install: in every installed game's Steam
+# launch options (not Proton's or the redistributables' entries), beside nvidia-shader-fix's without the two swapping
+# places at each start; Lutris's command prefix only where there are no Lutris system settings yet
+set -euo pipefail
+# shellcheck source=lib.sh source-path=SCRIPTDIR
+. "$(dirname "$0")/lib.sh"
+home=$t/home
+mkdir -p "$home/.config/dots" "$t/bin" "$t/sys/class/drm/card0-DP-1" "$t/sys/class/drm/card0-DP-2"
+# (DP-2's EDID: a CTA-861 block whose HDR static metadata lists PQ; DP-1's only SDR)
+python3 -I - "$t" <<'P'
+import sys
+t = sys.argv[1]
+def edid(eotf):
+    return bytes(128) + bytes([0x02, 0x03, 8, 0, 0xE3, 0x06, eotf, 0x01]) + bytes(120)
+open(f"{t}/sys/class/drm/card0-DP-1/edid", "wb").write(edid(0x01))
+open(f"{t}/sys/class/drm/card0-DP-2/edid", "wb").write(edid(0x05))
+P
+# (hyprctl: the focused screen is $FOCUS)
+printf '#!/bin/sh\necho "[{\\"name\\":\\"DP-1\\",\\"focused\\":$([ "$FOCUS" = DP-1 ] && echo true || echo false)},{\\"name\\":\\"DP-2\\",\\"focused\\":$([ "$FOCUS" = DP-2 ] && echo true || echo false)}]"\n' >"$t/bin/hyprctl"
+# (steam-start: Lutris's Steam runner, its environment printed)
+printf '#!/bin/sh\nenv\n' >"$t/bin/steam-start"
+chmod +x "$t/bin/"*
+hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
+    local f=$1; shift
+    env -u PROTON_ENABLE_HDR -u PROTON_ENABLE_WAYLAND "$@" HOME="$home" FOCUS="$f" SYSFS="$t/sys" PATH="$t/bin:$PATH" \
+        python3 "$here/.local/bin/game-hdr" sh -c 'echo "${PROTON_ENABLE_HDR:--}${PROTON_ENABLE_WAYLAND:+ wayland}"'
+}
+[[ $(hdr DP-2) == "1 wayland" ]] || fail "a game on an HDR screen not started in HDR: $(hdr DP-2)"
+[[ $(hdr DP-1) == "-" ]] || fail "a game on an SDR screen started in HDR: $(hdr DP-1)"
+[[ $(hdr DP-2 PROTON_ENABLE_HDR=0) == "0" ]] || fail "a game kept in SDR by its launch options put in HDR: $(hdr DP-2 PROTON_ENABLE_HDR=0)"
+echo '{"games.hdr": false}' >"$home/.config/dots/settings.json"
+[[ $(hdr DP-2) == "-" ]] || fail "games.hdr off, a game still put in HDR"
+rm "$home/.config/dots/settings.json"
+out=$(env -u PROTON_ENABLE_HDR HOME="$home" FOCUS=DP-2 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start)
+grep -q '^PROTON_ENABLE_HDR=' <<<"$out" && fail "Steam itself (Lutris's Steam runner) started in HDR: every game it starts would be"
+
+# --install: every installed game's launch options, beside nvidia-shader-fix's, not the tools'
+steam=$home/.local/share/Steam
+mkdir -p "$steam/steamapps" "$steam/userdata/1/config" "$home/.local/share/lutris"
+printf '"AppState"\n{\n\t"appid"\t\t"100"\n\t"name"\t\t"A Game"\n}\n' >"$steam/steamapps/appmanifest_100.acf"
+printf '"AppState"\n{\n\t"appid"\t\t"228980"\n\t"name"\t\t"Steamworks Common Redistributables"\n}\n' >"$steam/steamapps/appmanifest_228980.acf"
+fix=$home/.local/bin/nvidia-shader-fix me=$home/.local/bin/game-hdr
+printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{\n\t\t\t\t\t"100"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LaunchOptions"\t\t"%s %%command%%"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' "$fix" >"$steam/userdata/1/config/localconfig.vdf"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install
+conf=$steam/userdata/1/config/localconfig.vdf
+grep -qF "\"$fix $me %command%\"" "$conf" || fail "not in the game's launch options beside nvidia-shader-fix: $(grep LaunchOptions "$conf")"
+grep -q '"228980"' "$conf" && fail "put in a redistributables' entry"
+before=$(cat "$conf")
+HOME=$home python3 "$here/.local/bin/game-hdr" --install
+# (and nvidia-shader-fix's own pass after it: the two left where they are, the file not written again)
+HOME=$home python3 -I - "$here/.local/bin/nvidia-shader-fix" "$conf" <<'P'
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("fix", sys.argv[1])
+fix = importlib.util.module_from_spec(importlib.util.spec_from_loader("fix", loader))
+loader.exec_module(fix)
+text = open(sys.argv[2]).read()
+assert fix.set_wrapper(text, "100", True) == text, "nvidia-shader-fix moved its wrapper past game-hdr's"
+P
+[[ $(cat "$conf") == "$before" ]] || fail "a second install changed the launch options again"
+# Lutris: its command prefix where there were no system settings; yours kept
+grep -qxF "  prefix_command: $me" "$home/.local/share/lutris/system.yml" || fail "Lutris's command prefix not set"
+echo 'system: {}' >"$home/.local/share/lutris/system.yml"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install
+[[ $(cat "$home/.local/share/lutris/system.yml") == 'system: {}' ]] || fail "your Lutris system settings written over"
+echo "ok game-hdr"

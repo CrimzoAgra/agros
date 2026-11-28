@@ -3,7 +3,7 @@
 # ~/.local/bin/lutris). Arguments (steam://rungameid/<id>) go to Steam, so a game launched while Steam is closed starts
 # it in the tray, not its window. (Steam doesn't start at login: only when a game needs it.)
 # First, nvidia-shader-fix adds its workaround to the launch options of games this GPU/driver crashes in (Cyberpunk
-# 2077 on Turing). Steam runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed
+# 2077 on Turing), and game-hdr its HDR wrapper to every game's. Steam runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed
 # as an app with its games inside. game-focus closes it again once its games are closed, if it's only in its tray
 # Flathub's Steam instead of the system's: started as it is (its own sandbox and scope; the shader fix is for the system's)
 if ! command -v steam >/dev/null; then
@@ -13,4 +13,6 @@ fi
 # Already running: it takes the arguments (and the shader fix needs Steam closed)
 pgrep -u "$(id -u)" -x steam >/dev/null && exec steam -silent "$@"
 "$(dirname "$(readlink -f "$0")")/nvidia-shader-fix" --install
+# ...and game-hdr to every game's: HDR when it opens on a screen that takes it (Steam closed, as for the fix)
+"$(dirname "$(readlink -f "$0")")/game-hdr" --install
 exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" steam -silent "$@"

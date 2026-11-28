@@ -768,6 +768,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   NVIDIA drivers from 610 on (620 too; until a series NVIDIA fixed it in, `fixed_in`). Only applied where that's the case: adds itself to the game's Steam launch options when Steam
   starts (`steam-start`),
   and builds the fixed shader from the game's own files
+- **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper: when the game
+  opens on the focused screen and that screen takes HDR (its EDID's HDR metadata, read as the Settings app does), it
+  starts with Proton's Wayland driver and HDR (`PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 DXVK_HDR=1`; XWayland has
+  no HDR); elsewhere as it is. A game whose launch options set either already is left alone (`PROTON_ENABLE_HDR=0`
+  keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it
+  with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed) puts it in every installed game's Steam
+  launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
+  command prefix when there are no Lutris system settings yet
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes

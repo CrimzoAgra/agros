@@ -39,6 +39,9 @@ Lutris starts in the tray when you log in.
   so does Steam if its window wasn't open.
 - When a game wants your attention, you get a notification. Click it to go back.
 - Updates and background checks wait until you've finished playing.
+- **HDR**: a game you start on a screen that supports HDR can offer HDR in its own settings (turn it on there). On
+  any other screen it runs as usual. To keep one game in SDR, add `PROTON_ENABLE_HDR=0 %command%` to its launch options
+  in Steam; to turn this off for every game, Settings has "HDR for games on an HDR screen".
 
 ## MangoHud
 

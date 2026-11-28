@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Games in HDR on a screen that takes it, and only there.
+
+  game-hdr <command...>  launch wrapper (Steam: game-hdr %command%; Lutris: its command prefix). The game started with
+                         Proton's Wayland driver and HDR (PROTON_ENABLE_WAYLAND=1, PROTON_ENABLE_HDR=1, DXVK_HDR=1) when
+                         it opens on a screen that takes HDR (the focused one, where Hyprland puts a new window; HDR
+                         read from its EDID, as the Settings app does), else as it is (XWayland has no HDR). Left alone:
+                         a game whose own launch options set either already (PROTON_ENABLE_HDR=0 keeps one in SDR),
+                         Steam itself (Lutris's Steam runner: its games get this from their own launch options, and
+                         Steam's environment would reach every game it starts), and all of it with Settings' "HDR for
+                         games on an HDR screen" (games.hdr) off
+  game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
+                         starting Steam), beside nvidia-shader-fix's; Lutris's command prefix when there are no Lutris
+                         system settings yet (yours stay)
+"""
+import glob
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+SELF = f"{HOME}/.local/bin/game-hdr"
+HERE = os.path.dirname(os.path.realpath(__file__))
+SETTINGS = os.environ.get("DOTS_SETTINGS_FILE", f"{HOME}/.config/dots/settings.json")
+HDR_ENV = {"PROTON_ENABLE_WAYLAND": "1", "PROTON_ENABLE_HDR": "1", "DXVK_HDR": "1"}
+# (Steam's own entries, not games: Proton, its runtimes, redistributables)
+TOOLS = re.compile(r"^(Proton|Steam Linux Runtime|Steamworks Common Redistributables|SteamVR)\b")
+
+
+def load(name):
+    """Another of AgrOS's Python scripts beside this one, as a module (dots-settings' EDID reading, nvidia-shader-fix's
+    launch options)"""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def wanted() -> bool:
+    try:
+        return json.load(open(SETTINGS)).get("games.hdr", True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def focused_screen() -> str | None:
+    try:
+        out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
+        return next((m["name"] for m in json.loads(out) if m.get("focused")), None)
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return None
+
+
+def steam_itself(cmd: list[str]) -> bool:
+    return os.path.basename(cmd[0]) in ("steam", "steam-start", "steam.sh") or "com.valvesoftware.Steam" in cmd
+
+
+def env_for(cmd: list[str], env: dict) -> dict:
+    """The environment the game starts with"""
+    if not wanted() or steam_itself(cmd) or any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")):
+        return env
+    screen = focused_screen()
+    if not screen or not load("dots-settings").supports_hdr(screen):
+        return env
+    return {**env, **HDR_ENV}
+
+
+def install() -> None:
+    fix = load("nvidia-shader-fix")
+    games = []
+    for lib in fix.libraries():
+        for manifest in glob.glob(f"{lib}/steamapps/appmanifest_*.acf"):
+            try:
+                text = open(manifest, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            appid = re.search(r'"appid"\s+"(\d+)"', text)
+            name = re.search(r'"name"\s+"([^"]*)"', text)
+            if appid and not (name and TOOLS.match(name.group(1))):
+                games.append(appid.group(1))
+    for conf in glob.glob(f"{fix.STEAM}/userdata/*/config/localconfig.vdf"):
+        text = open(conf, encoding="utf-8").read()
+        new = text
+        for appid in games:
+            new = fix.set_wrapper(new, appid, True, SELF)
+        if new != text:
+            # (written whole, then swapped in: cut short, Steam rebuilds it with every game's settings gone)
+            with open(conf + ".tmp", "w", encoding="utf-8") as f:
+                f.write(new)
+            os.replace(conf + ".tmp", conf)
+    # Lutris: its command prefix, only when there are no Lutris system settings yet
+    data = os.environ.get("XDG_DATA_HOME", f"{HOME}/.local/share")
+    system = f"{data}/lutris/system.yml"
+    if os.path.isdir(f"{data}/lutris") and not os.path.exists(system) and not os.path.exists(f"{HOME}/.config/lutris/system.yml"):
+        with open(system, "w") as f:
+            f.write(f"system:\n  prefix_command: {SELF}\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--install"]:
+        install()
+    elif len(sys.argv) > 1:
+        cmd = sys.argv[1:]
+        os.execvpe(cmd[0], cmd, env_for(cmd, dict(os.environ)))
+    else:
+        print(__doc__)

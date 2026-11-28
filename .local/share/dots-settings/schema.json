@@ -1054,6 +1054,13 @@
               "apply": "hypr"
             },
             {
+              "key": "games.hdr",
+              "label": "HDR for games on an HDR screen",
+              "description": "A game started on a screen that takes HDR runs with Proton's Wayland driver and HDR, so it can offer HDR in its own settings; on any other screen, as it is. A game whose launch options already set PROTON_ENABLE_HDR (or PROTON_ENABLE_HDR=0, to keep it in SDR) is left as it is.",
+              "type": "bool",
+              "default": true
+            },
+            {
               "key": "games.audio_focus",
               "label": "Game sound only while focused",
               "description": "A game is muted while you're in another window or workspace, and unmuted when you go back.",
