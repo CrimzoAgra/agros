@@ -470,6 +470,10 @@ if [[ ${1:-} == --install ]]; then
             /etc/grub.d/41_snapshots-btrfs >/dev/null || echo "the boot menu's snapshot list not refreshed (grub-btrfs)"
         fi
     fi
+    # The boots after it watched from now, before pacman starts: an install cut off (a power cut, the PC switched off
+    # during "Updates are underway", shutdown's time limit, a hook that hangs) never got to the watch below, and could
+    # leave a kernel without its boot image, with no way back but the menu by hand. Armed again once it's done
+    watch_boots
     # Every package is here (the download finished); the network is still up all the same (ordered after it): pacman
     # hooks may use it (hyprbars' fetches its source). Its output into the log as it goes (cut off: what it got to)
     say "Updates are underway (0%)"

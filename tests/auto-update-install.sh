@@ -263,8 +263,9 @@ chmod +x "$t/grub-btrfs"
 lists
 : >"$t/calls"
 "$t/auto-update" --install >/dev/null || fail "the install with grub-btrfs failed"
-[[ $(grep -v '^boot held' "$t/calls" | cut -d' ' -f1 | paste -sd' ') == "snapper snapper grub-btrfs pacman boot-trial" ]] ||
-    fail "the snapshot not put in the boot menu (grub-btrfs) right after it: $(cat "$t/calls")"
+# (and the boots after it watched before pacman starts: an install cut off never got to the watch after it)
+[[ $(grep -v '^boot held' "$t/calls" | cut -d' ' -f1 | paste -sd' ') == "snapper snapper grub-btrfs boot-trial pacman boot-trial" ]] ||
+    fail "the snapshot not put in the boot menu (grub-btrfs) right after it, or the boots not watched before the install: $(cat "$t/calls")"
 rm "$t/grub-btrfs"
 # The packages AgrOS dropped (agros-system's retired list) removed after the install: only those in as a dependency
 # that nothing needs (pacman -Qdtq); one installed by hand, or still needed, kept. A removal failing doesn't fail the
