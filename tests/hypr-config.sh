@@ -710,14 +710,14 @@ local function result()
     sent = {}
     return r
 end
--- The settings (Nexus) open at their own size, as Caelestia has them (not resized or cascaded: that moved the window as
--- it popped in); another Quickshell window (a pop-up) the same
+-- The settings (Nexus) open at the standard size, 60% of the screen's height, not the size Nexus asks for; another
+-- Quickshell window (a pop-up) keeps its own size
 local nexus = { address = "0xn1", class = "org.quickshell", title = "Nexus — Home", floating = true, fullscreen = 0, pid = 1,
                 tags = {}, workspace = ws(1), monitor = SCREENS[1], at = { x = 60, y = 30 }, size = { x = 1344, y = 756 } }
 WINDOWS = { nexus }
 sent = {}; fire("window.open", nexus)
 local r0 = result()
-check("settings keep their own size", r0.h, nil)
+check("settings open at the standard height", r0.h, math.floor(SCREENS[1].height * 0.6 + 0.5))
 check("settings not tagged as they open", r0.tag, nil)
 local qpop = { address = "0xn2", class = "org.quickshell", title = "Updates", floating = true, fullscreen = 0, pid = 1,
                tags = {}, workspace = ws(1), monitor = SCREENS[1], at = { x = 600, y = 300 }, size = { x = 700, y = 500 } }
