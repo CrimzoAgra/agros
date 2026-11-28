@@ -35,6 +35,8 @@ for sock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket.sock; do
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         # (a screen off: "dpmsStatus: 0"; no answer: tried again)
         out=$(timeout 3 hyprctl -i "$sig" monitors 2>/dev/null) && ! grep -q 'dpmsStatus: 0' <<<"$out" && break
+        # (a Hyprland gone, its socket left behind: no one to wait 10 s for)
+        [[ $out == "Couldn't connect"* ]] && break
         [[ -z $out ]] || timeout 3 hyprctl -i "$sig" dispatch "$on" >/dev/null 2>&1
         sleep 1
     done

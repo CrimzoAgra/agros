@@ -181,6 +181,10 @@ hl.on("window.fullscreen", function(win)
     focus_game(win)
 end)
 hl.on("window.close", function(win) if win then went_fullscreen[win.address] = nil end end)
+-- (and the games already fullscreen at a config load: else the next fullscreen event pulled the focus to one again)
+for _, w in ipairs(hl.get_windows() or {}) do
+    if (w.fullscreen or 0) ~= 0 and dots.is_game and dots.is_game(w) then went_fullscreen[w.address] = true end
+end
 -- A game in exclusive fullscreen: it leaves fullscreen the moment it loses the focus, and stops drawing until it has it
 -- back (on Windows too). Windows keeps the pointer on such a game's screen; crossing.lua does the same for it (Alt+Tab
 -- and Super still leave it), not taking the focus to the other screen as for any other game. Known by that: leaving
@@ -210,7 +214,11 @@ end
 local dropped = {}
 hl.on("window.active", function(win)
     for address in pairs(dots.exclusive_fullscreen) do
-        if not (win and win.address == address) and dropped[address] == nil and hl.timer then
+        -- (only while it's fullscreen: brought back from minimised, Hyprland focuses another window there first, the
+        -- game still out of fullscreen, and its own put-back a moment later looked like it staying fullscreen)
+        local now = hl.get_window("address:" .. address)
+        if not (win and win.address == address) and dropped[address] == nil and hl.timer
+            and now and (now.fullscreen or 0) >= 2 then
             dropped[address] = false
             hl.timer(function()
                 local g, saw = hl.get_window("address:" .. address), dropped[address]
@@ -232,10 +240,16 @@ hl.on("window.fullscreen", function(win)
     -- (focus on another workspace, the other screen's: Hyprland takes a game out of fullscreen itself for a window on
     -- its own workspace, which a borderless one is too. And still out of it a moment later: Hyprland's own 0 and back
     -- as it moves a window, an unfocused borderless game's too (a workspace cleared, a screen turned off), isn't)
+    -- (and not when a window on its own workspace has the focus now: that's Hyprland's own drop for it)
+    local active_now = hl.get_active_window()
+    if active_now and active_now.address ~= win.address and active_now.workspace
+        and active_now.workspace.id == win.workspace.id then
+        return
+    end
     local address = win.address
     local function decide()
         local g, active = hl.get_window("address:" .. address), hl.get_active_window()
-        if g and (g.fullscreen or 0) < 2 and g.workspace and (g.workspace.id or 0) > 0 and active
+        if g and dots.is_game(g) and (g.fullscreen or 0) < 2 and g.workspace and (g.workspace.id or 0) > 0 and active
             and active.address ~= address and not (active.workspace and active.workspace.id == g.workspace.id) then
             dots.mark_exclusive(g)
         end

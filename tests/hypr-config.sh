@@ -1073,6 +1073,17 @@ local function refocused(drops)
 end
 check("switched to borderless, focused again at once: unmarked", refocused(false), false)
 check("...an exclusive one dropping as it lost the focus: stays marked", refocused(true), true)
+-- ...nor as it's brought back from minimised: Hyprland focuses another window there first, the game still out of
+-- fullscreen, then it's put back and may not drop again
+exclusive_after(other)
+game.fullscreen = 0
+WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other }, other, true, {}, {}
+fire("window.active", other)
+game.fullscreen, ACTIVE = 2, game
+fire("window.active", game)
+run_all()
+check("an exclusive game brought back from minimised, another window focused first: stays marked", dots.exclusive_fullscreen[game.address] == true, true)
+WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS, game.fullscreen = {}, nil, false, {}, {}, 0
 -- Alt+Tab from an exclusive game (out of fullscreen already, the switcher took the keyboard): minimised, the pick on
 -- the other screen too
 exclusive_after(other)

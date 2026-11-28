@@ -51,6 +51,9 @@ local function across(b, k, line)
     local d = (entering(b, k) - line) * k.dir
     return d >= -1 and d <= gap() + 1
 end
+local function box_named(name)
+    for _, b in ipairs(boxes) do if b.name == name then return b end end
+end
 local function box_at(p)
     for _, b in ipairs(boxes) do
         if p.x >= b.x and p.x < b.x + b.w and p.y >= b.y and p.y < b.y + b.h then return b end
@@ -164,8 +167,10 @@ local function tick()
     local w = hl.get_active_window()
     -- (a game in exclusive fullscreen keeps it, as on Windows: losing the focus it stops drawing; apps.lua. Out of
     -- fullscreen for a moment too, still over its whole screen: it drops it as it gets the focus back)
-    if w and (dots.exclusive_fullscreen or {})[w.address] and w.size and was
-        and ((w.fullscreen or 0) ~= 0 or w.size.x >= was.w - 1 and w.size.y >= was.h - 1) then
+    -- (measured against the game's own screen, not the one the pointer is on)
+    local gb = w and w.monitor and box_named(w.monitor.name) or was
+    if w and (dots.exclusive_fullscreen or {})[w.address] and w.size and gb
+        and ((w.fullscreen or 0) ~= 0 or w.size.x >= gb.w - 1 and w.size.y >= gb.h - 1) then
         return
     end
     -- (games only: an ordinary fullscreen window, a video, keeps the keyboard as the pointer goes, as anywhere else)

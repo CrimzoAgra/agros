@@ -1140,7 +1140,9 @@ hl.on("window.active", function(win)
     local game = by_address(win.address) or win
     if (game.fullscreen or 0) < 2 or not (game.workspace and (game.workspace.id or 0) > 0) then return end
     for _, w in ipairs(hl.get_windows() or {}) do
-        if w.address ~= game.address and not w.pinned and w.workspace and w.workspace.id == game.workspace.id then
+        -- (only one drawn over it: lowering them all reversed their order on every focus of the game)
+        if w.address ~= game.address and not w.pinned and w.allowed_over_fullscreen ~= false and w.workspace
+            and w.workspace.id == game.workspace.id then
             hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom", window = w }))
         end
     end
