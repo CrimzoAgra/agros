@@ -3332,8 +3332,10 @@ def tray_over_dock():
     # Open, the bar's own colour behind it (what it covers hidden, the tray itself not set apart: grey, AMOLED's black),
     # the dock's padding at its ends
     tray = swap(tray, """    color: Qt.alpha(Colours.tPalette.m3surfaceContainer, (Config.bar.tray.background && items.count > 0) ? Colours.tPalette.m3surfaceContainer.a : 0)
-""", """    // caelestia-overlay (tray_over_dock): open, the bar's colour behind it
-    color: expanded && Config.bar.tray.compact ? Colours.tPalette.m3surface : Qt.alpha(Colours.tPalette.m3surfaceContainer, (Config.bar.tray.background && items.count > 0) ? Colours.tPalette.m3surfaceContainer.a : 0)
+""", """    // caelestia-overlay (tray_over_dock): open, the bar's colour behind it; closed with no background of its own, that
+    // colour see-through (not the container's grey: opening and closing, the colour passed through a grey, a lighter
+    // box round the icons for a moment)
+    color: expanded && Config.bar.tray.compact ? Colours.tPalette.m3surface : Config.bar.tray.background && items.count > 0 ? Colours.tPalette.m3surfaceContainer : Qt.alpha(Colours.tPalette.m3surface, 0)
 """, "the tray's colour")
     tray = swap(tray, "    readonly property int padding: Config.bar.tray.background ? Tokens.padding.medium : Tokens.padding.extraSmall\n",
                 "    readonly property int padding: Config.bar.tray.background ? Tokens.padding.medium : expanded ? Tokens.padding.large : Tokens.padding.small // caelestia-overlay: the dock's, more before the first icon open\n",
