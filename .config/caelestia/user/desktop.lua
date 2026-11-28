@@ -2,6 +2,10 @@
 
 -- Desktop widgets (~/.config/quickshell/widgets): blur behind their cards only, not the whole layer
 hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_alpha = 0.2 })
+-- The Settings app's HDR calibration (the shell's AgrosHdrCalibrate.qml, over a whole screen): there at once, not
+-- slid in. Its pattern is a screen shader's (hdr-pattern), in its place from the start, and stood there alone while
+-- the window was still on its way
+hl.layer_rule({ match = { namespace = "caelestia-hdr-calibrate" }, no_anim = true })
 -- Started once Caelestia has loaded (~/.local/bin/widgets-start)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/widgets-start") end)
 
