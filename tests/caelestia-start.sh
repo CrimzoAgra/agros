@@ -18,6 +18,7 @@ S
 # (the wallpaper written down where Caelestia does, path.txt; the scheme cut off, failing, with CUT set)
 # shellcheck disable=SC2016  # (expanded by the stand-ins)
 printf '#!/usr/bin/env bash\necho "caelestia $*" >>"$HOME/started"
+[[ $1 == shell ]] && echo "${QSG_RENDER_LOOP:-threaded}" >"$HOME/render-loop"
 case $1 in wallpaper) mkdir -p "$HOME/.local/state/caelestia/wallpaper" && echo "$3" >"$HOME/.local/state/caelestia/wallpaper/path.txt" ;;
     scheme) [[ -z ${CUT:-} ]] || exit 1 ;; esac
 case $1 in wallpaper | scheme) sudo -n papirus-folders -C "$1" -u ;; esac\n' >"$t/bin/caelestia"
@@ -32,6 +33,8 @@ log=$t/home/.local/state/agros/caelestia-start.log
 run
 [[ $(cat "$t/home/overlay-runs") == built ]] || fail "first login: the overlay wasn't built"
 [[ $(tail -1 "$t/home/started") == "caelestia shell -d" ]] || fail "first login: the shell wasn't started last"
+# (with Qt's single-threaded render loop: its animations at about 60 frames a second, not the screen's 300)
+[[ $(cat "$t/home/render-loop") == basic ]] || fail "the shell started with the $(cat "$t/home/render-loop") render loop, not basic"
 grep -q '^caelestia scheme set -n dynamic$' "$t/home/started" || fail "first login: the colours weren't set"
 [[ -e $t/home/.local/state/agros/wallpaper-set ]] || fail "first login: the wallpaper's mark isn't there"
 # (the login screen's copy of them once they're set: at Hyprland's start, before, they weren't there yet)

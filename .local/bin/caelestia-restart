@@ -95,7 +95,8 @@ start() {
     # In a systemd scope of its own: started from an app's terminal (VS Code...), it would otherwise be in that app's
     # scope, and closing or force-quitting the app would take the shell down with it
     # (named to the nanosecond: two restarts in one second had the second's scope refused, and no shell)
-    systemd-run --user --scope --quiet --collect --unit="caelestia-$(date +%s%N)" setsid qs -c caelestia -n -d >/dev/null 2>&1 9>&-
+    # (Qt's single-threaded render loop, the shell's animations at about 60 frames a second: caelestia-start's)
+    QSG_RENDER_LOOP=${QSG_RENDER_LOOP:-basic} systemd-run --user --scope --quiet --collect --unit="caelestia-$(date +%s%N)" setsid qs -c caelestia -n -d >/dev/null 2>&1 9>&-
     # (a new one: not one of those stopped, should one linger)
     for _ in $(seq 300); do
         new=$(grep -vxF -f <(printf '%s\n' "$old") <<<"$(pids)" | head -n1)

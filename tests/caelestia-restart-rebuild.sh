@@ -11,7 +11,7 @@ cat >"$t/bin/qs" <<S
 case "\$1" in
     list) [ -e "$t/running" ] && printf 'Process ID: %s\nConfig path: /x/quickshell/caelestia/shell.qml\n' "\$(cat "$t/running")" ;;
     kill) rm -f "$t/running"; echo kill >>"$t/log" ;;
-    -c) echo start >>"$t/log"; echo 43 >"$t/running" ;;
+    -c) echo start >>"$t/log"; echo 43 >"$t/running"; echo "\${QSG_RENDER_LOOP:-threaded}" >"$t/render-loop" ;;
 esac
 S
 printf '#!/bin/sh\n[ -e "%s/running" ] && echo "rebuilt while running" >>"%s/log" || echo rebuilt >>"%s/log"\nexit "${FAIL:-0}"\n' "$t" "$t" "$t" >"$t/home/.local/bin/caelestia-overlay"
@@ -41,6 +41,7 @@ run() { echo 42 >"$t/running"; : >"$t/log"; : >"$t/hypr"; : >"$t/peek"; rc=0; HO
 run --rebuild
 ((rc == 0)) || fail "exit $rc after a good rebuild"
 [[ $(cat "$t/log") == $'kill\nrebuilt\nstart' ]] || fail "not stopped, rebuilt, started: $(tr '\n' ' ' <"$t/log")"
+[[ $(cat "$t/render-loop") == basic ]] || fail "started again with the $(cat "$t/render-loop") render loop, not basic (caelestia-start's)"
 [[ $(cat "$t/hypr") == 'dots.spotify_silent_set(true)' ]] || fail "Spotify's window rules not just on: $(tr '\n' ' ' <"$t/hypr")"
 # A window peek the stopped shell left (its faded windows invisible) ended once it's gone
 [[ $(cat "$t/peek") == peek_end ]] || fail "the peek not ended after the stop: $(tr '\n' ' ' <"$t/peek")"
