@@ -18,7 +18,6 @@ import importlib.machinery
 import importlib.util
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -27,13 +26,11 @@ SELF = f"{HOME}/.local/bin/game-hdr"
 HERE = os.path.dirname(os.path.realpath(__file__))
 SETTINGS = os.environ.get("DOTS_SETTINGS_FILE", f"{HOME}/.config/dots/settings.json")
 HDR_ENV = {"PROTON_ENABLE_WAYLAND": "1", "PROTON_ENABLE_HDR": "1", "DXVK_HDR": "1"}
-# (Steam's own entries, not games: Proton, its runtimes, redistributables)
-TOOLS = re.compile(r"^(Proton|Steam Linux Runtime|Steamworks Common Redistributables|SteamVR)\b")
 
 
 def load(name):
     """Another of AgrOS's Python scripts beside this one, as a module (dots-settings' EDID reading, nvidia-shader-fix's
-    launch options)"""
+    launch options, steam-installed-games' reading of Steam)"""
     loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
@@ -70,20 +67,10 @@ def env_for(cmd: list[str], env: dict) -> dict:
 
 
 def install() -> None:
-    fix = load("nvidia-shader-fix")
-    games = []
-    for lib in fix.libraries():
-        # (escaped: a library at "Games [SSD]" was read as a pattern, matching nothing, as steam-installed-games found)
-        for manifest in glob.glob(f"{glob.escape(lib)}/steamapps/appmanifest_*.acf"):
-            try:
-                text = open(manifest, encoding="utf-8", errors="replace").read()
-            except OSError:
-                continue
-            appid = re.search(r'"appid"\s+"(\d+)"', text)
-            name = re.search(r'"name"\s+"([^"]*)"', text)
-            if appid and not (name and TOOLS.match(name.group(1))):
-                games.append(appid.group(1))
-    for conf in glob.glob(f"{fix.STEAM}/userdata/*/config/localconfig.vdf"):
+    fix, steam = load("nvidia-shader-fix"), load("steam-installed-games")
+    # (any manifest, Steam's tools left out: one still downloading gets it too)
+    games = [appid for appid, _, _ in steam.games() if appid] if steam.SYSTEM else []
+    for conf in glob.glob(f"{glob.escape(steam.SYSTEM)}/userdata/*/config/localconfig.vdf") if games else []:
         text = open(conf, encoding="utf-8").read()
         new = text
         for appid in games:

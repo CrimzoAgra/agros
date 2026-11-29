@@ -15,6 +15,8 @@ The shader is made from the game's own files on this machine: the first launch o
                                 machine is affected, otherwise just runs the game
 """
 import glob
+import importlib.machinery
+import importlib.util
 import os
 import re
 import shutil
@@ -22,7 +24,7 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
-STEAM = f"{HOME}/.local/share/Steam"
+HERE = os.path.dirname(os.path.realpath(__file__))
 SELF = f"{HOME}/.local/bin/nvidia-shader-fix"
 OVERRIDES = f"{HOME}/.local/share/vkd3d-shader-override"
 # Each fix: the game, the GPU architecture (CUDA compute capability) and driver series that crash, and the
@@ -38,6 +40,14 @@ FIXES = {
         "shaders": ["2169eb1a6850d504"],
     },
 }
+
+
+def load(name):
+    """Another of AgrOS's Python scripts beside this one, as a module (steam-installed-games' reading of Steam)"""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
 
 
 def gpus() -> list[tuple[str, str]]:
@@ -66,7 +76,7 @@ def affected(appid: str) -> bool:
 def notify(text: str, helper: str = "notify-when-up") -> None:
     """A notification through the shared helper beside this (dots-warn: a warning), in the background: the game isn't
     held up while it waits for the notification server"""
-    subprocess.Popen([os.path.join(os.path.dirname(os.path.realpath(__file__)), helper), "-a", "Steam",
+    subprocess.Popen([os.path.join(HERE, helper), "-a", "Steam",
                       "NVIDIA shader fix", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
 
@@ -114,22 +124,17 @@ def run(cmd: list[str]) -> int:
     return code
 
 
-def libraries() -> list[str]:
-    """Steam's game folders (a second drive's too), as steam-installed-games reads them"""
-    try:
-        text = open(f"{STEAM}/steamapps/libraryfolders.vdf").read()
-    except OSError:
-        return [STEAM]
-    return re.findall(r'"path"\s+"([^"]+)"', text) or [STEAM]
-
-
 def install() -> None:
     """Add the wrapper to the launch options of the installed games this machine needs it for; remove it elsewhere."""
-    for conf in glob.glob(f"{STEAM}/userdata/*/config/localconfig.vdf"):
+    steam = load("steam-installed-games")  # (here, not at the top: the launch wrapper starts the game without it)
+    if not steam.SYSTEM:
+        return
+    for conf in glob.glob(f"{glob.escape(steam.SYSTEM)}/userdata/*/config/localconfig.vdf"):
         text = open(conf, encoding="utf-8").read()
         new = text
         for appid in FIXES:
-            want = any(os.path.exists(f"{lib}/steamapps/appmanifest_{appid}.acf") for lib in libraries()) and affected(appid)
+            want = (any(os.path.exists(f"{lib}/steamapps/appmanifest_{appid}.acf") for lib in steam.libraries())
+                    and affected(appid))
             new = set_wrapper(new, appid, want)
         if new != text:
             # Written whole then swapped in: cut short (a full disk, a crash), Steam would rebuild it with every

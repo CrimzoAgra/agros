@@ -803,7 +803,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
   off too (AgrOS's config sets no screen shader)
-- **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu
+- **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu. Also the one reading of Steam's
+  folders (the system's, else Flathub's), its libraries and their games' manifests (Steam's tools left out), loaded as
+  a module by `nvidia-shader-fix`, `game-hdr`, `agros-drives` and `lutris-library`
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
   on and the installer offered no "Erase disk" for it) mounts each internal partition with a Linux filesystem
@@ -815,7 +817,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   down) missing from Steam's `libraryfolders.vdf` is added; one Steam lists under another folder (its `contentid` the
   same: the drive's label changed, or it was mounted elsewhere) gets the new folder, its games kept. Only added to,
   never removed from, and not while Steam is open (it writes its own list over this one when it closes: the next login
-  adds them). The system's Steam only: Flathub's doesn't see `/run/media` without an override
+  adds them). Flathub's Steam's list too, though it sees `/run/media` only with an override (Flatseal)
 - **`.local/bin/lutris-library`**: Lutris's Games view lists every game you own on Steam, EA, Ubisoft, Epic, GOG,
   Battle.net and Rockstar, installed first and the rest below (opening one installs it through its store). One run at a
   time. Rerun after every store sync by `.config/systemd/user/lutris-library.path`; an open Lutris shows the changes at

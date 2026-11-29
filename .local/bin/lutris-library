@@ -14,6 +14,8 @@
 # shows the changes at once (lutris-overlay's library_refresh action, asked over D-Bus); a plain one once restarted
 import fcntl
 import glob
+import importlib.machinery
+import importlib.util
 import json
 import logging
 import os
@@ -57,6 +59,15 @@ if not os.path.exists(settings.DB_PATH):
     syncdb()
 
 
+def load(name):
+    """Another of AgrOS's Python scripts beside this one, as a module (steam-installed-games' reading of Steam)"""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"),
+                                                  os.path.join(os.path.dirname(os.path.realpath(__file__)), name))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
 def library():
     """What an open Lutris shows of the library (its games and their categories), to tell whether this run changed it"""
     with sqlite3.connect(settings.DB_PATH, timeout=10) as c:
@@ -66,14 +77,14 @@ def library():
 
 before = library()
 
-# Flathub's Steam where newer versions of it keep it, which Lutris doesn't look in (as the patched Lutris does,
-# lutris-overlay's flathub_steam)
-steam_config.STEAM_DATA_DIRS += ("~/.var/app/com.valvesoftware.Steam/.local/share/Steam",)
+# Steam's folders as AgrOS reads them: Flathub's where newer versions of it keep it, which Lutris doesn't look in (as the
+# patched Lutris does, lutris-overlay's flathub_steam)
+steam_games = load("steam-installed-games")
+steam_config.STEAM_DATA_DIRS += tuple(r for r in steam_games.ROOTS if r not in steam_config.STEAM_DATA_DIRS)
 
 # Lutris adds installed Steam games only if they're in its copy of the Steam library, which it wipes and fails to
 # reload while the profile's game details are private: add them to it from Steam's own files, then let it add them
 steam = SteamService()
-TOOLS = re.compile(r"^(Proton\b|Steam Linux Runtime|Steamworks Common|SteamVR\b)")  # as steam-installed-games
 added = False
 for path in steam.steamapps_paths:
     for name in get_appmanifests(path):
@@ -83,7 +94,8 @@ for path in steam.steamapps_paths:
             manifest = AppManifest(os.path.join(path, name))
             appid = manifest.steamid
             # (no name yet: Steam rewriting it mid-download; saved, its NULL name crashed every later run)
-            if not manifest.is_installed() or not manifest.name or appid in steam.excluded_appids or TOOLS.match(manifest.name):
+            if (not manifest.is_installed() or not manifest.name or appid in steam.excluded_appids
+                    or steam_games.TOOLS.match(manifest.name)):
                 continue
             if not ServiceGameCollection.get_game("steam", appid):
                 SteamGame.new_from_steam_game({"appid": appid, "name": manifest.name, "playtime_forever": 0}).save()

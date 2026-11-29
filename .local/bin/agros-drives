@@ -7,6 +7,8 @@ Storage > Add Drive. Internal partitions with a Linux filesystem only, not the s
 A library Steam already lists under another folder (the drive's label changed, or it was mounted elsewhere) gets the
 new one: the same library by its contentid, not a second, missing one. Steam's list is only ever added to.
 """
+import importlib.machinery
+import importlib.util
 import json
 import os
 import re
@@ -15,9 +17,16 @@ import sys
 
 # (NTFS/exFAT: Proton's games don't run from them; FAT: the EFI partition)
 FS = {"btrfs", "ext4", "ext3", "xfs", "f2fs"}
-# shortcut: the system's Steam only; Flathub's sandbox doesn't see /run/media without an override (Flatseal)
-STEAM = os.path.expanduser("~/.local/share/Steam")
+HERE = os.path.dirname(os.path.realpath(__file__))
 C = {**os.environ, "LC_ALL": "C"}  # (udisksctl's answer read for its folder: in English, not the region's language)
+
+
+def load(name):
+    """Another of AgrOS's Python scripts beside this one, as a module (steam-installed-games' reading of Steam)"""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
 
 
 def run(*cmd):
@@ -77,8 +86,10 @@ def esc(s):
 
 
 def add(libs):
-    vdf = f"{STEAM}/steamapps/libraryfolders.vdf"
-    text = read(vdf)
+    # shortcut: Flathub's Steam's list too, though its sandbox sees /run/media only with an override (Flatseal)
+    steam = load("steam-installed-games").STEAM
+    vdf = f"{steam}/steamapps/libraryfolders.vdf"
+    text = read(vdf) if steam else None
     # No list yet (Steam never started): its first start makes one, the next login adds these
     if text is None or not libs:
         return

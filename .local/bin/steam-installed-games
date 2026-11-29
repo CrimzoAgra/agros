@@ -2,6 +2,8 @@
 """Prints the names of the installed Steam games as a JSON list (Steam's tools left out); null with no Steam at all.
 
 Used by the bar's Steam tray menu (caelestia-overlay) to hide recent games that aren't installed (null: hides none).
+Also the one reading of Steam's folders and games for the other scripts, loaded as a module (game-hdr's load()):
+STEAM (SYSTEM), libraries(), games(), TOOLS.
 """
 import glob
 import json
@@ -12,35 +14,47 @@ import re
 ROOTS = ["~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
          "~/.var/app/com.valvesoftware.Steam/data/Steam"]
 STEAM = next((p for p in map(os.path.expanduser, ROOTS) if os.path.isdir(p)), None)
+# The system's alone (None with Flathub's): launch options naming a wrapper in /usr/lib/agros, which Flathub's sandbox
+# doesn't see (every game failed to start)
+SYSTEM = STEAM if STEAM == os.path.expanduser(ROOTS[0]) else None
 # Tools Steam installs like games
 TOOLS = re.compile(r"^(Proton\b|Steam Linux Runtime|Steamworks Common|SteamVR\b)")
 
 
 def libraries() -> list[str]:
+    """Steam's game folders: its own and each one libraryfolders.vdf lists (a second drive's); none with no Steam"""
+    if not STEAM:
+        return []
     try:
         text = open(f"{STEAM}/steamapps/libraryfolders.vdf", encoding="utf-8", errors="replace").read()
     except OSError:
         return [STEAM]
     # Steam's own folder always: Flathub's lists it by the path its sandbox sees (~/.local/share/Steam), not there here
-    return [STEAM, *re.findall(r'"path"\s+"([^"]+)"', text)]
+    return list(dict.fromkeys([STEAM, *re.findall(r'"path"\s+"([^"]+)"', text)]))
 
 
-if not STEAM:  # (an empty list would hide every recent game)
-    print("null")
-    raise SystemExit
-names = set()
-for lib in libraries():
-    # (the folder as it is: "Games [SSD]" read as a pattern matched nothing, its games left out)
-    for f in glob.glob(f"{glob.escape(lib)}/steamapps/appmanifest_*.acf"):
-        try:
-            text = open(f, encoding="utf-8", errors="replace").read()  # (one odd byte doesn't end the whole list)
-        except OSError:
-            continue
-        # (a name with quotes in it: written \" in the file)
-        name = re.search(r'"name"\s+"((?:[^"\\]|\\.)+)"', text)
-        flags = re.search(r'"StateFlags"\s+"(\d+)"', text)
-        name = name and re.sub(r"\\(.)", r"\1", name.group(1))
-        # StateFlags bit 4 = fully installed (also set while updating)
-        if name and flags and int(flags.group(1)) & 4 and not TOOLS.match(name):
-            names.add(name)
-print(json.dumps(sorted(names)))
+def games():
+    """(appid, name, StateFlags) of each manifest in every library, Steam's tools left out; None (0) for what one lacks
+    (Steam rewriting it mid-download)"""
+    for lib in libraries():
+        # (the folder as it is: "Games [SSD]" read as a pattern matched nothing, its games left out)
+        for f in glob.glob(f"{glob.escape(lib)}/steamapps/appmanifest_*.acf"):
+            try:
+                text = open(f, encoding="utf-8", errors="replace").read()  # (one odd byte doesn't end the whole list)
+            except OSError:
+                continue
+            appid = re.search(r'"appid"\s+"(\d+)"', text)
+            # (a name with quotes in it: written \" in the file)
+            name = re.search(r'"name"\s+"((?:[^"\\]|\\.)+)"', text)
+            flags = re.search(r'"StateFlags"\s+"(\d+)"', text)
+            name = name and re.sub(r"\\(.)", r"\1", name.group(1))
+            if not (name and TOOLS.match(name)):
+                yield appid and appid.group(1), name, int(flags.group(1)) if flags else 0
+
+
+if __name__ == "__main__":
+    if not STEAM:  # (an empty list would hide every recent game)
+        print("null")
+        raise SystemExit
+    # StateFlags bit 4 = fully installed (also set while updating)
+    print(json.dumps(sorted({name for _, name, flags in games() if name and flags & 4})))
