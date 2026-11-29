@@ -78,7 +78,11 @@ def show(screen: str, kind: str, nits: float, width: float, height: float) -> No
     path = f"{RUN}/{NAME}-{'b' if any(p.endswith('-a.frag') for p in old) else 'a'}.frag"
     with open(path, "w") as f:
         f.write(text)
-    set_shader(path)
+    try:
+        set_shader(path)
+    except SystemExit:
+        os.remove(path)  # (refused: left, the next show would take it for the one set and pick the set one's name)
+        raise
     for p in old:
         if p != path:
             os.remove(p)

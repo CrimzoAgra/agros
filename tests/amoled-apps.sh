@@ -49,6 +49,12 @@ got=$(jq -c '[.["update.mode"], .["workbench.colorCustomizations"]["editor.backg
 run light
 got=$(jq -c '[.["update.mode"], .["workbench.colorCustomizations"]]' "$v/settings.json")
 [[ $got == '["none",{"editor.background":"#101010","foo":"#123456"}]' ]] || fail "AMOLED off, VSCodium's black not taken out (or yours lost): $got"
+# (a settings.json linked to a dotfiles copy: that copy written, the link and its mode kept)
+mv "$v/settings.json" "$t/vs-copy.json" && chmod 600 "$t/vs-copy.json" && ln -s "$t/vs-copy.json" "$v/settings.json"
+run dark
+[[ -L $v/settings.json && $(stat -c %a "$t/vs-copy.json") == 600 ]] && jq -e '.["workbench.colorCustomizations"]["sideBar.background"] == "#000000"' "$t/vs-copy.json" >/dev/null ||
+    fail "VSCodium's linked settings.json replaced by a file, or its copy not written / its mode lost: $(ls -l "$v" "$t/vs-copy.json")"
+rm "$v/settings.json"
 printf '{\n    // mine\n    "update.mode": "none"\n}\n' >"$v/settings.json"; cp "$v/settings.json" "$t/vs.orig"
 run dark
 cmp -s "$v/settings.json" "$t/vs.orig" || fail "VSCodium's settings with comments rewritten: $(cat "$v/settings.json")"

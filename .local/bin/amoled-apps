@@ -8,6 +8,7 @@ surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming s
 import colorsys
 import json
 import os
+import shutil
 import types
 from pathlib import Path
 
@@ -87,11 +88,14 @@ def vscodium(on):
         settings["workbench.colorCustomizations"] = colours
     else:
         settings.pop("workbench.colorCustomizations", None)
-    for path, data in ((VSCODIUM, settings), (VSCODIUM_OWN, want)):
+    # (through a link to it, as to a dotfiles copy, which a rename over the link would leave behind; its mode kept)
+    for path, data in ((os.path.realpath(VSCODIUM), settings), (VSCODIUM_OWN, want)):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(f"{path}.new", "w") as f:
             json.dump(data, f, indent=4)
             f.write("\n")
+        if os.path.exists(path):
+            shutil.copymode(path, f"{path}.new")
         os.replace(f"{path}.new", path)
 
 

@@ -13,7 +13,7 @@ if [ "\$1" = -j ]; then
     echo '[{"id":0,"name":"HDMI-A-1","scale":1,"colorManagementPreset":"srgb","sdrMaxLuminance":80,"sdrBrightness":1},
            {"id":1,"name":"DP-1","scale":1.25,"colorManagementPreset":"hdr","sdrMaxLuminance":200,"sdrBrightness":1}]'
 else
-    echo "\$*" >>"$t/calls"; echo ok
+    echo "\$*" >>"$t/calls"; echo "\${REFUSE:-ok}"
 fi
 EOF
 chmod +x "$t/bin/hyprctl"
@@ -33,6 +33,11 @@ run show DP-1 black 100 400 200
 [[ -f $b && ! -e $a ]] || fail "the next shader not under another name, or the last one left: $(ls "$XDG_RUNTIME_DIR")"
 grep -q 'mix(0.000000, 0.5080[0-9]*, logo)' "$b" || fail "black: not on no signal with the logo at 100 nits: $(grep mix "$b")"
 grep -qF "screen_shader = \"$b\"" "$t/calls" || fail "the next shader not set"
+# One Hyprland refuses: its file not left, so the next goes under the other name than the one set ($b)
+REFUSE=error run show DP-1 black 200 400 200 2>/dev/null && fail "a refused shader not said so"
+run show DP-1 black 300 400 200
+[[ -f $a && ! -e $b ]] && grep -qF "screen_shader = \"$a\"" <<<"$(tail -1 "$t/calls")" ||
+    fail "after a refused shader, the next under the name already set: $(ls "$XDG_RUNTIME_DIR"; tail -1 "$t/calls")"
 # A screen that isn't in HDR, or isn't there: refused, nothing set
 : >"$t/calls"
 run show HDMI-A-1 white 1000 400 200 2>/dev/null && fail "a pattern on a screen that isn't in HDR"
