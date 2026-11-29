@@ -51,7 +51,7 @@ printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t
 HOME=$home python3 "$here/.local/bin/game-hdr" --install
 conf=$steam/userdata/1/config/localconfig.vdf
 grep -qF "\"$fix $me %command%\"" "$conf" || fail "not in the game's launch options beside nvidia-shader-fix: $(grep LaunchOptions "$conf")"
-grep -A3 '"200"' "$conf" | grep -qF "$me %command%" || fail "a game in a library whose path holds brackets left out: $(cat "$conf")"
+grep -qF "$me %command%" <<<"$(grep -A3 '"200"' "$conf")" || fail "a game in a library whose path holds brackets left out: $(cat "$conf")"
 grep -q '"228980"' "$conf" && fail "put in a redistributables' entry"
 before=$(cat "$conf")
 HOME=$home python3 "$here/.local/bin/game-hdr" --install
