@@ -3,6 +3,9 @@ local vars = {
     -- The pointer: Bibata (Caelestia's sweet-cursors isn't installed)
     cursorTheme = "Bibata-Modern-Ice",
     browser = "librewolf",  -- Super+W: Caelestia's is Firefox, which AgrOS leaves out (LibreWolf instead)
+    -- Every window 99.6% opaque, the blur behind just showing, alike for all (the terminal's own background the same,
+    -- amoled-apps): Caelestia's 95% left web pages and documents see-through, so some apps were made opaque, others not
+    windowOpacity = 0.996,
     -- Sleep (Super+Shift+L, the touchpad's 4-finger swipe down): plain suspend where hibernating can't work, as on
     -- CachyOS's default zram-only swap (Caelestia's suspend-then-hibernate alone then did nothing)
     sleepGestureCmd = "systemctl suspend-then-hibernate || systemctl suspend",

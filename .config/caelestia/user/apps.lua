@@ -16,14 +16,8 @@ hl.window_rule({ match = { class = "steam", title = "notificationtoasts_.*" }, t
 -- float and opaque Caelestia gives Quickshell windows (org.quickshell, its rules.lua). Set as such, not as its "float"
 -- and "opaque" tags: a tag only takes effect from rules made before Caelestia's rule for it, which come before this file
 hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = true, tag = "+dots_opaque" })
--- LibreWolf opaque too (Caelestia's opacity for every other window left web pages see-through)
--- (both tagged dots_opaque too: window peek, user/windows.lua, fades them back to whole, as they are)
-hl.window_rule({ match = { class = "^(librewolf)$" }, opaque = true, tag = "+dots_opaque" })
--- ...and the apps AgrOS opens your files in (mimeapps.list and the apps' own): Text Editor, gThumb, mpv, File Roller,
--- LibreOffice (a class per part: libreoffice-writer...) and VSCodium (codium; VSCodium under X11): through text, a
--- picture or a video, the windows behind showed. Not the terminal: see-through by design (its own colours)
-hl.window_rule({ match = { class = "^(org\\.gnome\\.TextEditor|org\\.gnome\\.gthumb|mpv|org\\.gnome\\.FileRoller|"
-                           .. "libreoffice-.+|soffice|codium|VSCodium)$" }, opaque = true, tag = "+dots_opaque" })
+-- (it tagged dots_opaque too: window peek, user/windows.lua, fades it back to whole, as it is. LibreWolf and the apps
+-- AgrOS opens files in were made opaque this way, at Caelestia's 95%: every window is 99.6% now, hypr-vars.lua)
 -- The installer (the live USB's): sized to the screen, in the middle; at its own size its summary page ran past the
 -- bottom of a small screen and hid the Install button. Its main window only, by the product name in the title it opens
 -- with ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS": its "%1 Installer" in the language it starts in):

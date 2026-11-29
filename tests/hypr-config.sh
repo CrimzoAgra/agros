@@ -401,13 +401,14 @@ for plugin in 0 1; do
     done
     # ...by rules made once, at the first peek (after the config's, LibreWolf's opaque one too), that win over opaque ones
     ! grep -q "^peek rule made as the config loads" <<<"$out" || fail "window peek's rules made as the config loads"
-    p "peek rules dots-peek:dots-peek:0 override:false,dots-peek-back:dots-peek-back:1 override:false,dots-peek-back-see:dots-peek-back-see:0.95 override:false,dots-peek-back-see-full:dots-peek-back-see:1 override:false"
+    p "peek rules dots-peek:dots-peek:0 override:false,dots-peek-back:dots-peek-back:1 override:false,dots-peek-back-see:dots-peek-back-see:0.996 override:false,dots-peek-back-see-full:dots-peek-back-see:1 override:false"
     p "peek rules after another peek 4"
 done
-# The title bars' colour from Caelestia's window opacity, kept from 0 to 1: a hand edit's 1.5 or text gave a colour
-# Hyprland can't read, or an error that stopped titlebars.lua
-grep -qx 'bar_color rgba(1f1f25f2)' <<<"$out" || fail "the title bars' colour not from the window opacity: $(grep bar_color <<<"$out")"
-vars=$t/home/.config/hypr/variables.lua
+# The title bars' colour from the window opacity (AgrOS's, hypr-vars.lua, over Caelestia's), kept from 0 to 1: a hand
+# edit's 1.5 or text gave a colour Hyprland can't read, or an error that stopped titlebars.lua
+grep -qx 'bar_color rgba(1f1f25fd)' <<<"$out" || fail "the title bars' colour not from the window opacity: $(grep bar_color <<<"$out")"
+vars=$t/home/.config/caelestia/hypr-vars.lua
+grep -q 'windowOpacity = [^,]*,' "$vars" || fail "test setup: hypr-vars.lua's windowOpacity not found"
 cp "$vars" "$t/variables.orig"
 for o in '1.5:ff' '-0.5:00' '"a lot":ff'; do
     sed -i "s/windowOpacity = [^,]*,/windowOpacity = ${o%:*},/" "$vars"
@@ -436,17 +437,11 @@ pat = re.search(r'initial_title = "([^"]*)"', line).group(1).replace("\\\\", "\\
 ok = all(re.fullmatch(pat, t) for t in ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS", "Программа установки AgrOS", "AgrOS"))
 sys.exit(0 if ok and not re.fullmatch(pat, "Error") else 1)
 PY
-# The apps your files open in drawn opaque (apps.lua: Caelestia's opacity left text and pictures see-through), by their
-# classes as Hyprland matches them (RE2 FullMatch); not the terminal or Thunar
-python3 -I - "$here/.config/caelestia/user/apps.lua" <<'PY' || fail "the apps your files open in aren't all opaque (apps.lua)"
-import re, sys
-text = re.sub(r'"\s*\.\.\s*"', '', open(sys.argv[1]).read())  # (a string split over lines: one)
-pats = [p.replace("\\\\", "\\") for p in re.findall(r'match = \{ class = "([^"]*)" \}, opaque = true', text)]
-opaque = lambda c: any(re.fullmatch(p, c) for p in pats)
-want = ("org.gnome.TextEditor", "org.gnome.gthumb", "mpv", "org.gnome.FileRoller", "libreoffice-writer",
-        "libreoffice-calc", "codium", "librewolf")
-sys.exit(0 if all(map(opaque, want)) and not any(map(opaque, ("foot", "thunar", "orgxgnomexTextEditor"))) else 1)
-PY
+# Every window alike: 99.6% opaque (hypr-vars.lua's windowOpacity, over Caelestia's 95%), no app made opaque on its own
+# but the live ISO's installer splash (apps.lua; Caelestia's own opaque tag for its apps aside)
+grep -qx '    windowOpacity = 0.996,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not 99.6% opaque alike (hypr-vars.lua)"
+[[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 1 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" ||
+    fail "an app made opaque on its own (apps.lua): $(grep -n 'opaque = true' "$here/.config/caelestia/user/apps.lua")"
 # ...and every one called from outside the config (scripts, the shell's overlay, the hyprbars patch) is in that table
 table=$(grep -E '^\| `[a-z_]+\(' "$here/docs/how-it-works.md" | cut -d'|' -f2 | grep -oE '`[a-z_]+\(' | tr -d '`(')
 for f in $(grep -rhoE 'dots\.[a-z_]+\(' "$here/.local" "$here/packages" "$here/system" 2>/dev/null | sort -u | sed 's/^dots\.//; s/($//'); do
