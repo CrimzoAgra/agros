@@ -213,10 +213,14 @@ grep -qx 'GRUB_TIMEOUT=3' "$r/etc/default/grub" && ! grep -q grub-mkconfig <<<"$
     fail "the first upgrade after the install ran boot-menu again: $(calls)"
 # An upgrade from an agros-boot before the boots were counted (GRUB's menu without 01_agros-trial): boot-menu run again
 # (the menu made again with it), and the watch turned on
-echo old >"$r/boot/grub/grub.cfg"; rm -f "$t/calls"
+# (an install from before its services' mark: none)
+echo old >"$r/boot/grub/grub.cfg"; rm -f "$t/calls" "$r/var/lib/agros/boot-services-enabled"
 pac post_upgrade >/dev/null
 grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service agros-shutdown-splash.service' <<<"$(calls)" ||
     fail "an upgrade to the boots counted didn't make GRUB's menu again: $(calls)"
+# ...and turned on that once: a later upgrade leaves them as you have them (one you turned off stays off)
+rm -f "$t/calls"; pac post_upgrade >/dev/null
+! grep -q 'systemctl enable' <<<"$(calls)" || fail "every upgrade turned the boot check and shutdown splash on again: $(calls)"
 rm "$r/usr/lib/agros/boot-menu"
 # With AGROS_ROOT, a boot tool of the system's (here a link to one) refused before anything is done
 mkdir "$t/sysbin" && ln -s "$(readlink -f "$t/sys/cat")" "$t/sysbin/efibootmgr"

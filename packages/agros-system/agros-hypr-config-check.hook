@@ -15,4 +15,4 @@ Target = hyprland-git
 [Action]
 Description = Checking each user's Hyprland config against the new Hyprland (hypr-config-check)...
 When = PostTransaction
-Exec = /usr/lib/agros/bin/agros-each-user hypr-config-check
+Exec = /usr/lib/agros/bin/agros-each-user --limit 120 hypr-config-check

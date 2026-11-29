@@ -239,6 +239,11 @@ def main():
             return 3
         write(found[0], lines)
         return 0
+    # A snapshot booted from the boot menu, or the live USB (the root an overlay in RAM, as auto-update and boot-trial
+    # skip): nothing rewritten, its GRUB settings the snapshot's old ones, a real /boot's menu made from them otherwise
+    if "--check" not in sys.argv and not ROOT and subprocess.run(
+            ["findmnt", "-no", "FSTYPE", "/"], capture_output=True, text=True, check=False).stdout.strip() == "overlay":
+        return 0
     video = screens()
     if "--check" in sys.argv:
         print(" ".join(video) or "no screens with EDID found")

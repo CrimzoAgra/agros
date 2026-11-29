@@ -14,4 +14,4 @@ Target = caelestia-shell-git
 [Action]
 Description = Re-applying each user's Caelestia changes (caelestia-overlay)...
 When = PostTransaction
-Exec = /usr/lib/agros/bin/agros-each-user caelestia-overlay
+Exec = /usr/lib/agros/bin/agros-each-user --limit 120 caelestia-overlay
