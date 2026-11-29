@@ -43,6 +43,7 @@ scale, position, enabled, hdr, brightness, peak, floor, gamma and saturation (a 
 screens.main), read by user/monitors.lua; "from": "binds" the shortcuts no setting changes
 (Hyprland's list of binds), to show and to find clashes with."""
 import fcntl
+import functools
 import glob
 import hashlib
 import json
@@ -386,6 +387,35 @@ def enum_values():
     return out
 
 
+def patch_changes(name):
+    """An overlay's changes (its patch.py --list), kept in ~/.cache until that patch.py changes: the Settings app asks
+    every few seconds, and each run compiled the 4,000-line script anew"""
+    try:
+        st = os.stat(PATCHES[name])
+    except OSError:
+        return []
+    stamp = [st.st_mtime_ns, st.st_size]
+    cache = f"{os.path.dirname(CACHE)}/{name}-changes.json"
+    try:
+        with open(cache) as f:
+            cached = json.load(f)
+        if cached["stamp"] == stamp:
+            return cached["changes"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        changes = json.loads(subprocess.run(["python3", "-I", PATCHES[name], "--list"], capture_output=True,
+                                            text=True).stdout)
+    except ValueError:
+        return []  # (not cached: tried again next time)
+    os.makedirs(os.path.dirname(cache), exist_ok=True)
+    tmp = f"{cache}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        json.dump({"stamp": stamp, "changes": changes}, f)
+    os.replace(tmp, cache)
+    return changes
+
+
 def caelestia_options():
     """{"caelestia-shell": [option...], "caelestia-tokens": [...]}, each {key, type, default, options (a choice's)},
     from the installed Caelestia: read by caelestia-options.qml, kept in ~/.cache until Caelestia (or the reader)
@@ -572,8 +602,9 @@ def caelestia_vars():
     return out
 
 
+@functools.cache
 def hyprctl(*args):
-    """Hyprland's answer (JSON) to a question; None with no Hyprland running. Named as the other scripts name it (its
+    """(Asked once per question per run: one run asked for the screens three times.) Hyprland's answer (JSON) to a question; None with no Hyprland running. Named as the other scripts name it (its
     first one, -i 0, from outside the desktop): from an SSH login or a text console no screens or binds were found"""
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "0"
     try:
@@ -879,15 +910,11 @@ def schema(live=True, lists=True):
             # (after the schema's own there: Startup's "Add an app", its options every app not listed yet)
             for s in group["settings"]:
                 if s.get("startup_add"):
-                    s["options"] = [{"value": "", "label": "Choose an app…"}] + (startup_apps() if live else [])
+                    s["options"] = [{"value": "", "label": "Choose an app…"}] + (startup_apps() if live and lists else [])
             # (your apps first, "Add an app" after them, the list's last row)
             group["settings"] = autostart_settings() + group["settings"]
             continue
-        try:
-            changes = json.loads(subprocess.run(["python3", "-I", PATCHES[name], "--list"], capture_output=True,
-                                                text=True).stdout)
-        except ValueError:
-            changes = []
+        changes = patch_changes(name)
         # (what turning one off turns off too, said on its switch: patch.py's also_off)
         group["settings"] = [{"key": f"{name}.{c['id']}", "label": c["label"][:1].upper() + c["label"][1:],
                               "type": "bool", "default": True, "apply": name,
