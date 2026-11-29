@@ -91,12 +91,17 @@ def _apply(on: bool) -> None:
     # The position saved first: a write to the camera that fails (it's re-appearing on the bus, just after a resume)
     # left the old one saved, and the camera came back on with the switch off. Written beside it and renamed over it: a
     # crash or power cut mid-write leaves the old position or the new one, never an empty file
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    with open(STATE + ".new", "w") as f:
-        f.write("on" if on else "off")
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(STATE + ".new", STATE)
+    # (that failing, a full or read-only /var: said, and the camera switched all the same; raised, the switch went
+    # unheeded and a camera switched off stayed on)
+    try:
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        with open(STATE + ".new", "w") as f:
+            f.write("on" if on else "off")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(STATE + ".new", STATE)
+    except OSError as e:
+        print(f"camera-switchd: the switch's position not saved ({e})", flush=True)
     d = camera_dir()
     if d:
         try:

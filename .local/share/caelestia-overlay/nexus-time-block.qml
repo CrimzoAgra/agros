@@ -10,7 +10,6 @@
             property string now
             property string stamp // (as the date and time field takes it)
             property string zoneTyped
-            property string timeTyped
             // The time zone from your location (~/.local/bin/timezone-auto: on while its flag file is there)
             property bool autoZone
             readonly property string autoZoneScript: `${Quickshell.env("HOME")}/.local/bin/timezone-auto`

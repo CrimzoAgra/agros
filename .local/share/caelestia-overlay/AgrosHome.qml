@@ -47,8 +47,6 @@ PageBase {
         spacing: Tokens.spacing.large
 
         Repeater {
-            id: boardColumns
-
             model: board.columns
 
             ColumnLayout {

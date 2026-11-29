@@ -133,7 +133,7 @@ fetch_from() {
         if [[ -n $more && -n $fetch ]]; then
             put "$held_more" "$3" "$4" "${5:-}" "$more"
             echo "$4: its new version asks for more access ($more): update it from Updates, where you can review it" >&2
-            return 1
+            return 3
         fi
         if [[ -n $more ]] && ! ask_more "$4" "${5:-}" "$more"; then
             put "$held_more" "$3" "$4" "${5:-}" "$more"
@@ -323,12 +323,13 @@ while IFS=$'\t' read -r app origin inst; do
     fi
     if [[ -n $fetch ]]; then
         mkdir -p "$fetch/$app"
-        if got=$(fetch_from "$api" "$fetch/$app" "$inst" "$app" "$new"); then
-            printf '%s\t%s\t%s\t%s\n' "$inst" "${got#*$'\t'}" "$app" "$new" >>"$fetch/fetched"
-            echo "$app: $new downloaded"
-        else
-            status=1
-        fi
+        got=$(fetch_from "$api" "$fetch/$app" "$inst" "$app" "$new")
+        case $? in
+            0) printf '%s\t%s\t%s\t%s\n' "$inst" "${got#*$'\t'}" "$app" "$new" >>"$fetch/fetched"
+               echo "$app: $new downloaded" ;;
+            3) ;; # (more access: held for Updates, said, not a failure of every boot's update)
+            *) status=1 ;;
+        esac
     else
         install_from "$api" "$inst" "$app" "$new" >/dev/null
         case $? in

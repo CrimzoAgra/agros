@@ -133,7 +133,8 @@ out=$(REF=com.evil.App fbu --fetch "$t/fetched-other" 2>&1) && fail "--fetch too
 printf '%s\n' '[Application]' 'name=com.x.App' 'runtime=org.x.Platform/x86_64/1' '[Context]' 'shared=network;' 'filesystems=host;' \
     '[Session Bus Policy]' 'org.freedesktop.Flatpak=talk' >"$t/newmeta"
 mkdir -p "$t/fetched-more"
-out=$(fbu --fetch "$t/fetched-more" 2>&1) && fail "--fetch took a version asking for more access: $out"
+# (held, not a failure: the boot's update counted it as one at every boot till it was reviewed)
+out=$(fbu --fetch "$t/fetched-more" 2>&1) || fail "--fetch failed on a version held for asking more access: $out"
 [[ ! -s $t/fetched-more/fetched && $out == *"com.x.App: its new version asks for more access ([Context]filesystems=host, [Session Bus Policy]org.freedesktop.Flatpak=talk): update it from Updates"* ]] ||
     fail "a version asking for more access fetched at boot, or not said: $out"
 # ...read as flatpak reads it (GLib's GKeyFile): a group header with a space or tab after it, an indented one, CRLF
@@ -142,7 +143,7 @@ evade() {  # evade <name> <metadata printf format>: a new version so written, re
     # shellcheck disable=SC2059  # (the format is the case)
     printf "$2" >"$t/newmeta"
     mkdir -p "$t/fetched-$1"
-    out=$(fbu --fetch "$t/fetched-$1" 2>&1) && fail "--fetch took a version asking for more access ($1): $out"
+    out=$(fbu --fetch "$t/fetched-$1" 2>&1) || true
     [[ ! -s $t/fetched-$1/fetched && $out == *"com.x.App: its new version asks for more access ($3): update it from Updates"* ]] ||
         fail "a version asking for more access ($1) fetched at boot, or not said: $out"
 }
