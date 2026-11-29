@@ -72,6 +72,10 @@ echo '// mine' >>"$repo/.local/share/firefox/settings.js"
 out=$(run -n)
 [[ $out == *"skipped: LibreWolf settings"* && $out != *"changed: LibreWolf settings"* ]] ||
     fail "settings.js refreshed over a change not committed: $out"
+# (and a real run doesn't commit and push that edit as one of the files it makes)
+run >/dev/null 2>&1 || true
+git -C "$repo" diff --quiet HEAD -- .local/share/firefox/settings.js &&
+    fail "an edit in progress to settings.js committed by the sync: $(git -C "$repo" log -1 --stat | tail -3)"
 git -C "$repo" checkout -q -- .local/share/firefox/settings.js
 # "add" with no file named: the usage, exit 1, nothing synced, committed or pushed
 head=$(git -C "$repo" rev-parse HEAD)

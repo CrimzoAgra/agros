@@ -278,6 +278,7 @@ if ! git -C "$repo" diff --quiet HEAD -- "$prefs" 2>/dev/null && ! own_copy "$re
     echo "  skipped: LibreWolf settings (the repo's copy has changes not committed: commit or undo them there first)"
     prof=""
 fi
+before=$(sum "$repo/$prefs" 2>/dev/null) || before=
 python3 -I - "$repo/$prefs" "$dry" "$prof" <<'EOF' || echo "  LibreWolf settings not refreshed (an error above)"
 import os, re, sys
 path, dry, prof = sys.argv[1], sys.argv[2] == "true", sys.argv[3]
@@ -320,21 +321,32 @@ if not dry and has != seen:
     open(seen_path + ".new", "w").write("\n".join(sorted(has)) + "\n")
     os.replace(seen_path + ".new", seen_path)
 EOF
-$dry || git -C "$repo" diff --quiet HEAD -- "$prefs" 2>/dev/null || wrote "$repo" "$prefs"
+# (noted as the sync's own only when the refresh changed it: noted whenever it differed from the last commit, an edit
+# of yours the refresh skipped became "the sync's" and was committed and pushed with the rest)
+$dry || [[ $(sum "$repo/$prefs" 2>/dev/null) == "$before" ]] || wrote "$repo" "$prefs"
 sync "$repo" "$HOME" "${files[@]}"
 # VSCodium extensions: the list, not the extensions themselves
 if command -v codium >/dev/null; then
     tmp_ext=$(mktemp)
     codium --list-extensions >"$tmp_ext" 2>/dev/null || : >"$tmp_ext"  # (failing: nothing to go by; set -e ended the sync here)
     # None listed: the extensions failed to install here (e.g. offline), not a list to give the other machines
-    if [[ -s $tmp_ext ]] && ! cmp -s "$tmp_ext" "$repo/.config/VSCodium/extensions.txt"; then
-        echo "  changed: VSCodium extensions"
-        $dry || cp "$tmp_ext" "$repo/.config/VSCodium/extensions.txt"
+    # (nor over a change to it not yet committed, as settings.js above)
+    ext=.config/VSCodium/extensions.txt
+    if [[ -s $tmp_ext ]] && ! cmp -s "$tmp_ext" "$repo/$ext"; then
+        if ! git -C "$repo" diff --quiet HEAD -- "$ext" 2>/dev/null && ! own_copy "$repo" "$ext"; then
+            echo "  skipped: VSCodium extensions (the repo's copy has changes not committed: commit or undo them there first)"
+        else
+            echo "  changed: VSCodium extensions"
+            $dry || { cp "$tmp_ext" "$repo/$ext" && wrote "$repo" "$ext"; }
+        fi
     fi
     rm -f "$tmp_ext"
 fi
-# (the browser's files and the extension list: made here, not by sync)
-$dry || push "$repo" "$HOME" "${files[@]}" -- .local/share/firefox .config/VSCodium/extensions.txt
+# (the browser's settings and the extension list: made here, not by sync. Only as this wrote them: an edit of yours in
+# progress there, which the refresh skipped, isn't committed and pushed with them)
+made=()
+for f in "$prefs" .config/VSCodium/extensions.txt; do [[ -f $repo/$f ]] && own_copy "$repo" "$f" && made+=("$f"); done
+$dry || push "$repo" "$HOME" "${files[@]}" -- "${made[@]}"
 
 if [[ -d $legion/.git ]]; then
     echo "== legion-control-linux"
