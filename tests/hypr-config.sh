@@ -438,9 +438,11 @@ ok = all(re.fullmatch(pat, t) for t in ("AgrOS Installer", "Instalador AgrOS", "
 sys.exit(0 if ok and not re.fullmatch(pat, "Error") else 1)
 PY
 # Every window alike: 99.6% opaque (hypr-vars.lua's windowOpacity, over Caelestia's 95%), no app made opaque on its own
-# but the live ISO's installer splash (apps.lua; Caelestia's own opaque tag for its apps aside)
+# but the live ISO's installer splash and the browsers (apps.lua, tests/browser-opaque.sh; Caelestia's own opaque tag
+# for its apps aside)
 grep -qx '    windowOpacity = 0.996,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not 99.6% opaque alike (hypr-vars.lua)"
-[[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 1 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" ||
+[[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 2 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" &&
+    grep -A1 'class = "^(librewolf|' "$here/.config/caelestia/user/apps.lua" | grep -q 'opaque = true' ||
     fail "an app made opaque on its own (apps.lua): $(grep -n 'opaque = true' "$here/.config/caelestia/user/apps.lua")"
 # ...and every one called from outside the config (scripts, the shell's overlay, the hyprbars patch) is in that table
 table=$(grep -E '^\| `[a-z_]+\(' "$here/docs/how-it-works.md" | cut -d'|' -f2 | grep -oE '`[a-z_]+\(' | tr -d '`(')
