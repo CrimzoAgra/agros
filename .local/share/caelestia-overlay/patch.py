@@ -2194,11 +2194,17 @@ def lock_intro():
     surface = swap(surface, "        implicitHeight: size\n",
                    "        implicitHeight: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult\n", "lock card start")
     # ...and fitted to the screen's width: sized by its height (Caelestia's 0.7 of it, 16:9), on a screen standing
-    # portrait (1080 wide, 1920 tall) it came out more than twice as wide as the screen. Scaled down whole, as it looks
-    # on a wide screen, to 92% of the width at most (a wide screen's: as it was)
-    surface = insert(surface, "        implicitHeight: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult\n",
-                     "        scale: Math.min(1, (root.screen?.width ?? 0) * 0.92 / Math.max(1, (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult * Tokens.sizes.lock.ratio))\n",
-                     before=False)
+    # portrait (1080 wide, 1920 tall) it came out more than twice as wide as the screen. Laid out for the height the
+    # screen's width allows (the card 92% of it at most) where that's less: as on a smaller screen, its forecast and
+    # columns for that size (scaled down whole, it was laid out for the oversized card: more forecast hours than on the
+    # wide screen, its corners blurred). A wide screen's as it was
+    n = surface.count("(root.screen?.height ?? 0)")
+    if n < 4:
+        raise LookupError("the lock card's sizes")
+    surface = surface.replace("(root.screen?.height ?? 0)", "root.agrosHeight")
+    surface = insert(surface, "    readonly property alias unlocking: unlockAnim.running\n", """    // caelestia-overlay (lock_intro): the height the card is laid out for: the screen's, or what its width allows
+    readonly property real agrosHeight: Math.min(screen?.height ?? 0, (screen?.width ?? 0) * 0.92 / (lockContent.Tokens.sizes.lock.heightMult * lockContent.Tokens.sizes.lock.ratio))
+""", before=False)
     for line in ("rotation: 180", "scale: 0"):
         surface = drop_after(surface, "        visible: Config.lock.enabled\n", line, "lock card start")
     surface = swap(surface, "            radius: parent.radius\n",
@@ -2221,6 +2227,9 @@ def lock_intro():
                 f"        layer.effect: MultiEffect {{ blurEnabled: true; blur: root.lock.fallBlur({n}); blurMax: 48 }}\n")
 
     center = insert(read("modules/lock/Center.qml"), "import QtQuick\n", "import QtQuick.Effects\n", before=False)
+    # (its centre column for the card's height too, not the screen's: lock.agrosHeight, above)
+    center = swap(center, "Math.min(1, (lock.screen?.height ?? 1440) / 1440)", "Math.min(1, (lock.agrosHeight ?? 1440) / 1440)",
+                  "the centre's scale")
     for anchor, n in (("    Clock {\n", 3), ("    StyledText {\n", 2), ("    ProfilePic {\n", 1),
                       ("    PasswordInput {\n", 0), ("    StateMessage {\n", 1)):
         center = insert(center, anchor, falls(n), before=False)
