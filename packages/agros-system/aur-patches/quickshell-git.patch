@@ -5,10 +5,10 @@
 #   override of it (Equibop as Discord, VSCodium's logo), then replaced it: the dock showed the package's icon; and
 #   any change in a parent of the applications folders (your home, ~/.local/share, /usr) started a full rescan
 diff --git a/quickshell/src/core/desktopentry.cpp b/quickshell/src/core/desktopentry.cpp
-index 17e6057..0512827 100644
+index 17e6057..f9ce9e4 100644
 --- a/quickshell/src/core/desktopentry.cpp
 +++ b/quickshell/src/core/desktopentry.cpp
-@@ -516,7 +516,17 @@ void DesktopEntryManager::onScanCompleted(const QList<ParsedDesktopEntryData>& s
+@@ -516,7 +516,22 @@ void DesktopEntryManager::onScanCompleted(const QList<ParsedDesktopEntryData>& s
  	auto newEntries = QHash<QString, DesktopEntry*>();
  	auto newLowercaseEntries = QHash<QString, DesktopEntry*>();
  
@@ -18,12 +18,17 @@ index 17e6057..0512827 100644
 +	// values into it, so a user's override (a launcher entry of their own, same id as the package's) had the entry
 +	// the shell was holding rewritten with the package's icon and name, then thrown away for a new one: whatever held
 +	// it (the dock) showed the package's icon until it looked again
++	// (of the files that count: a hidden one, masking, or a valid one; one without a name, as upstream, leaves the one
++	// before it standing)
 +	auto winner = QHash<QString, qsizetype>();
-+	for (qsizetype i = 0; i < scanResults.size(); i++) winner.insert(scanResults.at(i).id, i);
++	for (qsizetype i = 0; i < scanResults.size(); i++) {
++		const auto& data = scanResults.at(i);
++		if (data.hidden || !data.name.isEmpty()) winner.insert(data.id, i);
++	}
 +
 +	for (qsizetype i = 0; i < scanResults.size(); i++) {
 +		const auto& data = scanResults.at(i);
-+		if (winner.value(data.id) != i) continue;
++		if (winner.contains(data.id) && winner.value(data.id) != i) continue;
  		auto lowerId = data.id.toLower();
  
  		if (data.hidden) {

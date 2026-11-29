@@ -45,6 +45,8 @@ for x in grub-mkconfig efibootmgr systemctl; do
 done
 # (grub-mkconfig's menu as the real one makes it with agros-boot's 01_agros-trial: the boots after an update counted)
 printf '[ "$1" = -o ] && echo "agros_trial" >"$2"\n' >>"$t/bin/grub-mkconfig"
+# (each unit's state as systemctl says it: enabled, or $UNIT_STATE)
+printf '[ "$1" = is-enabled ] && echo "${UNIT_STATE:-enabled}"\n' >>"$t/bin/systemctl"
 printf '#!/bin/sh\necho "mkinitcpio $*" >>%s/calls\nexit ${MKINITCPIO_RC:-0}\n' "$t" >"$t/bin/mkinitcpio"
 cat >"$t/bin/plymouth-set-default-theme" <<EOF
 #!/bin/sh
@@ -224,6 +226,13 @@ grep -q agros_trial "$r/boot/grub/grub.cfg" && [[ ! -e $r/boot/grub/grub.cfg.agr
 # ...and turned on that once: a later upgrade leaves them as you have them (one you turned off stays off)
 rm -f "$t/calls"; pac post_upgrade >/dev/null
 ! grep -q 'systemctl enable' <<<"$(calls)" || fail "every upgrade turned the boot check and shutdown splash on again: $(calls)"
+# (one of them masked, which systemctl enable fails on: still marked, the other not turned on at every upgrade; one
+# not on otherwise, tried again)
+rm -f "$t/calls" "$r/var/lib/agros/boot-services-enabled"; UNIT_STATE=masked pac post_upgrade >/dev/null
+[[ -e $r/var/lib/agros/boot-services-enabled ]] || fail "a masked unit kept the boot services from being marked done"
+rm -f "$r/var/lib/agros/boot-services-enabled"; UNIT_STATE=disabled pac post_upgrade >/dev/null
+[[ ! -e $r/var/lib/agros/boot-services-enabled ]] || fail "the boot services marked done with one not on"
+UNIT_STATE=enabled pac post_upgrade >/dev/null
 rm "$r/usr/lib/agros/boot-menu"
 # With AGROS_ROOT, a boot tool of the system's (here a link to one) refused before anything is done
 mkdir "$t/sysbin" && ln -s "$(readlink -f "$t/sys/cat")" "$t/sysbin/efibootmgr"

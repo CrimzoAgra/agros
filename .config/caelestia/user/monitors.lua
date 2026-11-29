@@ -274,7 +274,8 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
         if floor then rule.min_luminance = floor end
         -- (a screen here for gamma 2.2 alone: a host file's own "disabled" kept)
         rule.disabled = set_off[m.name] or (not (next(s) or position) and rule.disabled) or nil
-        if rule.disabled then off[m.name] = rule.output end
+        -- (only the ones this load or the lid turned off: a host file's own, kept above, isn't the lid's to turn on)
+        if set_off[m.name] then off[m.name] = rule.output end
         named[rule.output] = rule
         hl.monitor(rule)
     end

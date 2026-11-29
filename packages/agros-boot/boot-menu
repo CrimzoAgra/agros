@@ -83,7 +83,7 @@ boot_menu() {
     # (made beside it and renamed over it: grub-mkconfig writes its file in place, emptied first, and a power cut or a
     # full /boot right then left a menu cut short, GRUB's rescue prompt at the next boot)
     grub-mkconfig -o "$r/boot/grub/grub.cfg.agros-new" && mv -f "$r/boot/grub/grub.cfg.agros-new" "$r/boot/grub/grub.cfg" ||
-        { rm -f "$r/boot/grub/grub.cfg.agros-new"; false; }
+        { rm -f "$r/boot/grub/grub.cfg.agros-new" "$r/boot/grub/grub.cfg.agros-new.new"; false; }
 }
 
 boot_menu

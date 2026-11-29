@@ -58,9 +58,9 @@ Singleton {
     }
     function endHdrCal(): void {
         hdrCalOpen = false;
-        // (the pattern taken off, and again once a level still on its way as the window closed is done: up to 6 s, its
-        // hyprctl's own limit; a fixed half second let a slower one put the 10 000-nit box back for good)
-        Quickshell.execDetached(["sh", "-c", '"$0" hide; i=0; while pgrep -f "[h]dr-pattern show" >/dev/null && [ $i -lt 12 ]; do sleep 0.5; i=$((i + 1)); done; "$0" hide',
+        // (the pattern taken off, and again half a second on, once a level still on its way as the window closed is done:
+        // up to 10 s, its two hyprctl calls' limits; a fixed half second let a slower one put the 10 000-nit box back)
+        Quickshell.execDetached(["sh", "-c", '"$0" hide; i=0; while pgrep -f "[h]dr-pattern show" >/dev/null && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done; sleep 0.5; "$0" hide',
             `${Quickshell.env("HOME")}/.local/bin/hdr-pattern`]);
     }
 
