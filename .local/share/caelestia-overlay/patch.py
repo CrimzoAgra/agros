@@ -1979,7 +1979,14 @@ def launcher_fullscreen():
               "panels over fullscreen")
     sc = insert(sc, "import Caelestia\n", "import Caelestia.Config\n", before=False)
     # (the shell hidden over a fullscreen window till a panel opens, the click mask: drawers/PartWindow.qml)
-    return {shortcuts: sc}
+    # The bar kept loaded there, hidden (nothing of it drawn): unloaded, every Super press over a game made it anew, its
+    # workspaces, tray and clock loaded in the background, and under the game's load they were often still missing as it
+    # showed. (On the line's end: bar_side's changes end on its start, whichever goes first)
+    bw = "modules/bar/BarWrapper.qml"
+    w = swap(read(bw), "        active: root.shouldBeVisible\n",
+             "        active: root.shouldBeVisible || root.fullscreen && !root.disabled && Config.bar.persistent // caelestia-overlay: kept loaded, hidden, over a fullscreen window (launcher_fullscreen)\n",
+             "the bar kept loaded over a fullscreen window")
+    return {shortcuts: sc, bw: w}
 
 
 def workspace_hover():
