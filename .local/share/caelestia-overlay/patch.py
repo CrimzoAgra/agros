@@ -2247,7 +2247,9 @@ def lock_sleep():
         }
 
         function onResumed(): void {
+            console.info(`caelestia-overlay: woke, locked ${root.lock.lock.locked}, lock screens with the keyboard ${AgrosLock.keyboard}`);
             AgrosLock.sleeping = false;
+            AgrosLock.woke++;
             // (the HDR signal sent again: the driver's restore as the PC wakes drops it, monitors.lua's dots.hdr_resend)
             Quickshell.execDetached(["hyprctl", "eval", "dots.hdr_resend()"]);
         }
@@ -2256,7 +2258,10 @@ def lock_sleep():
     // caelestia-overlay (lock_sleep): hidden while the PC goes to sleep; whether this screen has the keyboard, counted
     contentItem.opacity: AgrosLock.sleeping ? 0 : 1
     readonly property bool agrosKeyboard: contentItem.Window.active
-    onAgrosKeyboardChanged: AgrosLock.keyboard += agrosKeyboard ? 1 : -1
+    onAgrosKeyboardChanged: {
+        AgrosLock.keyboard += agrosKeyboard ? 1 : -1;
+        console.info(`caelestia-overlay: lock screen on ${screen?.name} ${agrosKeyboard ? "has" : "lost"} the keyboard`);
+    }
     Component.onDestruction: {
         if (agrosKeyboard)
             AgrosLock.keyboard -= 1;
@@ -2266,16 +2271,47 @@ def lock_sleep():
     # (AgrosLock and its import its own too, not only split_windows': with that skipped, this still fits)
     if "import qs.services\n" not in lock:
         lock = insert(lock, "import qs.components.misc\n", "import qs.services\n", before=False)
-    lock = insert(lock, "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it
+    lock = insert(lock, "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it, and
+    // after waking every half second for 5 s whatever the screens say (Qt can still hold a lock screen as having the
+    // keyboard that Hyprland stopped giving keys to: typing after waking went nowhere till a click)
     Timer {
         running: lock.locked && !AgrosLock.sleeping && AgrosLock.keyboard <= 0
         interval: 300
         repeat: true
-        onTriggered: Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"])
+        onTriggered: {
+            console.info("caelestia-overlay: no lock screen has the keyboard: asked for again");
+            Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"]);
+        }
+    }
+
+    Timer {
+        id: agrosAfterWake
+
+        property int left
+
+        interval: 500
+        repeat: true
+        running: left > 0
+        onTriggered: {
+            left--;
+            if (lock.locked)
+                Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"]);
+        }
+    }
+
+    Connections {
+        function onWokeChanged(): void {
+            agrosAfterWake.left = 10;
+        }
+
+        target: AgrosLock
     }
 
 """)
-    return {idle_rel: idle, "modules/lock/LockSurface.qml": surface, "modules/lock/Lock.qml": lock,
+    # (each key the lock gets said in the shell's log, to see when typing reached it after waking)
+    pam = insert(read("modules/lock/Pam.qml"), "    function handleKey(event: KeyEvent): void {\n",
+                 "        console.info(\"caelestia-overlay: a key reached the lock screen\");\n", before=False)
+    return {idle_rel: idle, "modules/lock/LockSurface.qml": surface, "modules/lock/Lock.qml": lock, "modules/lock/Pam.qml": pam,
             **components("services/AgrosLock.qml")}
 
 
