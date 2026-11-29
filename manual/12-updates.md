@@ -15,7 +15,7 @@ You don't have to think about updates.
   until you restart (only **Update now** installs right away, when you ask). When an update brings a new version of
   Qt (what the desktop shell is built on) or Python, the AUR apps built on it are rebuilt for it at boot, before it's
   installed; if that rebuild fails, the whole update waits (installed alone, they wouldn't start) and a notification
-  says so. **Update all** in the Updates app rebuilds them the same way.
+  says so. **Update all** in Settings → Updates rebuilds them the same way.
   Any other AUR app that didn't build, or that can't be installed (it clashes with another package), just keeps its
   version until the next try, the rest of the update goes in without it, and a warning after you log in names it.
   On a laptop below 15% battery and unplugged, nothing is installed: it waits for the next shutdown.
@@ -29,23 +29,23 @@ You don't have to think about updates.
   computer next starts: don't turn it off then. On a laptop running low on battery, or unplugged when the device needs
   power, it waits for the next shutdown (a warning says so after you log in). One that doesn't fit on the boot
   partition (EFI) is said once ("Firmware update can't be installed... the boot partition (EFI) is too small for
-  it"), and isn't tried again (nor listed in the Updates app) until a newer one comes (when it's the only firmware
+  it"), and isn't tried again (nor listed in Settings → Updates) until a newer one comes (when it's the only firmware
   update waiting): installed beside
   Windows, that partition is often Windows' own small one.
 - **Some updates wait for you.** An AUR app whose maintainers changed since it was last built waits until you review
   it: run `update-apps` in a terminal, which shows what its build script changed before building it (a warning after
-  you log in names it, and the Updates app leaves it out and says so). An app installed from a Flatpak file (ArtCraft)
-  whose new version asks for more access waits for the Updates app, which lists what it adds, and **Update all** asks
+  you log in names it, and Settings → Updates leaves it out and says so). An app installed from a Flatpak file (ArtCraft)
+  whose new version asks for more access waits for Settings → Updates, which lists what it adds, and **Update all** asks
   before installing it: say yes only if you trust it with that.
 - **A new Proton build** (GE-Proton, dwproton, in Steam or Lutris) shows up in Steam once you restart Steam, and in
   Lutris once you restart it and pick it in a game's **Configure**, **Runner options**, **Wine version** (a
   notification says so). The old one stays while a game uses it, and one you installed yourself is never removed.
 - **Hyprland waits for AgrOS's check.** A new Hyprland (the desktop's window manager) and the libraries it's built on
-  are installed by AgrOS's own updates (at shutdown, and the Updates app) only once AgrOS's automatic checks have passed
+  are installed by AgrOS's own updates (at shutdown, and Settings → Updates) only once AgrOS's automatic checks have passed
   with that version, usually the same day, so an update upstream can't break your desktop. A few other packages wait
   with it: a library whose update would break the Hyprland you have, and apps built for the newer one. Everything else
-  updates as usual, and what waits isn't listed in the Updates app until it can be installed. `sudo pacman -Syu` in a
-  terminal never updates them, and can stop with a dependency error while one is held: use the Updates app instead. A
+  updates as usual, and what waits isn't listed in Settings → Updates until it can be installed. `sudo pacman -Syu` in a
+  terminal never updates them, and can stop with a dependency error while one is held: use Settings → Updates instead. A
   new install gets the Hyprland the ISO was checked with when a newer one is still waiting.
   If AgrOS's checks stop passing for more than about 10 days (something upstream broke them, or AgrOS's automatic
   checks stopped running), a warning after you log in says "AgrOS's checks haven't passed for N days: Hyprland
@@ -60,9 +60,10 @@ You don't have to think about updates.
   what you want. Your own choices (Caelestia's settings and weather
   location, the dock's pins, default apps, startup apps) are never touched.
 
-## The Updates app
+## Settings → Updates
 
-Open **Updates** from the app menu, or click the button next to the app menu's search bar. It lists what's waiting, app
+Open **Updates** from the app menu (Settings opens on its **Updates** page), or click the button next to the app menu's
+search bar. It lists what's waiting, app
 by app, with old and new versions: system and AUR apps, firmware, Flatpaks, AppImages, Proton builds and developer
 tools (point at a version cut short to see all of it). **Update all** installs everything now, firmware included, and keeps the laptop awake meanwhile, closing the
 lid included. When a newer version of AgrOS's own update code is out (what decides what's safe to install), it's
@@ -91,7 +92,7 @@ you. When one breaks something, only that piece waits; the rest keeps updating.
 | changes its ISO | merges it into AgrOS's ISO by itself each day, if it merges cleanly, brings back nothing AgrOS removed, adds no KDE, keeps AgrOS's installer, changes nothing that runs as root or decides what's trusted, and the ISO still builds | isn't affected: it updates from the repos above |
 | changes its ISO in a way that can't be merged by itself | opens a pull request saying what changed and why | isn't affected; the ISO stays as it is until it's merged |
 
-A held Hyprland update isn't listed in the Updates app; the update log says it "waits for AgrOS's check".
+A held Hyprland update isn't listed in Settings → Updates; the update log says it "waits for AgrOS's check".
 
 **AgrOS's maintainer is told** by email, through GitHub issues that mention them. One issue, labelled `held`, says
 what's held back and why (or, as a heads-up, what of an upstream's next release AgrOS's changes don't fit yet), and

@@ -14,7 +14,7 @@ Most things work the way you're used to. A few are different.
 | Emoji panel (Win+.) | **Super+.** |
 | Lock (Win+L) | **Super+L** |
 | Ctrl+Alt+Del | **Ctrl+Alt+Del**: log out, restart, shut down |
-| Settings | **Desktop Settings** in the app menu (see [Settings](11-settings.md)) |
+| Settings | **Settings** in the app menu (see [Settings](11-settings.md)) |
 | Windows Update | Automatic, at boot and shutdown (see [Updates](12-updates.md)) |
 
 ## Things that are different

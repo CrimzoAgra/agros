@@ -550,7 +550,7 @@
             {
               "key": "caelestia-shell.bar.excludedScreens",
               "label": "Screens without a bar",
-              "description": "Their names in JSON, like [\"HDMI-A-1\"] (Screens page)."
+              "description": "Their names in JSON, like [\"HDMI-A-1\"] (Display page)."
             }
           ]
         },
@@ -1293,7 +1293,7 @@
       "note": "AgrOS's overlay sleeps instead where hibernating can't work."
     },
     "caelestia-shell.paths.wallpaperDir": {
-      "note": "The Look page's wallpapers come from Pictures/Wallpapers."
+      "note": "The wallpapers come from Pictures/Wallpapers."
     }
   }
 }

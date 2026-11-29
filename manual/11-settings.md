@@ -1,27 +1,26 @@
 # Settings
 
-## Desktop Settings
+## Settings
 
-Open **Desktop Settings** from the app menu. Changes apply straight away. The search box above the pages finds a
-setting on any page.
+Open **Settings** from the app menu. Changes apply straight away. The search box at the top finds a setting on any
+page.
 
-- **Windows**: floating or tiling, focus on click or hover, cascading new windows, title bars
-- **Mouse and keyboard**: mouse DPI, acceleration and speed, natural scrolling, the touchpad (tap to click, scrolling
-  speed), key repeat, and the keyboard layout (it asks for your password: it's the whole PC's, the login screen's too)
-- **Screens**: each screen's resolution and refresh rate, scale and position, which one is the main screen, and turning
-  one off
-- **Look**: the wallpaper, the colour scheme, light or dark, the shell's fonts and text size, the gaps between windows,
-  borders, rounded corners and transparency
-- **Bar**, **Panels**, **Launcher**, **Notifications**, **Lock and session**, **Region and services**: what the bar
-  shows, the dashboard, sidebar and quick settings, the Super menu, notifications, the lock screen and when the PC
-  sleeps, the weather place, clock and units
-- **Features**: low input lag in games, how games and their launchers behave, and each of AgrOS's changes to the
-  desktop and Lutris, which you can turn off one by one
-- **Startup**: which apps start when you log in: none until you add them with **Add an app** (switch one you added off
-  to take it out again). Lutris, Proton VPN, Solaar and ArtCraft start quietly, in their tray
-- **Shortcuts**: every shortcut. Click **+** next to one and press the new keys. One used twice shows in red. The
-  fixed ones at the bottom can't be changed, but show so you don't pick their keys
-- **All Caelestia options**: every option the shell has, by area: click an area to open it
+- **Home**: the settings most looked for
+- **Look & feel**: **Wallpaper & style** (the wallpaper, colour scheme, light, dark or AMOLED black, fonts, gaps,
+  borders, rounded corners and transparency), **Windows** (floating or tiling, focus on click or hover, cascading new
+  windows, title bars) and **Panels** (the bar, dashboard, sidebar and quick settings, the Super menu, the lock screen)
+- **Devices**: **Display** (each screen's resolution and refresh rate, scale and position, which one is the main
+  screen, HDR, night light, and turning one off), **Audio**, **Mouse & keyboard** (mouse DPI, acceleration and speed,
+  natural scrolling, the touchpad, key repeat, and the keyboard layout: it asks for your password, as it's the whole
+  PC's, the login screen's too), **Connected devices** and **Network**
+- **Apps & shortcuts**: **Apps**, **Startup** (which apps start when you log in: none until you add them with **Add an
+  app**; switch one you added off to take it out again. Lutris, Proton VPN, Solaar and ArtCraft start quietly, in their
+  tray) and **Shortcuts** (every shortcut: click **+** next to one and press the new keys; one used twice shows in
+  red; the fixed ones at the bottom can't be changed, but show so you don't pick their keys)
+- **System**: **Updates** (see [Updates](12-updates.md)), **Features** (low input lag in games, how games and their
+  launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one),
+  **Services** (notifications, the weather place, clock and units), **Language & region**, **Advanced** (every other
+  option the shell has) and **About**
 
 A setting you've changed has a ↺ button that puts it back as AgrOS set it; not the ones kept by the system or by
 Caelestia (the window mode, the keyboard layout, the wallpaper and colours): pick those again. A note under a setting
@@ -45,7 +44,7 @@ from where your PC finds you on the network. To set your location or the colours
 ## Screens
 
 Every screen runs at its own resolution and its fastest refresh rate, without you doing anything. To change that, use
-the **Screens** page of Desktop Settings. Leave a screen's position empty to have it to the right of the others; don't
+the **Display** page of Settings. Leave a screen's position empty to have it to the right of the others; don't
 place one left of or above another at 0x0, as Proton games then aim the mouse somewhere else than the pointer.
 
 ### HDR
@@ -64,5 +63,5 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
 
 ## Keyboard layout
 
-Your layout is the one you picked in the installer. Change it under **Mouse and keyboard** in Desktop Settings: `pt`,
+Your layout is the one you picked in the installer. Change it under **Mouse & keyboard** in Settings: `pt`,
 `us`, or several separated by commas.

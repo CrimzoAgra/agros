@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-**Super** is the Windows key. Most shortcuts can be changed in **Desktop Settings → Shortcuts** (the fixed ones are
+**Super** is the Windows key. Most shortcuts can be changed in **Settings → Shortcuts** (the fixed ones are
 listed at the bottom of that page).
 
 While a VMware Workstation window has the focus, every key goes to the virtual machine, Super shortcuts too. Click

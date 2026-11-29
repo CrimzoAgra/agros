@@ -344,7 +344,7 @@ Windows, Sound & network), each with a button to its whole page.
     switches to an empty submap (`dots-capture`) meanwhile so every key reaches the app, and Esc always leaves it. A
     shortcut used twice shows in red. A new shortcut of mine is a `dots.bind` with its default in the schema: no other
     code
-  - **All Caelestia options**: every option of the Caelestia installed (about 420), by area (closed until opened),
+  - **All Caelestia options** (Settings' **Advanced** page): every option of the Caelestia installed (about 420), by area (closed until opened),
     named from the option's own name, each with the control its type needs (a JSON field for lists)
 
 ## Desktop and Caelestia
@@ -766,7 +766,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   fallback for any other screen (to the right of the others); **`user/hosts/<hostname>.lua`**: one machine's own
   screens, loaded on that machine only (`LegionCachy.lua`: the laptop's OLED and a Samsung LF27T450F; `TerraCachy.lua`:
   the desktop's Samsung C24F390 at its fastest mode). Copy it under your machine's hostname to fix a
-  screen's mode or position by hand. The Settings app's Screens page goes over both (`screens.*` settings, by the
+  screen's mode or position by hand. The Settings app's Display page goes over both (`screens.*` settings, by the
   screen's full description, serial included: two of one model each keep theirs; by its connector's name when it has
   none, a VM's): what's set there is applied on top
   of the rule that applied to that screen, so a field left empty keeps it. The main screen goes to 0x0 (the first
@@ -800,7 +800,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
   command prefix when there are no Lutris system settings yet
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
-  `hide`): the screen shader described with the Screens page's HDR settings above, written under
+  `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
   off too (AgrOS's config sets no screen shader)
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu
@@ -1655,7 +1655,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `without_warps(fn)` | `user/windows.lua` | `user/workspaces.lua` (Super+N, `clean_workspace`) |
 | `setting(key)` | `hypr-user.lua` | everything the Settings app changes |
 | `hl.plugin.hyprbars.min_size(address)` (the other way round: the plugin's, for Lua) | the hyprbars patch | `user/windows.lua` (a snapped neighbour's smallest size) |
-| `settings(prefix)` | `hypr-user.lua` | the settings whose key starts with it, by key (`user/monitors.lua`: the Screens page's) |
+| `settings(prefix)` | `hypr-user.lua` | the settings whose key starts with it, by key (`user/monitors.lua`: the Display page's) |
 | `bind(name, action, opts)` | `hypr-user.lua` | my shortcuts (keys from the Settings app) |
 | `peek_screen(screen, address...)`, `peek_end()` | `user/windows.lua` | window peek (overlay `WindowPeek.qml`): only those windows on that screen, the others faded out; all back |
 | `lock_refocus()` | `user/desktop.lua` | the lock screen (overlay `lock_sleep`) while none of its screens has the keyboard, after waking |

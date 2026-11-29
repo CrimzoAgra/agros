@@ -26,7 +26,7 @@ Click **Restore accounts** in the notification after your first login, or run `a
 and type your passphrase. Everything goes straight back where it belongs, and anything it replaces is backed up first.
 Lutris and Proton VPN, open in the tray as they are after logging in (if you added them to Startup),
 are closed for it (it asks first). Proton VPN's account comes back, but not its start at login: it starts at login
-only if you add it, in Desktop Settings → Startup.
+only if you add it, in Settings → Startup.
 
 No stick? `agros-personal` opens each app for you to sign in instead.
 
@@ -42,6 +42,6 @@ sudo passwd <name>
 
 The login screen then lists both accounts: click the person button next to the session's to pick one. The new
 account's first login runs AgrOS Welcome for it, as yours did. Updates are the whole computer's: they happen at boot
-and shutdown whoever logs in, and only administrators are offered **Update now**, the Updates app's **Update all**
+and shutdown whoever logs in, and only administrators are offered **Update now**, Settings → Updates' **Update all**
 and the hardware apps. When an automatic update goes wrong, the warning after login tells another account to ask an
 administrator to run Updates.

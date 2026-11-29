@@ -107,7 +107,7 @@ out=$(run "$new" personal_main) || fail "--personal failed"
 [[ $(cat "$new/.config/gh/hosts.yml") == SECRET-GH ]] || fail "GitHub's login not back"
 # (Proton VPN's account back, its start at login not: a desktop setting, off here, said)
 [[ -f $new/.config/Proton/VPN/settings.json ]] || fail "Proton VPN's settings not back"
-[[ $out == *"Proton VPN starts at login only if you add it: Desktop Settings → Startup."* ]] ||
+[[ $out == *"Proton VPN starts at login only if you add it: Settings → Startup."* ]] ||
     fail "Proton VPN's start at login, off, not said after its account came back: $out"
 [[ -e $nl/logins.json-wal ]] && fail "a stale journal left beside a file brought back"
 [[ $(cat "$nl/logins.json") == SECRET-LOGIN ]] || fail "LibreWolf's logins not in the new profile"
