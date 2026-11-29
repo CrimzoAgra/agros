@@ -28,4 +28,25 @@ echo '[{"title": "Proton Game", "tags": ["game*"]}]' >"$t/clients"
 # A Steam game by its class alone (Proton's steam_app_<id>, no tag yet)
 echo '[{"title": "Proton Game", "class": "steam_app_1091500", "tags": []}]' >"$t/clients"
 [[ $(waits) == 1 ]] || fail "didn't wait for a Steam game known by its class"
+# game-focus --game-open over Hyprland's own socket (as in a session: its signature set, the socket there): told which
+# Hyprland by -i, it asks that socket "j/clients", not one with -i inside the request ("unknown request": no game ever)
+python3 -I - "$here/.local/bin/game-focus" "$t" <<'P' || fail "game-focus --game-open over Hyprland's socket missed the game"
+import os, socket, subprocess, sys, threading
+tool, t = sys.argv[1:]
+os.makedirs(f"{t}/run/hypr/sig")
+srv = socket.socket(socket.AF_UNIX)
+srv.bind(f"{t}/run/hypr/sig/.socket.sock")
+srv.listen()
+asked = []
+def serve():
+    c, _ = srv.accept()
+    asked.append(c.recv(4096).decode())
+    c.sendall(b'[{"title": "Some Game", "tags": ["game"]}]' if asked[-1] == "j/clients" else b"unknown request")
+    c.close()
+threading.Thread(target=serve, daemon=True).start()
+env = dict(os.environ, XDG_RUNTIME_DIR=f"{t}/run", HYPRLAND_INSTANCE_SIGNATURE="sig", PATH="/nonexistent")
+rc = subprocess.run([sys.executable, "-I", tool, "--game-open"], env=env, timeout=20).returncode
+assert asked == ["j/clients"], f"asked {asked}"
+assert rc == 0, "a game open over the socket not seen"
+P
 echo "ok after-games"
