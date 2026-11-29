@@ -86,8 +86,9 @@ def esc(s):
 
 
 def add(libs):
-    # shortcut: Flathub's Steam's list too, though its sandbox sees /run/media only with an override (Flatseal)
-    steam = load("steam-installed-games").STEAM
+    # shortcut: the system's Steam only; Flathub's sandbox doesn't see /run/media without an override (Flatseal), so a
+    # library added there would show as missing
+    steam = load("steam-installed-games").SYSTEM
     vdf = f"{steam}/steamapps/libraryfolders.vdf"
     text = read(vdf) if steam else None
     # No list yet (Steam never started): its first start makes one, the next login adds these
