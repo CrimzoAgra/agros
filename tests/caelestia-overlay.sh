@@ -200,19 +200,17 @@ c=$dst/modules/sidebar/Content.qml
     grep -q 'fromBottom: true' "$dst/modules/drawers/PanelsLeft.qml" && grep -q 'fromTop: true' "$dst/modules/drawers/PanelsLeft.qml"; } ||
     fail "the sidebar's card not flush with the top border: $(grep -n 'Radius\|topMargin' "$c" "$w")"
 # ...and its top stays on the border as the opening curve overshoots (an inward notch at its top-left for a moment)
-grep -q 'anchors.topMargin: -notifications.anchors.topMargin - Math.max(0, slide)' "$dst/modules/drawers/Panels.qml" ||
+grep -q 'anchors.topMargin: -notifications.anchors.topMargin - Math.max(0, slide)' "$dst/modules/drawers/PanelsRight.qml" ||
     fail "the sidebar's top not held on the border past the end of its opening"
 # The Super menu (or any panel) over a fullscreen window shows the whole shell (bar, border), still above the window
-w=$dst/modules/drawers/ContentWindow.qml
+# (each of the four windows: drawers/PartWindow.qml); above a fullscreen game only while something of it shows there,
+# below
+w=$dst/modules/drawers/PartWindow.qml
 { grep -q 'shellHidden: hasFullscreen && !(screenState.launcher || screenState.dashboard' "$w" && grep -q 'fsTransitionProg: shellHidden ? 1' "$w" &&
-    [[ $(grep -c 'fullscreen: root.shellHidden' "$w") == 2 ]] && grep -q 'layer: ((hasFullscreen ? overFullscreen : fsTransitionProg > 0)' "$w"; } ||
+    grep -q 'mask: shellHidden ? ' "$w"; } ||
     fail "the Super menu over a fullscreen window doesn't show the whole shell: $(grep -n 'shellHidden\|layer:' "$w")"
-# ...and the shell is above a fullscreen game only while something of it shows there (an empty overlay above it has
-# Hyprland redraw the whole screen every frame)
-grep -q 'overFullscreen: fsTransitionProg < 1 || panels.notifications.visible' "$w" ||
-    fail "the shell stays above fullscreen games with nothing of it showing: $(grep -n 'overFullscreen' "$w")"
-# The shell in four windows (split_windows, drawers/): made from the drawers files above, so it's on with them all (a
-# change to them without making drawers/ again skips it: a WARNING, failed above). Each window drawn only where it is,
+# The shell in four windows (split_windows, drawers/), with its panels' behaviours: Caelestia's drawers files as
+# drawers/ was made from (changed, it's skipped with them all: a WARNING, failed above). Each window drawn only where it is,
 # over a fullscreen game only while something of it shows there; the pointer's rules (Controller.qml) Interactions.qml's
 d=$dst/modules/drawers
 { grep -q 'PartWindow {' "$d/Drawers.qml" && [[ $(grep -c '^            part: "' "$d/Drawers.qml") == 4 ]] &&
@@ -240,7 +238,7 @@ grep -qF 'Icons.getAppCategoryIcon(modelData.lastIpcObject?.class ?? "", "termin
     fail "the bar's window icons not guarded against a window with no details yet"
 # Window peek: its pictures in the drawers' window, its service, and the previews that set it (the dock's single
 # window and its tiles: that window; the workspace preview: its whole workspace)
-{ grep -q 'PeekLayer {' "$dst/modules/drawers/ContentWindow.qml" && [[ -f $dst/modules/drawers/PeekLayer.qml && -f $dst/services/WindowPeek.qml ]] &&
+{ grep -q 'PeekLayer {' "$dst/modules/drawers/Drawers.qml" && [[ -f $dst/modules/drawers/PeekLayer.qml && -f $dst/services/WindowPeek.qml ]] &&
     [[ $(grep -c 'WindowPeek.enter(' "$dst/modules/bar/popouts/DockMenu.qml") == 2 ]] &&
     grep -q 'peeked = root.workspace;' "$dst/modules/bar/popouts/WorkspacePreview.qml" &&
     grep -q 'WindowPeek.enter(peeked)' "$dst/modules/bar/popouts/WorkspacePreview.qml" &&
@@ -656,11 +654,14 @@ echo "{\"bar.side\": \"bottom\", \"caelestia.\$(cat "$t/off")\": false}"
 S
 chmod +x "$t/bin/dots-settings-bottom"
 # The Settings app's switches say what turning one off turns off too (--list's also_off): one the four windows need
-# takes them and the bar's place with it; the bar's place, nothing
+# (the sidebar without the utilities panel, which the sidebar's shape needs) takes them and the bar's place with it;
+# the bar's place, nothing. The four windows' panel behaviours have no switch of their own (theirs)
 python3 "$here/.local/share/caelestia-overlay/patch.py" --list | python3 -c '
 import json, sys
 a = {f["id"]: f.get("also_off", []) for f in json.load(sys.stdin)}
-assert any("four windows" in x for x in a["bar_menu"]) and any("bar on the right" in x for x in a["bar_menu"]), a["bar_menu"]
+assert "bar_menu" not in a and "sidebar_shape" not in a and "split_windows" in a, sorted(a)
+n = a["sidebar_notifs_only"]
+assert any("four windows" in x for x in n) and any("bar on the right" in x for x in n) and not any("sidebar: no divider" in x for x in n), n
 assert any("bar on the right" in x for x in a["split_windows"]) and not a["bar_side"], (a["split_windows"], a["bar_side"])
 ' || fail "the Settings app not told what a switch turns off with it (patch.py --list's also_off)"
 for f in $(python3 "$here/.local/share/caelestia-overlay/patch.py" --list | python3 -c 'import json, sys; print(*(f["id"] for f in json.load(sys.stdin)))'); do
@@ -678,12 +679,6 @@ for f in $(python3 "$here/.local/share/caelestia-overlay/patch.py" --list | pyth
             grep -q "roleValue: \"$e\"" "$bar" || fail "dock off: the bar lost its $e"
         done
         grep -q 'Dock {' "$bar" && fail "dock off: the dock is still in the bar"
-    fi
-    # The sidebar from the right as Caelestia has it: its hover edge (down the right edge) let go on every path too
-    if [[ $f == sidebar_from_top ]]; then
-        r=$(sidebar_edge_released "$t/one/modules/drawers/Interactions.qml")
-        [[ -z $r ]] && grep -q 'const sidebarTriggerY = ' "$t/one/modules/drawers/Interactions.qml" ||
-            fail "sidebar from top off: its hover edge not let go on every path: $r"
     fi
 done
 rm -rf "$t/one" "$t/off"
@@ -712,7 +707,7 @@ grep -q "^WARNING: Scroll Lock icon skipped, .*(services/ScrollLock.qml is Caele
 grep -q agros-test-own "$t/one/services/ScrollLock.qml" || fail "Caelestia's own ScrollLock.qml written over"
 rm -rf "$t/one" "$t/mut-src"
 # Window peek works on the dock's and the workspace preview's popouts: with one of them off it's still in, with both
-# off it's off too (said so), not a patch that no longer fits
+# off it's off too, and the four windows it's one with (said so: off by choice), not a patch that no longer fits
 cat >"$t/bin/two-off" <<'S'
 #!/bin/sh
 echo '{"caelestia.dock": false, "caelestia.workspace_preview": false}'
@@ -720,22 +715,23 @@ S
 chmod +x "$t/bin/two-off"; rm -rf "$t/one"; cp -as "$src" "$t/one"
 out=$(DOTS_SETTINGS=$t/bin/two-off python3 "$here/.local/share/caelestia-overlay/patch.py" "$src" "$t/one" 2>&1) ||
     fail "with the dock and the workspace preview off: $(grep '^WARNING' <<<"$out")"
-grep -q '^Off: window peek.*(needs bar dock or workspace previews on hover)$' <<<"$out" ||
-    fail "window peek not off with both its previews off: $(grep 'window peek' <<<"$out")"
+grep -q '^Off: the shell in four windows.*(needs bar dock and workspace previews on hover)$' <<<"$out" ||
+    fail "window peek (the four windows) not off with both its previews off: $(grep 'four windows' <<<"$out")"
 rm -rf "$t/one"
 # The dock off by you and the workspace preview not fitting: window peek's warning names only the one that didn't fit
 printf '#!/bin/sh\necho %s\n' "'{\"caelestia.dock\": false}'" >"$t/bin/dock-off"; chmod +x "$t/bin/dock-off"
 sed 's/^def workspace_preview(/def workspace_preview(*a):\n    raise LookupError("gone")\n\n\ndef _unused_workspace_preview(/' \
     "$here/.local/share/caelestia-overlay/patch.py" >"$t/patch-wp.py"; cp -as "$src" "$t/one"
 out=$(DOTS_SETTINGS=$t/bin/dock-off python3 "$t/patch-wp.py" "$src" "$t/one" 2>&1) || true
-grep -q "^WARNING: window peek.* skipped, it needs .*: workspace previews on hover didn't fit, bar dock turned off$" <<<"$out" ||
-    fail "window peek's warning doesn't tell the skipped from the turned off: $(grep 'window peek' <<<"$out")"
+# (window peek one with the four windows: their warning says so, by its name)
+grep -q "^WARNING: the shell in four windows.* skipped, .*window peek[^,]*, it needs .*: workspace previews on hover didn't fit, bar dock turned off" <<<"$out" ||
+    fail "window peek's warning doesn't tell the skipped from the turned off: $(grep 'four windows' <<<"$out")"
 rm -rf "$t/one"
 # ...and one whose patch crashed is said as failed, with its error, not as not fitting
 sed -i 's/raise LookupError("gone")/raise ValueError("broke")/' "$t/patch-wp.py"; cp -as "$src" "$t/one"
 out=$(DOTS_SETTINGS=$t/bin/dock-off python3 "$t/patch-wp.py" "$src" "$t/one" 2>&1) || true
-grep -q "^WARNING: window peek.* skipped, it needs .*: workspace previews on hover failed (ValueError: broke), bar dock turned off$" <<<"$out" ||
-    fail "window peek's warning says a crashed patch didn't fit: $(grep 'window peek' <<<"$out")"
+grep -q "^WARNING: the shell in four windows.* skipped, .*window peek[^,]*, it needs .*: workspace previews on hover failed (ValueError: broke), bar dock turned off" <<<"$out" ||
+    fail "window peek's warning says a crashed patch didn't fit: $(grep 'four windows' <<<"$out")"
 rm -rf "$t/one" "$t/patch-wp.py"
 
 for _ in 1 2 3; do run >/dev/null & done; wait
@@ -760,7 +756,9 @@ out=$(run) || true
 cp "$t/patch.orig" "$p"
 sed -i 's/^def sidebar_shape(/def sidebar_shape(*a):\n    raise LookupError("gone")\n\n\ndef _unused_sidebar_shape(/' "$p"
 out=$(run) || true
-grep -q '^notification sidebar slides down from the top skipped' "$skipped" || fail "what needs a skipped patch not said as skipped: $out"
+# (the sidebar's shape one with the four windows: they're skipped with it, and the bar's place, which needs them)
+grep -q '^the shell in four windows.* skipped' "$skipped" && grep -q '^the bar on the right.* skipped' "$skipped" ||
+    fail "what needs a skipped patch not said as skipped: $out"
 grep -q '^Off:' <<<"$out" && fail "what needs a skipped patch said as turned off: $(grep '^Off:' <<<"$out")"
 
 # patch.py itself broken (failing once it has patched: its copies left in the new folder): Caelestia as it comes (links

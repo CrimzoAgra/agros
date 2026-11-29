@@ -320,8 +320,12 @@ Windows, Sound & network), each with a button to its whole page.
     of game-focus's five behaviours, store launchers starting minimised, each Lutris change, and
     each change to Caelestia (listed from `caelestia-overlay`'s and the Lutris overlay's `patch.py --list`, so new ones
     show up by themselves). A Caelestia change turned off is left out of the rebuild (`Off:`, not a warning); one that
-    others need says on its switch what turning it off turns off too (`--list`'s `also_off`: 15 of them take the shell
-    in four windows, and with it the bar's place on the right, top or bottom, which falls back to the left)
+    others need says on its switch what turning it off turns off too (`--list`'s `also_off`: the notification sidebar
+    without the utilities panel takes the shell in four windows (and the bar dock and workspace previews both off do), and with it the bar's place on the right, top or bottom, which
+    falls back to the left). The shell in four windows is one switch with its panels' behaviours (the safe triangle,
+    edge-only hover, the sidebar from the top and its shape, window peek, snapping preview, the tray on click, the bar's
+    menu...: `SPLIT` in `patch.py`): those live only in its `drawers/`, no copy for one window, so they're applied all
+    or none, tried first in a throwaway copy; one that doesn't fit leaves Caelestia's own panels, said in one warning
   - **Startup**: your apps started at login (`~/.config/autostart`; not the system's own, `/etc/xdg/autostart`: the
     keyring, accessibility, the print queue applet), none preset, each with its icon, **Minimised** or **Open
     normally**, and a button that removes it; below them a dashed "Add an app" row opens the list of installed apps (not

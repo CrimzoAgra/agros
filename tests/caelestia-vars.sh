@@ -37,11 +37,11 @@ if bad:
     print("FAIL: not one of Caelestia's variables (renamed or gone): " + "; ".join(sorted(bad)))
     sys.exit(1)
 P
-# The panels' edge hover (caelestia-overlay's edge_triggers) reaches past the pointer's padding from the screen's edges
-# (Hyprland's cursor:hotspot_padding, which the dots set): with an edge as thin as the padding, the pointer never got
-# there and no panel opened on hover at all
+# The panels' edge hover (the four windows' Controller.qml, caelestia-overlay's drawers/) reaches past the pointer's
+# padding from the screen's edges (Hyprland's cursor:hotspot_padding, which the dots set): with an edge as thin as the
+# padding, the pointer never got there and no panel opened on hover at all
 pad=$(sed -n '/^ *hotspot_padding *=/{s/^ *hotspot_padding *= *\([0-9]*\).*/\1/p;q;}' "$t/dots/hypr/hyprland/input.lua")
-edge=$(sed -n 's/^ *readonly property int edgePx: \([0-9]*\)$/\1/p' "$here/.local/share/caelestia-overlay/patch.py")
-[[ -n $edge ]] || fail "the panels' edge (edgePx) not found in caelestia-overlay's patch.py"
+edge=$(sed -n 's/^ *readonly property int edgePx: \([0-9]*\)$/\1/p' "$here/.local/share/caelestia-overlay/drawers/Controller.qml")
+[[ -n $edge ]] || fail "the panels' edge (edgePx) not found in caelestia-overlay's drawers/Controller.qml"
 ((edge > ${pad:-0})) || fail "the panels' edge ($edge px) isn't past the dots' cursor padding ($pad px): no hover opens a panel"
 echo "ok caelestia-vars"

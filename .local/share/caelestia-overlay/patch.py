@@ -11,8 +11,10 @@ import json
 import os
 import pwd
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 
@@ -426,71 +428,6 @@ def logo_inert():
 
 """
     return {rel: swap(s, old, "", "logo MouseArea")}
-
-
-def safe_triangle():
-    # Bar popouts: moving the pointer from a bar button towards its open popout (inside the triangle from the
-    # pointer to the popout's top and bottom corners) doesn't switch to the popout of buttons passed on the way
-    rel = "modules/drawers/Interactions.qml"
-    s = read(rel)
-    s = insert(s, "    property bool utilitiesShortcutActive\n", """
-    // caelestia-overlay: safe triangle for the bar popouts. Its tip stays where the pointer was when it last
-    // wasn't heading for the popout, so the whole path from the button counts, not each tiny step
-    property point aimAnchor: Qt.point(-1, -1)
-    property real aimY
-
-    function aimSide(ax: real, ay: real, bx: real, by: real, cx: real, cy: real): real {
-        return (ax - cx) * (by - cy) - (bx - cx) * (ay - cy);
-    }
-
-    function inTriangle(x: real, y: real, ax: real, ay: real, bx: real, by: real, cx: real, cy: real): bool {
-        const d1 = aimSide(x, y, ax, ay, bx, by);
-        const d2 = aimSide(x, y, bx, by, cx, cy);
-        const d3 = aimSide(x, y, cx, cy, ax, ay);
-        return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
-    }
-
-    function aimPopout(x: real, y: real): void {
-        aimY = y;
-        const a = aimAnchor;
-        const w = panels.popoutsWrapper;
-        if (popouts.hasCurrent && w.width > 0 && w.height > 0 && a.x >= 0) {
-            const px = bar.implicitWidth + w.x;
-            const top = borderThickness + w.y;
-            // Only the part of the popout within a 2:1 slope of the anchor (~63° up or down): with a tall popout,
-            // a triangle to its far corners would swallow moves along the bar to the next buttons
-            const reach = (px - a.x) * 2;
-            const t = Math.max(top, a.y - reach);
-            const b = Math.min(top + w.height, a.y + reach);
-            // Tip 1 px left of the anchor, so a first step straight down/up still counts
-            if (t < b && inTriangle(x, y, a.x - 1, a.y, px, t, px, b)) {
-                aimTimer.restart(); // heading for the popout: switch only if the pointer stops here
-                return;
-            }
-        }
-        aimAnchor = Qt.point(x, y);
-        aimTimer.stop();
-        bar.checkPopout(y);
-    }
-
-    Timer {
-        id: aimTimer
-
-        interval: 300
-        onTriggered: {
-            root.aimAnchor = Qt.point(root.mouseX, root.mouseY);
-            if (root.containsMouse && root.mouseX < root.bar.implicitWidth)
-                root.bar.checkPopout(root.aimY);
-        }
-    }
-""", before=False)
-    old = """        if (x < bar.implicitWidth) {
-            bar.checkPopout(y);
-        } else"""
-    s = swap(s, old, """        if (x < bar.implicitWidth) {
-            root.aimPopout(x, y);
-        } else""", "checkPopout on hover")
-    return {rel: s}
 
 
 def tray_menu_gaps():
@@ -1560,15 +1497,6 @@ def tray_click():
     }
 """, before=False)
 
-    inter = read("modules/drawers/Interactions.qml")
-    inter = swap(inter, "    onPressed: event => dragStart = Qt.point(event.x, event.y)\n", """    onPressed: event => {
-        dragStart = Qt.point(event.x, event.y);
-        // caelestia-overlay: a click anywhere but on the tray closes it
-        if (!(event.x < bar.implicitWidth && bar.trayAt(event.y)))
-            bar.closeTray();
-    }
-""", "onPressed")
-
     tray = read("modules/bar/components/Tray.qml")
     tray = insert(tray, "        sourceComponent: Item {\n", """            // caelestia-overlay: the arrow opens and closes the tray (not hovering), lit while hovered. Its hover tint
             // only, as a StateLayer's: that one's click ripple stayed over the tint for seconds after each click, a
@@ -1603,8 +1531,8 @@ def tray_click():
 
 
 """, before=False)
-    return {"modules/bar/Bar.qml": bar, "modules/bar/BarWrapper.qml": wrapper,
-            "modules/drawers/Interactions.qml": inter, "modules/bar/components/Tray.qml": tray}
+    # (a click anywhere but the tray closing it: drawers/Controller.qml)
+    return {"modules/bar/Bar.qml": bar, "modules/bar/BarWrapper.qml": wrapper, "modules/bar/components/Tray.qml": tray}
 
 
 def lock_refresh():
@@ -1870,49 +1798,17 @@ def sidebar_shape():
         }
 """
     content = swap(content, old, "", "sidebar divider")
-    panels = read("modules/drawers/Panels.qml")
-    old = """        anchors.top: notifications.bottom
-        anchors.bottom: utilities.top
-"""
-    panels = swap(panels, old, """        anchors.top: notifications.bottom
-        anchors.bottom: parent.bottom
-        // Its grey card ends where that panel's background starts (the card sits its inner bottom spacing above this
-        // edge): that panel's height whether open or not (sidebar_notifs_only keeps it built), less that spacing
-        anchors.bottomMargin: utilities.implicitHeight - (Tokens.padding.large - 2)
-""", "sidebar anchors")
     # The clear button floats over the last notification: a stronger shadow sets it apart on the dark cards
     dock = read("modules/sidebar/NotifDock.qml")
     old = "                level: clearBtn.stateLayer.containsMouse ? 4 : 3\n"
     dock = swap(dock, old, "                level: 5\n                color: Qt.alpha(Colours.palette.m3shadow, 1)\n", "clear button shadow")
-    # Where it meets the utilities panel (both open, with Super+K): joined as Caelestia joins them, not smoothed together
-    # (that bulged out on the left, their edges being in line) and with square corners there; only while both are open
-    # (Caelestia's: while the sidebar is, as the utilities panel always opened with it), else both keep rounded corners
-    window = read("modules/drawers/ContentWindow.qml")
-    joined = "panels.sidebar.offsetScale > 0.08 || panels.utilities.offsetScale > 0.08 ? [] : [%s]"
-    corner = "Math.max(0, Math.min(1, Math.max(panels.sidebar.offsetScale, panels.utilities.offsetScale) / 0.3)) * radius"
-    # ...and the volume panel's shape takes no room while it's closed or the sidebar is open: its zero-width shape at the
-    # sidebar's left edge (mid-height, right where the shorter sidebar now ends) made a sag at the sidebar's bottom-left
-    # corner, or a dot under it
-    for old, new in (("""            exclude: panels.sidebar.offsetScale > 0.08 ? [] : [utilsBg]
-            bottomLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
-""", f"""            exclude: {joined % 'utilsBg'}
-            bottomLeftRadius: {corner}
-"""), ("""            implicitWidth: panels.osd.width
-""", """            implicitWidth: panels.osd.width
-            implicitHeight: panels.osd.offsetScale < 1 && panels.sidebar.offsetScale === 1 ? panels.osdWrapper.height : 0
-"""), ("""            exclude: panels.sidebar.offsetScale > 0.08 ? [] : [sidebarBg]
-            topLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
-""", f"""            exclude: {joined % 'sidebarBg'}
-            topLeftRadius: {corner}
-""")):
-        window = swap(window, old, new, "sidebar/utilities corner join")
     # Free-standing now, so the same gap under the notifications card as at its left (it had none: the panel ran on
     # into the utilities one)
     wrapper = read("modules/sidebar/Wrapper.qml")
     old = "        anchors.bottomMargin: 0\n"
     wrapper = swap(wrapper, old, "        anchors.bottomMargin: anchors.leftMargin - 2\n", "sidebar bottom margin")
-    return {"modules/sidebar/Content.qml": content, "modules/drawers/Panels.qml": panels,
-            "modules/sidebar/NotifDock.qml": dock, "modules/drawers/ContentWindow.qml": window,
+    # (where it ends, its join with the utilities panel, the volume panel's closed shape: drawers/, split_windows)
+    return {"modules/sidebar/Content.qml": content, "modules/sidebar/NotifDock.qml": dock,
             "modules/sidebar/Wrapper.qml": wrapper}
 
 
@@ -1924,22 +1820,12 @@ def sidebar_alone():
                    "    readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled\n",
                    "    readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled && !screenState.session\n",
                    "sidebar shouldBeActive")
-    inter = swap_one_of(read("modules/drawers/Interactions.qml"),
-                        ("            if (Config.sidebar.showOnHover) {\n",
-                         "            if (Config.sidebar.showOnHover && Config.sidebar.enabled) {\n"),
-                        lambda old: old.replace(") {", " && !screenState.session) {"), "sidebar hover")
     osd = read("modules/osd/Wrapper.qml")
     osd = swap(osd, "!(screenState.utilities && Config.utilities.enabled)\n",
                "!(screenState.utilities && Config.utilities.enabled) && !screenState.sidebar\n", "osd shouldBeActive")
     osd = swap(osd, "    visible: offsetScale < 1\n", "    visible: offsetScale < 1 && !screenState.sidebar\n", "osd visible")
-    # The closed power menu's shape (full size, pushed behind the sidebar) hung out below the shorter sidebar as a
-    # dark column: it takes no room while closed
-    window = swap(read("modules/drawers/ContentWindow.qml"), """            implicitWidth: panels.session.width
-""", """            implicitWidth: panels.session.width
-            implicitHeight: panels.session.offsetScale < 1 ? panels.sessionWrapper.height : 0
-""", "session shape")
-    return {"modules/sidebar/Wrapper.qml": sidebar, "modules/drawers/Interactions.qml": inter,
-            "modules/osd/Wrapper.qml": osd, "modules/drawers/ContentWindow.qml": window}
+    # (its hover not with the power menu open, the power menu's closed shape: drawers/, split_windows)
+    return {"modules/sidebar/Wrapper.qml": sidebar, "modules/osd/Wrapper.qml": osd}
 
 
 def sidebar_from_top():
@@ -1947,23 +1833,6 @@ def sidebar_from_top():
     # in from the right). Closed, it waits above the screen; hovering the top edge over it opens it
     wrapper = swap(read("modules/sidebar/Wrapper.qml"), "    anchors.rightMargin: (-implicitWidth - 5) * offsetScale\n",
                    "    anchors.rightMargin: 0\n", "sidebar slide")
-    panels = swap(read("modules/drawers/Panels.qml"), """        anchors.topMargin: -notifications.anchors.topMargin
-""", """        // Both edges move together: closed, it's its bottom edge's distance from the top (plus 5) up, out of sight
-        readonly property real slide: (parent.height - utilities.implicitHeight + (Tokens.padding.large - 2) + 5) * offsetScale
-        // ...except at the end of opening, as the curve overshoots (slide below 0): its top stays on the border (going
-        // past, it came away from it for a moment, an inward notch at its top-left); its bottom springs as before
-        anchors.topMargin: -notifications.anchors.topMargin - Math.max(0, slide)
-""", "sidebar top")
-    panels = swap(panels, "        anchors.bottomMargin: utilities.implicitHeight - (Tokens.padding.large - 2)\n",
-                  "        anchors.bottomMargin: utilities.implicitHeight - (Tokens.padding.large - 2) + slide\n",
-                  "sidebar bottom")
-    # Opened from the top edge above it plus the top of the right edge, as far as the corner's rounding: the mirror of
-    # the utilities panel's bottom-right trigger (not down the right edge as far as the popups reach)
-    inter = read("modules/drawers/Interactions.qml")
-    old = "                const showSidebarHover = x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panels.sidebar.x) && y <= sidebarTriggerY;\n"
-    if inter.count(old) != 2:
-        raise LookupError("sidebar hover trigger")
-    inter = inter.replace(old, "                const showSidebarHover = y < Math.max(Config.border.minThickness, Config.border.thickness) + Config.border.rounding && withinPanelWidth(panels.sidebar, x, y);\n")
     # Its grey card hangs from the top border, as it looks while sliding down: flush with the top (no gap), its top
     # corners square. Open, it had its own rounded top corners a few pixels under the border, an inward notch at the
     # top-left that showed only once it was fully down
@@ -1976,8 +1845,8 @@ def sidebar_from_top():
             topRightRadius: 0
             color: Colours.tPalette.m3surfaceContainerLow
 """, "sidebar card corners")
-    return {"modules/sidebar/Wrapper.qml": wrapper, "modules/drawers/Panels.qml": panels,
-            "modules/drawers/Interactions.qml": inter, "modules/sidebar/Content.qml": content}
+    # (its slide and its hover trigger along the top: drawers/, split_windows)
+    return {"modules/sidebar/Wrapper.qml": wrapper, "modules/sidebar/Content.qml": content}
 
 
 def sidebar_fit():
@@ -2084,70 +1953,6 @@ def sidebar_close_settled():
 """, "sidebar offset animation")}
 
 
-def sidebar_not_over_popups():
-    # The notification sidebar doesn't open from its hover edge while a notification pop-up is on screen (it opened
-    # under the pop-up as you went for it). Once they're gone, the edge opens it again, but not for a pointer that was
-    # already resting there: it has to leave the edge and come back. Its key and Caelestia's IPC still open it; the
-    # pop-ups themselves (hover, click) work as before
-    inter = read("modules/drawers/Interactions.qml")
-    if inter.count("showSidebarHover && !screenState.sidebar") != 2:
-        raise LookupError("sidebar hover open")
-    inter = inter.replace("showSidebarHover && !screenState.sidebar",
-                          "root.sidebarHoverOpens(showSidebarHover) && !screenState.sidebar")
-    inter = insert(inter, "    property point dragStart\n", """    // caelestia-overlay: the sidebar's hover edge held while a notification pop-up is on screen, and until the pointer
-    // that was there then leaves it (sidebarHoverOpens: whether the pointer at it, or not, opens it now)
-    property bool sidebarHoverHeld
-
-    function sidebarHoverOpens(atEdge: bool): bool {
-        if (!atEdge) {
-            sidebarHoverHeld = false;
-            return false;
-        }
-        if (panels.notifications.height > 0)
-            sidebarHoverHeld = true;
-        return !sidebarHoverHeld;
-    }
-
-""", before=False)
-    # (leaving for a window, the pointer's last move this sees is still at the edge: let go there too)
-    inter = insert(inter, "    onContainsMouseChanged: {\n        if (!containsMouse) {\n",
-                   "            sidebarHoverHeld = false; // caelestia-overlay\n", before=False)
-    # Every move, before any path that returns early or doesn't test the edge (a detached popout, fullscreen, the power
-    # menu open, a button held): the pointer off the edge lets go of it there too, not only where the edge would open
-    # the sidebar. The edge as Caelestia (or sidebar_from_top) tests it, so the two can't differ
-    edges = re.findall(r"^ *const showSidebarHover = (.+);$", inter, re.M)
-    if len(edges) != 2 or edges[0] != edges[1]:
-        raise LookupError("sidebar hover edge")
-    body = ""
-    if "sidebarTriggerY" in edges[0]:
-        trig = set(re.findall(r"^ *const sidebarTriggerY = (.+);$", inter, re.M))
-        if len(trig) != 1:
-            raise LookupError("sidebar hover trigger height")
-        body = f"        const sidebarTriggerY = {trig.pop()};\n"
-    inter = insert(inter, "    function sidebarHoverOpens(atEdge: bool): bool {\n", f"""    function atSidebarEdge(x: real, y: real): bool {{
-{body}        return {edges[0]};
-    }}
-
-""")
-    inter = insert(inter, "    onPositionChanged: event => {\n",
-                   "        root.sidebarHoverOpens(root.atSidebarEdge(event.x, event.y)); // caelestia-overlay: let go on every path\n",
-                   before=False)
-    # ...and a pop-up coming up under a pointer resting on the edge (no move to see it by) holds it as well
-    inter = append_block(inter, """
-    // caelestia-overlay: a notification pop-up showing under a pointer resting on the sidebar's hover edge holds it
-    Connections {
-        function onHeightChanged() {
-            if (root.containsMouse && root.panels.notifications.height > 0)
-                root.sidebarHoverOpens(root.atSidebarEdge(root.mouseX, root.mouseY));
-        }
-
-        target: root.panels.notifications
-    }
-}
-""")
-    return {"modules/drawers/Interactions.qml": inter}
-
-
 def launcher_fullscreen():
     # The Super menu (launcher) opens over a fullscreen game or video too (Caelestia ignores the key then), taking
     # clicks while open. shell.json's general.showOverFullscreen keeps Caelestia above fullscreen windows (Hyprland
@@ -2165,36 +1970,8 @@ def launcher_fullscreen():
               "    readonly property bool hasFullscreen: !GlobalConfig.general.showOverFullscreen && (Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false)\n",
               "panels over fullscreen")
     sc = insert(sc, "import Caelestia\n", "import Caelestia.Config\n", before=False)
-    window = read("modules/drawers/ContentWindow.qml")
-    window = swap(window, "    mask: hasFullscreen ? emptyRegion : regions\n", "    mask: shellHidden ? emptyRegion : regions\n",
-                  "launcher mask")
-    # The whole shell (bar, border) shows while it or another panel is open, as over no fullscreen window, and hides
-    # again as the last closes. Above the fullscreen window only while something of it shows there (the
-    # Super menu, its opening and closing, a notification, the volume popup, a toast), else under it: an overlay above a
-    # fullscreen game, even an empty one, has Hyprland redraw the whole screen every frame instead of showing the game's
-    # frames alone (on a 2560x1440 300 Hz screen it took half the GPU from Overwatch)
-    window = insert(window, "    property real fsTransitionProg: hasFullscreen ? 1 : 0\n",
-                    "    readonly property bool shellHidden: hasFullscreen && !(screenState.launcher || screenState.dashboard || screenState.session\n"
-                    "        || screenState.sidebar || screenState.utilities)\n"
-                    "    onShellHiddenChanged: {\n"
-                    "        if (!shellHidden)\n"
-                    "            return;\n"
-                    "        screenState.session = false;\n"
-                    "        screenState.dashboard = false;\n"
-                    "        panels.popouts.close();\n"
-                    "    }\n"
-                    "    readonly property bool overFullscreen: fsTransitionProg < 1 || panels.notifications.visible\n"
-                    "        || panels.osd.offsetScale < 1 || panels.toasts.implicitHeight > 0\n")
-    window = swap(window, "fsTransitionProg: hasFullscreen ? 1 : 0", "fsTransitionProg: shellHidden ? 1 : 0",
-                  "launcher shell")
-    window = swap(window, "borderLayoutThickness: hasFullscreen ? 0", "borderLayoutThickness: shellHidden ? 0",
-                  "launcher border")
-    window = swap(window, "WlrLayershell.layer: (fsTransitionProg > 0 && ",
-                  "WlrLayershell.layer: ((hasFullscreen ? overFullscreen : fsTransitionProg > 0) && ", "launcher layer")
-    if window.count("fullscreen: root.hasFullscreen\n") != 2:  # the clicks' and the bar's
-        raise LookupError("launcher bar")
-    window = window.replace("fullscreen: root.hasFullscreen\n", "fullscreen: root.shellHidden\n")
-    return {shortcuts: sc, "modules/drawers/ContentWindow.qml": window}
+    # (the shell hidden over a fullscreen window till a panel opens, the click mask: drawers/PartWindow.qml)
+    return {shortcuts: sc}
 
 
 def workspace_hover():
@@ -2259,15 +2036,8 @@ def window_peek():
                 f"{pad}    Component.onDestruction: if (hovered) WindowPeek.exit(peeked)\n"
                 f"{pad}}}\n")
 
-    window = insert(read("modules/drawers/ContentWindow.qml"), """    StyledRect {
-        anchors.fill: parent
-        opacity: (root.screenState.session""", """    // caelestia-overlay: window peek's picture (PeekLayer.qml), under everything else here
-    PeekLayer {
-        monitor: root.monitor
-    }
-
-""")
-    files = {"modules/drawers/ContentWindow.qml": window} | components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml")
+    # (the picture put in the shell by drawers/, split_windows)
+    files = components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml")
     # The previews (each only where its feature put it in: the dock's popout, the workspace preview)
     menu, ws = "modules/bar/popouts/DockMenu.qml", "modules/bar/popouts/WorkspacePreview.qml"
     if not os.path.exists(os.path.join(dst, menu)) and not os.path.exists(os.path.join(dst, ws)):
@@ -2292,55 +2062,8 @@ def sidebar_with_utilities():
     shortcuts = first("modules/Shortcuts.qml", "daemons/Shortcuts.qml")
     sc = swap(read(shortcuts), "v.utilities = !(", "v.utilities = v.sidebar = !(", "show all")
     sc = swap(sc, "|| v.utilities);", "|| v.utilities || v.sidebar);", "show all")
-    # A "shortcut mode" for the sidebar, as Caelestia has for the dashboard: opened while the mouse isn't on it, hovering
-    # elsewhere doesn't close it (with showOnHover any move off it would) until the mouse goes onto it or the launcher closes
-    inter = read("modules/drawers/Interactions.qml")
-    on_sidebar = """        function onSidebarChanged() {
-            // Not when the hover trigger (the top edge over it) opened it: it's still above the screen then
-            const border = root.Config.border; // through root: a Connections has no screen to read the settings for
-            const inTrigger = root.mouseY < Math.max(border.minThickness, border.thickness) + border.rounding
-                && root.withinPanelWidth(root.panels.sidebar, root.mouseX, root.mouseY);
-            if (root.screenState.sidebar)
-                root.sidebarShortcutActive = !inTrigger && !root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY);
-            else
-                root.sidebarShortcutActive = false;
-        }
-"""
-    # A newer Caelestia has this mode itself: only its onSidebarChanged swapped for this one (its own counts a sidebar
-    # the hover trigger opened as shortcut-opened, so moving away no longer closed it)
-    if "    property bool sidebarShortcutActive\n" in inter:
-        inter = swap_block(inter, "        function onSidebarChanged() {", on_sidebar, "sidebar onSidebarChanged",
-                           must="sidebarShortcutActive")
-        # (and as below: back to hover control once the pointer is on it, not only in its hover trigger, which the
-        # edge-only trigger (edge_triggers) made its last few pixels; the launcher closing closes it and the utilities
-        # panel unless they're hovered)
-        inter = swap(inter, "                } else if (showSidebarHover) {\n",
-                     "                } else if (showSidebarHover || inRightPanel(panels.sidebar, x, y)) {\n",
-                     "sidebar hovered: back to hover control")
-        inter = insert(inter, "                root.sidebarShortcutActive = false;\n\n", """                if (!root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY))
-                    root.screenState.sidebar = false;
-                if (!root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY))
-                    root.screenState.utilities = false;
-
-""")
-        return {shortcuts: sc, "modules/drawers/Interactions.qml": inter}
-    inter = insert(inter, "    property bool utilitiesShortcutActive\n", "    property bool sidebarShortcutActive\n", before=False)
-    inter = swap(inter, "            if (Config.sidebar.showOnHover)\n                screenState.sidebar = false;\n",
-                 "            if (Config.sidebar.showOnHover && !sidebarShortcutActive)\n                screenState.sidebar = false;\n",
-                 "sidebar closes on leaving")
-    inter = swap(inter, "                    if (!inSidebarArea)\n                        screenState.sidebar = false;\n",
-                 "                    if (inSidebarArea)\n                        sidebarShortcutActive = false; // hovered: back to hover control\n"
-                 "                    else if (!sidebarShortcutActive)\n                        screenState.sidebar = false;\n",
-                 "sidebar closes off it")
-    inter = insert(inter, "                root.utilitiesShortcutActive = false;\n\n", """                root.sidebarShortcutActive = false;
-                if (!root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY))
-                    root.screenState.sidebar = false;
-                if (!root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY))
-                    root.screenState.utilities = false;
-
-""")
-    inter = insert(inter, "        function onUtilitiesChanged() {\n", on_sidebar + "\n")
-    return {shortcuts: sc, "modules/drawers/Interactions.qml": inter}
+    # (its "shortcut mode", open till the pointer goes onto it or the launcher closes: drawers/Controller.qml)
+    return {shortcuts: sc}
 
 
 def bar_menu():
@@ -2382,25 +2105,8 @@ def bar_menu():
     }
 
 """)
-    # Right after the press is noted: in its own block when tray_click (which makes one) is off
-    menu = """        // caelestia-overlay: a right-click on the bar opens its menu (again, where clicked), any other click closes it
-        if (popouts.currentName === "barmenu")
-            popouts.hasCurrent = false;
-        if (event.button === Qt.RightButton && event.x < bar.implicitWidth)
-            bar.openMenu(event.y);
-"""
-    inter = read("modules/drawers/Interactions.qml")
-    one_line = "    onPressed: event => dragStart = Qt.point(event.x, event.y)\n"
-    if one_line in inter:
-        inter = swap(inter, one_line, "    onPressed: event => {\n        dragStart = Qt.point(event.x, event.y);\n" + menu + "    }\n",
-                     "onPressed")
-    else:
-        inter = insert(inter, "        dragStart = Qt.point(event.x, event.y);\n", menu, before=False)
-    window = insert(read("modules/drawers/ContentWindow.qml"), '            if (panels.popouts.currentName.startsWith("traymenu")', """            if (panels.popouts.hasCurrent && panels.popouts.currentName === "barmenu")
-                return true; // caelestia-overlay: a click outside Caelestia closes the bar's menu
-""")
-    files = {"modules/bar/popouts/Content.qml": content, "modules/bar/Bar.qml": bar, "modules/bar/BarWrapper.qml": wrapper,
-             "modules/drawers/Interactions.qml": inter, "modules/drawers/ContentWindow.qml": window}
+    # (the press opening it and a click outside closing it: drawers/, split_windows)
+    files = {"modules/bar/popouts/Content.qml": content, "modules/bar/Bar.qml": bar, "modules/bar/BarWrapper.qml": wrapper}
     return files | components("modules/bar/popouts/BarMenu.qml")
 
 
@@ -3060,35 +2766,8 @@ def workspace_preview():
 def snap_preview():
     # Where a dragged window snaps if let go now (AgrOS's window snapping: ~/.config/caelestia/user/windows.lua), drawn
     # as on Windows: SnapPreview.qml in the drawers' window, told by WindowDrag.qml (Hyprland's custom events)
-    window = insert(read("modules/drawers/ContentWindow.qml"), """    StyledRect {
-        anchors.fill: parent
-        opacity: (root.screenState.session""", """    // caelestia-overlay: where a dragged window snaps (SnapPreview.qml)
-    SnapPreview {
-        monitor: root.monitor
-    }
-
-""")
-    return {"modules/drawers/ContentWindow.qml": window} | components("services/WindowDrag.qml", "modules/drawers/SnapPreview.qml")
-
-
-def top_edge_one_panel():
-    # The top edge opens one panel at a time: the notification sidebar (sliding down from the top: sidebar_from_top)
-    # along its own span, the dashboard along the rest of its width, and neither while the other is open. On a narrow
-    # screen (one standing on its side) the dashboard is as wide as the screen and covered the sidebar's span: one touch
-    # of the top edge opened both, one over the other
-    rel = "modules/drawers/Interactions.qml"
-    inter = read(rel)
-    dash = re.findall(r"^ *const showDashboard = (.+);$", inter, re.M)
-    if len(dash) != 1:
-        raise LookupError("the dashboard's hover")
-    inter = inter.replace(f"const showDashboard = {dash[0]};", f"const showDashboard = {dash[0]}"
-                          " && (screenState.dashboard || !screenState.sidebar && !withinPanelWidth(panels.sidebar, x, y)); // caelestia-overlay: not over the sidebar's span")
-    opens = re.findall(r"if \((.*showSidebarHover\)?) && !screenState\.sidebar\)", inter)
-    if len(opens) != 2:
-        raise LookupError("the sidebar's hover")
-    for o in set(opens):
-        inter = inter.replace(f"if ({o} && !screenState.sidebar)", f"if ({o} && !screenState.sidebar && !screenState.dashboard)")
-    return {rel: inter}
+    # (put in the shell by drawers/, split_windows)
+    return components("services/WindowDrag.qml", "modules/drawers/SnapPreview.qml")
 
 
 def edge_triggers():
@@ -3100,73 +2779,10 @@ def edge_triggers():
     # The bar's popouts on hover (the dock's, a workspace's preview...) not while a window is dragged over the bar either
     # (one dragged to the left edge to snap it opened the dock's popout, still open after it was let go): the bar then
     # as if the pointer were off it, an open popout closed
-    inter = read("modules/drawers/Interactions.qml")
-    # (WindowDrag is a service: Caelestia's Interactions imports none, and without this every hover failed)
-    if not re.search(r"^import qs\.services$", inter, re.M):
-        inter = insert(inter, "import qs.components\n", "import qs.services\n", before=False)
-    inter = insert(inter, "    property bool utilitiesShortcutActive\n", """
-    // caelestia-overlay: a panel opens on hover from the screen's edge only, with no button held and no window
-    // being dragged (WindowDrag); open, it stays while the pointer is over it
-    // (the edge: its last edgePx pixels. Not the last one alone: Caelestia's dots set Hyprland's cursor:hotspot_padding
-    // to 1, which keeps the pointer a pixel short of every edge, and no panel opened on hover at all)
-    readonly property int edgePx: 3
-    function edgeHover(open: bool, atEdge: bool): bool {
-        return open || (!pressed && !WindowDrag.dragging && atEdge);
-    }
-    // ...another screen beyond that side of this one (side by side, or one above the other)
-    function sideShared(side: string): bool {
-        const s = root.screen;
-        for (const o of Quickshell.screens) {
-            if (o === s)
-                continue;
-            const alongX = o.x < s.x + s.width && o.x + o.width > s.x;
-            const alongY = o.y < s.y + s.height && o.y + o.height > s.y;
-            if ((side === "top" && alongX && o.y + o.height === s.y) || (side === "bottom" && alongX && o.y === s.y + s.height)
-                    || (side === "right" && alongY && o.x === s.x + s.width) || (side === "left" && alongY && o.x + o.width === s.x))
-                return true;
-        }
-        return false;
-    }
-""", before=False)
-    inter = swap(inter, "const showDashboard = Config.dashboard.showOnHover && inTopPanel(panels.dashboard, x, y);",
-                 "const showDashboard = Config.dashboard.showOnHover && inTopPanel(panels.dashboard, x, y) && root.edgeHover(screenState.dashboard, y < root.edgePx || root.sideShared(\"top\"));",
-                 "the dashboard's hover")
-    inter = swap(inter, "const showUtilities = inBottomPanel(panels.utilities, x, y, true);",
-                 "const showUtilities = inBottomPanel(panels.utilities, x, y, true) && root.edgeHover(screenState.utilities, y >= height - root.edgePx || root.sideShared(\"bottom\"));",
-                 "the utilities' hover")
-    inter = swap(inter, "if (!screenState.launcher && inBottomPanel(panels.launcher, x, y))",
-                 "if (!screenState.launcher && inBottomPanel(panels.launcher, x, y) && root.edgeHover(false, y >= height - root.edgePx || root.sideShared(\"bottom\")))",
-                 "the Super menu's hover")
-    # (the volume's, over a fullscreen window too)
-    inter = swap(inter, "root.panels.osd.hovered = inRightPanel(panels.osdWrapper, x, y);",
-                 "root.panels.osd.hovered = inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(root.panels.osd.hovered, x >= width - root.edgePx || root.sideShared(\"right\"));",
-                 "the volume's hover over a fullscreen window")
-    osd = "inRightPanel(panels.osdWrapper, x, y);"
-    if inter.count(osd) != 2:
-        raise LookupError("the volume's hover")
-    inter = inter.replace(osd, "inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(screenState.osd, x >= width - root.edgePx || root.sideShared(\"right\"));")
-    # The sidebar's: from the top over it (the sidebar from the top), or Caelestia's own, the right edge; and the sidebar
-    # patches' own test of that edge, which must stay the same (atSidebarEdge: "return <it>;")
-    found = set(re.findall(r"const showSidebarHover = (.*);\n", inter))
-    if len(found) != 1 or inter.count("const showSidebarHover = ") != 2:
-        raise LookupError("the sidebar's hover")
-    edge = found.pop()
-    if edge.endswith("&& withinPanelWidth(panels.sidebar, x, y)"):
-        new = edge + ' && root.edgeHover(false, y < root.edgePx || root.sideShared("top"))'
-    elif edge.endswith("&& y <= sidebarTriggerY"):
-        new = edge + ' && root.edgeHover(false, x >= width - root.edgePx || root.sideShared("right"))'
-    else:
-        raise LookupError("the sidebar's hover")
-    inter = inter.replace(f"const showSidebarHover = {edge};", f"const showSidebarHover = {new};")
-    inter = inter.replace(f"return {edge};", f"return {new};")
-    inter = swap(inter, "        if (x < bar.implicitWidth) {\n",
-                 "        if (x < bar.implicitWidth && !WindowDrag.dragging) {\n", "the bar popouts' hover")
-    return {"modules/drawers/Interactions.qml": inter} | components("services/WindowDrag.qml")
+    # (all in drawers/Controller.qml, split_windows: the service it reads)
+    return components("services/WindowDrag.qml")
 
 
-# The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists
-# them by this name (patch.py --list). A change that builds on another's version of a file still fits without it, or is
-# in NEEDS (tests/caelestia-overlay.sh turns each one off alone)
 def screens_followed():
     # A screen's monitor looked up again when Hyprland's list of them changes (a screen rotated, its mode or scale
     # changed): Caelestia's lookup is a function call, which QML only re-runs for the properties read inside it, so a
@@ -3825,17 +3441,22 @@ def bar_across(side):
 
 
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
-SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, safe_triangle, sidebar_alone,
-               sidebar_fit, sidebar_from_top, sidebar_not_over_popups, sidebar_shape, sidebar_with_utilities, snap_preview,
-               top_edge_one_panel, tray_click, window_peek)
-SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactions.qml", "Panels.qml", "PeekLayer.qml",
-               "Regions.qml", "SnapPreview.qml")
+SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
+               sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
+# The four windows and the changes their panels' behaviours need, as one: no switch of their own (the four windows' is
+# theirs), all or none applied (a trial run first: no copy of those behaviours for one window to fall back on)
+SPLIT = {f.__name__ for f in SPLIT_NEEDS} | {"split_windows"}
+SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactions.qml", "Panels.qml", "Regions.qml")
 # (each Caelestia drawers/ was checked against: 2.5.0's, and main's as of 2026-11-28, its sidebar shortcut mode drawers/
 # has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above)
-SPLIT_INPUTS = ("11fb20619cd348dc34f98571f5ed9b0a1a08a5e1bf5e5791f933c07dd30db6af",
-                "9c4566cbafeb95864533d0c091b8ade32c0c0b76019d7121c758eb89073386b6")
+SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6e",
+                "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e")
 
 
+# The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists
+# them by this name (patch.py --list), but the shell in four windows' (SPLIT): its panel behaviours are one with it, one
+# switch. A change that builds on another's version of a file still fits without it, or is in NEEDS
+# (tests/caelestia-overlay.sh turns each one off alone)
 FEATURES = (
     ("launcher pin buttons", launcher),
     ("bar dock", dock),
@@ -3848,7 +3469,6 @@ FEATURES = (
     ("Super menu finds apps by what they are too: term, files...", launcher_by_kind),
     ("brightness on built-in screens only", internal_brightness),
     ("bar logo does nothing", logo_inert),
-    ("popout safe triangle", safe_triangle),
     ("Steam menu: installed games only", steam_installed_only),
     ("menus kept inside their window", menus_inside),
     ("tray menu: a click between items counts", tray_menu_gaps),
@@ -3877,7 +3497,6 @@ FEATURES = (
     ("notification sidebar slides down from the top", sidebar_from_top),
     ("notification sidebar closes without bouncing back", sidebar_close_settled),
     ("notification sidebar as tall as its notifications, at most half the screen, a shadow where it scrolls", sidebar_fit),
-    ("notification sidebar: not opened by hovering while a pop-up shows", sidebar_not_over_popups),
     ("Super menu over fullscreen windows", launcher_fullscreen),
     ("workspaces highlighted on hover", workspace_hover),
     ("notification sidebar with Super+K, merged with the utilities panel", sidebar_with_utilities),
@@ -3895,7 +3514,6 @@ FEATURES = (
     ("lock screen sleep, restart and power off", lock_power),
     ("window snapping preview", snap_preview),
     ("panels open from the screen's very edge, not while dragging", edge_triggers),
-    ("the top edge opens the dashboard or the notification sidebar, not both", top_edge_one_panel),
     ("windows fitted again when the bar's space changes", bar_space_refit),
     ("a rotated or changed screen keeps its bar's workspaces", screens_followed),
     ("a wallpaper of its own for each screen", screen_wallpapers),
@@ -3903,7 +3521,7 @@ FEATURES = (
     ("lock screen on the main screen only", lock_main_screen),
     ("the bar's popout kept across the gaps between its entries", bar_gaps),
     ("the tray opens over the dock, nothing beside it squeezed", tray_over_dock),
-    ("the shell in four windows, each redrawn on its own (less GPU)", split_windows),
+    ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviours", split_windows),
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
     ("going to sleep: the screens black at once, typing on the lock straight after waking", lock_sleep),
 )
@@ -3930,13 +3548,14 @@ def setting_values():
 
 def turned_off():
     """The features turned off in the Settings app (dots-settings, setting caelestia.<function name>)"""
-    return {f.__name__ for _, f in FEATURES if setting_values().get(f"caelestia.{f.__name__}") is False}
+    out = {f.__name__ for _, f in FEATURES if f.__name__ not in SPLIT and setting_values().get(f"caelestia.{f.__name__}") is False}
+    return out | (SPLIT if setting_values().get("caelestia.split_windows") is False else set())
 
 
 # Features that build on another's version of a file (or, the utilities sidebar, on its trigger's geometry; the sidebar's
 # shape on the utilities panel's height, known while closed only with sidebar_notifs_only) and don't fit without it: off when that one is off or skipped. Several: it needs one of them (window peek: the dock's or the
 # workspace preview's popout, the previews it works on), off when all are
-NEEDS = {"bar_side": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "top_edge_one_panel": ("sidebar_from_top",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
+NEEDS = {"bar_side": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
 # ...and features that need every one of a list: off when any of them is off or skipped
@@ -3957,56 +3576,102 @@ def off_with(fid):
 
 if sys.argv[1:] == ["--list"]:
     names = {f.__name__: name for name, f in FEATURES}
-    print(json.dumps([{"id": f.__name__, "label": name, **({"also_off": [names[y] for y in off_with(f.__name__)]}
-                                                            if off_with(f.__name__) else {})} for name, f in FEATURES]))
+    def also(fid):
+        """What turning it off turns off too, by their switches: the four windows' for any of theirs"""
+        out = [names[y] for y in off_with(fid) if y not in SPLIT]
+        return out + [names["split_windows"]] if fid != "split_windows" and SPLIT & set(off_with(fid)) else out
+    print(json.dumps([{"id": f.__name__, "label": name, **({"also_off": also(f.__name__)} if also(f.__name__) else {})}
+                      for name, f in FEATURES if f.__name__ not in SPLIT - {"split_windows"}]))
     sys.exit(0)
 src, dst = sys.argv[1], sys.argv[2]
-off = turned_off()
-skipped = set()  # (what didn't fit: what needs it is skipped too, said as one, not "Off" as if turned off)
-failed = {}  # (of those, the ones whose patch failed, not didn't fit: their error)
-ok = True
 labels = {f.__name__: name for name, f in FEATURES}
-for name, feature in FEATURES:
-    if feature.__name__ in off:
-        print(f"Off: {name}")
-        continue
-    needs = NEEDS.get(feature.__name__, ())
-    if needs and all(n in off for n in needs):
-        off.add(feature.__name__)
-        if any(n in skipped for n in needs):
+
+
+def apply_all(off, say=print, unfit=()):
+    """Every feature not in off, in order, into dst: (ok, the ones skipped, those of them that failed, those applied).
+    unfit: those of off that didn't fit (what needs them said as skipped with them, not off)"""
+    off = set(off)
+    skipped = set(unfit)  # (what didn't fit: what needs it is skipped too, said as one, not "Off" as if turned off)
+    failed = {}  # (of those, the ones whose patch failed, not didn't fit: their error)
+    patched = set()
+    ok = True
+    for name, feature in FEATURES:
+        if feature.__name__ in off:
+            say(f"Off: {name}")
+            continue
+        needs = NEEDS.get(feature.__name__, ())
+        if needs and all(n in off for n in needs):
+            off.add(feature.__name__)
+            if any(n in skipped for n in needs):
+                skipped.add(feature.__name__)
+                # (only the ones that didn't fit named so: another of them may be off by your choice)
+                unfit = [labels[n] for n in needs if n in skipped and n not in failed]
+                broke = [f"{labels[n]} failed ({failed[n]})" for n in needs if n in failed]
+                chosen = [labels[n] for n in needs if n not in skipped]
+                why = ([f"{' and '.join(unfit)} didn't fit"] if unfit else []) + broke + \
+                    ([f"{' and '.join(chosen)} turned off"] if chosen else [])
+                say(f"WARNING: {name} skipped, it needs {' or '.join(labels[n] for n in needs)}: {', '.join(why)}")
+            else:
+                say(f"Off: {name} (needs {' or '.join(labels[n] for n in needs)})")
+            continue
+        gone = [n for n in NEEDS_ALL.get(feature.__name__, ()) if n in off]
+        if gone:
+            off.add(feature.__name__)
+            if any(n in skipped for n in gone):
+                skipped.add(feature.__name__)
+                say(f"WARNING: {name} skipped, it needs {' and '.join(labels[n] for n in gone)}, which didn't fit")
+            else:
+                say(f"Off: {name} (needs {' and '.join(labels[n] for n in gone)})")
+            continue
+        try:
+            write(feature())
+            say(f"Patched: {name}")
+            patched.add(feature.__name__)
+        except LookupError as e:
+            ok = False
+            off.add(feature.__name__)  # (and what builds on it: NEEDS)
             skipped.add(feature.__name__)
-            # (only the ones that didn't fit named so: another of them may be off by your choice)
-            unfit = [labels[n] for n in needs if n in skipped and n not in failed]
-            broke = [f"{labels[n]} failed ({failed[n]})" for n in needs if n in failed]
-            chosen = [labels[n] for n in needs if n not in skipped]
-            why = ([f"{' and '.join(unfit)} didn't fit"] if unfit else []) + broke + \
-                ([f"{' and '.join(chosen)} turned off"] if chosen else [])
-            print(f"WARNING: {name} skipped, it needs {' or '.join(labels[n] for n in needs)}: {', '.join(why)}")
-        else:
-            print(f"Off: {name} (needs {' or '.join(labels[n] for n in needs)})")
-        continue
-    gone = [n for n in NEEDS_ALL.get(feature.__name__, ()) if n in off]
-    if gone:
-        off.add(feature.__name__)
-        if any(n in skipped for n in gone):
+            say(f"WARNING: {name} skipped, this Caelestia version doesn't fit the patch ({e})")
+        except Exception as e:  # any other failure skips this one, not the rest
+            ok = False
+            off.add(feature.__name__)
             skipped.add(feature.__name__)
-            print(f"WARNING: {name} skipped, it needs {' and '.join(labels[n] for n in gone)}, which didn't fit")
-        else:
-            print(f"Off: {name} (needs {' and '.join(labels[n] for n in gone)})")
-        continue
+            failed[feature.__name__] = f"{type(e).__name__}: {e}"
+            say(f"WARNING: {name} skipped, it failed ({failed[feature.__name__]})")
+    return ok, skipped, failed, patched
+
+
+off = turned_off()
+split_failed = False
+# The four windows with their panels' behaviours (SPLIT): all of them, or none (Caelestia's own panels), tried first in a
+# throwaway copy. One half applied had no one-window copy of those behaviours to fall back on
+if "split_windows" not in off:
+    real, trial = dst, tempfile.mkdtemp(prefix="caelestia-overlay-trial-")
     try:
-        write(feature())
-        print(f"Patched: {name}")
-    except LookupError as e:
-        ok = False
-        off.add(feature.__name__)  # (and what builds on it: NEEDS)
-        skipped.add(feature.__name__)
-        print(f"WARNING: {name} skipped, this Caelestia version doesn't fit the patch ({e})")
-    except Exception as e:  # any other failure skips this one, not the rest
-        ok = False
-        off.add(feature.__name__)
-        skipped.add(feature.__name__)
-        failed[feature.__name__] = f"{type(e).__name__}: {e}"
-        print(f"WARNING: {name} skipped, it failed ({failed[feature.__name__]})")
+        subprocess.run(["cp", "-as", os.path.join(os.path.realpath(src), "."), trial], check=True)
+        dst = trial
+        notes = []
+        _, unfit, _, applied = apply_all(off, lambda line: notes.append(line))
+    finally:
+        dst = real
+        shutil.rmtree(trial, ignore_errors=True)
+    if SPLIT & unfit:
+        # (each of theirs that didn't fit, by its name: theirs have no switch, so the four windows' says why)
+        why = [f"{labels[f]}, {n.split(' skipped, ', 1)[1]}" for n in notes for f in sorted(SPLIT)
+               if n.startswith(f"WARNING: {labels[f]} skipped, ")]
+        print(f"WARNING: {labels['split_windows']} skipped, Caelestia's own panels instead: {'; '.join(why)}")
+        off |= SPLIT
+        split_failed = True
+    elif not SPLIT <= applied:
+        # (one of them needs a change you turned off: off with it, as by its own switch)
+        chosen = sorted({labels[n] for f in SPLIT for n in (*NEEDS.get(f, ()), *NEEDS_ALL.get(f, ())) if n not in SPLIT and n in off})
+        print(f"Off: {labels['split_windows']} (needs {' and '.join(chosen)})")
+        off |= SPLIT
+        split_failed = True
+# (the group's members said nothing of: no switch of their own; the four windows' "Off" not after its warning)
+quiet = SPLIT if split_failed else SPLIT - {"split_windows"}
+ok, skipped, failed, _ = apply_all(off, lambda line: None if any(line.startswith(f"Off: {labels[f]}") for f in quiet) else print(line),
+                                  SPLIT if split_failed and SPLIT & unfit else ())
+ok = ok and not (split_failed and SPLIT & unfit)
 # (3, not 1: Python's own exit on a crash, which caelestia-overlay must not take for a run that got to the end)
 sys.exit(0 if ok else 3)
