@@ -1294,7 +1294,9 @@ brings each change; nothing to run by hand).
   off
 - **The boot update** (`agros-system`: `packages/agros-system/auto-update`, for every account): updates everything at
   every boot. Then: Flatpaks (system-wide and yours), AppImages, Proton builds and developer tools (`update-kinds
-  --boot`, as each user). Downloaded then and installed at
+  --boot`, as each user), and the firmware check, at most once in 20 hours (42 s and a 2.3 GB memory peak at every
+  boot): their mark (`/var/lib/auto-update/apps-done`) is made only once all of them went through, so one that failed or
+  a run cut off is done again at the next boot; Settings' Updates page runs them whenever asked. Downloaded then and installed at
   shutdown, after a Snapper snapshot (installed under the running session, a new NVIDIA driver or kernel broke games and
   USB devices until a reboot): the system, kernel and CachyOS gaming packages, the AUR apps, and firmware. The keyrings
   (Arch's, CachyOS's, AgrOS's) are downloaded alone first and installed first: a key expired on the machine doesn't stop
@@ -1424,7 +1426,7 @@ brings each change; nothing to run by hand).
     them again. Updates' own rebuild skips one whose installed version is `[agros]`'s current rebuild (CI's, for this
     Qt) without counting it as left out: counted, the Qt was never written down, and `agros-check` said at every login
     that Quickshell wasn't built for it
-  - **Firmware** (fwupd): its metadata refreshed (LVFS, signed) and checked at boot (nothing said when offline or
+  - **Firmware** (fwupd): its metadata refreshed (LVFS, signed) and checked at boot, at most once in 20 hours with the apps' part (nothing said when offline or
     none). Any waiting is said on each user's desktop ("Firmware update ready... installed when you shut down or
     restart", once someone's logged in to a desktop: `agros-each-user --notify-wait`) and installed at the next shutdown
     only then, before the packages (a flash cut off could leave a device unusable; a package install cut off is taken

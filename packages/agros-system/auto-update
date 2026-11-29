@@ -2,7 +2,7 @@
 # Automatic system update: downloaded at boot, installed at shutdown with --install
 # (agros-system: /usr/lib/agros/auto-update, run by auto-update.service and auto-update-install.service)
 #   auto-update                   the boot's run: pacman's download, firmware's check, Flatpaks, each user's
-#                                 update-kinds, then the AUR builds (auto-update-aur)
+#                                 update-kinds (those once in 20 h: apps-done), then the AUR builds (auto-update-aur)
 #   auto-update --install         the shutdown's: firmware the users were told of, then the packages the download got
 #   auto-update --firmware-note   the firmware waiting said to the users (its own unit, started by the boot's run)
 # Everything it says goes to /var/log/auto-update.log; its notes for agros-check and Updates in /var/lib/auto-update
@@ -787,11 +787,22 @@ cat "$err"
 [[ -e $db/complete ]] || grep -m1 '^error:' "$err" >"$au/download-failed" || rm -f "$au/download-failed"
 rm -f "$err" "$au/downloading"
 
+# The apps' part below (firmware's check, Flatpaks, each user's update-kinds and Flatpaks from a file): at most once in
+# ~20 h, not every boot (42 s, a 2.3 GB memory peak, at each one). Its mark (apps-done) made only once all of it went
+# through: a part that failed, or a run cut off, done again at the next boot. (Updates' update-apps: whenever asked)
+# (a mark from the future, the clock set back: not trusted)
+apps_done=$au/apps-done apps=1 apps_ok=1
+if [[ -e $apps_done ]] && age=$(($(date +%s) - $(stat -c %Y "$apps_done"))) && ((age >= 0 && age < 20 * 3600)); then
+    echo "apps updated $((age / 3600)) h ago: not again until 20 h after"
+    apps=0
+fi
+
 # Firmware (fwupd): its list of updates refreshed (LVFS's metadata, signed and checked by fwupd) and looked at; any
 # waiting said to the users (--firmware-note, in a unit of its own: it waits for a login) and installed at shutdown.
 # Offline or nothing waiting: nothing said
-if command -v fwupdmgr >/dev/null; then
-    timeout 5m fwupdmgr refresh >/dev/null 2>&1
+if ((apps)) && command -v fwupdmgr >/dev/null; then
+    # (2: its metadata fresh enough already, nothing to do)
+    timeout 5m fwupdmgr refresh >/dev/null 2>&1 || (($? == 2)) || apps_ok=0
     fw=$(timeout 2m fwupdmgr get-updates --json --no-unreported-check --no-metadata-check 2>/dev/null |
         jq -r '.Devices[]? | select(.Releases[0]) | [.DeviceId, .Name, .Version, .Releases[0].Version] | @tsv' 2>/dev/null)
     if [[ -n $fw ]]; then
@@ -811,10 +822,11 @@ fi
 # Root's apps from a file (system-wide, and root's own) first have their -origin remote's URL emptied
 # (flatpak-bundle-update --no-origin-urls): flatpak update, as root, took one from the URL its file named, past that
 # script's checks. Not emptied: not updated
-if command -v flatpak >/dev/null; then
+if ((apps)) && command -v flatpak >/dev/null; then
     if /usr/lib/agros/bin/flatpak-bundle-update --no-origin-urls system user; then
-        timeout 30m flatpak update -y --noninteractive
+        timeout 30m flatpak update -y --noninteractive || apps_ok=0
     else
+        apps_ok=0
         echo "!! Flatpaks not updated: an app installed from a file kept the URL its file named"
     fi
 fi
@@ -826,15 +838,18 @@ fi
 # would be gone (the next boot does it)
 bundles() {
     local fetched
-    command -v flatpak >/dev/null && [[ -x /usr/lib/agros/bin/flatpak-bundle-update ]] || return 0
+    ((apps)) && command -v flatpak >/dev/null && [[ -x /usr/lib/agros/bin/flatpak-bundle-update ]] || return 0
     # (on disk, /var/tmp: the file and the repo it's read into, about twice the app's size, in /tmp took memory)
     fetched=$("$@" mktemp -d -p /var/tmp agros-flatpak.XXXXXX) || return 0
     "$@" /usr/lib/agros/bin/flatpak-bundle-update --fetch "$fetched"
+    (($? == 0)) || apps_ok=0
     if [[ -s $fetched/fetched ]] && ((SECONDS > 4 * 3600 - 35 * 60)); then
         echo "Flatpaks from a file: too little of the run's time left to reinstall them, at the next boot"
+        apps_ok=0
     elif [[ -s $fetched/fetched ]]; then
         timeout 30m systemd-inhibit --what=sleep:shutdown --mode=block --who="Flatpak update" \
-            --why="Reinstalling apps from their files" "$@" /usr/lib/agros/bin/flatpak-bundle-update --install-fetched "$fetched"
+            --why="Reinstalling apps from their files" "$@" /usr/lib/agros/bin/flatpak-bundle-update --install-fetched "$fetched" ||
+            apps_ok=0
     fi
     # (removed by whoever made it: never root's rm in a folder a user owns)
     "$@" rm -rf -- "$fetched"
@@ -843,7 +858,8 @@ bundles
 # The AgrOS users (agros-each-user's list): accounts with a home, each one's own apps, as that user (agros-each-user
 # --as: setpriv, no PAM, so no logind session: they'd count as logged in, and leave this unit's time limit)
 # (the list read whole first: a command in the loop, a user's own programs, can't read the next users away)
-mapfile -t users < <("$each_user" --list)
+users=()
+((apps)) && mapfile -t users < <("$each_user" --list)
 for user in "${users[@]}"; do
     uid=$(id -u "$user")
     echo "-- $user"
@@ -852,13 +868,14 @@ for user in "${users[@]}"; do
     notes=$(mktemp)
     "$each_user" --as "$user" --fd 3 \
         env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-        /usr/lib/agros/bin/update-kinds --boot flatpak appimage proton dev 3>"$notes"
+        /usr/lib/agros/bin/update-kinds --boot flatpak appimage proton dev 3>"$notes" || apps_ok=0
     head -n 5 "$notes" | while IFS=$'\t' read -r icon title text; do
         [[ -n $title ]] && "$each_user" --notify --user "$user" -a Updates -i "$icon" "$title" "$text"
     done
     rm -f "$notes"
     bundles "$each_user" --as "$user"
 done
+((apps && apps_ok)) && touch "$apps_done"
 
 # The AUR's apps last (the longest: builds), for this download's lists, as their own account, agros-aur, no user's
 # (auto-update-aur); installed at shutdown with the rest

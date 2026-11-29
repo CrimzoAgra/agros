@@ -206,6 +206,9 @@ lists() {
     echo new >"$t/au/db/sync/core.db"; touch -d '2 hours ago' "$t/au/db/sync/core.db"; touch "$t/au/db/complete"
 }
 res() { cat "$t/au/install-result" 2>/dev/null; }
+# (the apps' part at boot: once in 20 h, its mark apps-done. A boot that checks it: the last one's mark a day old)
+next_day() { [[ ! -e $t/au/apps-done ]] || touch -d '21 hours ago' "$t/au/apps-done"; }
+boot() { next_day; "$t/auto-update" "$@"; }
 
 lists
 "$t/auto-update" --install || fail "the install failed: $(cat "$t/log")"
@@ -579,7 +582,7 @@ out=$(cat "$t/log")
 [[ $out == *"libfoo (held with hyprland: its update would break it)"* && -e $t/au/db/complete ]] && grep -qx 'IgnorePkg = libfoo' "$t/au/pacman.conf" ||
     fail "a library breaking the held Hyprland not held too: $out / $(cat "$t/au/pacman.conf")"
 export AGROS_GATE=$t/no-gate  # (the rest: no gate, as lib.sh leaves it)
-: >"$t/calls"
+next_day; : >"$t/calls"
 "$t/auto-update" || fail "the boot's download failed"
 [[ -e $t/au/db/complete ]] || fail "a finished download not marked"
 # (marked downloading while it runs, for Updates' update-apps to wait on: from the start of the run, gone once it's
@@ -590,26 +593,65 @@ grep -q '^touch "\$au/downloading"$' <<<"$(sed -n '/^# The last shutdown.s insta
 grep -q '^PAM' "$t/calls" && fail "a user's part run through PAM: $(grep '^PAM' "$t/calls")"
 # (fd 3, its notes, handed on by name: agros-each-user gives a user's command no other descriptor of root's)
 grep -q '^as --fd 3 env XDG_RUNTIME_DIR=.*/update-kinds --boot ' "$t/calls" || fail "the users' kinds not run as them (agros-each-user --as --fd 3): $(cat "$t/calls")"
+# The apps' part (firmware's check, Flatpaks, each user's kinds) at most once in 20 h: that boot's mark, a boot soon
+# after skips it (its download still done), one 20 h after runs it again
+[[ -e $t/au/apps-done ]] || fail "the apps' part done, its mark not made"
+: >"$t/calls"; : >"$t/log"; rm -f "$t/au/db/complete"
+"$t/auto-update" || fail "the boot soon after failed"
+[[ -e $t/au/db/complete ]] && ! grep -q 'update-kinds' "$t/calls" && grep -q 'apps updated 0 h ago' "$t/log" ||
+    fail "a boot soon after not skipping the apps (or not downloading): $(cat "$t/calls")"
+touch -d '19 hours ago' "$t/au/apps-done"; : >"$t/calls"
+"$t/auto-update" || fail "the boot 19 h after failed"
+! grep -q 'update-kinds' "$t/calls" || fail "the apps updated again 19 h after"
+next_day; : >"$t/calls"
+"$t/auto-update" || fail "the boot a day after failed"
+grep -q 'update-kinds --boot' "$t/calls" && (($(date +%s) - $(stat -c %Y "$t/au/apps-done") < 60)) ||
+    fail "the apps not updated a day after, or the mark not renewed: $(cat "$t/calls")"
+# ...a part that failed (a user's kinds, the firmware's check): no mark, the next boot does it again
+for fail_at in kinds fw; do
+    next_day; mark=$(stat -c %Y "$t/au/apps-done")
+    if [[ $fail_at == kinds ]]; then
+        sed 's|^\( *\*update-kinds\*)\).*|\1 exit 1 ;;|' "$t/bin/agros-each-user" >"$t/each-fail"
+        cp "$t/bin/agros-each-user" "$t/each-ok"; cp "$t/each-fail" "$t/bin/agros-each-user"
+        "$t/auto-update" || fail "the boot whose kinds failed failed"
+        cp "$t/each-ok" "$t/bin/agros-each-user"
+    else
+        cp "$t/bin/fwupdmgr" "$t/fw-ok"; printf '#!/bin/sh\nexit 1\n' >"$t/bin/fwupdmgr"
+        "$t/auto-update" || fail "the boot whose firmware check failed failed"
+        cp "$t/fw-ok" "$t/bin/fwupdmgr"
+    fi
+    [[ $(stat -c %Y "$t/au/apps-done") == "$mark" ]] || fail "the apps' mark renewed though $fail_at failed"
+    : >"$t/calls"
+    "$t/auto-update" || fail "the boot after $fail_at failed failed"
+    grep -q 'update-kinds --boot' "$t/calls" || fail "the apps not done again at the boot after $fail_at failed"
+done
+grep -q 'exit 1 ;;' "$t/each-fail" || fail "test setup: the failing kinds"
+# A mark from the future (the clock set back): not trusted
+touch -d '+5 hours' "$t/au/apps-done"; : >"$t/calls"
+"$t/auto-update" || fail "the boot with a mark from the future failed"
+grep -q 'update-kinds --boot' "$t/calls" || fail "the apps skipped on a mark from the future"
 # A new Proton (update-kinds' notice, on fd 3): said on that user's desktop once they're logged in, by its own unit
-: >"$t/calls"
+next_day; : >"$t/calls"
 KINDS_NOTE=$'steam\tNew Proton: GE-Proton11-12\tRestart Steam' "$t/auto-update" || fail "the boot with a Proton notice failed"
 grep -qx "notify-later --user $(id -un) -a Updates -i steam New Proton: GE-Proton11-12 Restart Steam" "$t/calls" ||
     fail "the Proton notice not handed to agros-each-user --notify: $(cat "$t/calls")"
 # Each user's commands not reading the list of users (their stdin elsewhere): two users, both run
-: >"$t/calls"; : >"$t/log"
+next_day; : >"$t/calls"; : >"$t/log"
 TWO_USERS=1 FETCHED=1 KINDS_NOTE=$'steam\tNew Proton: GE-Proton11-12\tRestart Steam' "$t/auto-update" </dev/null || fail "the boot with two users failed"
 [[ $(grep -c "^-- $(id -un)$" "$t/log") == 2 && $(grep -c 'update-kinds --boot' "$t/calls") == 2 ]] && ! grep -q '^stdin' "$t/calls" ||
     fail "a user's command read the list of users: $(grep '^stdin' "$t/calls") $(grep -c "^-- " "$t/log")"
 # Flatpaks from a file: reinstalled as the user under root's hold; not with too little of the run's 4 h left
-: >"$t/calls"
+next_day; : >"$t/calls"
 FETCHED=1 "$t/auto-update" || fail "the boot with Flatpaks from a file failed"
 grep -q '^as .*flatpak-bundle-update --install-fetched' "$t/calls" || fail "the Flatpaks from a file not reinstalled: $(cat "$t/calls")"
 sed 's/((SECONDS > 4 \* 3600 - 35 \* 60))/((1))/' "$t/auto-update" >"$t/auto-update-late"; chmod +x "$t/auto-update-late"
 grep -q '((1))' "$t/auto-update-late" || fail "test setup: the time left not made short"
-: >"$t/calls"; : >"$t/log"
+next_day; : >"$t/calls"; : >"$t/log"; mark=$(stat -c %Y "$t/au/apps-done")
 FETCHED=1 "$t/auto-update-late" || true
 ! grep -q -- '--install-fetched' "$t/calls" && grep -q "too little of the run's time left" "$t/log" ||
     fail "the Flatpaks from a file reinstalled with too little time left: $(cat "$t/calls")"
+# (and the apps' mark not renewed: the next boot does it)
+[[ $(stat -c %Y "$t/au/apps-done") == "$mark" ]] || fail "the apps' mark renewed with the Flatpaks from a file left"
 # Root's own pass (the system-wide Flatpaks): its helper run as root itself (not through --as), the reinstall under the
 # hold as the users' is (the helper and the hold noted, in a copy of the script)
 # shellcheck disable=SC2016  # (expanded by the stand-ins)
@@ -620,7 +662,7 @@ chmod +x "$t/bin/fbu" "$t/bin/hold-noted"
 sed -e "s|$here/.local/bin/flatpak-bundle-update|$t/bin/fbu|g" -e "s|systemd-inhibit --what=sleep:shutdown|$t/bin/hold-noted --what=sleep:shutdown|" \
     "$t/auto-update" >"$t/auto-update-root"
 chmod +x "$t/auto-update-root"
-: >"$t/calls"
+next_day; : >"$t/calls"
 # (and root's flatpak update after its apps from a file had their -origin remotes' URLs emptied, flatpak noted)
 cp "$t/bin/flatpak" "$t/flatpak-quiet"
 # shellcheck disable=SC2016
@@ -630,7 +672,7 @@ root=$(grep -E '^(fbu|held|flatpak)' "$t/calls" | sed -n '1,5{s| /[^ ]*$||;p}')
 [[ $root == $'fbu --no-origin-urls system user\nflatpak update -y --noninteractive\nfbu --fetch\nheld\nfbu --install-fetched' ]] ||
     fail "the system-wide Flatpaks not updated after their -origin URLs were emptied, then fetched and reinstalled by root under the hold: $(cat "$t/calls")"
 # ...an -origin remote's URL that couldn't be emptied: no flatpak update, said
-: >"$t/calls"; : >"$t/log"
+next_day; : >"$t/calls"; : >"$t/log"
 NO_EMPTY=1 "$t/auto-update-root" || fail "the boot with an -origin remote's URL left failed"
 ! grep -q '^flatpak update' "$t/calls" && grep -q 'Flatpaks not updated: an app installed from a file kept the URL' "$t/log" ||
     fail "Flatpaks updated with an -origin remote's URL left: $(cat "$t/calls")"
@@ -838,7 +880,7 @@ rm -rf "$aurdir"
 # before the packages
 FW='{"Devices":[{"DeviceId":"abc123","Name":"System Firmware","Version":"1.0","Releases":[{"Version":"1.2"}]}]}'
 : >"$t/calls"
-FW=$FW "$t/auto-update" || fail "the boot with firmware waiting failed"
+FW=$FW boot || fail "the boot with firmware waiting failed"
 [[ $(cat "$t/au/firmware") == $'abc123\tSystem Firmware\t1.0\t1.2' ]] || fail "the firmware waiting not written down: $(cat "$t/au/firmware" 2>/dev/null)"
 grep -q "^systemd-run .*--unit=agros-firmware-note $t/auto-update --firmware-note" "$t/calls" || fail "the firmware not said: $(cat "$t/calls")"
 lists; : >"$t/calls"
@@ -862,7 +904,7 @@ grep -E 'timeout [^|]*fwupdtool update' "$t/auto-update" && fail "the firmware's
 grep -q "a UEFI or BIOS update applies at the next boot" "$t/log" || fail "a staged UEFI update not said"
 # Skipped (fwupd's own checks: it needs AC power), though fwupdtool exits 0: the device still offers it after. Kept for
 # the next shutdown, said by agros-check with fwupd's reason; one that fails outright the same
-FW=$FW "$t/auto-update"; cp "$t/au/firmware" "$t/au/firmware-told"
+FW=$FW boot; cp "$t/au/firmware" "$t/au/firmware-told"
 lists; : >"$t/log"; FW_LEFT=$FW "$t/auto-update" --install >/dev/null
 [[ -s $t/au/firmware-told && -s $t/au/firmware-failed ]] || fail "a skipped firmware update (exit 0) not kept and noted"
 grep -q "firmware: installed" "$t/log" && fail "a skipped firmware update logged as installed"
@@ -878,15 +920,15 @@ lists; : >"$t/calls"; FWTOOL_RC=1 FW_NOROOM=1 "$t/auto-update" --install >/dev/n
     fail "a firmware update the EFI partition has no room for kept to try again, or said at every login"
 lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null
 grep -q fwupdtool "$t/calls" && fail "a firmware update with no room for it tried again at the next shutdown"
-FW=$FW "$t/auto-update"
+FW=$FW boot
 grep -q -- "--firmware-note" "$t/calls" || fail "a firmware update with no room for it not said at the next boot"
 "$t/auto-update" --firmware-note
 grep -q "^notify .*Firmware update can't be installed System Firmware: the boot partition (EFI) is too small for it" "$t/calls" ||
     fail "a firmware update with no room for it not said as that: $(cat "$t/calls")"
-lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null; FW=$FW "$t/auto-update"
+lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null; FW=$FW boot
 grep -qE "fwupdtool|--firmware-note" "$t/calls" && fail "a firmware update with no room for it tried or said again: $(cat "$t/calls")"
 # (a newer one: said and tried as any)
-: >"$t/calls"; FW=${FW/1.2/1.3} "$t/auto-update"; "$t/auto-update" --firmware-note
+: >"$t/calls"; FW=${FW/1.2/1.3} boot; "$t/auto-update" --firmware-note
 grep -q "^notify .*Firmware update ready System Firmware" "$t/calls" || fail "a newer firmware update not said: $(cat "$t/calls")"
 lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null
 grep -q fwupdtool "$t/calls" || fail "a newer firmware update not tried, after one with no room: $(cat "$t/calls")"
@@ -894,12 +936,12 @@ grep -q fwupdtool "$t/calls" || fail "a newer firmware update not tried, after o
 # its own (AC power), so both fail as any: kept, tried again, the failure said)
 FW2='{"Devices":[{"DeviceId":"abc123","Name":"System Firmware","Version":"1.0","Releases":[{"Version":"1.2"}]},
  {"DeviceId":"def456","Name":"Dock","Version":"2.0","Releases":[{"Version":"2.1"}]}]}'
-FW=$FW2 "$t/auto-update"; cp "$t/au/firmware" "$t/au/firmware-told"
+FW=$FW2 boot; cp "$t/au/firmware" "$t/au/firmware-told"
 lists; : >"$t/calls"; FWTOOL_RC=1 FW_NOROOM=1 "$t/auto-update" --install >/dev/null
 [[ $(wc -l <"$t/au/firmware-told") == 2 && -s $t/au/firmware-failed && ! -e $t/au/firmware-noroom ]] ||
     fail "two firmware updates, one with no room, both put off as having no room"
 rm -f "$t/au/firmware-failed"
-FW=$FW "$t/auto-update"; cp "$t/au/firmware" "$t/au/firmware-told"
+FW=$FW boot; cp "$t/au/firmware" "$t/au/firmware-told"
 # Too little of the install's time left: firmware not started; after a firmware update that took long, the packages put
 # off to the next shutdown (counted)
 sed 's/((SECONDS <= stop - packages - 25 \* 60))/((0))/' "$t/auto-update" >"$t/auto-update-late"; chmod +x "$t/auto-update-late"
@@ -912,7 +954,7 @@ lists; : >"$t/calls"; "$t/auto-update-late" --install >/dev/null
 grep -q fwupdtool "$t/calls" && ! grep -q '^pacman -Su' "$t/calls" && grep -q "firmware update took long" "$t/au/skipped" ||
     fail "the packages installed with too little time left after the firmware: $(cat "$t/calls")"
 # Nothing waiting at the next boot: the notes gone, its failure too
-"$t/auto-update"
+boot
 [[ ! -e $t/au/firmware && ! -e $t/au/firmware-told && ! -e $t/au/firmware-failed && ! -e $t/au/firmware-noroom ]] ||
     fail "firmware no longer waiting still noted"
 

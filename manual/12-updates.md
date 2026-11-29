@@ -2,14 +2,15 @@
 
 You don't have to think about updates.
 
-- **At every boot**, AgrOS updates your Flatpaks and AppImages, your Proton builds in Steam and Lutris (GE-Proton,
+- **At every boot**, AgrOS downloads the system's updates. Once a day (at the first boot 20 hours after the last
+  time it went through), it also updates your Flatpaks and AppImages, your Proton builds in Steam and Lutris (GE-Proton,
   dwproton) and your developer tools (npm's packages in your home, uv's tools, Rust, cargo's and pipx's programs), and
-  downloads the system's updates. Your AUR apps are built then too, quietly in the background, by an account of
-  their own (`agros-aur`) in a sandbox that sees none of your files, your desktop or the programs listening on your
-  computer: only the internet and your LAN. Their build scripts aren't reviewed first (in a terminal, `update-apps`
-  shows them), so this trusts the AUR as any AUR helper does: an AUR app runs its own install steps with full rights
-  when it's installed. It also looks for firmware updates for your computer and devices. A newer version of AgrOS's own
-  update code is installed first, so it's the one that decides what's downloaded.
+  looks for firmware updates; if any of that failed, it tries again at the next boot. Your AUR apps are built at every
+  boot, quietly in the background, by an account of their own (`agros-aur`) in a sandbox that sees none of your files,
+  your desktop or the programs listening on your computer: only the internet and your LAN. Their build scripts aren't
+  reviewed first (in a terminal, `update-apps` shows them), so this trusts the AUR as any AUR helper does: an AUR app
+  runs its own install steps with full rights when it's installed. A newer version of AgrOS's own update code is
+  installed first, so it's the one that decides what's downloaded.
 - **At shutdown**, it installs the system's updates and the AUR apps together, after taking a snapshot of the system
   first. These are never installed under a running desktop, where a new graphics driver or kernel can break things
   until you restart (only **Update now** installs right away, when you ask). When an update brings a new version of
