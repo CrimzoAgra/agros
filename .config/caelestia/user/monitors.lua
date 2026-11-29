@@ -189,7 +189,8 @@ do
 end
 
 local off = {}  -- (the screens this load or the lid turned off: name to its rule's output (desc: or its name), or false)
-local _, set_off = screens_off(lid_closed())
+local lid_at_load = lid_closed()  -- (read once: it runs a shell)
+local _, set_off = screens_off(lid_at_load)
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- (no description: by its name, never a desc: rule with none, which would match every screen)
     local s = mine[id(m)] or {}
@@ -288,7 +289,7 @@ function dots.lid(closed, output)
         end
     end
 end
-if lid_closed() then dots.lid(true) end
+if lid_at_load then dots.lid(true) end
 -- The switch sets the rule at once, no reload: a reload takes a game out of fullscreen, so it waited for the game, the
 -- panel left on (or off) till then. Hyprland 0.57's hl.monitor applies a rule added after the load at the next frame
 -- (its monitor rules' scheduled check, not a config reload); the screens changing then has workspaces.lua's reload
@@ -324,5 +325,4 @@ local function note_screens()
     f:close()
     os.rename(dir .. "/screens.new", dir .. "/screens")
 end
-dots.note_screens = note_screens
 for _, event in ipairs({ "hyprland.start", "config.reloaded", "monitor.layout_changed" }) do hl.on(event, note_screens) end

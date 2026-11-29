@@ -101,11 +101,17 @@ local function cascaded(win, box)
     local step = dots.titlebar_height and dots.titlebar_height(win) or 0
     if step == 0 then step = 32 end
     local rounds = 0
+    -- (the other floating windows there, listed once, not on each step)
+    local others = {}
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if w.address ~= win.address and w.floating and w.workspace and w.workspace.name == win.workspace.name then
+            others[#others + 1] = w
+        end
+    end
     for _ = 1, 50 do
         local taken = false
-        for _, w in ipairs(hl.get_windows() or {}) do
-            if w.address ~= win.address and w.floating and w.workspace and w.workspace.name == win.workspace.name
-                and math.abs(w.at.x - math.floor(box.x)) <= 2 and math.abs(w.at.y - math.floor(box.y)) <= 2 then
+        for _, w in ipairs(others) do
+            if math.abs(w.at.x - math.floor(box.x)) <= 2 and math.abs(w.at.y - math.floor(box.y)) <= 2 then
                 taken = true
                 break
             end
@@ -164,6 +170,8 @@ end
 -- fn run with the pointer left where it is: Super+N's sync focuses each screen in turn (workspaces.lua), and in tiling
 -- mode each focus moved the pointer, ending in the middle of the screen, where focus followed it to another window
 function dots.without_warps(fn)
+    -- (floating mode has no warps already: nothing to set, and each setting set fires a refit of every window)
+    if window_mode() == "floating" then return fn() end
     hl.config({ cursor = { no_warps = true } })
     local ok, err = pcall(fn)
     apply_mode_settings(window_mode())
@@ -1038,14 +1046,16 @@ end
 dots.covers_screen = covers_screen
 function dots.game_under(win)
     -- (not a pinned one, picture in picture: it's meant to stay over the game)
-    if not (win and win.workspace and (win.workspace.id or 0) >= 1) or win.pinned then return nil end
-    if dots.is_game and dots.is_game(win) or dots.started_for_game and dots.started_for_game(win.pid) then return nil end
+    if not (win and win.workspace and (win.workspace.id or 0) >= 1) or win.pinned or not dots.is_game then return nil end
     for _, t in ipairs(win.tags or {}) do
         if t:find("^xwl_popup") then return nil end
     end
+    -- (a window covering the screen first, then whether it's a game, and only then whether this one is: each is_game
+    -- reads /proc, and this runs on every focus change, every hover with focus following the pointer)
     for _, g in ipairs(hl.get_windows() or {}) do
-        if g.address ~= win.address and g.workspace and g.workspace.id == win.workspace.id and dots.is_game
-            and dots.is_game(g) and ((g.fullscreen or 0) >= 2 or covers_screen(g)) then
+        if g.address ~= win.address and g.workspace and g.workspace.id == win.workspace.id
+            and ((g.fullscreen or 0) >= 2 or covers_screen(g)) and dots.is_game(g) then
+            if dots.is_game(win) or dots.started_for_game and dots.started_for_game(win.pid) then return nil end
             return g
         end
     end
@@ -1136,9 +1146,10 @@ end)
 -- back from minimised (Alt+Tab) still fullscreen hands the focus to another window there for a moment first, and that
 -- one (the browser) stayed over the borderless game
 hl.on("window.active", function(win)
-    if not (win and dots.is_game and dots.is_game(win)) then return end
+    if not (win and dots.is_game) then return end
     local game = by_address(win.address) or win
-    if (game.fullscreen or 0) < 2 or not (game.workspace and (game.workspace.id or 0) > 0) then return end
+    -- (fullscreen first: is_game reads /proc, and this runs on every focus change)
+    if (game.fullscreen or 0) < 2 or not (game.workspace and (game.workspace.id or 0) > 0) or not dots.is_game(win) then return end
     for _, w in ipairs(hl.get_windows() or {}) do
         -- (only one drawn over it: lowering them all reversed their order on every focus of the game)
         if w.address ~= game.address and not w.pinned and w.allowed_over_fullscreen ~= false and w.workspace
