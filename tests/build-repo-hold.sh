@@ -49,6 +49,9 @@ SIGNER=$other pkg "$pub" stranger 1-1
 mkdir -p "$t/heavy" && echo 'pkgname=heavy' >"$t/heavy/PKGBUILD"
 pkg "$pub" heavy 2-1 'depend = libq>=5' 'installed = libq-5-1-x86_64' 'file = usr/bin/heavy' \
     'file = usr/lib/python3.11/heavy.py' "pkgbuild_sha256sum = $(sha256sum <"$t/heavy/PKGBUILD" | cut -d' ' -f1)"
+# (and relab, published relabelled as its own release, 2-1.1: keep_published's rebuild for a new library)
+mkdir -p "$t/relab" && echo 'pkgname=relab' >"$t/relab/PKGBUILD"
+pkg "$pub" relab 2-1.1 'file = usr/bin/relab' "pkgbuild_sha256sum = $(sha256sum <"$t/relab/PKGBUILD" | cut -d' ' -f1)"
 # (one that provides more than a pipe holds: found by its name all the same, published or here. Under pipefail a
 # grep -q stopping at the name failed the search, its provides cut off: quickshell-git and Calamares never found)
 mapfile -t many < <(seq -f 'provides = p%g' 1 20000)
@@ -143,7 +146,7 @@ cp "$t/libx.real" "$pub/libx-2-1-x86_64.pkg.tar.zst"
 # library $GONE not in any repo's file list, the repos' Python at $PY)
 mkdir -p "$t/bin"
 # shellcheck disable=SC2016
-printf '#!/bin/sh\n[ "$1" = --printsrcinfo ] && printf "pkgbase = heavy\\n\\tpkgver = 2\\n\\tpkgrel = %%s\\n\\npkgname = heavy\\n" "${REL:-1}"\nexit 0\n' >"$t/bin/makepkg"
+printf '#!/bin/sh\n[ "$1" = --printsrcinfo ] && printf "pkgbase = %%s\\n\\tpkgver = 2\\n\\tpkgrel = %%s\\n\\npkgname = %%s\\n" "${NAME:-heavy}" "${REL:-1}" "${NAME:-heavy}"\nexit 0\n' >"$t/bin/makepkg"
 # shellcheck disable=SC2016
 printf '#!/bin/sh\ncase "$1" in\n-Fy) exit 0 ;;\n-Fq) [ "$2" = "${GONE:-}" ] && exit 1; echo core/some ;;\n-Sp) [ "$4" = python ] && echo "${PY:-3.11.9-1}" ;;\nesac\n' >"$t/bin/pacman"
 chmod +x "$t/bin/"*
@@ -160,6 +163,14 @@ REL=2 heavy && fail "kept though its version changed"
 echo 'pkgname=heavy # new' >"$t/heavy/PKGBUILD"
 heavy && fail "kept though its PKGBUILD changed"
 [[ ! -e $out/heavy-2-1-x86_64.pkg.tar.zst ]] || fail "a package to build left in the repo as published"
+# (published relabelled, 2-1.1, its .SRCINFO still 2-1: kept, not rebuilt every run to be relabelled and thrown away)
+(PATH=$t/bin:$PATH; NAME=relab reused "$t/relab") >/dev/null && [[ -e $out/relab-2-1.1-x86_64.pkg.tar.zst ]] ||
+    fail "a package published relabelled (2-1.1) not kept for its unchanged 2-1"
+rm -f "$out"/relab-*
+# (but one ci/republish.txt names, a wrong build: built, never kept and relabelled as if it were the rebuild)
+mkdir -p "$t/rp/ci" && echo relab-2-1.1-x86_64.pkg.tar.zst >"$t/rp/ci/republish.txt"
+(PATH=$t/bin:$PATH; root=$t/rp; NAME=relab reused "$t/relab") >/dev/null && fail "a published build ci/republish.txt names kept"
+rm -f "$out"/relab-*
 # The AUR packages CI holds unbuilt (AGROS_AUR_HELD, ci/aur-maintainers.sh's "<name> <base> <why>"): each base's
 # build files fenced off (git's own rewrite of its AUR address, checked with git itself), each held one kept as
 # published alone (what it needs is built or kept itself: one carried over too would sit beside its new build) and

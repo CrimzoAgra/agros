@@ -83,7 +83,7 @@ carry_over() {
 # Python. Anything else or unclear: 1, built as before (built_against then checks that build). Skips the long builds of
 # a run that changes none of them
 reused() {
-    local info name ver desc f bi dep='' log x s cur pub
+    local info name ver desc f bi dep='' log x s cur pub pv
     # (each way it gives up said, with why: one that never said built every time, unseen)
     log=$(cd "$1" && asb makepkg -od --noconfirm 2>&1) ||
         { echo "-- ${1##*/}: built (its sources not fetched to compare: $(tail -n3 <<<"$log" | paste -sd' '))"; return 1; }
@@ -93,8 +93,14 @@ reused() {
     ver=$(awk -F' = ' '/^\tepoch = /{e=$2":"} /^\tpkgver = /{v=$2} /^\tpkgrel = /{r=$2} END{print e v "-" r}' <<<"$info")
     out_has "$name" && return 0  # (built here already, as another's dependency)
     pub_db >/dev/null 2>&1 && desc=$(pub_desc "$name") || { echo "-- $name $ver: built (none published)"; return 1; }
-    [[ $(field "$desc" NAME) == "$name" && $(field "$desc" VERSION) == "$ver" ]] ||
-        { echo "-- $name $ver: built (published: $(field "$desc" NAME) $(field "$desc" VERSION))"; return 1; }
+    # (or that version relabelled, <rel>.<n>: a rebuild for a new library kept as its own release, build-repo.sh's
+    # keep_published. Compared exactly, every run after one rebuilt it whole, then kept the published file anyway)
+    pv=$(field "$desc" VERSION)
+    [[ $(field "$desc" NAME) == "$name" && ($pv == "$ver" || $pv =~ ^"$ver"\.[0-9]+$) ]] ||
+        { echo "-- $name $ver: built (published: $(field "$desc" NAME) $pv)"; return 1; }
+    # (nor one known to be wrong, ci/republish.txt: its rebuild is what goes out, as its next release)
+    ! grep -qxF "$(field "$desc" FILENAME)" "${root:-.}/ci/republish.txt" 2>/dev/null ||
+        { echo "-- $name $ver: built (the published build is wrong: ci/republish.txt)"; return 1; }
     log=$(carry_over "$name" 2>&1) || { echo "-- $name $ver: built (the published one not fetched: $log)"; return 1; }
     f=$out/$(field "$desc" FILENAME)
     bi=$(bsdtar -xOf "$f" .BUILDINFO 2>/dev/null)

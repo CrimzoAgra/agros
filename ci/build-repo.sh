@@ -34,7 +34,9 @@ out=$(mkdir -p "${1:?usage: build-repo.sh <out dir>}" && cd "$1" && pwd)
 id builder >/dev/null 2>&1 || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/builder
 chown -R builder: "$out"
-work=$(mktemp -d)
+work=$(mktemp -d) keydir=
+# (gone however this ends: --hold-new's early exit, a failed build, as at the end)
+trap 'rm -rf "$work" ${keydir:+"$keydir"}' EXIT
 cp -a "$root" "$work/agros"
 chown -R builder: "$work"
 asb() { sudo -u builder -H "$@"; }

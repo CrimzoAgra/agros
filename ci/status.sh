@@ -237,8 +237,9 @@ fi
 # tests/run.sh): one on 2 days or more of the record's last 7 said (a flake every night was only in CI's logs). The
 # record not there, or empty: nothing said
 if f=$(curl -fsS --retry 3 "$site/agros-flaky" 2>/dev/null) && [[ -n $f ]]; then
-    last=$(awk 'NF == 2 { print $1 }' <<<"$f" | sort | tail -n1)
-    from=$(date -u -d "$last -6 days" +%F 2>/dev/null) || from=$last
+    # (its own name: $last is last week's issue, read for its sizes below)
+    lastday=$(awk 'NF == 2 { print $1 }' <<<"$f" | sort | tail -n1)
+    from=$(date -u -d "$lastday -6 days" +%F 2>/dev/null) || from=$lastday
     flaky=$(awk -v from="$from" '$1 >= from && NF == 2' <<<"$f" | sort -u |
         awk '{ c[$2]++ } END { for (n in c) if (c[n] >= 2) print n " (" c[n] " days)" }' | sort | paste -sd';' | sed 's/;/, /g')
     [[ -z $flaky ]] ||
