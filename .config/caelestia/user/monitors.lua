@@ -155,8 +155,8 @@ end
 -- frame before crossing.lua puts it at its height (it flickered), nor draws its picture on the next screen at that row
 -- as it nears the edge: crossing.lua takes it over the gap, as LittleBigMouse does. Only when every screen showing has
 -- its position from the Settings app (dragged into place there, where they're shown touching, as saved): each screen
--- one gap on from a screen it touches, where that one was moved to, so every seam is one gap wide (crossing.lua goes
--- over one, not two: counting every screen edge before it put two between screens beside a third one's edge)
+-- one gap past the screens it touches before it (crossing.lua goes over one, not two: counting every screen edge
+-- before it put two between screens beside a third one's edge)
 dots.screen_gap = 0
 local gapped = {}
 do
@@ -175,32 +175,26 @@ do
     end
     if #desk > 1 then
         dots.screen_gap = 64
-        -- (b starts where a ends along p, the two side by side along q)
-        local function after(a, b, p, s, q, t)
-            return math.abs(a[p] + a[s] - b[p]) <= 1 and a[q] < b[q] + b[t] and a[q] + a[t] > b[q]
-        end
-        local moved, lo = {}, { x = 0, y = 0 }
-        for _, root in ipairs(desk) do
-            if not moved[root] then
-                moved[root] = { x = 0, y = 0 }
-                local queue = { root }
-                while #queue > 0 do
-                    local a = table.remove(queue, 1)
-                    for _, b in ipairs(desk) do
-                        local dx = after(a, b, "x", "w", "y", "h") and 1 or after(b, a, "x", "w", "y", "h") and -1 or 0
-                        local dy = dx == 0 and (after(a, b, "y", "h", "x", "w") and 1 or after(b, a, "y", "h", "x", "w") and -1) or 0
-                        if not moved[b] and (dx ~= 0 or dy ~= 0) then
-                            moved[b] = { x = moved[a].x + 64 * dx, y = moved[a].y + 64 * dy }
-                            lo.x, lo.y = math.min(lo.x, moved[b].x), math.min(lo.y, moved[b].y)
-                            queue[#queue + 1] = b
-                        end
+        -- Each axis on its own, in order along it: a screen one gap past every screen it touches before it (its edge
+        -- on this one's start, the two side by side across), and never less far than any other screen before it in that
+        -- row, so none closes on one or overlaps it, whatever order Hyprland lists them in
+        local function axis(p, s, q, t)
+            table.sort(desk, function(a, b) return a[p] < b[p] end)
+            for i, b in ipairs(desk) do
+                local m = 0
+                for j = 1, i - 1 do
+                    local a = desk[j]
+                    if a[p] + a[s] <= b[p] + 1 and a[q] < b[q] + b[t] and a[q] + a[t] > b[q] then
+                        m = math.max(m, a["d" .. p] + (math.abs(a[p] + a[s] - b[p]) <= 1 and 64 or 0))
                     end
                 end
+                b["d" .. p] = m
             end
         end
-        -- (none moved up or left of where it was: Proton games aim the mouse wrong at negative coordinates)
+        axis("x", "w", "y", "h")
+        axis("y", "h", "x", "w")
         for _, d in ipairs(desk) do
-            gapped[d.name] = string.format("%dx%d", d.x + moved[d].x - lo.x, d.y + moved[d].y - lo.y)
+            gapped[d.name] = string.format("%dx%d", d.x + d.dx, d.y + d.dy)
         end
     end
 end

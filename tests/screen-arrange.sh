@@ -74,6 +74,8 @@ local v = { ["screens.MSI X.position"] = os.getenv("MSI") or "0x187", ["screens.
 if os.getenv("LAP") then
     list[3] = { name = "eDP-1", description = "Lap Z", width = tonumber(os.getenv("LAPW")), height = tonumber(os.getenv("LAPH")), scale = 1, transform = 0 }
     v["screens.Lap Z.position"] = os.getenv("LAP")
+    -- (LAPFIRST: Hyprland listing it first, as it often lists a laptop panel)
+    if os.getenv("LAPFIRST") then table.insert(list, 1, table.remove(list)) end
 end
 hl = { config = function() end, on = function() end, get_monitors = function() return list end,
        monitor = function(r) if (r.output or ""):match("^desc:") then io.write(r.output, " ", r.position, "\n") end end,
@@ -90,6 +92,11 @@ dofile(".config/caelestia/user/monitors.lua")'; }
     out=$(MSI=0x0 SAM=2560x0 SAMT=0 LAP=320x1440 LAPW=1920 LAPH=1200 gaps)
     [[ $out == $'desc:MSI X 0x0\ndesc:Sam Y 2624x0\ndesc:Lap Z 320x1504' ]] || fail "three screens: not one gap each: $out"
     # (a step: each on from the one it touches, so the last two aren't left touching with no gap)
+    # (a laptop centred under both, whatever order Hyprland lists them in: the two above apart too, not left touching)
+    for first in "" 1; do
+        out=$(MSI=0x0 SAM=2560x0 SAMT=0 LAP=1600x1440 LAPW=1920 LAPH=1200 LAPFIRST=$first gaps | sort)
+        [[ $out == $'desc:Lap Z 1600x1504\ndesc:MSI X 0x0\ndesc:Sam Y 2624x0' ]] || fail "a laptop under two screens (listed ${first:+first}${first:-last}): $out"
+    done
     # (a step: the big one, the upright one beside it, a third beside that one below the big one's bottom: each on from
     # the one it touches, so the last two aren't left touching with no gap)
     out=$(MSI=0x0 SAM=2560x0 SAMT=1 LAP=3640x1440 LAPW=1920 LAPH=1080 gaps | sed 's/^desc:[^ ]* [^ ]* //')

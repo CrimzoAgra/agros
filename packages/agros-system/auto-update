@@ -178,12 +178,13 @@ watch_boots() {
 # snapshot: a safety snapshot of the system as it is now (pick it in the boot menu if an update breaks something), its
 # number printed. --no-dbus: at shutdown snapperd (started on demand over DBus) can't be started any more, and the
 # snapshot was silently skipped. Then into the boot menu's snapshot list here: what does that otherwise (grub-btrfsd)
-# is stopped by then, and isn't started at shutdown. Snapper not set up: none (exit 1)
+# is stopped by then, and isn't started at shutdown; --no-menu, at boot: grub-btrfsd is running then and adds it itself
+# (the two at once, on the same files, garbled the list). Snapper not set up: none (exit 1)
 snapshot() {
     local n
     snapper --no-dbus -c root list >/dev/null 2>&1 &&
         n=$(snapper --no-dbus -c root create -c number -p -d "auto-update $(date +%F_%H%M)") && [[ $n =~ ^[0-9]+$ ]] || return 1
-    if [[ -x /etc/grub.d/41_snapshots-btrfs ]]; then
+    if [[ ${1:-} != --no-menu && -x /etc/grub.d/41_snapshots-btrfs ]]; then
         /etc/grub.d/41_snapshots-btrfs >/dev/null || echo "the boot menu's snapshot list not refreshed (grub-btrfs)" >&2
     fi
     echo "$n"
@@ -191,14 +192,13 @@ snapshot() {
 # pre_update: the snapshot to come back to taken before AgrOS's own update code goes in first, at boot or at shutdown
 # (its number in pre-update: the shutdown's install arms the boots' watch with it). Taken after it, as the install's own
 # was, a broken agros-scripts was in the very snapshot a rollback brought back, and the boot's went in with no snapshot
-# or watch at all. One already there (an earlier boot's, no install since) kept: it's from before both. made_pre: this
-# one made now (taken back if that install fails: nothing went in)
+# or watch at all. One already there (an earlier boot's, no install since) kept: it's from before both; kept too when
+# that install fails (pacman may have got part of it in). [--no-menu]: snapshot's
 pre_update() {
     local n
-    made_pre=
     n=$(cat "$au/pre-update" 2>/dev/null)
     [[ $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n ]] && return 0
-    n=$(snapshot) && echo "$n" >"$au/pre-update" && made_pre=1
+    n=$(snapshot "$@") && echo "$n" >"$au/pre-update"
 }
 # The boot's AUR builds (auto-update-aur: what they are, and how they went)
 aur=$au/aur
@@ -260,7 +260,16 @@ if [[ ${1:-} == --install ]]; then
     }
     # skip <why>: nothing installed this shutdown, counted ("<shutdowns> <since> <why>", agros-check says it 3 in a row)
     skip() {
+        local n
         echo "$1: nothing installed"
+        # (AgrOS's update code went in first at boot (pre_update): its boots watched all the same, with the snapshot
+        # from before it; not while the last update's are still watched (pending): that one's stays the one to come
+        # back to. Its note kept till that works)
+        n=$(cat "$au/pre-update" 2>/dev/null)
+        if [[ ${2:-} != pending && $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n && -x /usr/lib/agros/boot-trial ]] &&
+            /usr/lib/agros/boot-trial arm "/.snapshots/$n/snapshot"; then
+            rm -f "$au/pre-update"
+        fi
         read -r skips since _ 2>/dev/null <"$au/skipped" || true
         [[ ${skips:-} =~ ^[0-9]+$ ]] || { skips=0 since=$(date +%F); }
         echo "$((skips + 1)) $since $1" >"$au/skipped"
@@ -353,7 +362,7 @@ if [[ ${1:-} == --install ]]; then
     ! hold=$(rollback_hold) || { echo "$hold: nothing installed"; exit 0; }
     # (the last update's boots not confirmed yet: counted as a skip, so agros-check says it after 3, a machine never
     # reaching the desktop, used only at the login screen or over SSH, waiting for good otherwise)
-    ! hold=$(trial_pending) || skip "$hold"
+    ! hold=$(trial_pending) || skip "$hold" pending
     [[ -e $db/complete || -s $db/keyrings ]] || skip "$(unfinished)"
     # (nor while something else using pacman holds its lock: its lists would change under it)
     ! holder=$(held) || skip "something using pacman still ran ($holder)"
@@ -413,7 +422,6 @@ if [[ ${1:-} == --install ]]; then
                 restore
                 SECONDS=$SECONDS AGROS_SELF_UPDATED=1 exec "$0" "$@"
             fi
-            [[ -z $made_pre ]] || rm -f "$au/pre-update"
             echo "!! AgrOS's update code couldn't be installed first: the update goes on with the code it has"
         fi
     fi
@@ -790,7 +798,7 @@ if ((synced)); then
             echo "AgrOS's update code not updated first (${first[*]#agros/}): pacman's lock is taken, at shutdown with the rest"
         elif ((${#first[@]})); then
             echo "AgrOS's update code first: ${first[*]#agros/}"
-            pre_update
+            pre_update --no-menu
             # (pacman's own entries bind-mounted in these lists' place, not the link: pacman 7.1 writing through the link
             # made a folder of its own there, its entries in it and pacman's own half made; above)
             if rm -f "$db/local" && mkdir "$db/local" && mount --bind "$pacdb/local" "$db/local" &&
@@ -802,7 +810,6 @@ if ((synced)); then
             ! mountpoint -q "$db/local" || umount "$db/local"
             [[ -L $db/local ]] || { rmdir "$db/local" 2>/dev/null; ln -sfnT "$pacdb/local" "$db/local"; }
             rm -f "$pacdb/db.lck"
-            [[ -z $made_pre ]] || rm -f "$au/pre-update"
             echo "!! AgrOS's update code couldn't be installed first: the update goes on with the code it has"
         fi
     fi

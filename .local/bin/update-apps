@@ -110,7 +110,10 @@ rebuild_agros() {
         [[ $base =~ ^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$ ]] || { echo "!! $p: not found on the AUR (offline?), not rebuilt"; rc=1; continue; }
         [[ $done != *" $base "* ]] || continue
         done+="$base "
-        # (its AUR maintainers as AgrOS's CI last built it under, no change of them waiting: auto-update-aur's ci_built)
+        # (its AUR maintainers as AgrOS's CI last built it under, no change of them waiting: auto-update-aur's ci_built.
+        # Before its build files are fetched: fetching runs their PKGBUILD. shortcut: with no record of CI's yet (a first
+        # boot offline), CI's own relabelled rebuild installed for this Qt is said as not rebuilt too, till the next boot
+        # fetches the record; with a change waiting, CI keeps its last build and can't have rebuilt it)
         m=${m//[^A-Za-z0-9@._+-]/} co=${co//[^A-Za-z0-9@._+,-]/}
         "${AUTO_UPDATE_AUR:-/usr/lib/agros/auto-update-aur}" --ci-built "$p" "$base" "${m:--}:$co" || {
             echo "!! $base: its AUR maintainers aren't the ones AgrOS's CI built it under, or a change of them waits there: not rebuilt (AgrOS's next build of it will come)"

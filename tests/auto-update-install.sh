@@ -1029,6 +1029,9 @@ lists; FIRST_RC=1 QU=$newer first --install >/dev/null || fail "the update code'
 { grep -q '^first ' "$t/calls" && grep -q '^pacman -Su' "$t/calls" && ! grep -q '^new ' "$t/calls" && [[ $(res) == "ok "* ]] &&
     grep -q "couldn't be installed first: the update goes on with the code it has" "$t/log"; } ||
     fail "the update code's install failing stopped the install, or wasn't said: $(cat "$t/calls") / $(cat "$t/log")"
+# (its snapshot from before kept, not taken back: pacman may have got part of it in; the install's own is that one)
+[[ $(grep -c '^snapper .* create ' "$t/calls") == 1 ]] && grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" ||
+    fail "a failed first install: the snapshot from before it not the one to come back to: $(cat "$t/calls")"
 lists; FIRST_NEEDS=python QU=$newer first --install >/dev/null
 { grep -q '^pacman -Su' "$t/calls" && ! grep -qE '^(first|new) ' "$t/calls" &&
     grep -q "not updated first (agros-scripts): it needs python too" "$t/log"; } ||
@@ -1041,7 +1044,9 @@ steps=$(grep -oE '^first .*|^new auto-update .*|^download -Suw' "$t/calls" | sed
     fail "the boot's download not run by AgrOS's newer update code, installed first from its lists: $(cat "$t/calls")"
 [[ ! -e $t/pac/db.lck && -e $t/au/db/complete ]] || fail "the boot's install left pacman's lock, or its download not done"
 # (the snapshot to come back to taken first, kept for the shutdown's install: nothing else to install there, the boots
-# watched all the same, with it, no new one taken)
+# watched all the same, with it, no new one taken. Not put in the boot menu's list by this: grub-btrfsd runs at boot,
+# and the two at once garbled it)
+! grep -q '^grub-btrfs' "$t/calls" || fail "the boot's snapshot put in the boot menu by this too: $(cat "$t/calls")"
 [[ $(grep -oE '^snapper .* create |^first ' "$t/calls" | cut -d' ' -f1 | paste -sd' ') == "snapper first" && $(cat "$t/au/pre-update") == 42 ]] ||
     fail "the boot's install of AgrOS's update code not after a snapshot kept for the shutdown: $(cat "$t/calls")"
 # (pacman's own entries bind-mounted in the lists' place for it, the link back after: pacman 7.1 writing through the
@@ -1049,6 +1054,15 @@ steps=$(grep -oE '^first .*|^new auto-update .*|^download -Suw' "$t/calls" | sed
 { [[ $(grep -oE '^(mount|umount|first) ' "$t/calls" | paste -sd,) == "mount ,first ,umount " ]] &&
     grep -qxF "mount --bind $t/pac/local $t/au/db/local" "$t/calls" && [[ $(readlink "$t/au/db/local") == "$t/pac/local" ]]; } ||
     fail "the boot's first install not through a bind mount of pacman's entries, or the link not back: $(cat "$t/calls")"
+# ...a shutdown that installs nothing (the download unfinished): the boots watched all the same, with it; not while the
+# last update's are (pending: that one's snapshot stays the one), the note kept for later
+cp "$t/au/pre-update" "$t/pre-update.kept"; cp "$t/auto-update.old" "$t/auto-update"
+lists; rm "$t/au/db/complete"; : >"$t/calls"; TRIAL_PENDING=1 "$t/auto-update" --install >/dev/null
+! grep -q '^boot-trial arm' "$t/calls" && [[ -e $t/au/pre-update ]] || fail "a skipped shutdown armed over a pending update's watch: $(cat "$t/calls")"
+lists; rm "$t/au/db/complete"; : >"$t/calls"; "$t/auto-update" --install >/dev/null
+grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" && [[ ! -e $t/au/pre-update ]] ||
+    fail "a skipped shutdown after the boot's install of AgrOS's code: its boots not watched: $(cat "$t/calls")"
+cp "$t/pre-update.kept" "$t/au/pre-update"
 # ...and the shutdown after it, nothing else to install: the boots watched all the same, with that snapshot, no new one
 cp "$t/auto-update.old" "$t/auto-update"; lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null
 grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" && ! grep -q '^snapper .* create ' "$t/calls" && [[ ! -e $t/au/pre-update ]] ||

@@ -77,7 +77,8 @@ boot_menu() {
         # Old snapshots cleared by snapper's own rules (its config's NUMBER_LIMIT...): without its timer, on plain Arch,
         # every update's snapshots piled up (CachyOS turns it on itself; on again changes nothing). At the first run
         # that works only (the note of one, below): a later boot-menu, run again by an upgrade, turned back on one you
-        # had turned off
+        # had turned off. shortcut: Snapper installed after that first run (plain Arch: it's optional) never gets its
+        # timer here; upgrade to a mark of its own if that comes up (CachyOS turns it on itself)
         if [[ ! -s $stamp ]]; then
             systemctl enable snapper-cleanup.timer ||
                 echo "!! snapper-cleanup.timer couldn't be turned on: old snapshots aren't cleared (systemctl enable snapper-cleanup.timer)"
