@@ -49,24 +49,6 @@ if hl.timer and not dots.verifying then
         end, { timeout = 200, type = "oneshot" })
     end)
 end
--- The keyboard handed to the lock screen again, which asks for it while none of its screens has it (the overlay's
--- lock_sleep: after waking, Hyprland had dropped the focus it gave while the sleep had taken the keyboards away). The
--- pointer onto another screen and straight back: a new lock surface under it each time, so Hyprland hands the keyboard
--- over anew (a move to where it is changes nothing). Both in one go, no frame drawn between: it doesn't show.
--- shortcut: one screen alone has nowhere to go and is left as it is; a click there still hands it over
-function dots.lock_refocus()
-    local p = hl.get_cursor_pos()
-    if not p then return end
-    for _, m in ipairs(hl.get_monitors() or {}) do
-        local w, h = m.width / m.scale, m.height / m.scale
-        if (m.transform or 0) % 2 == 1 then w, h = h, w end
-        if m.enabled ~= false and (p.x < m.x or p.x >= m.x + w or p.y < m.y or p.y >= m.y + h) then
-            hl.dispatch(hl.dsp.cursor.move({ x = math.floor(m.x + w / 2), y = math.floor(m.y + h / 2) }))
-            hl.dispatch(hl.dsp.cursor.move({ x = p.x, y = p.y }))
-            return
-        end
-    end
-end
 
 -- Clear the text console under the desktop, so no old text shows when the desktop closes (shutdown)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/console-clear") end)

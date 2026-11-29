@@ -2241,8 +2241,7 @@ def lock_sleep():
     # as the screens come back. And the keyboard after waking: the sleep's switch to a text console takes every
     # keyboard away, and Hyprland drops a change of keyboard focus while it has none (its SeatManager, "setKeyboardFocus
     # without a valid keyboard capability"), so with the lock's screens remade meanwhile typing went nowhere until a
-    # click. While locked and no lock screen has the keyboard: Hyprland asked to hand it over again (dots.lock_refocus,
-    # desktop.lua), every 0.3 s till one has it
+    # click: the keyboard's state as it wakes said in the shell's log (no pointer moves to hand it over: see below)
     idle_rel = first("modules/IdleMonitors.qml", "daemons/IdleMonitors.qml")  # (main moved it)
     idle = swap(read(idle_rel), """        function onAboutToSleep(): void {
             if (GlobalConfig.general.idle.lockBeforeSleep)
@@ -2268,7 +2267,6 @@ def lock_sleep():
             agrosLetGoAnyway.stop();
             console.info(`caelestia-overlay: woke, locked ${root.lock.lock.locked}, lock screens with the keyboard ${AgrosLock.keyboard}`);
             AgrosLock.sleeping = false;
-            AgrosLock.woke++;
         }
 """, "the lock before sleep")
     # The PC sleeps only once the lock is up: logind waits for a delay inhibitor (systemd-inhibit, held while awake, let
@@ -2325,43 +2323,8 @@ def lock_sleep():
     # (AgrosLock and its import its own too, not only split_windows': with that skipped, this still fits)
     if "import qs.services\n" not in lock:
         lock = insert(lock, "import qs.components.misc\n", "import qs.services\n", before=False)
-    lock = insert(lock, "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it, and
-    // after waking every half second for 5 s whatever the screens say (Qt can still hold a lock screen as having the
-    // keyboard that Hyprland stopped giving keys to: typing after waking went nowhere till a click)
-    Timer {
-        running: lock.locked && !AgrosLock.sleeping && AgrosLock.keyboard <= 0
-        interval: 300
-        repeat: true
-        onTriggered: {
-            console.info("caelestia-overlay: no lock screen has the keyboard: asked for again");
-            Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"]);
-        }
-    }
-
-    Timer {
-        id: agrosAfterWake
-
-        property int left
-
-        interval: 500
-        repeat: true
-        running: left > 0
-        onTriggered: {
-            left--;
-            if (lock.locked)
-                Quickshell.execDetached(["hyprctl", "eval", "dots.lock_refocus()"]);
-        }
-    }
-
-    Connections {
-        function onWokeChanged(): void {
-            agrosAfterWake.left = 10;
-        }
-
-        target: AgrosLock
-    }
-
-""")
+    # (no pointer moved to hand the keyboard over after waking: those moves onto a screen still waking (the MSI) went
+    # with its flip timeouts and one that didn't wake; the keyboard comes back with the session, ~3 s after waking)
     # (each key the lock gets said in the shell's log, to see when typing reached it after waking)
     pam = insert(read("modules/lock/Pam.qml"), "    function handleKey(event: KeyEvent): void {\n",
                  "        console.info(\"caelestia-overlay: a key reached the lock screen\");\n", before=False)
@@ -2958,38 +2921,12 @@ def wallpaper_in_borders():
 
 
 def lock_main_screen():
-    # The lock screen's card (clock, password, its buttons: lock_power's too) on the main screen only: the Settings
-    # app's (screens.main), else the one focused when it locked; the others show the blurred background alone. Typed
-    # there, the password still goes in (the one shared with the main screen's field, its dots shown there): Hyprland
-    # gives the keyboard to the lock surface of the screen the pointer is on. Each screen's background its own wallpaper
+    # The lock screen's background each screen's own wallpaper, as the desktop's. (Its card, the password field, on
+    # every screen, as Caelestia has it: on the main screen alone, a main screen that didn't wake or was unplugged left
+    # no password field to unlock with on the one that showed)
     rel = "modules/lock/LockSurface.qml"
     s = read(rel)
-    if s.count("        visible: Config.lock.enabled\n") < 1:
-        raise LookupError("the lock card's visible")
-    s = s.replace("        visible: Config.lock.enabled\n", "        visible: Config.lock.enabled && root.mainScreen\n")
     s = swap(s, "import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Hyprland\n", "its imports")
-    s = swap(s, "    readonly property alias unlocking: unlockAnim.running\n", """    readonly property alias unlocking: unlockAnim.running
-
-    // caelestia-overlay: the card on the main screen only (read at once: no screen without it while it loads)
-    property string focusedAtLock
-    Component.onCompleted: focusedAtLock = Hyprland.focusedMonitor?.name ?? ""
-    readonly property bool mainScreen: {
-        const main = DotsSettings.values["screens.main"] ?? "";
-        const desc = s => Hyprland.monitorFor(s)?.description ?? "";
-        if (typeof main === "string" && main && Quickshell.screens.some(s => desc(s) === main))
-            return desc(screen) === main;
-        return !focusedAtLock || screen?.name === focusedAtLock;
-    }
-
-    // (the keyboard on another screen: the password into the same one)
-    Item {
-        focus: !root.mainScreen
-        Keys.onPressed: event => {
-            if (!root.unlocking)
-                root.pam.handleKey(event);
-        }
-    }
-""", "the main screen's card")
     # (and each screen its own wallpaper, as the desktop's: screen_wallpapers. Caelestia's CachingImage { path: }, its
     # main's Visual { source: }: whichever it is, its Wallpapers.current)
     head = "        id: wallpaperBackground\n"
@@ -3000,7 +2937,7 @@ def lock_main_screen():
     if s.count("Wallpapers.current", start, end) != 1:
         raise LookupError("the lock's wallpaper")
     s = s[:start] + s[start:end].replace("Wallpapers.current", "root.screenWallpaper") + s[end:]
-    s = insert(s, "    // (the keyboard on another screen: the password into the same one)\n", """    // (this screen's own wallpaper, if the Settings app has one for it: as the desktop's)
+    s = insert(s, "    readonly property alias unlocking: unlockAnim.running\n", """    // (this screen's own wallpaper, if the Settings app has one for it: as the desktop's)
     readonly property string screenWallpaper: {
         const own = DotsSettings.values[`screens.${Hyprland.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? "";
         return typeof own === "string" && own ? own : Wallpapers.current;
@@ -3608,7 +3545,7 @@ FEATURES = (
     ("a rotated or changed screen keeps its bar's workspaces", screens_followed),
     ("a wallpaper of its own for each screen", screen_wallpapers),
     ("the wallpaper inside the bar and border", wallpaper_in_borders),
-    ("lock screen on the main screen only", lock_main_screen),
+    ("lock screen: each screen's own wallpaper", lock_main_screen),
     ("the bar's popout kept across the gaps between its entries", bar_gaps),
     ("the tray opens over the dock, nothing beside it squeezed", tray_over_dock),
     ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviours", split_windows),
