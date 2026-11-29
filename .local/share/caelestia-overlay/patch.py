@@ -2542,6 +2542,8 @@ def lock_sleep():
 
         function onResumed(): void {
             AgrosLock.sleeping = false;
+            // (the HDR signal sent again: the driver's restore as the PC wakes drops it, monitors.lua's dots.hdr_resend)
+            Quickshell.execDetached(["hyprctl", "eval", "dots.hdr_resend()"]);
         }
 """, "the lock before sleep")
     surface = insert(read("modules/lock/LockSurface.qml"), "    contentItem.Tokens.screen: screen.name\n", """

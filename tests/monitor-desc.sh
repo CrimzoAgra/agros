@@ -104,7 +104,8 @@ hl = { on = function() end, get_monitors = function(o)  -- (Hyprland 0.57: a scr
            if r.max_luminance or r.min_luminance then io.write("can ", r.output, " ", tostring(r.max_luminance), " ", tostring(r.min_luminance), "\n") end
        end, bind = function() end, dsp = { exec_cmd = function() end } }
 dots = { setting = function(k) return mine[k] end, settings = function() return mine end }
-dofile(".config/caelestia/user/monitors.lua")'; }
+dofile(".config/caelestia/user/monitors.lua")
+assert(load(os.getenv("AFTER") or ""))()'; }
 out=$(settings)
 grep -qx "desc:Fast One 1920x1080@143.98 1.5 auto-right true" <<<"$out" ||
     fail "a screen's settings not over its rule (fastest rate kept, scale, to the main one's right, off): $out"
@@ -119,6 +120,11 @@ grep -q "^can " <<<"$out" && fail "a peak or black level set for a screen never 
 out=$(WHITE=931.4 FLOOR=0.004 FAST_WHITE=600 settings)
 grep -qx "can desc:Other One 931 0.004" <<<"$out" || fail "the calibrated peak and black level not set: $(grep '^can' <<<"$out")"
 grep -qx "can desc:Fast One 600 nil" <<<"$out" || fail "a calibrated peak not set on a screen whose HDR is Automatic: $(grep '^can' <<<"$out")"
+# After waking (dots.hdr_resend, the lock screen's overlay asks): each screen in HDR always has its peak a nit up, then
+# back as it was, so Hyprland sends the HDR signal the driver dropped again; not the one whose HDR is Automatic
+out=$(WHITE=931.4 FAST_WHITE=600 AFTER='hl.timer = function(f) f() end; io.write("--\n"); dots.hdr_resend()' settings)
+[[ $(sed -n '/^--$/,$p' <<<"$out" | grep '^can ' | paste -sd,) == "can desc:Other One 932 nil,can desc:Other One 931 nil" ]] ||
+    fail "the HDR signal not sent again after waking (peak a nit up, then back): $(sed -n '/^--$/,$p' <<<"$out")"
 out=$(WHITE=20 FLOOR=0 settings)
 grep -q "^can " <<<"$out" && fail "a peak too low to be one, or no black level, set: $(grep '^can' <<<"$out")"
 out=$(settings)

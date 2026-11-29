@@ -6,6 +6,7 @@
 -- with it: its full description, serial included. Screens come and go with a config reload (workspaces.lua), so this
 -- runs again then
 local taken, named = {}, {}
+local hdr_rules = {}  -- (the screens in HDR always, their rules: dots.hdr_resend)
 function dots.monitor(rule)
     local prefix = (rule.output or ""):match("^desc:(.+)$")
     -- (all: a screen that's off too, so its rule is there when it's turned on)
@@ -253,6 +254,7 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
         if peak then rule.max_luminance = math.floor(peak + 0.5) end
         if floor then rule.min_luminance = floor end
         rule.disabled = set_off[m.name] or nil
+        if hdr and not rule.disabled then hdr_rules[#hdr_rules + 1] = rule end
         if rule.disabled then off[m.name] = rule.output end
         named[rule.output] = rule
         hl.monitor(rule)
@@ -326,3 +328,23 @@ local function note_screens()
     os.rename(dir .. "/screens.new", dir .. "/screens")
 end
 for _, event in ipairs({ "hyprland.start", "config.reloaded", "monitor.layout_changed" }) do hl.on(event, note_screens) end
+
+-- The HDR signal sent to each screen in HDR again after the PC wakes (the lock screen's overlay asks, lock_sleep): the
+-- driver's restore as it wakes dropped it (nvidia-drm "Infoframe changed ... hdr=0"), the screen back in SDR showing
+-- an HDR picture, washed out, while Hyprland still had it as sent and never sent it again (it only sends what changed).
+-- Its peak a nit up for a moment, then back: a change, so it's sent, twice, ending as it was. Two seconds after waking
+-- (the screens back on by then), the rule back half a second later (Hyprland applies a rule at the next frame)
+function dots.hdr_resend()
+    if not hl.timer then return end
+    hl.timer(function()
+        for _, rule in ipairs(hdr_rules) do
+            local nudged = {}
+            for k, v in pairs(rule) do nudged[k] = v end
+            nudged.max_luminance = (rule.max_luminance or 1000) + 1
+            hl.monitor(nudged)
+        end
+        hl.timer(function()
+            for _, rule in ipairs(hdr_rules) do hl.monitor(rule) end
+        end, { timeout = 500, type = "oneshot" })
+    end, { timeout = 2000, type = "oneshot" })
+end
