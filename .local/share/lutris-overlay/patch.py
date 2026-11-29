@@ -79,11 +79,14 @@ def add_or_revive(existing, **game_data):  # lutris-overlay: revive_installed
     if not existing:
         return add_game(**game_data)
     sql.db_update(settings.DB_PATH, "games", game_data, {"id": existing["id"]})
-    return existing["id"]
+    return str(existing["id"])  # (as add_game's, text from Lutris 0.5.23)
 
 
 def add_games_bulk(""")
     for rel in ("services/steam.py", "services/egs.py", "services/ea_app.py", "services/battlenet.py"):
+        # (Lutris 0.5.23 does it itself for Steam: its old entries found, the installed one kept, else one revived)
+        if "if existing_games:" in read(rel) and "update_existing(" in read(rel):
+            continue
         edit(rel, "from lutris.database.games import add_game, ", "from lutris.database.games import add_game, add_or_revive, ")
         pad = "            " if rel.endswith("steam.py") else "        "
         ret = next((r for r in ("return\n", "return None\n") if f"{pad}if existing_game:\n{pad}    {r}" in read(rel)), "return\n")
@@ -753,6 +756,9 @@ class ServiceSidebarRow(SidebarRow):
 # failed with "EGS Token expired". Now an access token past its time is renewed first, as Epic's own launcher does.
 # (Lutris's main renews it itself, after 0.5.22: there this no longer fits and is left out, theirs doing it)
 def egs_refresh():
+    # (Lutris 0.5.23 renews it itself, its verify failing: nothing to do, not said as a change left out)
+    if '"refresh_token" in self.session_data' in read("services/egs.py"):
+        return
     edit("services/egs.py", """    def resume_session(self):
         self.session.headers["Authorization"] = "bearer %s" % self.session_data["access_token"]
 """, """    def resume_session(self):

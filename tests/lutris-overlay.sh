@@ -46,7 +46,8 @@ P
 bnet_check
 
 # egs_refresh: an Epic access token past its time renewed with the refresh token before the library is asked for (Lutris
-# used the expired one: "EGS Token expired" from a day and a half after signing in); one still good used as it is
+# used the expired one: "EGS Token expired" from a day and a half after signing in), by the patch or, from 0.5.23, by
+# Lutris itself; one still good used as it is
 HOME=$t XDG_CACHE_HOME=$t/cache python3 -I - "$t/cache/lutris-overlay" "$t" <<'P' || fail "an expired Epic login not renewed"
 import os, sys
 sys.path.insert(0, sys.argv[1])
@@ -75,7 +76,8 @@ class Session:
         return Reply({"access_token": "new", "refresh_token": "r2", "expires_at": "2999-01-01T00:00:00.000Z"})
 
     def get(self, url):
-        return Reply({"account_id": "x"})
+        # (as Epic answers: the expired token refused; Lutris 0.5.23 renews on that itself, egs_refresh then left out)
+        return Reply({"errorMessage": "expired"} if self.headers.get("Authorization") == "bearer old" else {"account_id": "x"})
 
 
 s.session, s.token_path = Session(), sys.argv[2] + "/egs.token"
@@ -107,7 +109,8 @@ for i in range(40):
     row = [None] * store.store.get_n_columns()
     for c in range(len(row)):
         kind = store.store.get_column_type(c).name
-        row[c] = {"gchararray": "", "gint": 0, "gboolean": True, "gdouble": 0.0}.get(kind, [])
+        # (any number type a column has: Lutris 0.5.23 added one besides gint)
+        row[c] = {"gchararray": "", "gboolean": True, "gdouble": 0.0, "gfloat": 0.0}.get(kind, 0 if "int" in kind or "long" in kind else [])
     row[0], row[1], row[COL_NAME], row[COL_INSTALLED] = str(i), f"g{i}", f"Game {i}", True
     store.store.append(row)
 win, scrolled = Gtk.Window(), Gtk.ScrolledWindow()  # (on the headless display; as Lutris's window holds its view)
@@ -152,7 +155,7 @@ old = add_game(name="Fortnite", slug="fortnite", installed=0, runner="", install
                service="egs", service_id="Fortnite")
 EpicGamesStoreService().install_from_egs(launcher, {"AppName": "Fortnite"})
 games = sql.db_select(settings.DB_PATH, "games", condition=("service", "egs"))
-assert len(games) == 1 and games[0]["id"] == old, games
+assert len(games) == 1 and str(games[0]["id"]) == str(old), games  # (an id as text from Lutris 0.5.23)
 g = get_game_by_field(old, "id")
 assert g["installed"] == 1 and g["runner"] == "wine" and g["playtime"] == 5.0 and g["configpath"], g
 P2
