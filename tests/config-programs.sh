@@ -11,9 +11,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 # Caelestia's own Hyprland config too, at the commit agros-hyprland-settings pins: its keys' and login starts' programs,
 # with the apps its variables name (hypr-vars.lua's over its own: Super+W's browser...)
-dots=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
-if git init -q "$t/dots" && git -C "$t/dots" fetch -q --depth 1 https://github.com/caelestia-dots/caelestia "$dots" 2>/dev/null; then
-    git -C "$t/dots" checkout -q FETCH_HEAD
+if caelestia_dots; then
     dots=$t/dots
 else
     skipped "Caelestia's dots couldn't be fetched: its own keys' programs not checked"

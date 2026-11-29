@@ -148,9 +148,7 @@ for p in "${gated[@]}"; do
 done
 
 # The whole config, loaded by Hyprland (Caelestia's dots fetched at the pinned commit: offline, not checked)
-dots=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
-if git init -q "$t/dots" && git -C "$t/dots" fetch -q --depth 1 https://github.com/caelestia-dots/caelestia "$dots" 2>/dev/null; then
-    git -C "$t/dots" checkout -q FETCH_HEAD
+if caelestia_dots; then
     mkdir -p "$t/home/.config"
     cp -r "$t/dots/hypr" "$t/home/.config/hypr"
     cp -r "$here/.config/." "$t/home/.config/"

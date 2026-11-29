@@ -7,13 +7,11 @@
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-dots=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
-if ! git init -q "$t/dots" || ! git -C "$t/dots" fetch -q --depth 1 https://github.com/caelestia-dots/caelestia "$dots" 2>/dev/null; then
+if ! caelestia_dots; then
     skipped "Caelestia's dots couldn't be fetched"
     echo "ok caelestia-vars (SKIPPED: Caelestia's dots couldn't be fetched)"
     exit 0
 fi
-git -C "$t/dots" checkout -q FETCH_HEAD
 python3 -I - "$here" "$t/dots/hypr/variables.lua" <<'P'
 import glob, os, re, sys
 here, variables = sys.argv[1:]

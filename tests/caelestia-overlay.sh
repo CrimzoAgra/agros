@@ -368,7 +368,7 @@ done
 # upstream that would only show as an error at run time, a feature quietly not working), no property shadowing
 # Caelestia's
 cat >"$t/lint.py" <<'P'
-import os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 src, dst, work = sys.argv[1:]
 kinds = ("missing-property", "missing-type", "unresolved-type", "property-override", "redundant-optional-chaining")
 def tree(root, out):
@@ -387,15 +387,38 @@ def tree(root, out):
             if f.endswith(".qml") and f[0].isupper():
                 lines.append(("singleton " if "pragma Singleton" in text else "") + f"{f[:-4]} 1.0 {f}")
         open(os.path.join(od, "qmldir"), "w").write("\n".join(lines) + "\n")
-def lint(root, rel):
-    path = os.path.join(root, "qs", rel)
-    if not os.path.exists(path):
-        return set()
-    out = subprocess.run(["/usr/lib/qt6/bin/qmllint", "-I", root, path], stdout=subprocess.PIPE,
+def lint(root, rels):
+    """Each file's findings, {rel: set}: one qmllint for all of them (one a file was ~1,000 runs a test, the suite's
+    slowest part), its warnings told apart by the path each starts with"""
+    paths = {os.path.join(root, "qs", r): r for r in rels if os.path.exists(os.path.join(root, "qs", r))}
+    found = {r: set() for r in rels}
+    if not paths:
+        return found
+    out = subprocess.run(["/usr/lib/qt6/bin/qmllint", "-I", root, *paths], stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True).stdout
-    # (the finding without its place: a line number moved by a patch isn't a new one)
-    return {re.sub(r"^\S+:\d+:\d+: ", "", l.split(": ", 1)[1]) for l in out.splitlines()
-            if l.startswith("Warning: ") and l.endswith(tuple(f"[{k}]" for k in kinds))}
+    for l in out.splitlines():
+        if not (l.startswith("Warning: ") and l.endswith(tuple(f"[{k}]" for k in kinds))):
+            continue
+        # (the finding without its place: a line number moved by a patch isn't a new one)
+        m = re.match(r"^(\S+?):\d+:\d+: (.*)$", l.split(": ", 1)[1])
+        if m and m[1] in paths:
+            found[paths[m[1]]].add(m[2])
+    return found
+# Caelestia's side the same for every patched copy linted against it (the test's four builds): its tree and findings
+# kept in the test's folder, by its path, each file linted once
+def base_lint(rels):
+    cache = os.path.join(os.path.dirname(work), "lint-base-" + hashlib.sha1(os.path.realpath(src).encode()).hexdigest()[:12])
+    if not os.path.isdir(f"{cache}/tree"):
+        tree(src, f"{cache}/tree")
+    try:
+        known = {r: set(v) for r, v in json.load(open(f"{cache}/found.json")).items()}
+    except (OSError, ValueError):
+        known = {}
+    todo = [r for r in rels if r not in known]
+    if todo:
+        known |= lint(f"{cache}/tree", todo)
+        json.dump({r: sorted(v) for r, v in known.items()}, open(f"{cache}/found.json", "w"))
+    return known
 # The types a module passes on from another (its qmldir's "import <module>"): Qt 6.12.1's qmllint no longer follows
 # those, so one a file does import that way (Quickshell.Hyprland's HyprlandWorkspace, from Quickshell.Hyprland._Ipc)
 # came out unresolved; a misspelt type, or one whose module the file doesn't import, still does. The module's own too:
@@ -435,16 +458,19 @@ def used(path):
 # A file the overlay makes from one of Caelestia's, judged against that one too: the split shell's PartWindow.qml is its
 # ContentWindow.qml (main's game mode rounding there as in Caelestia's own, linted against the installed types)
 made_from = {"modules/drawers/PartWindow.qml": "modules/drawers/ContentWindow.qml"}
-tree(src, f"{work}/src"); tree(dst, f"{work}/dst")
+tree(dst, f"{work}/dst")
+mine = {}
 for d, _, files in os.walk(dst):
     for f in files:
         full = os.path.join(d, f)
         if f.endswith(".qml") and not os.path.islink(full) and used(full):
-            rel = os.path.relpath(full, dst)
-            base = lint(f"{work}/src", rel) | (lint(f"{work}/src", made_from[rel]) if rel in made_from else set())
-            for w in sorted(lint(f"{work}/dst", rel) - base):
-                if not blind(full, w):
-                    print(f"{rel}: {w}")
+            mine[os.path.relpath(full, dst)] = full
+base = base_lint(sorted(set(mine) | {made_from[r] for r in mine if r in made_from}))
+new = lint(f"{work}/dst", sorted(mine))
+for rel in sorted(mine):
+    for w in sorted(new[rel] - base[rel] - (base[made_from[rel]] if rel in made_from else set())):
+        if not blind(mine[rel], w):
+            print(f"{rel}: {w}")
 P
 # lint_new <Caelestia> <patched copy>: those findings, one a line (none: qmllint not installed)
 lint_new() { [[ ! -x /usr/lib/qt6/bin/qmllint ]] || python3 -I "$t/lint.py" "$1" "$2" "$(mktemp -d -p "$t")"; }

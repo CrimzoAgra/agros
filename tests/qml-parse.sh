@@ -9,18 +9,21 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 lint=$(command -v /usr/lib/qt6/bin/qmllint qmllint6 2>/dev/null | head -1) || true
 [[ -n $lint ]] || { echo "skip qml-parse (no Qt 6 qmllint)"; exit 0; }
+# syntax <file>...: all in one qmllint (one a file was ~150 runs), each error's message names its file
 syntax() {
     local out
     # (its subkinds too, [syntax.duplicate-ids]: two items with one id, which doesn't load)
-    out=$("$lint" "$1" 2>&1 | grep -A2 -E '\[syntax(\.[a-z-]+)?\]' || true)
-    [[ -z $out ]] || fail "${1#"$t"/} doesn't parse: $out"
+    out=$("$lint" "$@" 2>&1 | grep -A2 -E '\[syntax(\.[a-z-]+)?\]' || true)
+    [[ -z $out ]] || fail "doesn't parse: ${out//"$t"\//}"
 }
 
+files=()
 for f in "$here"/.config/quickshell/*/*.qml "$here"/.local/share/caelestia-overlay/*.qml \
     "$here"/.local/share/caelestia-greeter/shell.qml "$here"/.local/share/dots-settings/*.qml; do
     [[ ${f##*/} == *-block.qml ]] && continue  # (fragments patch.py puts in Caelestia's files: checked there, below)
-    syntax "$f"
+    files+=("$f")
 done
+syntax "${files[@]}"
 
 [[ -d /etc/xdg/quickshell/caelestia ]] || { echo "ok qml-parse (SKIPPED: Caelestia not installed, its patched files not checked)"; exit 0; }
 # Every feature on, whatever your Settings app says
@@ -28,10 +31,7 @@ printf '#!/bin/sh\necho "{}"\n' >"$t/dots-settings"; chmod +x "$t/dots-settings"
 cp -as /etc/xdg/quickshell/caelestia "$t/caelestia"
 DOTS_SETTINGS=$t/dots-settings python3 "$here/.local/share/caelestia-overlay/patch.py" /etc/xdg/quickshell/caelestia "$t/caelestia" >/dev/null ||
     true  # (a patch that no longer fits is tests/caelestia-overlay.sh's to report)
-n=0
-while IFS= read -r f; do
-    syntax "$f"
-    n=$((n + 1))
-done < <(find "$t/caelestia" -type f -name '*.qml')
-((n > 10)) || fail "only $n patched QML files: the overlay didn't run"
+mapfile -t files < <(find "$t/caelestia" -type f -name '*.qml')
+((${#files[@]} > 10)) || fail "only ${#files[@]} patched QML files: the overlay didn't run"
+syntax "${files[@]}"
 echo "ok qml-parse"

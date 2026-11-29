@@ -57,3 +57,24 @@ ok_line() {
     ((${#ahead[@]} == 0)) || l+=" (AHEAD: $(printf '%s; ' "${ahead[@]}" | sed 's/; $//'))"
     echo "$l"
 }
+# caelestia_dots: Caelestia's dots at the commit agros-hyprland-settings pins, into $t/dots (1: none to be had). CI's
+# copy (/tmp/dots, that commit), else one kept in ~/.cache/agros-tests by its commit (a pinned one never changes),
+# else fetched and kept there: three tests fetched it from GitHub on every run
+_test_cache=${HOME:-/nonexistent}/.cache/agros-tests
+caelestia_dots() {
+    local sha d
+    sha=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
+    [[ -n $sha ]] || return 1
+    for d in /tmp/dots "$_test_cache/dots-$sha"; do
+        if [[ $(git -C "$d" rev-parse HEAD 2>/dev/null) == "$sha"* ]]; then
+            cp -r "$d" "$t/dots"
+            return 0
+        fi
+    done
+    if ! { git init -q "$t/dots" && git -C "$t/dots" fetch -q --depth 1 https://github.com/caelestia-dots/caelestia "$sha" 2>/dev/null &&
+        git -C "$t/dots" checkout -q FETCH_HEAD; }; then
+        rm -rf "${t:?}/dots"
+        return 1
+    fi
+    { mkdir -p "$_test_cache" && rm -rf "${_test_cache:?}/dots-$sha" && cp -r "$t/dots" "$_test_cache/dots-$sha"; } 2>/dev/null || true
+}
