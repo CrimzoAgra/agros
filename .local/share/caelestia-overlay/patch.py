@@ -2347,6 +2347,56 @@ def lock_sleep():
             **components("services/AgrosLock.qml")}
 
 
+def lock_tidy():
+    # The lock screen's boxes with their corners nested evenly in its card: each box's corner the card's less the space
+    # between them, so their curves run alongside (Caelestia's were 48, 32, 28, 16 and 12 apiece inside a 42 card: the
+    # weather's rounder than the card round it). And the hourly forecast as many hours as fit its box in the font in use:
+    # Caelestia counted them at 51 px each, narrower than a wide font's (JetBrains Mono's "00:00"), and the row ran past
+    # the box's right padding
+    r1 = "Tokens.rounding.extraLarge * 1.5 - Tokens.padding.extraLargeIncreased / 2"  # (the card's, lock_intro's, less its margin)
+    r2 = f"{r1} - Tokens.padding.large"  # (a box inside those, at their padding)
+    out = {}
+    for rel, old, new in (
+            ("modules/lock/WeatherInfo.qml", "    radius: Tokens.rounding.extraExtraLarge\n", f"    radius: {r1}\n"),
+            ("modules/lock/Media.qml", "    radius: Tokens.rounding.extraLarge\n", f"    radius: {r1}\n"),
+            ("modules/lock/Resources.qml", "    radius: Tokens.rounding.extraLarge\n", f"    radius: {r1}\n"),
+            ("modules/lock/Fetch.qml", "layout.anchors.margins\n    radius: Tokens.rounding.medium\n",
+             f"layout.anchors.margins\n    radius: {r1}\n"),
+            ("modules/lock/NotifGroup.qml", "    radius: Tokens.rounding.large\n", f"    radius: {r2}\n"),
+            ("modules/lock/weather/Forecast.qml", "    radius: Tokens.rounding.extraLargeIncreased\n", f"    radius: {r2}\n")):
+        out[rel] = swap(out.get(rel) or read(rel), old, new, f"{rel}'s corners")
+    content = swap(read("modules/lock/Content.qml"), """            bottomRightRadius: Tokens.rounding.extraLarge
+            radius: Tokens.rounding.medium
+""", f"""            radius: {r1}
+""", "the notifications' box corners")
+    out["modules/lock/Content.qml"] = content
+    # (the forecast: an hour as wide as its widest part in this font, the temperature's shape or the time)
+    f = out["modules/lock/weather/Forecast.qml"]
+    f = swap(f, "Math.floor((layout.width + layout.spacing) / (Tokens.sizes.lock.forecastItemWidth + layout.spacing))",
+             "Math.floor((layout.width + layout.spacing) / (root.agrosHourWidth + layout.spacing))", "the forecast's count")
+    f = insert(f, "    implicitHeight: header.anchors.margins", """    // caelestia-overlay (lock_tidy): an hour's width in the font in use (Caelestia's 51 px, a narrow font's)
+    readonly property real agrosHourWidth: Math.max(Tokens.sizes.lock.forecastItemWidth, agrosTemp.width + Tokens.padding.medium * 2,
+        agrosTemp.height + Tokens.padding.medium * 2, agrosTime.width + Tokens.spacing.small)
+
+    TextMetrics {
+        id: agrosTemp
+
+        font: Tokens.font.title.medium
+        text: "-00°"
+    }
+
+    TextMetrics {
+        id: agrosTime
+
+        font: Tokens.font.body.medium
+        text: Units.twelveHourClock ? "12PM" : "00:00"
+    }
+
+""")
+    out["modules/lock/weather/Forecast.qml"] = f
+    return out
+
+
 def battery_suspend():
     # A critical battery hibernates where the system can, else suspends: an AgrOS install has no swap to hibernate into
     # (zram only), and there Caelestia's hibernate call did nothing after its "Hibernating in 5 seconds" (a toast) and
@@ -3547,6 +3597,7 @@ FEATURES = (
     ("dashboard gauges: small changes not animated (less GPU)", gauges_settle),
     ("text cursor stops blinking 10 s after typing (less GPU)", cursor_blink_rest),
     ("lock screen comes in like the login screen", lock_intro),
+    ("lock screen: its corners nested evenly, the hourly forecast inside its box", lock_tidy),
     ("no volume popup at start or on a device change", osd_quiet_start),
     ("no warnings about a missing account picture", face_quiet),
     ("bar clock digits lined up", clock_digits),
@@ -3597,7 +3648,7 @@ def turned_off():
 # Features that build on another's version of a file (or, the utilities sidebar, on its trigger's geometry; the sidebar's
 # shape on the utilities panel's height, known while closed only with sidebar_notifs_only) and don't fit without it: off when that one is off or skipped. Several: it needs one of them (window peek: the dock's or the
 # workspace preview's popout, the previews it works on), off when all are
-NEEDS = {"bar_side": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
+NEEDS = {"bar_side": ("split_windows",), "lock_tidy": ("lock_intro",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
 # ...and features that need every one of a list: off when any of them is off or skipped
