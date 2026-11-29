@@ -317,7 +317,7 @@ Windows, Sound & network), each with a button to its whole page.
     often changed, with plain labels
   - **Features**: low input lag in games (tearing allowed for games only; while one is open the pointer is drawn into
     the picture, as Hyprland allows no tearing with the graphics card's cursor layer showing one: `user/apps.lua`), each
-    of game-focus's four behaviours, store launchers starting minimised, each Lutris change, and
+    of game-focus's five behaviours, store launchers starting minimised, each Lutris change, and
     each change to Caelestia (listed from `caelestia-overlay`'s and the Lutris overlay's `patch.py --list`, so new ones
     show up by themselves). A Caelestia change turned off is left out of the rebuild (`Off:`, not a warning); one that
     others need says on its switch what turning it off turns off too (`--list`'s `also_off`: 15 of them take the shell
@@ -859,6 +859,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **`.local/bin/game-focus`**: a user service (`.config/systemd/user/game-focus.service`)
   - A Steam game's sound plays only while its window is focused (other apps keep playing; a game you muted yourself
     stays muted)
+  - A Steam game none of whose windows shows (minimised by Alt+Tab, on a workspace no screen shows) is held to half a
+    CPU core (its scope's `CPUQuota`), lifted as it shows again: hidden, it still took the whole graphics card, and the
+    desktop stuttered beside it
   - In tiling mode, a game that goes fullscreen next to other windows moves to the first free workspace, and you with
     it; in floating mode it stays where it opened (Alt+Tab minimises it), and switching to tiling moves it then
   - When a game asks for attention (what flashes orange on the Windows taskbar), a notification shows until you clear
