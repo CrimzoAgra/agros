@@ -1675,32 +1675,13 @@ def amoled():
     c = swap(read(rel), """    function load(data: string, isPreview: bool): void {
         const colours = isPreview ? preview : current;
         const scheme = JSON.parse(data);
-""", """    // caelestia-overlay (amoled): Settings' AMOLED black, and the scheme last read, to read again as it changes
-    property bool amoled
+""", """    // caelestia-overlay (amoled): Settings' AMOLED black (on unless the settings say it's off: none, or unreadable,
+    // on), and the scheme last read, to read again as it changes
+    readonly property bool amoled: DotsSettings.values["look.amoled"] !== false
     property string lastScheme
 
     onAmoledChanged: if (lastScheme)
         load(lastScheme, false)
-
-    // (on unless the settings say it's off: none, or unreadable, on)
-    function amoledFrom(text: string): void {
-        try {
-            root.amoled = JSON.parse(text)?.["look.amoled"] !== false;
-        } catch (e) {
-            root.amoled = true;
-        }
-    }
-
-    FileView {
-        id: amoledSettings
-
-        path: `${Quickshell.env("HOME")}/.config/dots/settings.json`
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: root.amoledFrom(text())
-        onLoadFailed: root.amoled = true
-    }
 
     function load(data: string, isPreview: bool): void {
         const colours = isPreview ? preview : current;
@@ -1742,14 +1723,13 @@ def amoled():
 """, "the scheme's file")
     c = swap(c, "    Component.onCompleted: root.requestReloadHyprRules()\n", """    Component.onCompleted: {
         root.requestReloadHyprRules();
-        // caelestia-overlay (amoled): the settings, then the scheme, read now: the first frame in their colours
-        root.amoledFrom(amoledSettings.text());
+        // caelestia-overlay (amoled): the scheme read now (the settings already are, DotsSettings): the first frame in its colours
         const scheme = schemeFile.text();
         if (scheme)
             root.load(scheme, false);
     }
 """, "the colours' start")
-    return {rel: c}
+    return {rel: c, **components("services/DotsSettings.qml")}
 
 
 def cursor_blink_rest():
@@ -3213,7 +3193,7 @@ def screen_wallpapers():
              "                sourceComponent: Wallpaper {\n                    screen: win.modelData\n                }\n",
              "the background's wallpaper")
     rel = "modules/background/Wallpaper.qml"
-    w = swap(read(rel), "import QtQuick\n", "import QtQuick\nimport Quickshell\nimport Quickshell.Io\n", "its imports")
+    w = swap(read(rel), "import QtQuick\n", "import QtQuick\nimport Quickshell\n", "its imports")
     # (Caelestia's main draws it with WallpaperImpl, whose own source follows Caelestia's: given this one)
     if "    property string source: Wallpapers.current\n" not in w and "    WallpaperImpl {\n        id: impl\n" in w:
         w = swap(w, "    WallpaperImpl {\n        id: impl\n", "    WallpaperImpl {\n        id: impl\n\n"
@@ -3221,26 +3201,10 @@ def screen_wallpapers():
         w = insert(w, "    property bool completed\n", "    property string source: Wallpapers.current\n")
     w = swap(w, "    property string source: Wallpapers.current\n", """    // caelestia-overlay: this screen's own wallpaper, if the Settings app has one for it
     property ShellScreen screen
-    property var settings: ({})
-    readonly property string own: settings[`screens.${Hypr.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? ""
+    readonly property string own: DotsSettings.values[`screens.${Hypr.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? ""
     property string source: typeof own === "string" && own !== "" ? own : Wallpapers.current
-
-    FileView {
-        path: `${Quickshell.env("HOME")}/.config/dots/settings.json`
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const all = JSON.parse(text());
-                root.settings = all && typeof all === "object" ? all : {};
-            } catch (e) {
-                root.settings = {};
-            }
-        }
-        onLoadFailed: root.settings = {}
-    }
 """, "its source")
-    return {bg: b, rel: w}
+    return {bg: b, rel: w, **components("services/DotsSettings.qml")}
 
 
 def wallpaper_in_borders():
@@ -3295,30 +3259,18 @@ def lock_main_screen():
     if s.count("        visible: Config.lock.enabled\n") < 1:
         raise LookupError("the lock card's visible")
     s = s.replace("        visible: Config.lock.enabled\n", "        visible: Config.lock.enabled && root.mainScreen\n")
-    s = swap(s, "import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Io\nimport Quickshell.Hyprland\n",
-             "its imports")
+    s = swap(s, "import Quickshell.Wayland\n", "import Quickshell.Wayland\nimport Quickshell.Hyprland\n", "its imports")
     s = swap(s, "    readonly property alias unlocking: unlockAnim.running\n", """    readonly property alias unlocking: unlockAnim.running
 
     // caelestia-overlay: the card on the main screen only (read at once: no screen without it while it loads)
     property string focusedAtLock
     Component.onCompleted: focusedAtLock = Hyprland.focusedMonitor?.name ?? ""
     readonly property bool mainScreen: {
-        let main = "";
-        try {
-            main = JSON.parse(dotsSettings.text())["screens.main"] ?? "";
-        } catch (e) {}
+        const main = DotsSettings.values["screens.main"] ?? "";
         const desc = s => Hyprland.monitorFor(s)?.description ?? "";
         if (typeof main === "string" && main && Quickshell.screens.some(s => desc(s) === main))
             return desc(screen) === main;
         return !focusedAtLock || screen?.name === focusedAtLock;
-    }
-
-    FileView {
-        id: dotsSettings
-
-        path: `${Quickshell.env("HOME")}/.config/dots/settings.json`
-        blockLoading: true
-        printErrors: false
     }
 
     // (the keyboard on another screen: the password into the same one)
@@ -3340,19 +3292,14 @@ def lock_main_screen():
     if s.count("Wallpapers.current", start, end) != 1:
         raise LookupError("the lock's wallpaper")
     s = s[:start] + s[start:end].replace("Wallpapers.current", "root.screenWallpaper") + s[end:]
-    s = swap(s, "    FileView {\n        id: dotsSettings\n", """    // (this screen's own wallpaper, if the Settings app has one for it: as the desktop's)
+    s = insert(s, "    // (the keyboard on another screen: the password into the same one)\n", """    // (this screen's own wallpaper, if the Settings app has one for it: as the desktop's)
     readonly property string screenWallpaper: {
-        let own = "";
-        try {
-            own = JSON.parse(dotsSettings.text())[`screens.${Hyprland.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? "";
-        } catch (e) {}
+        const own = DotsSettings.values[`screens.${Hyprland.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? "";
         return typeof own === "string" && own ? own : Wallpapers.current;
     }
 
-    FileView {
-        id: dotsSettings
-""", "the lock's wallpaper")
-    return {rel: s}
+""")
+    return {rel: s, **components("services/DotsSettings.qml")}
 
 
 def bar_gaps():

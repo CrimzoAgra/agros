@@ -509,7 +509,10 @@ missing='This may be due to a missing import statement or incomplete qmltypes fi
 # they load (Caelestia's default dark showed for a moment at every start)
 c=$dst/services/Colours.qml
 on_start=$(sed -n '/^    Component.onCompleted: {$/,/^    }$/p' "$c")
-{ [[ $(grep -c '^        blockLoading: true' "$c") == 2 ]] && grep -q 'root.amoledFrom(amoledSettings.text());' <<<"$on_start" &&
+# (the setting from DotsSettings, the shell's one read of settings.json: read as it's made, blocking, before this)
+ds=$dst/services/DotsSettings.qml
+{ grep -q '^        blockLoading: true' "$c" && grep -q 'readonly property bool amoled: DotsSettings.values\["look.amoled"\] !== false' "$c" &&
+    grep -q '^        blockLoading: true' "$ds" && grep -q '^    Component.onCompleted: parse(file.text())$' "$ds" &&
     grep -q 'root.load(scheme, false);' <<<"$on_start" && grep -q 'const scheme = schemeFile.text();' <<<"$on_start"; } ||
     fail "the shell's first frame not in the scheme's colours: $on_start"
 # What kept an open panel redrawing: a text field's cursor blinks for 10 s after the last key or focus, then stays
@@ -603,7 +606,7 @@ out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-o
 # its own): copies of the installed files made as main has them
 m=$t/main2 mu=modules/utilities/Wrapper.qml mw=modules/background/Wallpaper.qml mb=modules/background/Background.qml
 mr=modules/utilities/cards/Record.qml
-mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}" "$m/src/${mr%/*}"
+mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}" "$m/src/${mr%/*}" "$m/src/services"
 cp "/etc/xdg/quickshell/caelestia/$mr" "$m/src/$mr"
 sed 's/^    readonly property bool shouldBeActive: screenState.sidebar || (\(screenState.utilities.*\))$/    readonly property bool showUtils: \1\n    readonly property bool shouldBeActive: screenState.sidebar || showUtils/' \
     "/etc/xdg/quickshell/caelestia/$mu" >"$m/src/$mu"

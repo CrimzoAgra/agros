@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Caelestia.Config
@@ -31,25 +30,9 @@ Column {
     readonly property real factor: 280 / monW
     // Its screen's own wallpaper, set in Settings (screens.<its description>.wallpaper in settings.json, as the
     // background's), else the one for every screen
-    property var settings: ({})
     readonly property string wallpaper: {
-        const own = settings[`screens.${workspace?.monitor?.description ?? ""}.wallpaper`];
+        const own = DotsSettings.values[`screens.${workspace?.monitor?.description ?? ""}.wallpaper`];
         return typeof own === "string" && own !== "" ? own : Wallpapers.current;
-    }
-
-    FileView {
-        path: `${Quickshell.env("HOME")}/.config/dots/settings.json`
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const all = JSON.parse(text());
-                root.settings = all && typeof all === "object" ? all : {};
-            } catch (e) {
-                root.settings = {};
-            }
-        }
-        onLoadFailed: root.settings = {}
     }
 
     spacing: Tokens.spacing.medium
