@@ -97,6 +97,13 @@ armed 1; timeline
 sed -i 's/ agros.trial//' "$t/cmdline"
 watch
 [[ $(get agros_trial) == 1 && ! -e $t/calls ]] || fail "a boot GRUB didn't count watched"
+# (picked from the menu still at 2: left; through the counting entry still at 2, GRUB's file unwritable: cleared, or its
+# entry stayed the default with the options from before the update)
+armed 2; timeline; watch
+[[ $(get agros_trial) == 2 ]] || fail "a boot picked from the menu before any was counted: the count not left"
+echo 'BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos root=UUID=1234-abcd rw rootflags=subvol=@ quiet agros.trial' >"$t/cmdline"
+armed 2; timeline; watch
+[[ ! -e $BOOT_TRIAL_ENV ]] || [[ -z $(get agros_trial) ]] || fail "the counting entry booted with GRUB's count never written: not cleared"
 echo 'BOOT_IMAGE=/@/boot/vmlinuz-linux-cachyos root=UUID=1234-abcd rw rootflags=subvol=@ quiet agros.trial' >"$t/cmdline"
 
 # The login screen, then the desktop with Caelestia's shell: cleared, the rollback's note gone

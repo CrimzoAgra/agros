@@ -12,6 +12,7 @@ user's. Nothing found, or two screens of one size turned differently: that size 
 import glob
 import os
 import re
+import stat
 
 ROOT = os.environ.get("AGROS_ROOT", "")
 OUT = f"{ROOT}/run/agros-shutdown-splash"
@@ -105,11 +106,21 @@ def titles():
 
 def screens():
     """The newest screens file any user's desktop wrote: [(width, height, transform)]"""
-    files = sorted(glob.glob(f"{ROOT}/home/*/.local/state/agros/screens") + glob.glob(f"{ROOT}/root/.local/state/agros/screens"),
-                   key=lambda p: os.path.getmtime(p), reverse=True)
-    for path in files:
+    # (read as root from a user's home: a regular file only, not through a link, and only its start: a link to
+    # /dev/zero or a FIFO there ate memory or hung the splash at shutdown)
+    found = []
+    for path in glob.glob(f"{ROOT}/home/*/.local/state/agros/screens") + glob.glob(f"{ROOT}/root/.local/state/agros/screens"):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:
+            continue
+        with os.fdopen(fd, "rb") as f:
+            st = os.fstat(fd)
+            if stat.S_ISREG(st.st_mode):
+                found.append((st.st_mtime, f.read(4096).decode(errors="replace")))
+    for _, text in sorted(found, reverse=True):
         out = []
-        for line in open(path, errors="replace").read().splitlines():
+        for line in text.splitlines():
             parts = line.split()
             if len(parts) == 3 and all(p.isdigit() for p in parts):
                 out.append(tuple(int(p) for p in parts))

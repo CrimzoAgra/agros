@@ -34,6 +34,14 @@ grep -qF 'title_text = "Neustart..."; else title_text = "Wird heruntergefahren..
 grep -qx 'frames = 3;' "$s" || fail "CachyOS's spinner frames not counted: $(grep '^frames' "$s")"
 conf=$r/run/agros-shutdown-splash/plymouthd.conf
 [[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"
+# (another user's "screens" a link to /dev/zero, a FIFO, a dangling link: passed over, not read as root till memory ran
+# out or the splash hung; b's still the one)
+mkdir -p "$r/home/c/.local/state/agros" "$r/home/d/.local/state/agros" "$r/home/e/.local/state/agros"
+ln -s /dev/zero "$r/home/c/.local/state/agros/screens"; mkfifo "$r/home/d/.local/state/agros/screens"
+ln -s "$r/nowhere" "$r/home/e/.local/state/agros/screens"
+rm -rf "${r:?}/run"; timeout 10 env AGROS_ROOT="$r" python3 "$b/shutdown-splash" || fail "a user's screens file not a plain one: the splash failed or hung"
+[[ $(grep -o 'turn\[turns\]\.w = [0-9]*; turn\[turns\]\.h = [0-9]*; turn\[turns\]\.a = [^;]*;' "$s") == "$turns" ]] ||
+    fail "a user's screens file not a plain one: the turns not b's"
 # No screens file: nothing turned, the splash still made
 rm -rf "${r:?}/run" "${r:?}/home"
 run

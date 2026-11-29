@@ -192,6 +192,15 @@ printf '%s' 'GRUB_TIMEOUT=5' >"$r/etc/default/grub"; rm -f "$r/etc/default/grub.
 bash "$b/boot-menu" >/dev/null || fail "boot-menu on a GRUB file with no last newline failed"
 grep -qx 'GRUB_TIMEOUT=1' "$r/etc/default/grub" && grep -qx 'GRUB_TIMEOUT_STYLE=hidden' "$r/etc/default/grub" ||
     fail "a setting run onto the file's last line: $(cat "$r/etc/default/grub")"
+# On Btrfs with Snapper: its cleanup timer and grub-btrfsd turned on at the first run that works only (no note of one),
+# not again by a later one an upgrade runs (one turned off stays off)
+printf '#!/bin/sh\necho btrfs\n' >"$t/bin/findmnt"; printf '#!/bin/sh\nexit 0\n' >"$t/bin/snapper"; chmod +x "$t/bin/snapper"
+rm -f "$t/calls"; bash "$b/boot-menu" >/dev/null || fail "boot-menu on Btrfs failed"
+! grep -q 'systemctl enable' <<<"$(calls)" || fail "a later boot-menu turned Snapper's timer or grub-btrfsd on again: $(calls)"
+rm -f "$t/calls" "$stamp"; bash "$b/boot-menu" >/dev/null || fail "boot-menu's first run on Btrfs failed"
+grep -qx 'systemctl enable snapper-cleanup.timer' <<<"$(calls)" && grep -qx 'systemctl enable grub-btrfsd.service' <<<"$(calls)" ||
+    fail "boot-menu's first run didn't turn on Snapper's cleanup and grub-btrfsd: $(calls)"
+printf '#!/bin/sh\necho ext4\n' >"$t/bin/findmnt"; rm "$t/bin/snapper"
 # The install: agros-boot's package step runs before GRUB is set up (no /boot/grub/grub.cfg, /etc/default/grub the grub
 # package's own): nothing done, no .agros-orig, an empty note. The installer's own step then (after its grubcfg wrote
 # CachyOS's settings) runs boot-menu: the .agros-orig is CachyOS's, the run noted. The first upgrade (boot-menu unchanged)

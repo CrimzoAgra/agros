@@ -75,10 +75,14 @@ boot_menu() {
         snapper --no-dbus -c root list >/dev/null 2>&1 || snapper --no-dbus -c root create-config / ||
             echo "!! Snapper's config for / couldn't be made: no snapshots before updates (see snapper create-config)"
         # Old snapshots cleared by snapper's own rules (its config's NUMBER_LIMIT...): without its timer, on plain Arch,
-        # every update's snapshots piled up (CachyOS turns it on itself; on again changes nothing)
-        systemctl enable snapper-cleanup.timer ||
-            echo "!! snapper-cleanup.timer couldn't be turned on: old snapshots aren't cleared (systemctl enable snapper-cleanup.timer)"
-        systemctl enable grub-btrfsd.service 2>/dev/null || true
+        # every update's snapshots piled up (CachyOS turns it on itself; on again changes nothing). At the first run
+        # that works only (the note of one, below): a later boot-menu, run again by an upgrade, turned back on one you
+        # had turned off
+        if [[ ! -s $stamp ]]; then
+            systemctl enable snapper-cleanup.timer ||
+                echo "!! snapper-cleanup.timer couldn't be turned on: old snapshots aren't cleared (systemctl enable snapper-cleanup.timer)"
+            systemctl enable grub-btrfsd.service 2>/dev/null || true
+        fi
     fi
     # (made beside it and renamed over it: grub-mkconfig writes its file in place, emptied first, and a power cut or a
     # full /boot right then left a menu cut short, GRUB's rescue prompt at the next boot)

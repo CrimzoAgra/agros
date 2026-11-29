@@ -16,7 +16,8 @@ post_install() {
     local g=$_r/etc/greetd/caelestia-greeter cfg=$_r/etc/greetd/config.toml u
     systemd-tmpfiles --create /usr/lib/tmpfiles.d/agros-greeter.conf >/dev/null 2>&1 || true
     [[ -f $cfg && ! -f $cfg.agros-orig ]] && cp "$cfg" "$cfg.agros-orig"
-    install -m644 "$g/greetd-config.toml" "$cfg"
+    # (beside it and renamed over it, as login-reset does: never half a file greetd can't start from)
+    install -m644 "$g/greetd-config.toml" "$cfg.new" && mv -f "$cfg.new" "$cfg"
     _pam
     # Who it shows should its theme break: the first account (the one made in the installer; agros-each-user's list of
     # the AgrOS users), until someone logs in. Its theme made as them through agros-each-user --as (setpriv: runuser's
@@ -48,7 +49,8 @@ post_remove() {
     if [[ -f $cfg.agros-orig ]]; then
         mv "$cfg.agros-orig" "$cfg"
     elif grep -qE 'caelestia-greeter|hyprland-session|login-reset' "$cfg" 2>/dev/null; then
-        printf '%s\n' '[terminal]' 'vt = 1' '' '[default_session]' 'command = "agreety --cmd /bin/sh"' 'user = "greeter"' >"$cfg"
+        printf '%s\n' '[terminal]' 'vt = 1' '' '[default_session]' 'command = "agreety --cmd /bin/sh"' 'user = "greeter"' >"$cfg.new" &&
+            mv -f "$cfg.new" "$cfg"
     fi
     # greetd's own PAM service back (greetd-pam's greetd.orig), while greetd is still here
     [[ -f $pam.orig && -f $pam ]] && mv "$pam.orig" "$pam"

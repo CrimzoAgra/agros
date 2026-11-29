@@ -145,7 +145,10 @@ watch() {
             set_ agros_trial=greeter || say "the login screen is up, but GRUB's file can't be written: the next boots are still counted"
             say "the login screen is up" ;;
         greeter) ;;
-        # (2: a boot not through the counting entry, picked from the menu, isn't watched)
+        # (2 on the counting entry's line: GRUB couldn't write its file, so it never counts down and its entry stays the
+        # default, with the options from before the update, every boot: cleared)
+        2) [[ " $cmdline " != *" agros.trial "* ]] || { say "GRUB couldn't count the boot: cleared"; disarm; }; return 0 ;;
+        # (a boot not through the counting entry, picked from the menu, isn't watched)
         *) return 0 ;;
     esac
     # The desktop, once someone logs in (no time limit: the login screen waits for them). The attempt written down as
