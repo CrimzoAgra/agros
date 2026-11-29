@@ -40,11 +40,40 @@ permissions:
 # goes between them unsigned; the sign job, a container of its own, runs none of that before the key, only gpg with it
 # (tests/ci-signing.sh checks this file for it)
 jobs:
+  lint:
+    # The shell scripts checked first, in a job of their own: in the test job this waited for the ~11 min build, and a
+    # warning failed the run a quarter of an hour in. The tests need it to pass
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Shellcheck's tool
+        run: pacman -Sy --noconfirm --needed shellcheck >/dev/null
+      - name: Shellcheck (AgrOS's own scripts and package scripts, the tests)
+        run: |
+          # Every shell script in .local, the packages, system/ and ci/ (by its shebang, so a new one is never left out; a
+          # sourced .sh has none), and the session's environment files (sh, sourced by uwsm)
+          scripts=()
+          while IFS= read -r -d '' f; do
+            { [[ $f == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*(/|env )(ba|da)?sh( |$)'; } && scripts+=("$f")
+          done < <(find .local/bin .local/share packages system ci -type f -print0)
+          shellcheck -S warning "${scripts[@]}" .config/uwsm/env.d/*.sh
+          # The tests (their own .shellcheckrc: what they source followed)
+          shellcheck -S warning tests/*.sh tests/fixtures/*.sh
+          # (pacman's install scriptlets, mkinitcpio's install hook and drop-in: bash, with no shebang to go by)
+          shellcheck -S warning -s bash packages/*/*.install packages/agros-boot/{plymouth-title-font,mkinitcpio-plymouth.conf,mkinitcpio-snapshot-overlay.conf}
+          # The PKGBUILDs (bash, sourced by makepkg: its variables set or read by it, its functions run in $srcdir)
+          shellcheck -S warning -s bash -e SC2034,SC2154,SC2164 packages/*/PKGBUILD
+
   test:
-    needs: [agros, repo]
+    needs: [agros, repo, lint]
     # (the build skipped, a pull request: on the published repo; not when AgrOS's own packages didn't build)
     # (!cancelled(), not always(): a run a newer push cancelled tests nothing)
-    if: ${{ !cancelled() && needs.agros.result != 'failure' && (needs.repo.result == 'success' || needs.repo.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.agros.result != 'failure' && (needs.repo.result == 'success' || needs.repo.result == 'skipped') }}
     outputs:
       result: ${{ steps.tests.outputs.result }}
       # (the new build that broke the tests, and what needs it: "<name>: <why>" lines, ci/test-passes.sh. None with
@@ -194,21 +223,6 @@ jobs:
             [ "$i" != 3 ] || exit 1; sleep 60
           done
           git -C /tmp/dots checkout -q FETCH_HEAD
-      - name: Shellcheck (AgrOS's own scripts and package scripts, the tests)
-        run: |
-          # Every shell script in .local, the packages, system/ and ci/ (by its shebang, so a new one is never left out; a
-          # sourced .sh has none), and the session's environment files (sh, sourced by uwsm)
-          scripts=()
-          while IFS= read -r -d '' f; do
-            { [[ $f == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*(/|env )(ba|da)?sh( |$)'; } && scripts+=("$f")
-          done < <(find .local/bin .local/share packages system ci -type f -print0)
-          shellcheck -S warning "${scripts[@]}" .config/uwsm/env.d/*.sh
-          # The tests (their own .shellcheckrc: what they source followed)
-          shellcheck -S warning tests/*.sh tests/fixtures/*.sh
-          # (pacman's install scriptlets, mkinitcpio's install hook and drop-in: bash, with no shebang to go by)
-          shellcheck -S warning -s bash packages/*/*.install packages/agros-boot/{plymouth-title-font,mkinitcpio-plymouth.conf,mkinitcpio-snapshot-overlay.conf}
-          # The PKGBUILDs (bash, sourced by makepkg: its variables set or read by it, its functions run in $srcdir)
-          shellcheck -S warning -s bash -e SC2034,SC2154,SC2164 packages/*/PKGBUILD
       - uses: actions/download-artifact@v8
         if: needs.repo.result == 'success'
         with:

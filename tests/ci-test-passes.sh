@@ -184,6 +184,11 @@ grep -qx '\[cachyos-v3\]' "$t/pacman.conf" && grep -qx 'Architecture = x86_64 x8
     fail "CachyOS's v3 repos not put back after: $(cat "$t/pacman.conf") $(cat "$t/syncs")"
 v3conf
 [[ $(go "") == "result=ok | all|all" ]] && ! grep -q AHEAD "$t/report" || fail "nothing failing on Arch's own builds, yet said: $(cat "$t/report")"
+# A push's run (not the daily one): that advisory pass left to the daily run, said so
+v3conf
+[[ $(GITHUB_EVENT_NAME=push go "lutris@archnew") == "result=ok | all" ]] && ! grep -q AHEAD "$t/report" &&
+    grep -qx "    (on Arch's own builds: tried in the daily run)" "$t/report" ||
+    fail "a push's run tried Arch's own builds, or didn't say it left them: $(GITHUB_EVENT_NAME=push go "lutris@archnew") $(cat "$t/report")"
 v3conf
 [[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|all|all" ]] && ! grep -q 'cachyos-v3' "$t/pacman.conf" &&
     grep -qx 'Architecture = auto' "$t/pacman.conf" || fail "Arch as of the last good day with CachyOS's v3 repos still above: $(cat "$t/pacman.conf")"

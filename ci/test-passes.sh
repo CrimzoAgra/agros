@@ -218,6 +218,11 @@ ahead=$(sed -n 's/^ok \([^ ]*\) .*(AHEAD: \(.*\))$/    AHEAD \1: \2/p' <<<"$log"
 arch_ahead() {
     local n why
     grep -qx '\[cachyos-v3\]' "$conf" || return 0
+    # Only in the daily run: advisory alone (it holds nothing back), and a whole second pass took ~9 min of every push
+    if [[ ${GITHUB_EVENT_NAME:-schedule} != schedule ]]; then
+        echo "    (on Arch's own builds: tried in the daily run)" >>"$report"
+        return 0
+    fi
     cp "$conf" "$keep/pacman.conf"
     v3_off
     if pacman -Syyuu --noconfirm >/dev/null 2>&1; then
