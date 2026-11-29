@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 // caelestia-overlay: popout for a hovered dock icon (see modules/bar/components/Dock.qml)
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -114,6 +115,17 @@ ColumnLayout {
                 id: preview
 
                 captureSource: root.shows(previewBox.modelData) ? previewBox.modelData.wayland : null // qmllint disable unresolved-type
+                // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                layer.enabled: AgrosHdr.dim(previewBox.modelData.lastIpcObject) > 0 || AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) < 0
+                layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "black"
+                    opacity: AgrosHdr.dim(previewBox.modelData.lastIpcObject)
+                    visible: opacity > 0
+                }
+
                 // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
                 // showed (and hovering along the dock opened one after another), keeping the GPU busy
                 live: false
@@ -182,6 +194,17 @@ ColumnLayout {
                         id: tilePreview
 
                         captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type
+                        // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                        layer.enabled: AgrosHdr.dim(tile.modelData.lastIpcObject) > 0 || AgrosHdr.desaturate(tile.modelData.lastIpcObject) < 0
+                        layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(tile.modelData.lastIpcObject) }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "black"
+                            opacity: AgrosHdr.dim(tile.modelData.lastIpcObject)
+                            visible: opacity > 0
+                        }
+
                         // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
                         // showed (and hovering along the dock opened one after another), keeping the GPU busy
                         live: false

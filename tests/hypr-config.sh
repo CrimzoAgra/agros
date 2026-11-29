@@ -725,6 +725,22 @@ WINDOWS = { qpop }
 sent = {}; fire("window.open", qpop)
 check("another Quickshell window keeps its size", result().h, nil)
 WINDOWS = {}
+-- A window started in HDR (this run's own process, PROTON_ENABLE_HDR=1 in its environment) tagged hdr as it opens;
+-- one whose environment can't be read (pid 1), or already tagged, not
+local self_pid = math.tointeger(tonumber(io.open("/proc/self/stat"):read("a"):match("^(%d+)")))
+local hdr_win = { address = "0xh1", class = "steam_app_9", title = "HDR", floating = true, fullscreen = 2, pid = self_pid,
+                  tags = { "game*" }, workspace = ws(1), monitor = SCREENS[1], at = { x = 0, y = 0 }, size = { x = 1920, y = 1080 } }
+WINDOWS = { hdr_win }
+sent = {}; fire("window.open", hdr_win)
+local hdr_tags = {}
+for _, d in ipairs(sent) do if d[1] == "window.tag" then hdr_tags[#hdr_tags + 1] = d[2].tag .. " " .. d[2].window end end
+check("a window started in HDR tagged hdr", table.concat(hdr_tags, ","), "+hdr address:0xh1")
+sent = {}; hdr_win.tags = { "game*", "hdr" }; fire("window.open", hdr_win)
+local sdr_win = { address = "0xh2", class = "foot", title = "f", floating = true, fullscreen = 0, pid = 1, tags = {},
+                  workspace = ws(1), monitor = SCREENS[1], at = { x = 0, y = 0 }, size = { x = 400, y = 300 } }
+WINDOWS = { sdr_win }; fire("window.open", sdr_win)
+check("an HDR-tagged window or one not started in HDR tagged again", result().tag, nil)
+WINDOWS = {}
 -- A maximised window filling the first screen inside the gaps, below its title bar
 local win = { address = "0x9", class = "org.gnome.TextEditor", title = "t", floating = true, fullscreen = 0, pid = 1,
               tags = { "maximised" }, workspace = ws(1), monitor = SCREENS[1], at = { x = 11, y = 83 },
@@ -1632,7 +1648,7 @@ end
 require("hypr-user")
 check("a config load: an exclusive game's mark kept from its tag", dots.exclusive_fullscreen["0xkept"] == true, true)
 L
-out=$(cd "$t" && HOME=$t/home PLUGIN=1 XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test lua drag.lua stub.lua 2>&1)     || fail "window drags: $out"
+out=$(cd "$t" && HOME=$t/home PLUGIN=1 XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test PROTON_ENABLE_HDR=1 lua drag.lua stub.lua 2>&1)     || fail "window drags: $out"
 # The title bar's buttons and double click act on their own window, as the patched plugin names it: one gone by the
 # time the command runs (a second click on close as a slow app shut) leaves the rest alone, not the focused window
 # closed in its place; the focused one only with the AUR plugin, which leaves "{address}" as it is

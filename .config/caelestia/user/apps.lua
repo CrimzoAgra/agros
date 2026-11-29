@@ -109,6 +109,18 @@ local function tag_launcher(win)
 end
 hl.on("window.open", function(win) if win then tag_launcher(win) end end)
 for _, w in ipairs(hl.get_windows() or {}) do tag_launcher(w) end
+-- A window started in HDR (game-hdr's PROTON_ENABLE_HDR=1 in its environment) tagged hdr: its previews in the shell
+-- toned down to match it (the overlay's AgrosHdr.qml), as Hyprland's SDR capture of it shows too bright there. Also
+-- the windows already open at a config load
+local function tag_hdr(win)
+    local tags = type(win.tags) == "table" and table.concat(win.tags, " ") or (win.tags or "")
+    local env = win.pid and win.pid > 0 and not (" " .. tags .. " "):find(" hdr ", 1, true) and proc(win.pid, "environ")
+    if env and ("\0" .. env):find("%zPROTON_ENABLE_HDR=1%z") then
+        hl.dispatch(hl.dsp.window.tag({ tag = "+hdr", window = "address:" .. win.address }))
+    end
+end
+hl.on("window.open", function(win) if win then tag_hdr(win) end end)
+for _, w in ipairs(hl.get_windows() or {}) do tag_hdr(w) end
 -- A store launcher's untitled windows are parts of its own, not windows: Epic draws its minimise, maximise and close
 -- buttons as a window of their own (73x36, at its top right). Tagged like X11 menus (Caelestia's xwl_popup), so the
 -- workspace icons, the dock and the switcher don't show them (as Caelestia does with Steam's untitled windows). A rule,

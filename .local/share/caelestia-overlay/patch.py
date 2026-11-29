@@ -197,7 +197,7 @@ def dock():
         "modules/bar/popouts/PopoutState.qml": state,
         "modules/bar/popouts/Content.qml": content,
     }
-    return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml")
+    return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml", "services/AgrosHdr.qml")
 
 
 def window_icons():
@@ -2259,7 +2259,7 @@ def window_peek():
     }
 
 """)
-    files = {"modules/drawers/ContentWindow.qml": window} | components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml")
+    files = {"modules/drawers/ContentWindow.qml": window} | components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml")
     # The previews (each only where its feature put it in: the dock's popout, the workspace preview)
     menu, ws = "modules/bar/popouts/DockMenu.qml", "modules/bar/popouts/WorkspacePreview.qml"
     if not os.path.exists(os.path.join(dst, menu)) and not os.path.exists(os.path.join(dst, ws)):
@@ -3039,7 +3039,7 @@ def workspace_preview():
 """)
     return {"modules/bar/popouts/PopoutState.qml": state, "modules/bar/popouts/Wrapper.qml": wrapper,
             "modules/bar/popouts/Content.qml": content, "modules/bar/Bar.qml": bar,
-            **components("modules/bar/popouts/WorkspacePreview.qml")}
+            **components("modules/bar/popouts/WorkspacePreview.qml", "services/AgrosHdr.qml")}
 
 
 def snap_preview():
@@ -3841,8 +3841,8 @@ SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactio
                "Regions.qml", "SnapPreview.qml")
 # (each Caelestia drawers/ was checked against: 2.5.0's, and main's as of 2026-11-28, its sidebar shortcut mode drawers/
 # has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above)
-SPLIT_INPUTS = ("c605ed0ecbb4187a5d4e41afe7d2d20c143acc454f3db7836a6343a2fcb1be32",
-                "e2b2fbdb70f5ed8d3ded99ecb8a04125b67c99ca87851bd62b7aba4ecb45403b")
+SPLIT_INPUTS = ("11fb20619cd348dc34f98571f5ed9b0a1a08a5e1bf5e5791f933c07dd30db6af",
+                "9c4566cbafeb95864533d0c091b8ade32c0c0b76019d7121c758eb89073386b6")
 
 
 FEATURES = (

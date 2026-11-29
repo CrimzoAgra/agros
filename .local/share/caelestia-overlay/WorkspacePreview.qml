@@ -4,6 +4,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -106,6 +107,17 @@ Column {
 
                     anchors.fill: parent
                     captureSource: win.modelData.wayland // qmllint disable unresolved-type
+                    // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                    layer.enabled: AgrosHdr.dim(win.ipc) > 0 || AgrosHdr.desaturate(win.ipc) < 0
+                    layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(win.ipc) }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "black"
+                        opacity: AgrosHdr.dim(win.ipc)
+                        visible: opacity > 0
+                    }
+
                     // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
                     // showed (and hovering along the dock opened one after another), keeping the GPU busy
                     live: false

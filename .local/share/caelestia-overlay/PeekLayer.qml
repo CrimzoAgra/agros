@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 // faded in and out. Takes no input (the drawers' input region is unchanged)
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -63,6 +64,23 @@ Item {
             // Drawn through a layer of its own, so a see-through window (a terminal's background) is blended over what's
             // behind it: drawn straight, its capture's alpha went through to the screen, a hole through the shell
             layer.enabled: true
+            // An HDR window as bright as it is (AgrosHdr)
+            layer.effect: AgrosHdr.desaturate(pic.ipc) < 0 ? hdrEffect : null
+
+            Component {
+                id: hdrEffect
+
+                MultiEffect {
+                    saturation: AgrosHdr.desaturate(pic.ipc)
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: "black"
+                opacity: AgrosHdr.dim(pic.ipc)
+                visible: opacity > 0
+            }
         }
     }
 }
