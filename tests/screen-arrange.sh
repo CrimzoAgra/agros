@@ -66,7 +66,7 @@ say(c.step({ x = 2625, y = 1000 }, { x = 2626, y = 1000 }))       -- ...and back
     # The gap itself (monitors.lua): each screen placed in the Settings app moved on by it past every screen edge before
     # it; none while a screen has no position of its own there
     gaps() { cd "$here" && HOME=$t lua -e '
-hl = { get_monitors = function() return {
+hl = { config = function() end, get_monitors = function() return {
          { name = "DP-1", description = "MSI X", width = 2560, height = 1440, scale = 1, transform = 0 },
          { name = "HDMI-A-1", description = "Sam Y", width = 1920, height = 1080, scale = 1, transform = 0 } } end,
        monitor = function(r) if (r.output or ""):match("^desc:") then io.write(r.output, " ", r.position, "\n") end end,

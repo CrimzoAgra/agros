@@ -6,7 +6,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 command -v lua >/dev/null || { echo "skip monitor-desc (no lua)"; exit 0; }
 out=$(cd "$here" && HOME=$t lua -e '
-hl = { on = function() end, get_monitors = function() return { { name = "HDMI-A-1", description = "Samsung Electric Company C24F390 SERIAL1" } } end,
+hl = { on = function() end, config = function() end, get_monitors = function() return { { name = "HDMI-A-1", description = "Samsung Electric Company C24F390 SERIAL1" } } end,
        monitor = function(r) io.write(r.output, "\n") end, bind = function() end,
        dsp = { exec_cmd = function() end } }
 dots = { setting = function() end, settings = function() return {} end }
@@ -24,7 +24,7 @@ mkdir -p "$t/.config/caelestia/user/hosts"
 echo 'error("a mistake")' >"$t/.config/caelestia/user/hosts/$(cat /proc/sys/kernel/hostname).lua"
 out=$(cd "$here" && HOME=$t lua -e '
 package.path = os.getenv("HOME") .. "/.config/caelestia/?.lua;" .. package.path
-hl = { on = function() end, get_monitors = function() return {} end, monitor = function(r) io.write("rule [", r.output, "]\n") end }
+hl = { on = function() end, config = function() end, get_monitors = function() return {} end, monitor = function(r) io.write("rule [", r.output, "]\n") end }
 dots = { setting = function() end, settings = function() return {} end }
 io.write(pcall(dofile, ".config/caelestia/user/monitors.lua") and "loaded\n" or "error\n")')
 [[ $out == $'rule []\nerror' ]] || { echo "FAIL: a broken host file left screens without a rule: $out"; exit 1; }
@@ -48,7 +48,7 @@ local function listed(ms) return function(o)
     for _, m in ipairs(ms) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
     return r
 end end
-hl = { on = function() end, get_monitors = listed({ { name = "DP-1", description = "Fast One", available_modes = modes },
+hl = { on = function() end, config = function() end, get_monitors = listed({ { name = "DP-1", description = "Fast One", available_modes = modes },
                                           { name = "DP-4", description = "Off One", available_modes = modes, enabled = false },
                                           { name = "DP-2", description = "Named One", available_modes = modes },
                                           { name = "Virtual-1", description = "", available_modes = {
@@ -81,6 +81,7 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.DP-5.scale"] = "1.25", ["screens.DP-5.enabled"] = false, ["screens.Other One.hdr"] = "on", ["screens.Other One.brightness"] = "300",
                ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = "0.05",
                ["screens.Other One.peak"] = os.getenv("WHITE"), ["screens.Other One.floor"] = os.getenv("FLOOR"),
+               ["screens.Other One.gamma"] = os.getenv("GAMMA"),
                ["screens.Fast One.hdr"] = "", ["screens.Fast One.peak"] = os.getenv("FAST_WHITE") }
 local list = { { name = "DP-1", description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
@@ -92,7 +93,7 @@ if os.getenv("EXTRA") ~= "" then
     list[#list + 1] = { name = "DP-2", description = "Named One", available_modes = {} }
     list[#list + 1] = { name = "DP-5", description = "", available_modes = {} }
 end
-hl = { on = function() end, get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
+hl = { on = function() end, config = function(c) if c.render then io.write("eotf ", tostring(c.render.cm_sdr_eotf), "\n") end end, get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
            local r = {}
            for _, m in ipairs(list) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
            return r
@@ -102,6 +103,7 @@ hl = { on = function() end, get_monitors = function(o)  -- (Hyprland 0.57: a scr
                     tostring(r.disabled), "\n")
            if r.cm then io.write("cm ", r.output, " ", r.cm, " ", tostring(r.bitdepth), " ", tostring(r.sdr_eotf), " ", tostring(r.sdr_min_luminance), " ", tostring(r.sdr_max_luminance), " ", tostring(r.sdrsaturation), "\n") end
            if r.max_luminance or r.min_luminance then io.write("can ", r.output, " ", tostring(r.max_luminance), " ", tostring(r.min_luminance), "\n") end
+           if not r.cm and r.sdr_eotf then io.write("sdr ", r.output, " ", r.sdr_eotf, "\n") end
        end, bind = function() end, dsp = { exec_cmd = function() end } }
 dots = { setting = function(k) return mine[k] end, settings = function() return mine end }
 dofile(".config/caelestia/user/monitors.lua")'; }
@@ -113,6 +115,13 @@ grep -qx "desc:Other One preferred auto 0x0 nil" <<<"$out" || fail "the main scr
 # (HDR always: 10-bit, HDR colour, SDR as an SDR screen shows it, its white as set, its black true black whatever an
 # older black level saved says; Automatic, empty: Hyprland's own, no colour mode set)
 grep -qx "cm desc:Other One hdr 10 gamma22 0 300 1.2" <<<"$out" && ! grep -q "^cm desc:Fast One" <<<"$out" || fail "HDR not as set: $out"
+# (and every app's SDR picture decoded as gamma 2.2: Hyprland's global decode, gamma22force, Chromium's and Firefox's
+# "sRGB" too; the SDR screen beside it following that curve out, its picture as before. Its gamma set to sRGB: neither)
+grep -qx "eotf gamma22force" <<<"$out" && grep -qx "sdr desc:Fast One auto" <<<"$out" ||
+    fail "the desktop's SDR picture in HDR not decoded as gamma 2.2, or the SDR screen not following: $(grep -E '^(eotf|sdr) ' <<<"$out")"
+out=$(GAMMA=srgb settings)
+grep -qx "eotf default" <<<"$out" && ! grep -q "^sdr " <<<"$out" || fail "gamma 2.2 forced with the HDR screen's gamma set to sRGB: $(grep -E '^(eotf|sdr) ' <<<"$out")"
+out=$(settings)
 # (what the screen can show, calibrated: its peak and its darkest to Hyprland, whole nits for the peak; not calibrated,
 # none: its EDID's. On a screen whose HDR is Automatic too: a game's HDR uses them)
 grep -q "^can " <<<"$out" && fail "a peak or black level set for a screen never calibrated: $out"
@@ -149,7 +158,7 @@ local list = { { name = "eDP-1", description = "Panel" }, { name = "DP-1", descr
 -- (a third screen already off: Hyprland lists it only with all)
 if mine["screens.Dark.enabled"] == false then list[3] = { name = "DP-2", description = "Dark", enabled = false } end
 if os.getenv("REV") ~= "" then list = { list[3] or list[2], list[3] and list[2] or list[1], list[3] and list[1] } end
-hl = { on = function() end, get_monitors = function(o)
+hl = { on = function() end, config = function() end, get_monitors = function(o)
            local r = {}
            for _, m in ipairs(list) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
            return r
@@ -188,7 +197,7 @@ done
 rm -rf "$t/.config/caelestia/user/hosts"  # (the broken host file above, out of the way)
 out=$(cd "$here" && HOME=$t lua -e '
 local on = {}
-hl = { on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
+hl = { config = function() end, on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
        get_monitors = function() return { { name = "HDMI-A-1", description = "S", width = 1920, height = 1080, transform = 3 },
                                          { name = "DP-1", description = "M", width = 2560, height = 1440, transform = 0 } } end }
 dots = { setting = function() end, settings = function() return {} end }
@@ -201,7 +210,7 @@ on["config.reloaded"]()')
 touch -d 2000-01-01 "$t/.local/state/agros/screens"
 (cd "$here" && HOME=$t lua -e '
 local on = {}
-hl = { on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
+hl = { config = function() end, on = function(e, f) on[e] = f end, monitor = function() end, bind = function() end, dsp = { exec_cmd = function() end },
        get_monitors = function() return { { name = "HDMI-A-1", description = "S", width = 1920, height = 1080, transform = 3 },
                                          { name = "DP-1", description = "M", width = 2560, height = 1440, transform = 0 } } end }
 dots = { setting = function() end, settings = function() return {} end }
