@@ -2,6 +2,10 @@
 
 -- Desktop widgets (~/.config/quickshell/widgets): blur behind their cards only, not the whole layer
 hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_alpha = 0.2 })
+-- A floating window's blur from the wallpaper and shell alone, as a tiled one's (Hyprland's cached blur of them), not
+-- the windows under it too: every window is see-through (99.6%), so a floating browser playing a video had all under it
+-- blurred again at each of its frames (at 300 Hz in HDR, about 20% of an RTX 2060 more)
+hl.config({ decoration = { blur = { xray = true } } })
 -- The Settings app's HDR calibration (the shell's AgrosHdrCalibrate.qml, over a whole screen): there at once, not
 -- slid in. Its pattern is a screen shader's (hdr-pattern), in its place from the start, and stood there alone while
 -- the window was still on its way
