@@ -16,8 +16,8 @@ grep -q '^pkgrel=[0-9]*$' PKGBUILD && ! grep -q '^prepare()' PKGBUILD ||
 cp "$patch" agros-fix.patch
 # (the ".<rel>" on a line of its own: makepkg sets pkgrel=1 again when pkgver() finds a new version, and the patched
 # build was published under the unpatched one's name, the published file then kept. Raised when what this adds changes:
-# the same version would keep the published file, built the old way. 2: stripped)
-rel=2
+# the same version would keep the published file, built the old way. 2: stripped; 3: the launcher entries' fixes)
+rel=3
 # (strip last: makepkg reads options from the end, the AUR's !strip before it)
 # shellcheck disable=SC2016  # (makepkg's variables, expanded there)
 printf '\n# AgrOS (aur-agros-patch)\npkgrel+=.%s\noptions+=(strip)\nprepare() {\n    patch -Np1 -d "$srcdir" -i "$startdir/agros-fix.patch"\n}\n' "$rel" >>PKGBUILD

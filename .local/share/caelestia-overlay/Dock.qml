@@ -61,8 +61,20 @@ ClippingRectangle {
     // One icon per app: the apps with windows open that aren't pinned first, then the pinned apps (pinsFirst: the other
     // way round). wins: the app's
     // windows here (in the order they opened); win: the one its icon brings up (the focused one, else the last focused)
+    // The app files read again (a file changed in a launcher folder): every app's entry looked up afresh and shown anew.
+    // Quickshell's rescan rewrote the entry the dock held with the package's file before your own of that id replaced
+    // it, a new entry (Equibop as Discord, VSCodium's logo: the packages' icons back, until a window change)
+    property int entriesRead
+    Connections {
+        target: DesktopEntries
+
+        function onApplicationsChanged(): void {
+            root.entriesRead++;
+        }
+    }
+
     readonly property var items: {
-        if (!DesktopEntries.applications.values.length)
+        if (!DesktopEntries.applications.values.length || root.entriesRead < 0)
             return [];
         const groups = new Map();
         for (const t of wins) {
@@ -127,7 +139,7 @@ ClippingRectangle {
     // package's id, and the dock that had the package's first kept its icon for good
     property string shownKey
     onItemsChanged: {
-        const key = JSON.stringify([monitor?.activeWorkspace?.id ?? -1, items.map(i => [i.uid, i.key ?? "", i.entry?.id ?? "",
+        const key = JSON.stringify([root.entriesRead, monitor?.activeWorkspace?.id ?? -1, items.map(i => [i.uid, i.key ?? "", i.entry?.id ?? "",
             i.entry?.icon ?? "", i.entry?.name ?? "",
             !!i.pinned, i.win?.address ?? "", (i.wins ?? []).map(t => [t.address, t.workspace?.name ?? "", !!t.activated])])]);
         if (key === shownKey)

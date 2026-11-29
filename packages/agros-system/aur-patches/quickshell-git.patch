@@ -1,5 +1,61 @@
-# AgrOS (aur-agros-patch): a window closed while Quickshell asked Hyprland for the window list came back from the late
-# answer and stayed listed for good (a game quit, its icon left in the dock). Dropped once Quickshell fixes it itself
+# AgrOS (aur-agros-patch), each dropped once Quickshell fixes it itself:
+# - a window closed while Quickshell asked Hyprland for the window list came back from the late answer and stayed
+#   listed for good (a game quit, its icon left in the dock)
+# - launcher entries: a rescan wrote each file of an id into the entry already held, the package's after your own
+#   override of it (Equibop as Discord, VSCodium's logo), then replaced it: the dock showed the package's icon; and
+#   any change in a parent of the applications folders (your home, ~/.local/share, /usr) started a full rescan
+diff --git a/quickshell/src/core/desktopentry.cpp b/quickshell/src/core/desktopentry.cpp
+index 17e6057..0512827 100644
+--- a/quickshell/src/core/desktopentry.cpp
++++ b/quickshell/src/core/desktopentry.cpp
+@@ -516,7 +516,17 @@ void DesktopEntryManager::onScanCompleted(const QList<ParsedDesktopEntryData>& s
+ 	auto newEntries = QHash<QString, DesktopEntry*>();
+ 	auto newLowercaseEntries = QHash<QString, DesktopEntry*>();
+ 
+-	for (const auto& data: scanResults) {
++	// AgrOS: one file per id, the one that wins (the scan goes from the last data dir to the first: the user's own,
++	// ~/.local/share/applications, last). Each file in turn took the existing entry of its id and wrote its own
++	// values into it, so a user's override (a launcher entry of their own, same id as the package's) had the entry
++	// the shell was holding rewritten with the package's icon and name, then thrown away for a new one: whatever held
++	// it (the dock) showed the package's icon until it looked again
++	auto winner = QHash<QString, qsizetype>();
++	for (qsizetype i = 0; i < scanResults.size(); i++) winner.insert(scanResults.at(i).id, i);
++
++	for (qsizetype i = 0; i < scanResults.size(); i++) {
++		const auto& data = scanResults.at(i);
++		if (winner.value(data.id) != i) continue;
+ 		auto lowerId = data.id.toLower();
+ 
+ 		if (data.hidden) {
+diff --git a/quickshell/src/core/desktopentrymonitor.cpp b/quickshell/src/core/desktopentrymonitor.cpp
+index bed6ef1..a54a5a4 100644
+--- a/quickshell/src/core/desktopentrymonitor.cpp
++++ b/quickshell/src/core/desktopentrymonitor.cpp
+@@ -61,8 +61,21 @@ void DesktopEntryMonitor::scanAndWatch(const QString& dirPath) {
+ 	for (const auto& subdir: subdirs) this->watcher.addPath(subdir.absoluteFilePath());
+ }
+ 
+-void DesktopEntryMonitor::onDirectoryChanged(const QString& /*path*/) {
+-	this->debounceTimer.start();
++void DesktopEntryMonitor::onDirectoryChanged(const QString& path) {
++	// AgrOS: only a change in an applications folder, or one appearing (its parents are watched for that: a file made
++	// in your home, ~/.local/share, /usr..., each started a full rescan, and with it every launcher entry read again)
++	const auto under = path.endsWith('/') ? path : path + '/';
++	for (const auto& dir: DesktopEntryManager::desktopPaths()) {
++		if (path == dir || path.startsWith(dir + '/')) {
++			this->debounceTimer.start();
++			return;
++		}
++		if (dir.startsWith(under) && QDir(dir).exists() && !this->watcher.directories().contains(dir)) {
++			this->scanAndWatch(dir);
++			this->debounceTimer.start();
++			return;
++		}
++	}
+ }
+ 
+ void DesktopEntryMonitor::processChanges() { emit this->desktopEntriesChanged(); }
+\ No newline at end of file
 diff --git a/quickshell/src/wayland/hyprland/ipc/connection.cpp b/quickshell/src/wayland/hyprland/ipc/connection.cpp
 index c288426..49b20c6 100644
 --- a/quickshell/src/wayland/hyprland/ipc/connection.cpp

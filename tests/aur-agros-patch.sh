@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # aur-agros-patch: AgrOS's fix for an AUR package added to its build files (a prepare() applying it to the sources, the
-# pkgrel a ".2" above, stripped even where the AUR's says !strip), nothing for a package with none, a PKGBUILD that no
+# pkgrel a ".<rel>" above (3), stripped even where the AUR's says !strip), nothing for a package with none, a PKGBUILD that no
 # longer fits refused; and the patch AgrOS
 # ships (Quickshell's) one that applies that way: paths from the sources' folder
 # shellcheck disable=SC2154  # (pkgrel: set by the PKGBUILDs this sources)
@@ -13,9 +13,9 @@ printf -- '--- a/demo/f\n+++ b/demo/f\n@@ -1 +1 @@\n-old\n+new\n' >"$t/lib/aur-p
 mk() { rm -rf "${t:?}/${1:?}"; mkdir -p "$t/$1"; printf '%s\n' "$2" >"$t/$1/PKGBUILD"; }
 mk demo $'pkgname=demo\npkgver=1\npkgrel=3\noptions=(!strip)\nbuild() { :; }'
 "$t/lib/aur-agros-patch" "$t/demo" demo || fail "a package with a fix: refused"
-# (makepkg's own pkgver() update setting pkgrel=1 again: the .2 still on it)
+# (makepkg's own pkgver() update setting pkgrel=1 again: the .3 still on it)
 sed -i 's/^pkgrel=3$/pkgrel=1/' "$t/demo/PKGBUILD"
-[[ $(. "$t/demo/PKGBUILD"; echo "$pkgrel") == 1.2 ]] || fail "its pkgrel not a .2 above the AUR's once makepkg resets it: $(grep pkgrel "$t/demo/PKGBUILD")"
+[[ $(. "$t/demo/PKGBUILD"; echo "$pkgrel") == 1.3 ]] || fail "its pkgrel not a .3 above the AUR's once makepkg resets it: $(grep pkgrel "$t/demo/PKGBUILD")"
 # (stripped: makepkg takes an option's last mention, the AUR's !strip before AgrOS's strip)
 [[ $(. "$t/demo/PKGBUILD"; printf '%s\n' "${options[@]}" | grep -x '!\?strip' | tail -n1) == strip ]] ||
     fail "not stripped where the AUR's build says !strip: $(grep options "$t/demo/PKGBUILD")"

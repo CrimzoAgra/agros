@@ -47,10 +47,10 @@ calls() { cat "$t/calls" 2>/dev/null; rm -f "$t/calls"; }
 for v in 1.0-1 1.1-1 1.1-2 1.2-1; do commit caelestia-shell "${v%-*}" "${v#*-}"; done
 fetch caelestia-shell=1.1-1 >"$t/out" 2>&1 || fail "caelestia-shell at 1.1-1 not fetched: $(cat "$t/out")"
 [[ $(calls) == "verify caelestia-shell 1.1-1 a.tar.gz" ]] || fail "caelestia-shell's build files not the version installed's"
-# One AgrOS adds its fix to (its pkgrel .2 after the AUR's): the AUR's own version found, the fix added
+# One AgrOS adds its fix to (its pkgrel .<rel> after the AUR's; one installed with an older fix, .2): the AUR's own version found, the fix added
 commit patched 2.0 1 && commit patched 2.1 1
 echo '(a fix)' >"$t/aur-patches/patched.patch"
-fetch patched=2.0-1.2 >"$t/out" 2>&1 && [[ $(calls) == "verify patched 2.0-1.2 a.tar.gz" ]] ||
+fetch patched=2.0-1.2 >"$t/out" 2>&1 && [[ $(calls) == "verify patched 2.0-1.3 a.tar.gz" ]] ||
     fail "a base with AgrOS's fix not found at its AUR version: $(cat "$t/out")"
 # (the pkgrel too: 1.1-2's, not 1.1-1's)
 rm -rf "$t/build"
@@ -75,7 +75,7 @@ fetch caelestia-shell >"$t/out" 2>&1 && [[ $(calls) == "verify caelestia-shell 1
 commit quickshell-git 0.3.0.r0.g59e9c47 1 'source=("$_pkgname"::"git+$url.git#branch=master"' '  quickshell-check.hook)'
 rm -rf "$t/build"
 fetch quickshell-git=0.3.0.r5.gabc1234-1.2 >"$t/out" 2>&1 || fail "quickshell-git at its version installed not fetched: $(cat "$t/out")"
-[[ $(calls) == "verify quickshell-git 0.3.0.r0.g59e9c47-1.2 quickshell::git+https://example.invalid/quickshell-git.git#commit=abc1234 quickshell-check.hook" ]] ||
+[[ $(calls) == "verify quickshell-git 0.3.0.r0.g59e9c47-1.3 quickshell::git+https://example.invalid/quickshell-git.git#commit=abc1234 quickshell-check.hook" ]] ||
     fail "quickshell-git's source not pinned at abc1234, or AgrOS's fix not added: $(cat "$t/out")"
 # Two git sources, or none: which to pin isn't known: exit 3, nothing fetched
 # shellcheck disable=SC2016
@@ -95,7 +95,7 @@ rm -rf "$t/build"
 fetch caelestia-shell=1.1-2.1 >"$t/out" 2>&1 && [[ $(calls) == "verify caelestia-shell 1.1-2 a.tar.gz" ]] ||
     fail "CI's relabelled caelestia-shell 1.1-2.1 not found at the AUR's 1.1-2: $(cat "$t/out")"
 rm -rf "$t/build"
-fetch patched=2.0-1.2.1 >"$t/out" 2>&1 && [[ $(calls) == "verify patched 2.0-1.2 a.tar.gz" ]] ||
+fetch patched=2.0-1.2.1 >"$t/out" 2>&1 && [[ $(calls) == "verify patched 2.0-1.3 a.tar.gz" ]] ||
     fail "CI's relabelled patched 2.0-1.2.1 not found: $(cat "$t/out")"
 # ...and the rebuild, made at the AUR's release (makepkg can't make 1.1-2.1), given CI's as CI does: its .PKGINFO's
 # version, its file listing made anew
