@@ -1065,40 +1065,35 @@
               "label": "Slow down hidden games",
               "description": "A game minimised or on a workspace no screen shows is held to half a CPU core, so it stops taking the whole graphics card and the desktop stays smooth.",
               "type": "bool",
-              "default": true,
-              "apply": "hypr"
+              "default": true
             },
             {
               "key": "games.audio_focus",
               "label": "Game sound only while focused",
               "description": "A game is muted while you're in another window or workspace, and unmuted when you go back.",
               "type": "bool",
-              "default": true,
-              "apply": "hypr"
+              "default": true
             },
             {
               "key": "games.attention",
               "label": "Notify when a game wants attention",
               "description": "A notification when a game flashes for attention (a match found, your turn...); clicking it takes you there.",
               "type": "bool",
-              "default": true,
-              "apply": "hypr"
+              "default": true
             },
             {
               "key": "games.free_workspace",
               "label": "Fullscreen games get a workspace of their own",
               "description": "In tiling mode, a game that goes fullscreen next to other windows moves to the first free workspace, and you with it.",
               "type": "bool",
-              "default": true,
-              "apply": "hypr"
+              "default": true
             },
             {
               "key": "games.close_clients",
               "label": "Closing a game closes its client",
               "description": "The store launcher (EA App, Ubisoft Connect, Epic...) closes a minute after the game, Steam 15 s after it when it's only in its tray (however it was started). One with its window open stays, unless Lutris started it just to launch the game (Epic shows its window again as the game ends: minimised, then closed). What still runs of a closed Proton game two minutes on (one that doesn't exit) is ended too.",
               "type": "bool",
-              "default": true,
-              "apply": "hypr"
+              "default": true
             },
             {
               "key": "games.launchers_minimised",

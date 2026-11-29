@@ -11,7 +11,7 @@ The list of settings, their defaults and how each one applies: ~/.local/share/do
   dots-settings get KEY              one setting's current value, as JSON
   dots-settings set KEY VALUE        change it (VALUE as JSON: true, "tiling"...) and apply it
   dots-settings set KEY VALUE --later  change it, and print how to apply it (to apply several changes once)
-  dots-settings apply HOW            apply: hypr (reload Hyprland's config; game-focus re-reads its settings then),
+  dots-settings apply HOW            apply: hypr (reload Hyprland's config),
                                      caelestia (rebuild and restart it), mouse-dpi (set it on the mouse); lutris changes
                                      apply when Lutris next starts. Prints "deferred" when hypr or caelestia waits
                                      for a game to close

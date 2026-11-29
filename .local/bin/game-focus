@@ -25,8 +25,8 @@
 A game is any window started by Steam (Proton games are "steam_app_<id>"; native ones carry SteamGameId and run from
 Steam's games folder), or one tagged "game" (is_game). Runs as a systemd user service (game-focus.service), started
 from ~/.config/caelestia/user/apps.lua.
-Each of these can be turned off in the Settings app (games.* settings: read at start, again on every Hyprland config
-reload and whenever settings.json changes: setting()).
+Each of these can be turned off in the Settings app (games.* settings, read from settings.json whenever it changes:
+setting()).
 game-focus --game-open: exit 0 while a game is open, by the same is_game (after-games: the one definition of a game).
 """
 import json
@@ -74,11 +74,15 @@ def setting(key: str) -> bool:
 
 
 def load_settings() -> None:
+    # Settings' file itself: every games.* setting is a switch stored there, on unless it says off (dots-settings values
+    # built the Settings app's whole list for these, two overlays' patch scripts compiled with it)
     global SETTINGS
     try:
-        SETTINGS = json.loads(subprocess.run([f"{HELPERS}/dots-settings", "values"],
-                                             capture_output=True, text=True).stdout)
+        with open(SETTINGS_FILE) as f:
+            SETTINGS = json.load(f)
     except (OSError, ValueError):
+        SETTINGS = {}
+    if not isinstance(SETTINGS, dict):
         SETTINGS = {}
 
 
@@ -887,8 +891,6 @@ def main() -> None:
                             left.pop(arg, None)
                             waiting.pop(arg, None)
                             game_closed("0x" + arg)
-                        if name == "configreloaded":
-                            load_settings()  # a change in the Settings app reloads the config
                         if name == "activewindowv2":
                             if arg == active:
                                 continue  # the same window again (only its title changed: a browser tab)
