@@ -27,8 +27,9 @@ _restore() {
 
 post_install() {
     _boot_menu
-    systemctl enable boot-video-mode.service agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1 || true
-    mkdir -p "$_r/var/lib/agros" && : >"$_r/var/lib/agros/boot-services-enabled"
+    # (noted only once they're on: one that failed tried again at the next upgrade)
+    systemctl enable boot-video-mode.service agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1 &&
+        mkdir -p "$_r/var/lib/agros" && : >"$_r/var/lib/agros/boot-services-enabled"
     "$_lib/splash-theme" --no-initramfs || echo "agros-boot: the splash left as it was"
 }
 
@@ -42,8 +43,8 @@ post_upgrade() {
     # (the boot check and the shutdown splash, newer than some installs, enabled once: at every upgrade, one you'd turned
     # off came back on)
     if [[ ! -e $_r/var/lib/agros/boot-services-enabled ]]; then
-        systemctl enable agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1 || true
-        mkdir -p "$_r/var/lib/agros" && : >"$_r/var/lib/agros/boot-services-enabled"
+        systemctl enable agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1 &&
+            mkdir -p "$_r/var/lib/agros" && : >"$_r/var/lib/agros/boot-services-enabled"
     fi
     # The faster splash made again (a changed splash-theme; the boot images: mkinitcpio's hook, after the transaction)
     "$_lib/splash-theme" --update --no-initramfs >/dev/null 2>&1 ||
@@ -92,8 +93,12 @@ pre_remove() {
         [[ $line =~ ^[1-9][0-9]?$ ]] && efibootmgr -q -t "$line" 2>/dev/null
         rm -f "$_r/var/lib/agros/efi-timeout"
     fi
-    [[ -z $remake || -z $grub ]] || grub-mkconfig -o "$_r/boot/grub/grub.cfg" >/dev/null 2>&1 ||
-        echo "agros-boot: GRUB's menu not remade (run: sudo grub-mkconfig -o /boot/grub/grub.cfg)"
+    # (without the boots counted: its 01_agros-trial, still here till pacman takes it away, left out of the menu now;
+    # the menu made beside the old and renamed over it, as boot-menu does)
+    chmod -x "$_r/etc/grub.d/01_agros-trial" 2>/dev/null
+    local cfg=$_r/boot/grub/grub.cfg
+    [[ -z $remake || -z $grub ]] || { grub-mkconfig -o "$cfg.agros-new" >/dev/null 2>&1 && mv -f "$cfg.agros-new" "$cfg"; } ||
+        { rm -f "$cfg.agros-new"; echo "agros-boot: GRUB's menu not remade (run: sudo grub-mkconfig -o /boot/grub/grub.cfg)"; }
     # (GRUB's "Loading Linux..." lines, taken out of its 10_linux: back with grub's next update, or now)
     [[ -z $grub || ! -f $_r/etc/grub.d/10_linux ]] ||
         echo "agros-boot: GRUB's loading messages come back with its next update (now: sudo pacman -S grub)"

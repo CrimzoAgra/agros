@@ -34,7 +34,8 @@ if search --no-floppy --file --set=agros_esp /EFI/agros/trial.env; then
                     save_env --file $agros_env agros_trial
                     agros_boot $agros_root agros.trial
                 }
-                set default=agros-trial
+                # (a one-time boot chosen, grub-reboot: that one, as 00_header set it)
+                if [ -z "$boot_once" ]; then set default=agros-trial; fi
             fi
         elif [ "$agros_trial" = 0 ]; then
             if [ -f ($agros_dev)/$agros_snap/boot/$agros_kernel ]; then
@@ -43,7 +44,7 @@ if search --no-floppy --file --set=agros_esp /EFI/agros/trial.env; then
                     save_env --file $agros_env agros_trial
                     agros_boot $agros_snap "agros.rollback=$agros_snap"
                 }
-                set default=agros-rollback
+                if [ -z "$boot_once" ]; then set default=agros-rollback; fi
             else
                 set agros_trial=rollback
                 save_env --file $agros_env agros_trial

@@ -80,7 +80,10 @@ boot_menu() {
             echo "!! snapper-cleanup.timer couldn't be turned on: old snapshots aren't cleared (systemctl enable snapper-cleanup.timer)"
         systemctl enable grub-btrfsd.service 2>/dev/null || true
     fi
-    grub-mkconfig -o "$r/boot/grub/grub.cfg"
+    # (made beside it and renamed over it: grub-mkconfig writes its file in place, emptied first, and a power cut or a
+    # full /boot right then left a menu cut short, GRUB's rescue prompt at the next boot)
+    grub-mkconfig -o "$r/boot/grub/grub.cfg.agros-new" && mv -f "$r/boot/grub/grub.cfg.agros-new" "$r/boot/grub/grub.cfg" ||
+        { rm -f "$r/boot/grub/grub.cfg.agros-new"; false; }
 }
 
 boot_menu

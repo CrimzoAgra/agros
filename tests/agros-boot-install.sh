@@ -182,7 +182,7 @@ want=$(printf '%s\n' 'GRUB_DEFAULT=0' 'GRUB_TIMEOUT=1' "GRUB_CMDLINE_LINUX_DEFAU
 [[ $(cat "$r/etc/default/grub") == "$want" ]] || fail "boot-menu's GRUB settings: $(cat "$r/etc/default/grub")"
 [[ $(cat "$r/etc/grub.d/10_linux") == 'linux $path' && -f $r/etc/default/grub.agros-orig ]] ||
     fail "GRUB's loading lines left, or no .agros-orig"
-grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg" <<<"$(calls)" && grep -qx 'efibootmgr -q -t 0' <<<"$(calls)" ||
+grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg.agros-new" <<<"$(calls)" && grep -qx 'efibootmgr -q -t 0' <<<"$(calls)" ||
     fail "boot-menu's GRUB calls: $(calls)"
 # A settings file with no newline after its last line (an editor that leaves it off): the settings it adds on lines of
 # their own, not run onto that one (GRUB_TIMEOUT=1GRUB_TIMEOUT_STYLE=hidden)
@@ -216,8 +216,11 @@ grep -qx 'GRUB_TIMEOUT=3' "$r/etc/default/grub" && ! grep -q grub-mkconfig <<<"$
 # (an install from before its services' mark: none)
 echo old >"$r/boot/grub/grub.cfg"; rm -f "$t/calls" "$r/var/lib/agros/boot-services-enabled"
 pac post_upgrade >/dev/null
-grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service agros-shutdown-splash.service' <<<"$(calls)" ||
+grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg.agros-new" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service agros-shutdown-splash.service' <<<"$(calls)" ||
     fail "an upgrade to the boots counted didn't make GRUB's menu again: $(calls)"
+# (made beside it and renamed over it, never written in place: the menu there, nothing left beside it)
+grep -q agros_trial "$r/boot/grub/grub.cfg" && [[ ! -e $r/boot/grub/grub.cfg.agros-new ]] ||
+    fail "GRUB's menu not renamed into place: $(cat "$r/boot/grub/grub.cfg"; ls "$r/boot/grub")"
 # ...and turned on that once: a later upgrade leaves them as you have them (one you turned off stays off)
 rm -f "$t/calls"; pac post_upgrade >/dev/null
 ! grep -q 'systemctl enable' <<<"$(calls)" || fail "every upgrade turned the boot check and shutdown splash on again: $(calls)"

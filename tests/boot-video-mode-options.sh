@@ -90,14 +90,14 @@ printf '%s\n' "$K+=\"video=DP-1:1x1@1 quiet\"" "$K+=\" rw\"" >"$grub"
 bvm >/dev/null || fail "boot-video-mode with two += lines failed"
 [[ $(cat "$grub") == "$(printf '%s\n' "$K+=\"quiet\"" "$K+=\" rw video=DP-1:2560x1440@165\"")" ]] ||
     fail "the screens' modes over two lines: $(cat "$grub")"
-grep -qx "grub-mkconfig -o $gr/boot/grub/grub.cfg" "$t/edid/calls" || fail "GRUB's menu not made in AGROS_ROOT: $(cat "$t/edid/calls")"
+grep -qx "grub-mkconfig -o $gr/boot/grub/grub.cfg.agros-new" "$t/edid/calls" || fail "GRUB's menu not made in AGROS_ROOT: $(cat "$t/edid/calls")"
 [[ $(bvm --current) == "video=DP-1:2560x1440@165" ]] || fail "--current: $(bvm --current)"
 rm -f "$t/edid/calls"; bvm >/dev/null
 [[ ! -e $t/edid/calls ]] || fail "the same screens rewrote the boot entries"
 # GRUB's single line: the screen's mode added, the menu made
 echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet"' >"$grub"
 bvm >/dev/null || fail "boot-video-mode on GRUB failed"
-grep -qx "grub-mkconfig -o $gr/boot/grub/grub.cfg" "$t/edid/calls" || fail "GRUB's menu not made in AGROS_ROOT: $(cat "$t/edid/calls")"
+grep -qx "grub-mkconfig -o $gr/boot/grub/grub.cfg.agros-new" "$t/edid/calls" || fail "GRUB's menu not made in AGROS_ROOT: $(cat "$t/edid/calls")"
 # The menu couldn't be made (grub-mkconfig failed: /boot full): the file as it was, so the next boot tries again (it found
 # the screens' modes there and did nothing, the menu left without them)
 echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet"' >"$grub"
