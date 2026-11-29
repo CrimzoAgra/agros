@@ -63,6 +63,14 @@ say(c.step({ x = 2625, y = 1000 }, { x = 2626, y = 1000 }))       -- ...and back
 ')
     want=$'2626,883\n2558,904\n-\n2626,1850\n2626,1750\n2558,1046\n2558,1046\n2626,1000\n2558,1046'
     [[ $out == "$want" ]] || fail "the pointer over the gap between screens: got"$'\n'"$out"$'\n'"want"$'\n'"$want"
+    # (a wider seam monitors.lua had to leave, said in screen_seam: gone over too)
+    out=$(cd "$here" && lua -e '
+hl, dots = {}, { setting = function() end, screen_gap = 64, screen_seam = 128 }
+local c = dofile(".config/caelestia/user/crossing.lua")
+c.set_boxes({ { x = 0, y = 0, w = 2560, h = 1440 }, { x = 2688, y = 0, w = 2560, h = 1440 } })
+local p = c.step({ x = 2558.9999, y = 700 }, { x = 2550, y = 700 })
+io.write(p and string.format("%.0f,%.0f", p.x, p.y) or "-")')
+    [[ $out == 2690,700 ]] || fail "the pointer not over a 128 px seam: $out"
     # The gap itself (monitors.lua): each screen placed in the Settings app moved on by it past every screen edge before
     # it; none while a screen has no position of its own there
     gaps() { cd "$here" && HOME=$t lua -e '
@@ -97,6 +105,30 @@ dofile(".config/caelestia/user/monitors.lua")'; }
         out=$(MSI=0x0 SAM=2560x0 SAMT=0 LAP=1600x1440 LAPW=1920 LAPH=1200 LAPFIRST=$first gaps | sort)
         [[ $out == $'desc:Lap Z 1600x1504\ndesc:MSI X 0x0\ndesc:Sam Y 2624x0' ]] || fail "a laptop under two screens (listed ${first:+first}${first:-last}): $out"
     done
+    # Any number: layout "<name>:<W>x<H>@<X>,<Y>"... gives each one's place and, last, the widest seam left (seam N)
+    layout() { cd "$here" && HOME=$t lua - "$@" <<'L'
+local list, v = {}, {}
+for _, a in ipairs(arg) do
+    local n, w, h, x, y = a:match("^(%w+):(%d+)x(%d+)@(%d+),(%d+)$")
+    list[#list + 1] = { name = n, description = "D " .. n, width = tonumber(w), height = tonumber(h), scale = 1, transform = 0 }
+    v["screens.D " .. n .. ".position"] = x .. "x" .. y
+end
+local out = {}
+hl = { config = function() end, on = function() end, get_monitors = function() return list end, bind = function() end,
+       monitor = function(r) if (r.output or ""):match("^desc:") and r.position then out[#out + 1] = r.output:sub(8) .. " " .. r.position end end }
+dots = { setting = function(k) return v[k] end,
+         settings = function(p) local o = {} for k, x in pairs(v) do if k:sub(1, #p) == p then o[k] = x end end return o end }
+dofile(".config/caelestia/user/monitors.lua")
+table.sort(out)
+io.write(table.concat(out, " "), " seam ", dots.screen_seam, "\n")
+L
+    }
+    # (two meeting at a corner only: not slid over each other)
+    out=$(layout T:1000x1000@1000,0 L:1000x1000@0,1000 A:1000x1000@1000,1000 B:1000x1000@2000,2000)
+    [[ $out == "A 1064x1064 B 2128x2000 L 0x1000 T 1064x0 seam 64" ]] || fail "screens meeting at a corner overlapped: $out"
+    # (a wide one over two, both beside a tall one: one seam can't be one gap, and the widest is said, for crossing.lua)
+    out=$(layout U:3840x1080@0,0 L:1920x1080@0,1080 R:1920x1080@1920,1080 P:1080x1920@3840,0)
+    [[ $out == *" seam 128" ]] || fail "the widest seam not said: $out"
     # (a step: the big one, the upright one beside it, a third beside that one below the big one's bottom: each on from
     # the one it touches, so the last two aren't left touching with no gap)
     out=$(MSI=0x0 SAM=2560x0 SAMT=1 LAP=3640x1440 LAPW=1920 LAPH=1080 gaps | sed 's/^desc:[^ ]* [^ ]* //')

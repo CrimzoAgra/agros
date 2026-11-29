@@ -46,10 +46,11 @@ local function leaving(b, k) return k.dir == 1 and b[k.p] + b[k.s] or b[k.p] end
 local function entering(b, k) return k.dir == 1 and b[k.p] or b[k.p] + b[k.s] end
 -- (monitors.lua's gap between screens, which Hyprland can't take the pointer across: this does)
 local function gap() return dots.screen_gap or 0 end
--- A screen across the line, its edge on it or a gap past it
+-- A screen across the line, its edge on it or a gap past it (the widest seam monitors.lua left: two where rows of
+-- different screens meet one)
 local function across(b, k, line)
     local d = (entering(b, k) - line) * k.dir
-    return d >= -1 and d <= gap() + 1
+    return d >= -1 and d <= math.max(gap(), dots.screen_seam or 0) + 1
 end
 local function box_named(name)
     for _, b in ipairs(boxes) do if b.name == name then return b end end

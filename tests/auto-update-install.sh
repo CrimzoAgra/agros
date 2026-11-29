@@ -398,9 +398,13 @@ FSTAB_BOOT=1 BOOT_FSTYPE=autofs "$t/auto-update" --install >/dev/null || fail "a
 # A soft reboot (the kernel keeps running): nothing installed, counted with its reason
 lists
 : >"$t/calls"
+# (the boot's self-update's snapshot noted: not armed with it, no boot through GRUB follows; the note kept)
+echo 42 >"$t/au/pre-update"
 JOBS="  42 soft-reboot.target start waiting" "$t/auto-update" --install || fail "an install at a soft reboot failed"
 [[ $(cat "$t/pac/sync/core.db") == old && ! -s $t/calls && $(cut -d' ' -f3- "$t/au/skipped") == "a soft reboot"* ]] ||
-    fail "installed at a soft reboot, or not counted: $(cat "$t/calls") $(cat "$t/au/skipped")"
+    fail "installed at a soft reboot, armed, or not counted: $(cat "$t/calls") $(cat "$t/au/skipped")"
+[[ $(cat "$t/au/pre-update") == 42 ]] || fail "a soft reboot took the boot's self-update's note"
+rm "$t/au/pre-update"
 # Not a shutdown at all: the unit stopped by hand (systemctl disable --now, a restart: no shutdown's job queued) or a
 # switch to rescue mode. Nothing installed under the running desktop or the rescue console, counted with its reason
 for jobs in "" "  7 rescue.target start running"; do

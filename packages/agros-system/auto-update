@@ -178,13 +178,13 @@ watch_boots() {
 # snapshot: a safety snapshot of the system as it is now (pick it in the boot menu if an update breaks something), its
 # number printed. --no-dbus: at shutdown snapperd (started on demand over DBus) can't be started any more, and the
 # snapshot was silently skipped. Then into the boot menu's snapshot list here: what does that otherwise (grub-btrfsd)
-# is stopped by then, and isn't started at shutdown; --no-menu, at boot: grub-btrfsd is running then and adds it itself
-# (the two at once, on the same files, garbled the list). Snapper not set up: none (exit 1)
+# is stopped by then, and isn't started at shutdown; --no-menu, at boot: left to grub-btrfsd where it runs, which adds
+# it itself (the two at once, on the same files, garbled the list). Snapper not set up: none (exit 1)
 snapshot() {
     local n
     snapper --no-dbus -c root list >/dev/null 2>&1 &&
         n=$(snapper --no-dbus -c root create -c number -p -d "auto-update $(date +%F_%H%M)") && [[ $n =~ ^[0-9]+$ ]] || return 1
-    if [[ ${1:-} != --no-menu && -x /etc/grub.d/41_snapshots-btrfs ]]; then
+    if ! { [[ ${1:-} == --no-menu ]] && systemctl is-active -q grub-btrfsd.service; } && [[ -x /etc/grub.d/41_snapshots-btrfs ]]; then
         /etc/grub.d/41_snapshots-btrfs >/dev/null || echo "the boot menu's snapshot list not refreshed (grub-btrfs)" >&2
     fi
     echo "$n"
@@ -263,10 +263,11 @@ if [[ ${1:-} == --install ]]; then
         local n
         echo "$1: nothing installed"
         # (AgrOS's update code went in first at boot (pre_update): its boots watched all the same, with the snapshot
-        # from before it; not while the last update's are still watched (pending): that one's stays the one to come
-        # back to. Its note kept till that works)
+        # from before it. Not with "keep": the last update's still watched (that one's snapshot stays the one to come
+        # back to), or no boot through GRUB next (a soft reboot, the unit stopped by hand: boot-trial would clear an
+        # arm GRUB never counted). Its note kept till that works)
         n=$(cat "$au/pre-update" 2>/dev/null)
-        if [[ ${2:-} != pending && $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n && -x /usr/lib/agros/boot-trial ]] &&
+        if [[ ${2:-} != keep && $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n && -x /usr/lib/agros/boot-trial ]] &&
             /usr/lib/agros/boot-trial arm "/.snapshots/$n/snapshot"; then
             rm -f "$au/pre-update"
         fi
@@ -283,9 +284,9 @@ if [[ ${1:-} == --install ]]; then
     # shutdown. (systemctl's list not to be had: installed, as before it was asked)
     if queued=$(systemctl list-jobs --no-legend 2>/dev/null); then
         ! grep -q '^ *[0-9]* *soft-reboot\.target ' <<<"$queued" ||
-            skip "a soft reboot (the kernel keeps running: installed at a real shutdown)"
+            skip "a soft reboot (the kernel keeps running: installed at a real shutdown)" keep
         grep -qE '^ *[0-9]* *(poweroff|reboot|halt|kexec)\.target ' <<<"$queued" ||
-            skip "not a shutdown (its unit stopped by hand, or rescue or emergency mode): installed at a real shutdown"
+            skip "not a shutdown (its unit stopped by hand, or rescue or emergency mode): installed at a real shutdown" keep
     fi
     # (the boot partition, wherever fstab mounts it, mounted: a kernel or boot image written with it away would go to
     # the folder under it, and the boot use the old ones). An automount's (x-systemd.automount) placeholder counts as
@@ -362,7 +363,7 @@ if [[ ${1:-} == --install ]]; then
     ! hold=$(rollback_hold) || { echo "$hold: nothing installed"; exit 0; }
     # (the last update's boots not confirmed yet: counted as a skip, so agros-check says it after 3, a machine never
     # reaching the desktop, used only at the login screen or over SSH, waiting for good otherwise)
-    ! hold=$(trial_pending) || skip "$hold" pending
+    ! hold=$(trial_pending) || skip "$hold" keep
     [[ -e $db/complete || -s $db/keyrings ]] || skip "$(unfinished)"
     # (nor while something else using pacman holds its lock: its lists would change under it)
     ! holder=$(held) || skip "something using pacman still ran ($holder)"
