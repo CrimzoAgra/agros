@@ -587,6 +587,14 @@ def lock_cursor():
             onTriggered: textCursor.opacity = 1
         }
 
+        // (and again as its screen gets the keyboard: after waking, the sign that typing goes in)
+        Window.onActiveChanged: {
+            if (Window.active) {
+                blink.restart();
+                blinking.restart();
+            }
+        }
+
         SequentialAnimation on opacity {
             id: blink
 
@@ -2242,11 +2250,22 @@ def lock_sleep():
         }
 """, """        function onAboutToSleep(): void {
             AgrosLock.sleeping = true; // caelestia-overlay (lock_sleep): the lock screen hidden till it wakes
+            // (what plays paused: its sound not out again as the PC wakes, locked)
+            for (const p of Players.list)
+                if (p.isPlaying && p.canPause)
+                    p.pause();
             if (GlobalConfig.general.idle.lockBeforeSleep)
                 root.lock.lock.locked = true;
+            // (sleep let go of once Hyprland has the screen locked, or after 4 s)
+            if (root.lock.lock.secure)
+                root.agrosLetGo = true;
+            else
+                agrosLetGoAnyway.restart();
         }
 
         function onResumed(): void {
+            root.agrosLetGo = false;
+            agrosLetGoAnyway.stop();
             console.info(`caelestia-overlay: woke, locked ${root.lock.lock.locked}, lock screens with the keyboard ${AgrosLock.keyboard}`);
             AgrosLock.sleeping = false;
             AgrosLock.woke++;
@@ -2254,7 +2273,44 @@ def lock_sleep():
             Quickshell.execDetached(["hyprctl", "eval", "dots.hdr_resend()"]);
         }
 """, "the lock before sleep")
-    surface = insert(read("modules/lock/LockSurface.qml"), "    contentItem.Tokens.screen: screen.name\n", """
+    # The PC sleeps only once the lock is up: logind waits for a delay inhibitor (systemd-inhibit, held while awake, let
+    # go as it sleeps once Hyprland has confirmed the lock, WlSessionLock.secure, or after 4 s: logind waits 5 at most).
+    # Without it the PC could go to sleep before the lock was drawn, and Hyprland draws the desktop under a lock till
+    # it's confirmed: waking showed the desktop, unblurred, for a second. (The child: gone a second after
+    # systemd-inhibit, which takes the inhibitor with it)
+    idle = insert(idle, "    Variants {\n", """    // caelestia-overlay (lock_sleep): sleep held till the lock is up (agrosLetGo: set as it sleeps, once it is)
+    property bool agrosLetGo
+
+    Process {
+        running: GlobalConfig.general.idle.lockBeforeSleep && !root.agrosLetGo
+        command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Caelestia", "--why=Locking the screen first",
+            "sh", "-c", "while kill -0 \\"$PPID\\" 2>/dev/null; do sleep 1; done"]
+    }
+
+    Timer {
+        id: agrosLetGoAnyway
+
+        interval: 4000
+        onTriggered: root.agrosLetGo = true
+    }
+
+    Connections {
+        function onSecureStateChanged(): void {
+            if (AgrosLock.sleeping && root.lock.lock.secure)
+                root.agrosLetGo = true;
+        }
+
+        target: root.lock.lock
+    }
+
+""")
+    if "import Quickshell.Io\n" not in idle:
+        idle = insert(idle, "import Quickshell\n", "import Quickshell.Io\n", before=False)
+    # The lock screen opaque black under its content, never see-through: Hyprland draws the desktop under a lock till
+    # it has confirmed it, and the content hidden as it sleeps (or the background still fading in) showed it
+    surface = swap(read("modules/lock/LockSurface.qml"), '    color: "transparent"\n',
+                   '    color: "black" // caelestia-overlay (lock_sleep): never the desktop through it\n', "the lock's colour")
+    surface = insert(surface, "    contentItem.Tokens.screen: screen.name\n", """
     // caelestia-overlay (lock_sleep): hidden while the PC goes to sleep; whether this screen has the keyboard, counted
     contentItem.opacity: AgrosLock.sleeping ? 0 : 1
     readonly property bool agrosKeyboard: contentItem.Window.active
@@ -3559,7 +3615,7 @@ FEATURES = (
     ("the tray opens over the dock, nothing beside it squeezed", tray_over_dock),
     ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviours", split_windows),
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
-    ("going to sleep: the screens black at once, typing on the lock straight after waking", lock_sleep),
+    ("going to sleep: locked first, media paused, the screens black at once, typing on the lock after waking", lock_sleep),
 )
 
 
