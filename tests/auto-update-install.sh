@@ -1148,8 +1148,10 @@ printf '#!/bin/sh\n[ "$*" = "--repo agros Server" ] && printf "%%s\n" https://on
 cat >"$t/bin/curl" <<'C'
 #!/bin/bash
 url=${*: -1}
-case $url in *agros-arch-ok*) ;; *) exit 0 ;; esac
+case $url in *agros-arch-ok* | *agros-aur-maintainers*) ;; *) exit 0 ;; esac
 case $url in https://one.invalid/*) day=2026/11/10 sig=${SIG_ONE:-good} ;; *) day=2026/11/12 sig=${SIG_TWO:-good} ;; esac
+# (CI's record of its AUR packages' maintainers, signed the same: a line naming that server's day)
+[[ $url != *agros-aur-maintainers* ]] || day="quickshell-git ${day//\//-}:"
 while [[ $1 != -o ]]; do shift; done
 [[ $url == *.sig ]] || { printf '%s\n' "$day" >"$2"; exit 0; }
 case $sig in
@@ -1161,13 +1163,19 @@ C
 chmod +x "$t/bin/pacman-conf" "$t/bin/curl"
 : >"$t/log"; "$t/auto-update"
 [[ $(cat "$t/agros/agros-arch-ok" 2>/dev/null) == 2026/11/10 ]] || fail "a well signed agros-arch-ok not taken: $(cat "$t/agros/agros-arch-ok" 2>&1)"
+[[ $(cat "$t/agros/agros-aur-maintainers" 2>/dev/null) == "quickshell-git 2026-11-10:" ]] ||
+    fail "a well signed agros-aur-maintainers not taken: $(cat "$t/agros/agros-aur-maintainers" 2>&1)"
 for bad in none other; do
     : >"$t/log"; SIG_ONE=$bad "$t/auto-update"
     [[ $(cat "$t/agros/agros-arch-ok") == 2026/11/12 ]] && grep -q "agros-arch-ok has no good signature by AgrOS's key (https://one.invalid/x86_64/agros-arch-ok.sig)" "$t/log" ||
         fail "agros-arch-ok signed $bad taken, or not said: $(cat "$t/agros/agros-arch-ok") / $(grep arch-ok "$t/log")"
+    [[ $(cat "$t/agros/agros-aur-maintainers") == "quickshell-git 2026-11-12:" ]] ||
+        fail "agros-aur-maintainers signed $bad taken: $(cat "$t/agros/agros-aur-maintainers")"
 done
 echo 2026/11/01 >"$t/agros/agros-arch-ok"
 SIG_ONE=none SIG_TWO=other "$t/auto-update"
+[[ $(cat "$t/agros/agros-aur-maintainers") == "quickshell-git 2026-11-12:" && ! -e $t/agros/agros-aur-maintainers.new ]] ||
+    fail "CI's maintainers record not kept as it was with no good signature anywhere: $(cat "$t/agros/agros-aur-maintainers"; ls "$t/agros")"
 [[ $(cat "$t/agros/agros-arch-ok") == 2026/11/01 && ! -e $t/agros/agros-arch-ok.new && ! -e $t/agros/agros-arch-ok.new.sig ]] ||
     fail "the copy kept not as it was with no good signature anywhere: $(cat "$t/agros/agros-arch-ok"; ls "$t/agros")"
 echo "ok auto-update-install"

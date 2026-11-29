@@ -14,6 +14,8 @@
 #                                        planned), failed ("<base>: <why>" each one that failed, its own name for one
 #                                        the AUR doesn't know; or why none was built), log/ (each step's), repo/ and
 #                                        built ("<name> <version>" each built)
+#   auto-update-aur --ci-built <name> <base> <maintainers>
+#                                        exit 0 if [agros]'s <name> may be rebuilt from the AUR's build files (ci_built)
 #   auto-update-aur --sandbox <fetch|run|build> <build folder> [--ro <path>]... -- <command>
 #                                        the build account's part: a command in the sandbox (refused as root); --fetch,
 #                                        --unpack and --build are what runs in it (--jail: its network closed off first)
@@ -49,6 +51,23 @@ kinds=/usr/lib/agros/bin/update-kinds
 # a package or dependency's name ("name", "name>=1.2"): what goes to pacman, never an option
 name_re='^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$'
 dep_re='^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*(([<>]=?|=)[A-Za-z0-9.:_+~-]+)?$'
+# ci_built <name> <base> <maintainers now>: whether [agros]'s package may be rebuilt from the AUR's build files (for a new
+# runtime, never reviewed): its AUR maintainers still the ones AgrOS's CI last built it under, and no change of them
+# waiting there (CI holds one 14 days, its last build kept: ci/aur-maintainers.sh; the rebuild had taken the new ones'
+# build files at once). By CI's record (agros-aur-maintainers, signed, fetched by auto-update at each boot: "<name>
+# <maintainers>[ <new maintainers> <day>|gone <day>]", by its name, else its base's); none: not rebuilt, the new
+# runtime waits as for any rebuild that can't be done
+cimaint=${AGROS_AUR_MAINTAINERS:-/var/lib/agros/agros-aur-maintainers}
+ci_built() {
+    local line was rest
+    line=$(awk -v n="$1" -v b="$2" '$1 == n { print; f = 1; exit } $1 == b { l = $0 } END { if (!f && l != "") print l }' "$cimaint" 2>/dev/null)
+    read -r _ was rest <<<"$line"
+    [[ -n $was && -z $rest && $was == "$3" ]]
+}
+if [[ ${1:-} == --ci-built ]]; then
+    ci_built "${2:-}" "${3:-}" "${4:-}"
+    exit
+fi
 
 # ---- The build account's part: the AUR's build scripts are unreviewed, so never root
 if [[ ${1:-} == --sandbox || ${1:-} == --fetch || ${1:-} == --unpack || ${1:-} == --build ]]; then
@@ -327,6 +346,7 @@ while IFS=$'\t' read -r name base ver m co; do
         if [[ -n $have ]] && grep -qxF -- "$name" <<<"$agros" && grep -qxF -- "$name" <<<"$(printf '%s\n' "${rebuild[@]}")"; then
             pins[$base]=${pins[$base]:-$have}
             echo "$name $have" >>"$aur/wanted"
+            ci_built "$name" "$base" "$m" || guarded[$base]=${guarded[$base]:-"its AUR maintainers aren't the ones AgrOS's CI built it under, or a change of them waits there: not rebuilt for the new $said_target"}
         else
             echo "$name $ver" >>"$aur/wanted"
             # (a foreign one: [agros]'s are CI's, built from build files it checked)

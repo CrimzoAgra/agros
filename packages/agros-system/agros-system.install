@@ -137,7 +137,7 @@ post_remove() {
         -e '\|^[[:space:]]*Include[[:space:]]*=[[:space:]]*/etc/pacman\.d/agros-noextract\.conf[[:space:]]*\(#.*\)\?$|d' \
         "$_r/etc/pacman.conf" 2>/dev/null
     agros_repo remove
-    rm -f "$_r/var/lib/agros/agros-approved" "$_r/var/lib/agros/agros-arch-ok"
+    rm -f "$_r/var/lib/agros/agros-approved" "$_r/var/lib/agros/agros-arch-ok" "$_r/var/lib/agros/agros-aur-maintainers"
     # The name from before AgrOS's back in os-release and lsb-release: the copy agros-branding kept of each (all of it,
     # PRIVACY_POLICY_URL too); made before that copy was kept, CachyOS's own script (cachyos-branding) writes CachyOS's
     local x b=$_r/usr/share/libalpm/scripts/cachyos-branding

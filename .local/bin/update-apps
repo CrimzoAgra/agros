@@ -97,7 +97,7 @@ qt_rebuild() {
 # boot's rebuild does them, through auto-update-aur --fetch: the AUR's build files of the version installed (what CI built
 # and tested), AgrOS's fix added, the sources checked. paru -S's would be the AUR's newest, without the fix
 rebuild_agros() {
-    local p base have rel dots built tmp rc=0 done=' ' cache=${XDG_CACHE_HOME:-$HOME/.cache}
+    local p base m co have rel dots built tmp rc=0 done=' ' cache=${XDG_CACHE_HOME:-$HOME/.cache}
     # (in your cache, on disk: a build in /tmp takes memory)
     mkdir -p "$cache" || return 1
     # (one a run cut off left there (logged out or shut down mid-build, a power cut: nothing took it away), a whole build
@@ -105,11 +105,17 @@ rebuild_agros() {
     find "$cache" -mindepth 1 -maxdepth 1 -type d -name 'agros-rebuild.??????' -mmin +360 -exec rm -rf {} + 2>/dev/null
     tmp=$(mktemp -d "$cache/agros-rebuild.XXXXXX") || return 1
     for p; do
-        base=$(curl -fsS --connect-timeout 10 -m 60 -G https://aur.archlinux.org/rpc/v5/info --data-urlencode "arg[]=$p" |
-            jq -r '.results[0].PackageBase // empty' 2>/dev/null)
+        IFS=$'\t' read -r base m co < <(curl -fsS --connect-timeout 10 -m 60 -G https://aur.archlinux.org/rpc/v5/info --data-urlencode "arg[]=$p" |
+            jq -r '.results[0] // empty | [.PackageBase, (.Maintainer // "-"), (.CoMaintainers // [] | sort | join(","))] | @tsv' 2>/dev/null)
         [[ $base =~ ^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$ ]] || { echo "!! $p: not found on the AUR (offline?), not rebuilt"; rc=1; continue; }
         [[ $done != *" $base "* ]] || continue
         done+="$base "
+        # (its AUR maintainers as AgrOS's CI last built it under, no change of them waiting: auto-update-aur's ci_built)
+        m=${m//[^A-Za-z0-9@._+-]/} co=${co//[^A-Za-z0-9@._+,-]/}
+        "${AUTO_UPDATE_AUR:-/usr/lib/agros/auto-update-aur}" --ci-built "$p" "$base" "${m:--}:$co" || {
+            echo "!! $base: its AUR maintainers aren't the ones AgrOS's CI built it under, or a change of them waits there: not rebuilt (AgrOS's next build of it will come)"
+            rc=1; continue
+        }
         have=$(pacman -Q "$p" 2>/dev/null | cut -d' ' -f2)
         "${AUTO_UPDATE_AUR:-/usr/lib/agros/auto-update-aur}" --fetch "$tmp" "$base${have:+=$have}" ||
             { echo "!! $base: its build files of $have, with AgrOS's fix, couldn't be had: not rebuilt"; rc=1; continue; }

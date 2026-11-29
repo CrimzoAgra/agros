@@ -174,7 +174,9 @@ stub curl 'echo "{\"results\":[{\"PackageBase\":\"quickshell-git\"}]}"'
 # shellcheck disable=SC2016
 stub paru 'echo "paru $* in ${PWD##*/}" >>"'"$t"'/paru"'
 # shellcheck disable=SC2016
-stub auto-update-aur 'echo "$*" >>"'"$t"'/fetch"; [ "$1" = --fetch ] && mkdir -p "$2/${3%%=*}" &&
+# (--ci-built: yes to the maintainers CI built it under, $CI_MAINT, the AUR stand-in's by default: none)
+stub auto-update-aur '[ "$1" = --ci-built ] && { echo "$*" >>"'"$t"'/ci"; [ "$4" = "${CI_MAINT:--:}" ]; exit; }
+    echo "$*" >>"'"$t"'/fetch"; [ "$1" = --fetch ] && mkdir -p "$2/${3%%=*}" &&
     printf "pkgrel=1\npkgrel+=.2\n" >"$2/${3%%=*}/PKGBUILD"'
 export AUTO_UPDATE_AUR=$t/bin/auto-update-aur
 # (a build folder a run cut off left, hours old, taken away; one of a run going on now, and anything else there, kept)
@@ -190,6 +192,12 @@ grep -q -- "-Ui --noconfirm in quickshell-git$" "$t/paru" && ! grep -q "aur/quic
     fail "[agros]'s Quickshell not built from those build files: $(cat "$t/paru")"
 grep -q -- "-S --rebuild --noconfirm aur/caelestia-shell in" "$t/paru" || fail "the AUR's own not rebuilt: $(cat "$t/paru")"
 [[ -z $(compgen -G "$t/home/.cache/agros-rebuild.*") ]] || fail "the rebuild's build folder left behind"
+grep -qx -- "--ci-built quickshell-git quickshell-git -:" "$t/ci" || fail "not asked whether CI built it under its maintainers: $(cat "$t/ci" 2>/dev/null)"
+# ...not under maintainers CI didn't build it with (or a change of them waiting there): not fetched, said
+rm -f "$t/paru" "$t/fetch" "$t/state/quickshell-qt"
+out=$(qt 6.9.0 --qt-mark && CI_MAINT=alice: qt 6.10.0 --qt-rebuild 2>&1) && fail "a rebuild under maintainers CI didn't build it with reported success"
+[[ $out == *"quickshell-git: its AUR maintainers aren't the ones AgrOS's CI built it under"* && ! -e $t/fetch ]] ||
+    fail "[agros]'s Quickshell fetched under maintainers CI didn't build it with: $out $(cat "$t/fetch" 2>/dev/null)"
 # One CI relabelled (1.2.1, a release makepkg can't make): not built here at an older one, said; nothing else changes
 rm -f "$t/paru" "$t/state/quickshell-qt"
 sed -i 's/0.2.1.r5.gabc1234-1.2"/0.2.1.r5.gabc1234-1.2.1"/' "$t/bin/pacman"

@@ -1798,7 +1798,10 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   signature checked (only a 404, nothing published yet, starts it afresh: everyone taken as they are; a package added
   to `aur/packages.txt` is taken as it is too, adding it was its review), with the last day the AUR answered (the AUR
   down: the record as it was, those held still held). Not in the held issue (nothing went wrong); the Friday status
-  lists each one, until when.
+  lists each one, until when. Machines read that record too (`auto-update` fetches it at each boot, its signature
+  checked): a rebuild of one of these for a new Qt or Python, at the boot (`auto-update-aur`) or in `update-apps`, goes
+  ahead only while its AUR maintainers are the ones CI last built it under and no change waits; otherwise the new
+  runtime waits, as for any rebuild that can't be done.
 - **On CachyOS's packages** (the agros, repo and test jobs' first step): CachyOS's x86-64-v3 repos above `[cachyos]`
   and Arch's, as the installer sets up a machine whose CPU has them (most). `[agros]`'s AUR builds are built against
   them and the tests run on them: CachyOS rebuilds Arch's packages a day or more later, Qt among them, whose private

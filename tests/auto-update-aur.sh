@@ -129,6 +129,9 @@ exit 0
 ' >"$t/bin/quickshell"; chmod +x "$t/bin/quickshell"
 aur=$t/au/aur
 build=$t/au/aur-build
+# (CI's record of [agros]'s AUR packages' maintainers: Quickshell's as the AUR stand-in has them, none)
+export AGROS_AUR_MAINTAINERS=$t/ci-maintainers
+echo 'quickshell-git -:' >"$AGROS_AUR_MAINTAINERS"
 
 # A new Qt in the download: Quickshell rebuilt for it (not darkly-bin, prebuilt; not kconfig, a repo's), and equibop's
 # newer version; as the user, in the sandbox, the download's packages unpacked under it (a new dependency the
@@ -264,6 +267,19 @@ grep -q -- "--fetch $build quickshell-git=0.3.0.r5.gabc1234-1.2$" "$t/calls" && 
 [[ $(cat "$aur/failed") == "quickshell-git: its version installed, 0.3.0.r5.gabc1234-1.2, couldn't be found on the AUR: not rebuilt for the new qt6-base 6.10.0-1" ]] ||
     fail "the version not found not said: $(cat "$aur/failed" 2>/dev/null)"
 [[ $(cat "$aur/built") == "equibop 1.1-1" ]] && ! grep -q '^built quickshell' "$t/calls" || fail "built: $(cat "$aur/built" 2>/dev/null)"
+# ...not rebuilt at all from build files CI didn't build it under (fetched, nothing of theirs run): a change of its
+# maintainers waiting in CI's record (CI holds it), maintainers other than CI's, no record; equibop still built
+for rec in 'quickshell-git -: mallory: 2026-11-20' 'quickshell-git alice:' ''; do
+    printf '%s\n' "$rec" >"$AGROS_AUR_MAINTAINERS"; : >"$t/calls"
+    FOREIGN=equibop AGROS_PKGS=quickshell-git AGROS_HAVE=0.3.0.r5.gabc1234-1.2 PENDING="qt6-base 6.9.0-1 -> 6.10.0-1" \
+        "$t/auto-update-aur" "$t/db" >"$t/out" 2>&1 && fail "a rebuild CI didn't build under reported success ($rec)"
+    [[ $(cat "$aur/failed") == "quickshell-git: its AUR maintainers aren't the ones AgrOS's CI built it under, or a change of them waits there: not rebuilt for the new qt6-base 6.10.0-1" ]] &&
+        ! grep -q -- "--fetch $build quickshell-git" "$t/calls" && grep -q -- "--fetch $build equibop$" "$t/calls" ||
+        fail "[agros]'s Quickshell fetched for a rebuild under maintainers CI didn't build it with ($rec): $(cat "$aur/failed" 2>/dev/null) $(grep -- '--fetch' "$t/calls")"
+done
+echo 'quickshell-git -:' >"$AGROS_AUR_MAINTAINERS"
+"$t/auto-update-aur" --ci-built quickshell-git quickshell-git -: && ! "$t/auto-update-aur" --ci-built quickshell-git quickshell-git bob: ||
+    fail "--ci-built doesn't answer by CI's record"
 # A build that comes out older than the AUR's version: not taken (a planned one missing fails its base)
 aur_has quickshell-git=0.5-1
 FOREIGN=quickshell-git PENDING="foo 1-1 -> 2-1" "$t/auto-update-aur" "$t/db" >"$t/out" 2>&1 && fail "a build older than planned reported success"

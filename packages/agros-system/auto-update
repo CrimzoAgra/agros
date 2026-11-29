@@ -683,6 +683,18 @@ while read -r server; do
     break
 done < <(pacman-conf --repo agros Server 2>/dev/null)
 rm -f "$archok.new" "$archok.new.sig"
+# CI's record of [agros]'s AUR packages' maintainers (agros-aur-maintainers, signed as above): auto-update-aur and
+# update-apps rebuild one of them for a new runtime only under the maintainers CI built it with. None taken: the copy
+# kept (none: no such rebuild, the new runtime waits)
+aurmaint=/var/lib/agros/agros-aur-maintainers
+while read -r server; do
+    curl -fsS --connect-timeout 10 -m 30 --max-filesize 1000000 -o "$aurmaint.new" "$server/agros-aur-maintainers" 2>/dev/null &&
+        curl -fsS --connect-timeout 10 -m 30 -o "$aurmaint.new.sig" "$server/agros-aur-maintainers.sig" 2>/dev/null &&
+        gpgv --keyring "$keyring" "$aurmaint.new.sig" "$aurmaint.new" >/dev/null 2>&1 || continue
+    chmod 644 "$aurmaint.new" && mv -f "$aurmaint.new" "$aurmaint"
+    break
+done < <(pacman-conf --repo agros Server 2>/dev/null)
+rm -f "$aurmaint.new" "$aurmaint.new.sig"
 
 # system and CachyOS gaming packages, the NVIDIA driver too: downloaded now, installed at shutdown (only once this
 # finished: its mark, complete).
