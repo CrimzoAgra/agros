@@ -41,11 +41,17 @@ steam=$home/.local/share/Steam
 mkdir -p "$steam/steamapps" "$steam/userdata/1/config" "$home/.local/share/lutris"
 printf '"AppState"\n{\n\t"appid"\t\t"100"\n\t"name"\t\t"A Game"\n}\n' >"$steam/steamapps/appmanifest_100.acf"
 printf '"AppState"\n{\n\t"appid"\t\t"228980"\n\t"name"\t\t"Steamworks Common Redistributables"\n}\n' >"$steam/steamapps/appmanifest_228980.acf"
+# (and a second library whose path holds brackets, "Games [SSD]": a glob pattern if not escaped, matching nothing)
+lib2="$t/Games [SSD]"
+mkdir -p "$lib2/steamapps"
+printf '"AppState"\n{\n\t"appid"\t\t"200"\n\t"name"\t\t"B Game"\n}\n' >"$lib2/steamapps/appmanifest_200.acf"
+printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$steam" "$lib2" >"$steam/steamapps/libraryfolders.vdf"
 fix=$home/.local/bin/nvidia-shader-fix me=$home/.local/bin/game-hdr
 printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{\n\t\t\t\t\t"100"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LaunchOptions"\t\t"%s %%command%%"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' "$fix" >"$steam/userdata/1/config/localconfig.vdf"
 HOME=$home python3 "$here/.local/bin/game-hdr" --install
 conf=$steam/userdata/1/config/localconfig.vdf
 grep -qF "\"$fix $me %command%\"" "$conf" || fail "not in the game's launch options beside nvidia-shader-fix: $(grep LaunchOptions "$conf")"
+grep -A3 '"200"' "$conf" | grep -qF "$me %command%" || fail "a game in a library whose path holds brackets left out: $(cat "$conf")"
 grep -q '"228980"' "$conf" && fail "put in a redistributables' entry"
 before=$(cat "$conf")
 HOME=$home python3 "$here/.local/bin/game-hdr" --install

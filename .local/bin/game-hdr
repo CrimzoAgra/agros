@@ -73,7 +73,8 @@ def install() -> None:
     fix = load("nvidia-shader-fix")
     games = []
     for lib in fix.libraries():
-        for manifest in glob.glob(f"{lib}/steamapps/appmanifest_*.acf"):
+        # (escaped: a library at "Games [SSD]" was read as a pattern, matching nothing, as steam-installed-games found)
+        for manifest in glob.glob(f"{glob.escape(lib)}/steamapps/appmanifest_*.acf"):
             try:
                 text = open(manifest, encoding="utf-8", errors="replace").read()
             except OSError:

@@ -280,7 +280,8 @@ def main():
 
     def watch():
         # Epic gone, or its own icon there: this one goes. The games listed again meanwhile (one installed or removed)
-        if not epic()[0] and not epic()[1] or wine_icon_shown():
+        umu, exes = epic()  # (one /proc scan, not two)
+        if not umu and not exes or wine_icon_shown():
             loop.quit()
             return False
         refresh()
