@@ -120,7 +120,16 @@ ClippingRectangle {
 
     // (a drag let go of as the list changes under it, a window opening or closing: its places are positions, and the
     // drop moved, or pinned, the app that had come to be there)
+    // Shown anew only when something it shows changed: items are made again on every refresh of the windows (a title
+    // changing, a window on another screen), and each time every cell's bindings ran again, on every screen. (A
+    // cell's window is the live toplevel: what it shows of it follows it without this)
+    property string shownKey
     onItemsChanged: {
+        const key = JSON.stringify([monitor?.activeWorkspace?.id ?? -1, items.map(i => [i.uid, i.key ?? "", i.entry?.id ?? "",
+            !!i.pinned, i.win?.address ?? "", (i.wins ?? []).map(t => [t.address, t.workspace?.name ?? "", !!t.activated])])]);
+        if (key === shownKey)
+            return;
+        shownKey = key;
         if (dragFrom >= 0)
             dragFrom = dragTo = -1;
         show();
