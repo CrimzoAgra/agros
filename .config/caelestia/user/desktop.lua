@@ -2,14 +2,11 @@
 
 -- Desktop widgets (~/.config/quickshell/widgets): blur behind their cards only, not the whole layer
 hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_alpha = 0.2 })
--- A floating window's blur from the wallpaper and shell alone, as a tiled one's (Hyprland's cached blur of them), not
--- the windows under it too: every window is see-through (99.6%), so a floating browser playing a video had all under it
--- blurred again at each of its frames (at 300 Hz in HDR, about 20% of an RTX 2060 more)
-hl.config({ decoration = { blur = { xray = true } } })
--- (not for what sits over the windows and fades out: the shell's panels when see-through, Fuzzel's clipboard and emoji
--- pickers; their blur stood at full strength, the wallpaper in their shape, over the windows till the fade ended, as the
--- switcher's did: keys.lua)
-hl.layer_rule({ match = { namespace = "^(caelestia-drawers|launcher)$" }, xray = false })
+-- No blur xray (Caelestia's decoration:blur:xray stays off): with it, a window's blur behind it was the wallpaper
+-- alone, and Hyprland draws a blur at full strength whatever the opacity (blur:ignore_opacity), so a window opening or
+-- closing, the Alt+Tab switcher, the shell's panels and Fuzzel fading out showed the wallpaper in their shape over the
+-- windows. What it saved, a floating video's every frame blurring all under it, the browsers and video apps being
+-- drawn whole does better (apps.lua)
 -- The Settings app's HDR calibration (the shell's AgrosHdrCalibrate.qml, over a whole screen): there at once, not
 -- slid in. Its pattern is a screen shader's (hdr-pattern), in its place from the start, and stood there alone while
 -- the window was still on its way

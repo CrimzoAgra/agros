@@ -460,12 +460,16 @@ local zones = { left = { 0, 0, 1, 2 }, right = { 1, 0, 1, 2 }, bottom = { 0, 1, 
 -- Another screen at that point (beside or above this one: a window, or the pointer, may go on across there), across
 -- monitors.lua's gap between screens too (crossing.lua takes the pointer over it)
 local function screen_beyond(m, px, py)
-    -- (the widest seam monitors.lua left: two gaps where rows of different screens meet one)
+    -- (the widest seam monitors.lua left: two gaps where rows of different screens meet one. Across the side probed
+    -- only, the point's just past it: widened along it too, a screen past a corner took a stretch of this edge's zones)
     local g = math.max(dots.screen_gap or 0, dots.screen_seam or 0)
+    local mw = screen_size(m)
+    local gx = (px < m.x or px >= m.x + mw) and g or 0
+    local gy = gx == 0 and g or 0
     for _, o in ipairs(hl.get_monitors() or {}) do
         if o.name ~= m.name then
             local ow, oh = screen_size(o)
-            if px >= o.x - g and px < o.x + ow + g and py >= o.y - g and py < o.y + oh + g then return true end
+            if px >= o.x - gx and px < o.x + ow + gx and py >= o.y - gy and py < o.y + oh + gy then return true end
         end
     end
     return false

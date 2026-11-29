@@ -25,10 +25,7 @@ function dots.switcher_open(open)
     pcall(hl.unbind, "SUPER + mouse:272")
     if not open then hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true }) end
 end
--- The switcher's blur from what's under it, windows too, not the wallpaper alone (desktop.lua's xray): Hyprland draws
--- a blur at full strength while its layer fades out (decoration:blur:ignore_opacity), and the wallpaper in its shape
--- stood over the windows till the fade ended
-hl.layer_rule({ match = { namespace = "workspace-switcher" }, blur = true, ignore_alpha = 0.3, animation = "fade", xray = false })
+hl.layer_rule({ match = { namespace = "workspace-switcher" }, blur = true, ignore_alpha = 0.3, animation = "fade" })
 hl.on("hyprland.start", function() hl.exec_cmd("qs -c switcher -d") end)
 
 -- Scroll Lock as a real lock with its keyboard light, like Caps and Num Lock (~/.local/bin/scroll-lock makes

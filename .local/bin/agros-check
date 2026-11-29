@@ -36,7 +36,7 @@ deprecated=$(hyprctl deprecated-config 2>/dev/null)
 # Title bars on floating windows (user/titlebars.lua): the plugin, loaded by hyprbars-build --login at login. Not
 # while that's still building it (offline at the update: cloned and built at login, minutes): it loads it then, or
 # says itself that it couldn't
-pgrep -u "$UID" -f "[h]yprbars-build" >/dev/null ||
+pgrep -u "$UID" -f "bash [^ ]*/hyprbars-build( |$)" >/dev/null ||
     hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]; .name == "hyprbars")' >/dev/null ||
     problems+=("Title bar plugin not loaded (see ~/.cache/hyprbars-build.log, or run hyprbars-build)")
 
