@@ -227,6 +227,9 @@ grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" || fail "the boots 
 lists; : >"$t/calls"
 TRIAL_PENDING=1 "$t/auto-update" --install >/dev/null || fail "the install while the boots are watched failed"
 [[ ! -s $t/calls ]] && grep -q "not confirmed yet: nothing installed" "$t/log" || fail "installed while the boots are watched: $(cat "$t/calls")"
+# (counted as a skipped shutdown: agros-check says it after 3, a machine that never confirms one not waiting unsaid)
+[[ $(cut -d' ' -f1 "$t/au/skipped" 2>/dev/null) =~ ^[0-9]+$ ]] || fail "a pending boot check not counted as a skip: $(cat "$t/au/skipped" 2>&1)"
+rm -f "$t/au/skipped"
 # An update rolled back (boot-rollback's note, a day ago): the restored system's ready download not installed, and the
 # boot downloads nothing for the system, until 3 days after it (7 after a second in a row)
 lists; : >"$t/calls"
@@ -297,8 +300,11 @@ rm "$t/retired"
 
 # A failed install: pacman's lists back as they were (not newer than its packages), and written down with pacman's reason
 lists; : >"$t/calls"
+echo new >"$t/au/db/sync/added.db"  # (a repo newly in pacman.conf: pacman had no list of it)
 PACMAN_RC=1 "$t/auto-update" --install && fail "a failed install reported success"
 [[ $(cat "$t/pac/sync/core.db") == old ]] || fail "pacman's package lists not put back after a failed install"
+[[ ! -e $t/pac/sync/added.db ]] || fail "a newly added repo's list left behind after a failed install"
+rm -f "$t/au/db/sync/added.db"
 # (its boots watched all the same: pacman may have got part of it in)
 grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" || fail "the boots after a failed install not watched: $(cat "$t/calls")"
 [[ $(res) == "failed "*"error: boom" ]] || fail "a failed install not written down: $(res)"

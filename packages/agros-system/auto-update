@@ -58,7 +58,7 @@ if [[ -d $db/local && ! -L $db/local ]]; then
         rm -rf "$db/local"
     fi
 fi
-ln -sfn /var/lib/pacman/local "$db/local"
+ln -sfnT /var/lib/pacman/local "$db/local"
 
 # pacman's own lists an install replaced, kept until it's over ("installing" while it runs): an install that fails, or
 # is cut off (shutdown's time limit, a power cut), must leave pacman on the lists its packages came from, not newer
@@ -87,6 +87,11 @@ restore() {
         # (one this put back, older than the download it took out: the next install takes that download again)
         sha256sum <"$f" >"$au/copied/${f##*/}.sum"
     done
+    # (and a repo's list pacman had none of before, a repo newly in pacman.conf: taken out again, not left newer than
+    # its packages)
+    while read -r f; do
+        [[ $f == *.db ]] && rm -f "/var/lib/pacman/sync/$f" "/var/lib/pacman/sync/$f.sig"
+    done < <(cat "$prev/added" 2>/dev/null)
     settled
 }
 # (the AUR builds' repo list too, put there for the install alone)
@@ -321,7 +326,9 @@ if [[ ${1:-} == --install ]]; then
     unfinished() { local e; e=$(plain 2>/dev/null <"$au/download-failed"); echo "the boot's download didn't finish${e:+ ($e)}"; }
     # (nor in the days after an update was rolled back: the restored system has that download, ready, in it)
     ! hold=$(rollback_hold) || { echo "$hold: nothing installed"; exit 0; }
-    ! hold=$(trial_pending) || { echo "$hold: nothing installed"; exit 0; }
+    # (the last update's boots not confirmed yet: counted as a skip, so agros-check says it after 3, a machine never
+    # reaching the desktop, used only at the login screen or over SSH, waiting for good otherwise)
+    ! hold=$(trial_pending) || skip "$hold"
     [[ -e $db/complete || -s $db/keyrings ]] || skip "$(unfinished)"
     # (nor while something else using pacman holds its lock: its lists would change under it)
     ! holder=$(held) || skip "something using pacman still ran ($holder)"
@@ -355,6 +362,7 @@ if [[ ${1:-} == --install ]]; then
         for x in "$dst" "$dst.sig"; do
             [[ ! -e $x ]] || cp -a "$x" "$prev/" || skip "pacman's package lists couldn't be kept aside (a full disk?)"
         done
+        [[ -e $dst ]] || echo "$name" >>"$prev/added" || skip "pacman's package lists couldn't be kept aside (a full disk?)"
         new+=("$f")
     done
     sync -f "$prev" "$pacdb/sync"
@@ -747,12 +755,12 @@ if ((synced)); then
             # made a folder of its own there, its entries in it and pacman's own half made; above)
             if rm -f "$db/local" && mkdir "$db/local" && mount --bind "$pacdb/local" "$db/local" &&
                 LC_ALL='' LC_MESSAGES=C pacman -S --needed --noconfirm --dbpath "$db" -- "${first[@]}"; then
-                umount "$db/local"; rmdir "$db/local"; ln -sfn "$pacdb/local" "$db/local"
+                umount "$db/local"; rmdir "$db/local"; ln -sfnT "$pacdb/local" "$db/local"
                 rm -f "$pacdb/db.lck"
                 SECONDS=$SECONDS AGROS_SELF_UPDATED=1 exec "$0" "$@"
             fi
             ! mountpoint -q "$db/local" || umount "$db/local"
-            [[ -L $db/local ]] || { rmdir "$db/local" 2>/dev/null; ln -sfn "$pacdb/local" "$db/local"; }
+            [[ -L $db/local ]] || { rmdir "$db/local" 2>/dev/null; ln -sfnT "$pacdb/local" "$db/local"; }
             rm -f "$pacdb/db.lck"
             echo "!! AgrOS's update code couldn't be installed first: the update goes on with the code it has"
         fi
