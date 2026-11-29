@@ -27,6 +27,10 @@ cp -r "$here/packages/agros-system/aur-agros-patch" "$here/packages/agros-system
 stub agros-each-user 'case $1 in --list) echo "list" >>'"$t"'/calls; echo someone ;; --as) echo "as $2" >>'"$t"'/calls; shift 2
     while [ "$1" = --fd ]; do shift 2; done; "$@" | tr -d "\000-\010\013-\037\177"; exit "${PIPESTATUS:-0}" ;; esac'
 export AGROS_EACH_USER=$t/bin/agros-each-user AGROS_AUR_USER=$me
+# (no Updates install running: the download's wait for one asks these; the machine's own would hold the test up while
+# an Updates run of yours goes on)
+stub systemctl 'exit 3'
+stub systemd-inhibit 'exit 0'
 # Through PAM (a logind session for the user, out of the service's cgroup): never
 for c in runuser sudo su; do stub "$c" 'echo "PAM '"$c"'" >>'"$t"'/calls; exit 1'; done
 # pacman, on the download's lists: what it brings ($PENDING), the foreign ones ($FOREIGN), [agros]'s ($AGROS_PKGS, each

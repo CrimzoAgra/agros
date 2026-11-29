@@ -143,7 +143,7 @@ evade() {  # evade <name> <metadata printf format>: a new version so written, re
     # shellcheck disable=SC2059  # (the format is the case)
     printf "$2" >"$t/newmeta"
     mkdir -p "$t/fetched-$1"
-    out=$(fbu --fetch "$t/fetched-$1" 2>&1) || true
+    out=$(fbu --fetch "$t/fetched-$1" 2>&1) || fail "--fetch failed on a version held for asking more access ($1): $out"
     [[ ! -s $t/fetched-$1/fetched && $out == *"com.x.App: its new version asks for more access ($3): update it from Updates"* ]] ||
         fail "a version asking for more access ($1) fetched at boot, or not said: $out"
 }

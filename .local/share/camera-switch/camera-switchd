@@ -102,6 +102,13 @@ def _apply(on: bool) -> None:
         os.replace(STATE + ".new", STATE)
     except OSError as e:
         print(f"camera-switchd: the switch's position not saved ({e})", flush=True)
+        # (switched off: the old "on" taken away at least, which a full disk allows; none reads as off, to the udev rule
+        # as the camera comes back after waking, and at boot)
+        if not on:
+            try:
+                os.unlink(STATE)
+            except OSError:
+                pass
     d = camera_dir()
     if d:
         try:

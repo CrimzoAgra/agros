@@ -291,7 +291,12 @@ for what in sleep:shutdown:handle-lid-switch sleep:shutdown; do
     break
 done
 # (and the boot's downloads looked at again, now that its AUR builds' download waits on that inhibitor: one that began
-# while this listed the AUR apps above)
+# while this listed the AUR apps above. Once logind lists it, up to 2 s: started in the background, a look before then
+# let the AUR builds' download start beside this)
+for _ in {1..20}; do
+    [[ -z $inhibitor ]] || grep -q '^ *Updates ' <<<"$(systemd-inhibit --list --no-legend 2>/dev/null)" && break
+    sleep 0.1
+done
 while downloading; do sleep 5; done
 # (what's installed before: the packages this run updates, the runtimes among them and their repos' rebuilds for them)
 before=$(pacman -Q 2>/dev/null)
