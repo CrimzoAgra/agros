@@ -576,7 +576,9 @@ out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-o
 # the four windows and the bar's side were skipped with it) and its wallpaper (drawn by WallpaperImpl, whose source is
 # its own): copies of the installed files made as main has them
 m=$t/main2 mu=modules/utilities/Wrapper.qml mw=modules/background/Wallpaper.qml mb=modules/background/Background.qml
-mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}"
+mr=modules/utilities/cards/Record.qml
+mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}" "$m/src/${mr%/*}"
+cp "/etc/xdg/quickshell/caelestia/$mr" "$m/src/$mr"
 sed 's/^    readonly property bool shouldBeActive: screenState.sidebar || (\(screenState.utilities.*\))$/    readonly property bool showUtils: \1\n    readonly property bool shouldBeActive: screenState.sidebar || showUtils/' \
     "/etc/xdg/quickshell/caelestia/$mu" >"$m/src/$mu"
 grep -q 'shouldBeActive: screenState.sidebar || showUtils$' "$m/src/$mu" || fail "test setup: the utilities panel's shouldBeActive not found"

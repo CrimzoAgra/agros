@@ -1636,7 +1636,25 @@ def sidebar_notifs_only():
     # below the screen and fully transparent, which Qt doesn't draw
     old = "    visible: offsetScale < 1\n"
     s = swap(s, old, "    visible: true\n", "utilities visible")
-    return {rel: s}
+    # Built while hidden, its recorder card held Caelestia's recorder check (pidof every second, meant only while the
+    # panel shows) for good: held only while the panel is open
+    card = "modules/utilities/cards/Record.qml"
+    r = swap(read(card), """    Ref {
+        service: Recorder
+    }
+""", """    // caelestia-overlay (sidebar_notifs_only): the recorder checked only while the panel is open (it stays built)
+    readonly property bool agrosShown: root.screenState.utilities
+    onAgrosShownChanged: Recorder.refCount += agrosShown ? 1 : -1
+    Component.onCompleted: {
+        if (agrosShown)
+            Recorder.refCount++;
+    }
+    Component.onDestruction: {
+        if (agrosShown)
+            Recorder.refCount--;
+    }
+""", "the recorder card's hold")
+    return {rel: s, card: r}
 
 
 def amoled():
