@@ -122,10 +122,13 @@ ClippingRectangle {
     // drop moved, or pinned, the app that had come to be there)
     // Shown anew only when something it shows changed: items are made again on every refresh of the windows (a title
     // changing, a window on another screen), and each time every cell's bindings ran again, on every screen. (A
-    // cell's window is the live toplevel: what it shows of it follows it without this)
+    // cell's window is the live toplevel: what it shows of it follows it without this). An app file's icon and name in
+    // it too, not its id alone: your own copy of an app's file (Equibop's as Discord, VSCodium's logo) has the
+    // package's id, and the dock that had the package's first kept its icon for good
     property string shownKey
     onItemsChanged: {
         const key = JSON.stringify([monitor?.activeWorkspace?.id ?? -1, items.map(i => [i.uid, i.key ?? "", i.entry?.id ?? "",
+            i.entry?.icon ?? "", i.entry?.name ?? "",
             !!i.pinned, i.win?.address ?? "", (i.wins ?? []).map(t => [t.address, t.workspace?.name ?? "", !!t.activated])])]);
         if (key === shownKey)
             return;

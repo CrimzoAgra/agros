@@ -576,6 +576,10 @@ done
 python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["lock"].get("hideNotifs") is not True)' \
     "$here/.config/caelestia/shell.json" || fail "the lock screen shows what notifications say (shell.json: lock.hideNotifs not on)"
 lock_hides_notifs() { grep -q '^ *visible: !Config.lock.hideNotifs$' <<<"$(sed -n '/^ *StyledListView {$/,/^ *delegate: NotifGroup {}$/p' "$1")"; }
+# The dock shown anew when an app's icon or name changes, not its file's id alone: your own copy of an app's file (Equibop
+# as Discord, VSCodium's logo) has the package's id, and the dock kept the package's icon
+grep -q 'i.entry?.icon ?? "", i.entry?.name ?? ""' "$dst/modules/bar/components/Dock.qml" ||
+    fail "the dock's change key misses an app's icon and name: your own app files' icons kept the package's"
 lock_hides_notifs "$dst/modules/lock/NotifDock.qml" ||
     fail "the lock screen's notification list doesn't go by lock.hideNotifs: $(grep -n 'hideNotifs\|NotifGroup' "$dst/modules/lock/NotifDock.qml")"
 
