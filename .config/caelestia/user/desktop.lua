@@ -13,12 +13,19 @@ hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/widgets-start") end
 -- config reload: a main screen set in the Settings app, screens plugged in, reload it)
 -- Code: ~/.local/share/caelestia-greeter (installed by the agros-greeter package)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/greeter-theme-sync") end)
-hl.on("config.reloaded", function() hl.exec_cmd("~/.local/bin/greeter-theme-sync") end)
 
 -- The main screen as XWayland's primary one, the screen Wine's full screen games are drawn for (with none, another
 -- screen's size: the game on part of the screen, clicks elsewhere). Again at each config reload, as above
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/xwayland-primary") end)
-hl.on("config.reloaded", function() hl.exec_cmd("~/.local/bin/xwayland-primary") end)
+-- Both at a reload once the reloads stop, 2 s after the last: a reload drops the timer of the one before. A dragged HDR
+-- slider in the Settings app reloads about 4 times a second, and the two start some 25 processes each time
+hl.on("config.reloaded", function()
+    if not hl.timer or dots.verifying then return end
+    hl.timer(function()
+        hl.exec_cmd("~/.local/bin/greeter-theme-sync")
+        hl.exec_cmd("~/.local/bin/xwayland-primary")
+    end, { timeout = 2000, type = "oneshot" })
+end)
 -- (and as a screen comes back: XWayland makes its outputs anew without a primary, and the reload for it waits while a
 -- game runs, the very time Wine needs one: clicks off, the pointer offset)
 hl.on("monitor.added", function() hl.exec_cmd("~/.local/bin/xwayland-primary") end)

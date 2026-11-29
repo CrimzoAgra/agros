@@ -66,13 +66,18 @@ say(c.step({ x = 2625, y = 1000 }, { x = 2626, y = 1000 }))       -- ...and back
     # The gap itself (monitors.lua): each screen placed in the Settings app moved on by it past every screen edge before
     # it; none while a screen has no position of its own there
     gaps() { cd "$here" && HOME=$t lua -e '
-hl = { config = function() end, get_monitors = function() return {
-         { name = "DP-1", description = "MSI X", width = 2560, height = 1440, scale = 1, transform = 0 },
-         { name = "HDMI-A-1", description = "Sam Y", width = 1920, height = 1080, scale = 1, transform = 0 } } end,
+local list = { { name = "DP-1", description = "MSI X", width = 2560, height = 1440, scale = 1, transform = 0 },
+               { name = "HDMI-A-1", description = "Sam Y", width = 1920, height = 1080, scale = 1, transform = 0 } }
+local v = { ["screens.MSI X.position"] = os.getenv("MSI") or "0x187", ["screens.Sam Y.position"] = os.getenv("SAM") or "2560x0",
+            ["screens.Sam Y.transform"] = os.getenv("SAMT") or "3" }
+-- (a third: LAP its position, LAPW and LAPH its size)
+if os.getenv("LAP") then
+    list[3] = { name = "eDP-1", description = "Lap Z", width = tonumber(os.getenv("LAPW")), height = tonumber(os.getenv("LAPH")), scale = 1, transform = 0 }
+    v["screens.Lap Z.position"] = os.getenv("LAP")
+end
+hl = { config = function() end, on = function() end, get_monitors = function() return list end,
        monitor = function(r) if (r.output or ""):match("^desc:") then io.write(r.output, " ", r.position, "\n") end end,
        bind = function() end }
-local v = { ["screens.MSI X.position"] = "0x187", ["screens.Sam Y.position"] = os.getenv("SAM") or "2560x0",
-            ["screens.Sam Y.transform"] = "3" }
 dots = { setting = function(k) return v[k] end,
          settings = function(p) local o = {} for k, x in pairs(v) do if k:sub(1, #p) == p then o[k] = x end end return o end }
 dofile(".config/caelestia/user/monitors.lua")'; }
@@ -80,6 +85,15 @@ dofile(".config/caelestia/user/monitors.lua")'; }
     # (the other one under it instead: the gap down, not across)
     [[ $(SAM=none gaps) == $'desc:MSI X 0x187\ndesc:Sam Y auto' ]] || fail "a gap with a screen not placed: $(SAM=none gaps)"
     [[ $(SAM=0x1627 gaps) == $'desc:MSI X 0x187\ndesc:Sam Y 0x1691' ]] || fail "a screen below: $(SAM=0x1627 gaps)"
+    # Three: one beside the big one, one under it: each one gap from the big one, not two (the side one's edge counted
+    # for the one under it, which crossing.lua then couldn't reach)
+    out=$(MSI=0x0 SAM=2560x0 SAMT=0 LAP=320x1440 LAPW=1920 LAPH=1200 gaps)
+    [[ $out == $'desc:MSI X 0x0\ndesc:Sam Y 2624x0\ndesc:Lap Z 320x1504' ]] || fail "three screens: not one gap each: $out"
+    # (a step: each on from the one it touches, so the last two aren't left touching with no gap)
+    # (a step: the big one, the upright one beside it, a third beside that one below the big one's bottom: each on from
+    # the one it touches, so the last two aren't left touching with no gap)
+    out=$(MSI=0x0 SAM=2560x0 SAMT=1 LAP=3640x1440 LAPW=1920 LAPH=1080 gaps | sed 's/^desc:[^ ]* [^ ]* //')
+    [[ $out == $'0x0\n2624x0\n3768x1440' ]] || fail "a step of screens: not one gap at each seam: $out"
 else
     skipped "no lua: the pointer's crossing not checked"
 fi

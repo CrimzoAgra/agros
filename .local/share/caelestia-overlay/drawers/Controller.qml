@@ -147,8 +147,11 @@ Scope {
                 continue;
             const alongX = o.x < s.x + s.width && o.x + o.width > s.x;
             const alongY = o.y < s.y + s.height && o.y + o.height > s.y;
-            if ((side === "top" && alongX && o.y + o.height === s.y) || (side === "bottom" && alongX && o.y === s.y + s.height)
-                    || (side === "right" && alongY && o.x === s.x + s.width) || (side === "left" && alongY && o.x + o.width === s.x))
+            // (touching, or across monitors.lua's gap between screens placed in the Settings app: 64 px, crossed by
+            // crossing.lua as the pointer reaches the edge)
+            const near = (a, b) => b - a >= 0 && b - a <= 65;
+            if ((side === "top" && alongX && near(o.y + o.height, s.y)) || (side === "bottom" && alongX && near(s.y + s.height, o.y))
+                    || (side === "right" && alongY && near(s.x + s.width, o.x)) || (side === "left" && alongY && near(o.x + o.width, s.x)))
                 return true;
         }
         return false;
