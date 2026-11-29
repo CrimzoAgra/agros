@@ -116,7 +116,7 @@ ColumnLayout {
 
                 captureSource: root.shows(previewBox.modelData) ? previewBox.modelData.wayland : null // qmllint disable unresolved-type
                 // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
-                layer.enabled: AgrosHdr.dim(previewBox.modelData.lastIpcObject) > 0 || AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) < 0
+                layer.enabled: AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) < 0 // (the veil below needs no layer)
                 layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) }
 
                 Rectangle {
@@ -195,7 +195,7 @@ ColumnLayout {
 
                         captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type
                         // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
-                        layer.enabled: AgrosHdr.dim(tile.modelData.lastIpcObject) > 0 || AgrosHdr.desaturate(tile.modelData.lastIpcObject) < 0
+                        layer.enabled: AgrosHdr.desaturate(tile.modelData.lastIpcObject) < 0 // (the veil below needs no layer)
                         layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(tile.modelData.lastIpcObject) }
 
                         Rectangle {

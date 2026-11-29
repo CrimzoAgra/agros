@@ -631,19 +631,29 @@ def lock_cursor():
         color: Colours.palette.m3primary
         visible: !root.pam.passwd.active && root.pam.state !== Pam.MaxTries
 
-        // Solid while typing, then blinks
+        // Solid while typing, then blinks, for 10 s after the last key (then solid till the next): blinking for good, a
+        // locked screen still on redrew its window for every blink (as cursor_blink_rest does for text fields)
         Connections {
             function onBufferChanged(): void {
                 blink.restart();
+                blinking.restart();
             }
 
             target: root.pam
         }
 
+        Timer {
+            id: blinking
+
+            running: true
+            interval: 10000
+            onTriggered: textCursor.opacity = 1
+        }
+
         SequentialAnimation on opacity {
             id: blink
 
-            running: textCursor.visible // (not while it checks the password, nor after too many tries)
+            running: textCursor.visible && blinking.running // (not while it checks the password, nor after too many tries)
             loops: Animation.Infinite
             NumberAnimation { to: 1; duration: 0 }
             PauseAnimation { duration: 530 }
@@ -2564,7 +2574,11 @@ def lock_sleep():
             AgrosLock.keyboard -= 1;
     }
 """, before=False)
-    lock = insert(read("modules/lock/Lock.qml"), "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it
+    lock = read("modules/lock/Lock.qml")
+    # (AgrosLock and its import its own too, not only split_windows': with that skipped, this still fits)
+    if "import qs.services\n" not in lock:
+        lock = insert(lock, "import qs.components.misc\n", "import qs.services\n", before=False)
+    lock = insert(lock, "    Pam {\n", """    // caelestia-overlay (lock_sleep): the keyboard handed to the lock again while none of its screens has it
     Timer {
         running: lock.locked && !AgrosLock.sleeping && AgrosLock.keyboard <= 0
         interval: 300
@@ -2573,7 +2587,8 @@ def lock_sleep():
     }
 
 """)
-    return {idle_rel: idle, "modules/lock/LockSurface.qml": surface, "modules/lock/Lock.qml": lock}
+    return {idle_rel: idle, "modules/lock/LockSurface.qml": surface, "modules/lock/Lock.qml": lock,
+            **components("services/AgrosLock.qml")}
 
 
 def battery_suspend():
@@ -3455,6 +3470,15 @@ def split_windows():
     # while it's locked (Drawers.qml's, by AgrosLock.locked). Choosing Sleep left the power menu open behind the lock,
     # its grab taken up again once the shell redrew after waking, and Hyprland gave the keyboard to nothing outside it:
     # typing on the lock screen went nowhere until a click
+    # Menus (a dashboard card's disk menu, ...) inside the hover tracking, as Caelestia puts them in its one window's
+    # interaction wrapper: on a part window's contentItem they were above it, and hovering one left the panel (a
+    # dashboard opened by hovering closed)
+    menu_rel = "components/controls/Menu.qml"
+    out[menu_rel] = swap(read(menu_rel),
+                         "        return contentWin ? contentWin.interactionWrapper : (win as QsWindow).contentItem;\n",
+                         "        const partWin = win as PartWindow; // caelestia-overlay (split_windows): its hover tracking\n"
+                         "        return contentWin ? contentWin.interactionWrapper : partWin ? partWin.interactions : (win as QsWindow).contentItem;\n",
+                         "the menus' parent")
     out |= components("services/AgrosLock.qml")
     lock = swap(read("modules/lock/Lock.qml"), "import qs.components.misc\n", "import qs.components.misc\nimport qs.services\n",
                 "the lock's imports")
@@ -3963,7 +3987,7 @@ def turned_off():
 # Features that build on another's version of a file (or, the utilities sidebar, on its trigger's geometry; the sidebar's
 # shape on the utilities panel's height, known while closed only with sidebar_notifs_only) and don't fit without it: off when that one is off or skipped. Several: it needs one of them (window peek: the dock's or the
 # workspace preview's popout, the previews it works on), off when all are
-NEEDS = {"bar_side": ("split_windows",), "lock_sleep": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "top_edge_one_panel": ("sidebar_from_top",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
+NEEDS = {"bar_side": ("split_windows",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "top_edge_one_panel": ("sidebar_from_top",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
 # ...and features that need every one of a list: off when any of them is off or skipped

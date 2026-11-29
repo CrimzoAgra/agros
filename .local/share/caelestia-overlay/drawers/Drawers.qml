@@ -832,7 +832,7 @@ Variants {
             onTriggered: {
                 const w = Hyprland.activeToplevel;
                 if (w?.address)
-                    Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ window = "address:0x${w.address}" })` : `focuswindow address:0x${w.address}`);
+                    Hypr.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`); // (AgrOS's config is Lua)
             }
         }
 
