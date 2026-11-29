@@ -1045,11 +1045,20 @@ lists; fix || fail "the install with a package to reinstall failed: $(cat "$t/lo
 [[ $(grep -oE '^pacman -Su|^reinstall .*' "$t/calls" | paste -sd,) == "pacman -Su,reinstall -S --noconfirm -- agros/libcava (SNAP_PAC_SKIP=y)" ]] &&
     grep -q '^libcava needs libsndio.so.7, gone from the system: reinstalled from \[agros\] (1.0.0-1)$' "$t/log" ||
     fail "[agros]'s package missing a library not reinstalled after the install, or not said: $(cat "$t/calls") / $(cat "$t/log")"
-lists; QU='' QU_RC=1 fix
+# (the update that took the library through Updates: pacman's installed packages changed since)
+touch -d '+30 sec' "$t/pac/local"; lists; QU='' QU_RC=1 fix
 grep -q '^reinstall ' "$t/calls" || fail "not reinstalled with nothing to install: $(cat "$t/calls")"
 lists; FIX_RC=1 fix || fail "a reinstall that failed failed the update"
 [[ $(res) == "ok "* ]] && grep -q '^!! not reinstalled (libcava): tried again after the next install' "$t/log" ||
     fail "a failed reinstall not said, or the update not ok: $(res) / $(cat "$t/log")"
+# With nothing to install, the tidy-up (soname-broken's look took ~4 s of every shutdown) only when pacman's installed
+# packages changed since the last one that went through (or that one failed: the one just above), not every time
+lists; QU='' QU_RC=1 fix
+grep -q '^reinstall ' "$t/calls" || fail "a failed tidy-up not run again with nothing to install: $(cat "$t/calls")"
+lists; QU='' QU_RC=1 fix
+grep -q '^reinstall ' "$t/calls" && fail "the tidy-up run again with nothing changed since the last one: $(cat "$t/calls")"
+touch -d '+1 min' "$t/pac/local"; lists; QU='' QU_RC=1 fix
+grep -q '^reinstall ' "$t/calls" || fail "the tidy-up not run with pacman's packages changed: $(cat "$t/calls") / $(cat "$t/log")"
 : >"$t/fix/usr/lib/libsndio.so.7"
 lists; fix
 grep -q '^reinstall ' "$t/calls" && fail "reinstalled with all its libraries there: $(cat "$t/calls")"

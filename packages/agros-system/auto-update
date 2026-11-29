@@ -100,7 +100,7 @@ retire() {
     ((${#gone[@]})) || return 0
     echo "removing what AgrOS no longer installs: ${gone[*]}"
     SNAP_PAC_SKIP=y LC_ALL='' LC_MESSAGES=C pacman -Rns --noconfirm -- "${gone[@]}" ||
-        echo "!! not removed (${gone[*]}): tried again after the next install"
+        { echo "!! not removed (${gone[*]}): tried again after the next install"; return 1; }
 }
 # repair: [agros]'s installed packages that no longer load (a library they need gone from the system, and [agros] with
 # a build that loads: soname-broken, which says which and why) reinstalled from it, after an install (or one with
@@ -112,12 +112,25 @@ repair() {
     mapfile -t fix < <(/usr/lib/agros/bin/soname-broken)
     ((${#fix[@]})) || return 0
     SNAP_PAC_SKIP=y LC_ALL='' LC_MESSAGES=C pacman -S --noconfirm -- "${fix[@]}" ||
-        echo "!! not reinstalled (${fix[*]#agros/}): tried again after the next install"
+        { echo "!! not reinstalled (${fix[*]#agros/}): tried again after the next install"; return 1; }
 }
 # etc_merge: the config files an update left beside yours (.pacnew) settled where that's sure (pacnew-merge: the same
 # as yours removed, the package's change merged into yours where they don't overlap, yours kept first), after every
 # install (or one with nothing to install: Updates may have left them). Its failing never fails the update
-etc_merge() { /usr/lib/agros/bin/pacnew-merge || echo "the .pacnew files not looked at (pacnew-merge failed)"; }
+etc_merge() { /usr/lib/agros/bin/pacnew-merge || { echo "the .pacnew files not looked at (pacnew-merge failed)"; return 1; }; }
+# tidy: the three above, with nothing to install, only when pacman's installed packages changed since they last all
+# went through (an install or removal through Updates, which adds or drops entries in its local folder), or one of them
+# failed then: soname-broken alone took ~4 s of every shutdown that had nothing to do. "always": after an install
+tidy() {
+    local now failed=0
+    now=$(stat -c %Y "$pacdb/local" 2>/dev/null)
+    [[ $1 != always && -n $now && $(cat "$au/tidied" 2>/dev/null) == "$now" ]] && return 0
+    retire || failed=1
+    repair || failed=1
+    etc_merge || failed=1
+    # (one failed: none kept, so the next shutdown tries again)
+    if ((failed)) || [[ -z $now ]]; then rm -f "$au/tidied"; else echo "$now" >"$au/tidied"; fi
+}
 # recover: an install cut off (shutdown's limit, a power cut), or its recovery put off: pacman's lists put back (its
 # packages came from the older ones; those it got to install are taken up again by the next install), and the lock it
 # left. Run at boot and before an install, each time until it's done (only with nothing holding pacman's lock)
@@ -457,7 +470,7 @@ if [[ ${1:-} == --install ]]; then
     [[ ! -s $aur/failed ]] || echo "AUR apps wait, the rest installs without them (the boot's builds: $(paste -sd';' "$aur/failed" | sed 's/;/; /g'))"
     # (what AgrOS dropped removed then too: the update that took it out may have come through Updates, the old
     # update-apps, with no removal of its own)
-    [[ -n $pending || ${#targets[@]} -gt 0 ]] || { echo "nothing to install"; result ok; settled; retire; repair; etc_merge; exit 0; }
+    [[ -n $pending || ${#targets[@]} -gt 0 ]] || { echo "nothing to install"; result ok; settled; tidy; exit 0; }
     # safety snapshot (pick it in the boot menu if an update breaks something). --no-dbus: this runs at shutdown, when
     # snapperd (started on demand over DBus) can't be started any more, and the snapshot was silently skipped
     # Then into the boot menu's snapshot list here: what does that otherwise (grub-btrfsd) is stopped by now, and isn't
@@ -586,9 +599,7 @@ if [[ ${1:-} == --install ]]; then
     # (the Qt the shells were rebuilt for, or needed no rebuild for: Updates' update-apps doesn't rebuild them again)
     [[ $target != *qt6-* ]] || /usr/lib/agros/bin/update-kinds --qt-now >"$au/qt-built"
     settled
-    retire
-    repair
-    etc_merge
+    tidy always
     echo "===== done $(date) ====="
     exit
 fi
