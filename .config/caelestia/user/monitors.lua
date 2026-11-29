@@ -188,24 +188,27 @@ do
     end
 end
 
+
+local off = {}  -- (the screens this load or the lid turned off: name to its rule's output (desc: or its name), or false)
+local lid_at_load = lid_closed()  -- (read once: it runs a shell)
+local _, set_off = screens_off(lid_at_load)
 -- The desktop's SDR picture in HDR decoded as gamma 2.2 (its .gamma, 2.2 unless "srgb"), every app's: Hyprland decodes
 -- SDR windows by its global render.cm_sdr_eotf alone (Renderer.cpp's getCMSettings), not a screen's sdr_eotf (that's
 -- only a screen's own output curve in SDR), and its default is sRGB's piecewise curve, whose toe lifts the darks 3-4x
 -- over gamma 2.2 (10/255 at 250 nits: 0.76 nits against 0.2): blacks grey, no contrast, where games, sending HDR
 -- themselves, were right. gamma22force, not gamma22: Chromium, Electron and Firefox windows say they're sRGB, and only
--- it decodes those as 2.2 too. The SDR screens beside it then follow the same curve out (sdr_eotf "auto": the global's,
--- gamma 2.2), so their picture stays as it was, passed through. shortcut: one curve for every HDR screen, the first
--- asking for 2.2 deciding; per screen if mixed HDR screens with mixed curves ever show up
+-- it decodes those as 2.2 too. The SDR screens beside it then put out the same curve (sdr_eotf "gamma22", named: "auto"
+-- read the global as it was before the reload), so their picture stays as it was, passed through; and their
+-- sdr_min_luminance set (unused on an SDR screen) so Hyprland applies that at a reload at all: its rule comparison
+-- leaves sdr_eotf out, and the curve stayed sRGB under apps decoded as 2.2, their darks crushed, till a relogin.
+-- shortcut: Hyprland's own colours (borders, shadows, title bars) and captures (screenshots, previews) stay sRGB, a few
+-- levels off in dark greys; one curve for every HDR screen. Upgrade when Hyprland takes a curve per screen
 local gamma22 = false
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     local s = mine[id(m)] or {}
-    gamma22 = gamma22 or s.hdr == "on" and s.gamma ~= "srgb"
+    gamma22 = gamma22 or s.hdr == "on" and s.gamma ~= "srgb" and not set_off[m.name]
 end
 hl.config({ render = { cm_sdr_eotf = gamma22 and "gamma22force" or "default" } })
-
-local off = {}  -- (the screens this load or the lid turned off: name to its rule's output (desc: or its name), or false)
-local lid_at_load = lid_closed()  -- (read once: it runs a shell)
-local _, set_off = screens_off(lid_at_load)
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- (no description: by its name, never a desc: rule with none, which would match every screen)
     local s = mine[id(m)] or {}
@@ -265,11 +268,12 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
             rule.sdr_eotf = s.gamma == "srgb" and "srgb" or "gamma22"
             rule.sdr_min_luminance, rule.sdr_max_luminance, rule.sdrsaturation = 0, brightness, saturation
         elseif gamma22 then
-            rule.sdr_eotf = "auto"
+            rule.sdr_eotf, rule.sdr_min_luminance = "gamma22", 0
         end
         if peak then rule.max_luminance = math.floor(peak + 0.5) end
         if floor then rule.min_luminance = floor end
-        rule.disabled = set_off[m.name] or nil
+        -- (a screen here for gamma 2.2 alone: a host file's own "disabled" kept)
+        rule.disabled = set_off[m.name] or (not (next(s) or position) and rule.disabled) or nil
         if rule.disabled then off[m.name] = rule.output end
         named[rule.output] = rule
         hl.monitor(rule)

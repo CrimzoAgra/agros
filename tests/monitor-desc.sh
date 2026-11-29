@@ -103,7 +103,7 @@ hl = { on = function() end, config = function(c) if c.render then io.write("eotf
                     tostring(r.disabled), "\n")
            if r.cm then io.write("cm ", r.output, " ", r.cm, " ", tostring(r.bitdepth), " ", tostring(r.sdr_eotf), " ", tostring(r.sdr_min_luminance), " ", tostring(r.sdr_max_luminance), " ", tostring(r.sdrsaturation), "\n") end
            if r.max_luminance or r.min_luminance then io.write("can ", r.output, " ", tostring(r.max_luminance), " ", tostring(r.min_luminance), "\n") end
-           if not r.cm and r.sdr_eotf then io.write("sdr ", r.output, " ", r.sdr_eotf, "\n") end
+           if not r.cm and r.sdr_eotf then io.write("sdr ", r.output, " ", r.sdr_eotf, " ", tostring(r.sdr_min_luminance), "\n") end
        end, bind = function() end, dsp = { exec_cmd = function() end } }
 dots = { setting = function(k) return mine[k] end, settings = function() return mine end }
 dofile(".config/caelestia/user/monitors.lua")'; }
@@ -117,7 +117,7 @@ grep -qx "desc:Other One preferred auto 0x0 nil" <<<"$out" || fail "the main scr
 grep -qx "cm desc:Other One hdr 10 gamma22 0 300 1.2" <<<"$out" && ! grep -q "^cm desc:Fast One" <<<"$out" || fail "HDR not as set: $out"
 # (and every app's SDR picture decoded as gamma 2.2: Hyprland's global decode, gamma22force, Chromium's and Firefox's
 # "sRGB" too; the SDR screen beside it following that curve out, its picture as before. Its gamma set to sRGB: neither)
-grep -qx "eotf gamma22force" <<<"$out" && grep -qx "sdr desc:Fast One auto" <<<"$out" ||
+grep -qx "eotf gamma22force" <<<"$out" && grep -qx "sdr desc:Fast One gamma22 0" <<<"$out" ||
     fail "the desktop's SDR picture in HDR not decoded as gamma 2.2, or the SDR screen not following: $(grep -E '^(eotf|sdr) ' <<<"$out")"
 out=$(GAMMA=srgb settings)
 grep -qx "eotf default" <<<"$out" && ! grep -q "^sdr " <<<"$out" || fail "gamma 2.2 forced with the HDR screen's gamma set to sRGB: $(grep -E '^(eotf|sdr) ' <<<"$out")"
