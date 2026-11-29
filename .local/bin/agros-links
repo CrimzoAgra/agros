@@ -50,8 +50,9 @@ capri_app() {
     done
     return 1
 }
-# (by the link that install made, current, alone: a Capri checkout of your own at capri/src isn't hers to take)
-if [[ -e $data/capri/current || -L $data/capri/current ]]; then
+# (by what that install made, its link current or, a first build that never finished, its build.log beside the clone:
+# a Capri checkout of your own at capri/src isn't hers to take)
+if [[ -e $data/capri/current || -L $data/capri/current || -e $data/capri/build.log ]]; then
     # (her build still running first, 5 s to close, else ended: left running, she stayed on screen until logout and
     # wrote her data back as she went)
     if pkill -u "$UID" -f "^$data/capri/" 2>/dev/null; then

@@ -487,8 +487,11 @@ order=("${ok[@]}")
 ((${#order[@]})) || finish
 if ((${#need[@]})); then
     # (pacman's cache written: marked, so Updates' update-apps waits on it, never both writing it at once; and an
-    # Updates install already running, update-apps' unit, waited for first: it writes there too)
-    while systemctl is-active -q agros-pacman 2>/dev/null; do sleep 5; done
+    # Updates install already running waited for first, which writes there too: its inhibitor ("Updates"), held its
+    # whole install through, or a pacman of its unit left running past a logout. update-apps looks at the mark again
+    # once it holds that inhibitor)
+    while systemctl is-active -q agros-pacman 2>/dev/null ||
+        grep -q '^ *Updates ' <<<"$(systemd-inhibit --list --no-legend 2>/dev/null)"; do sleep 5; done
     touch "$au/downloading"
     pacman -Sw --config "$conf" --dbpath "$db" --noconfirm --logfile /dev/null -- "${need[@]}" >/dev/null
     rc=$?

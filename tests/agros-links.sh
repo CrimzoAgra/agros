@@ -278,6 +278,9 @@ out=$(run)
 # (a Capri checkout of the user's own at capri/src, with no old install's link: left alone)
 mkdir -p "$t/home/.local/share/capri/src/.git"; run >/dev/null
 [[ -d $t/home/.local/share/capri/src/.git ]] || fail "a Capri checkout of the user's own taken away"
+# (but the old install's clone whose first build never finished, its build.log beside it, no link yet: taken away)
+echo failed >"$t/home/.local/share/capri/build.log"; run >/dev/null
+[[ ! -e $t/home/.local/share/capri ]] || fail "an old Capri install that never finished its first build left behind"
 rm -rf "$t/home/.local/share/capri"
 oldcapri
 PKGS=capri-desktop run >/dev/null
