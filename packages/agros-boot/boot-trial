@@ -169,7 +169,7 @@ watch() {
             # (Caelestia's shell however started: caelestia-cli's "qs -c caelestia -n" today, a path, quickshell, the
             # flags in another order tomorrow; matched exactly, a CLI update would have failed every boot's check. Not
             # its "ipc call" clients)
-            grep -E "^$user +([^ ]*/)?(qs|quickshell)( [^ ]+)* (-c|--config) caelestia( |$)" <<<"$all" | grep -qv ' ipc ' &&
+            grep -qE "^$user +([^ ]*/)?(qs|quickshell)( [^ ]+)* (-c|--config) caelestia( |$)" <<<"$(grep -v ' ipc ' <<<"$all")" &&
                 shell[$pid]=$((shell[$pid] + 1))
             # (confirmed on the root too, the snapshot named: boot-rollback refuses it should clearing GRUB's file fail)
             ((shell[$pid] * step < 40)) || {
