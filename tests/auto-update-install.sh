@@ -144,6 +144,8 @@ case \$1 in
         case "\$*" in *--print-format*) grep -q '^IgnorePkg = .*foo' "\$3" || echo "foo 2-1" ;; esac ;;
 esac
 EOF
+# (the snapshots' folder: the one snapper's stand-in makes, 42, there)
+export AGROS_SNAPSHOTS=$t/snaps; mkdir -p "$t/snaps/42"
 # snapper at shutdown: over DBus it fails (snapperd can't start while the system goes down), and only what worked is noted
 cat >"$t/bin/snapper" <<EOF
 #!/bin/sh
@@ -1005,6 +1007,11 @@ steps=$(grep -oE '^first .*|^new auto-update .*|^pacman -Su' "$t/calls" | sed 's
     fail "the install by the new code not as any: $(res) / $(cat "$t/pac/sync/core.db") / $(ls "$t/au")"
 grep -q "^AgrOS's update code first: agros-scripts$" "$t/log" && ! grep -q "cut off" "$t/log" ||
     fail "the update code first not said, or the lists not put back before the new code: $(cat "$t/log")"
+# (the snapshot to come back to taken before AgrOS's code went in, not after it, and that one alone: a broken
+# agros-scripts was in the very snapshot a rollback brought back; the boots watched with it)
+order=$(grep -oE '^snapper .* create |^first ' "$t/calls" | cut -d' ' -f1 | paste -sd' ')
+[[ $order == "snapper first" ]] && grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" && [[ ! -e $t/au/pre-update ]] ||
+    fail "the snapshot not taken before AgrOS's update code went in first, or a second one taken: $order / $(cat "$t/calls")"
 # (both newer: in one install)
 lists; QU=$'agros-system r1-1 -> r2-1\nagros-scripts r1-1 -> r2-1' first --install >/dev/null
 grep -q '^first -S --needed --noconfirm -- agros/agros-system agros/agros-scripts ' "$t/calls" ||
@@ -1033,11 +1040,19 @@ steps=$(grep -oE '^first .*|^new auto-update .*|^download -Suw' "$t/calls" | sed
 [[ $steps == "first -S --needed --noconfirm --dbpath $t/au/db -- agros/agros-scripts (lists $have, locked),new auto-update :1:<time>,download -Suw" ]] ||
     fail "the boot's download not run by AgrOS's newer update code, installed first from its lists: $(cat "$t/calls")"
 [[ ! -e $t/pac/db.lck && -e $t/au/db/complete ]] || fail "the boot's install left pacman's lock, or its download not done"
+# (the snapshot to come back to taken first, kept for the shutdown's install: nothing else to install there, the boots
+# watched all the same, with it, no new one taken)
+[[ $(grep -oE '^snapper .* create |^first ' "$t/calls" | cut -d' ' -f1 | paste -sd' ') == "snapper first" && $(cat "$t/au/pre-update") == 42 ]] ||
+    fail "the boot's install of AgrOS's update code not after a snapshot kept for the shutdown: $(cat "$t/calls")"
 # (pacman's own entries bind-mounted in the lists' place for it, the link back after: pacman 7.1 writing through the
 # link made a folder of its own there, pacman's own entries half made)
 { [[ $(grep -oE '^(mount|umount|first) ' "$t/calls" | paste -sd,) == "mount ,first ,umount " ]] &&
     grep -qxF "mount --bind $t/pac/local $t/au/db/local" "$t/calls" && [[ $(readlink "$t/au/db/local") == "$t/pac/local" ]]; } ||
     fail "the boot's first install not through a bind mount of pacman's entries, or the link not back: $(cat "$t/calls")"
+# ...and the shutdown after it, nothing else to install: the boots watched all the same, with that snapshot, no new one
+cp "$t/auto-update.old" "$t/auto-update"; lists; : >"$t/calls"; "$t/auto-update" --install >/dev/null
+grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" && ! grep -q '^snapper .* create ' "$t/calls" && [[ ! -e $t/au/pre-update ]] ||
+    fail "the shutdown after the boot's install of AgrOS's code: its boots not watched with the snapshot from before it: $(cat "$t/calls")"
 # The folder such an install left: its complete entries in pacman's own in place of the half made ones (another version's,
 # this one's with no files), the rest of pacman's left, then the link back
 mkdir -p "$t/au/keep" && mv "$t/au/db/local" "$t/au/keep/link"

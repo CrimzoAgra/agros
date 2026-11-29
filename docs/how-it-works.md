@@ -1331,7 +1331,10 @@ brings each change; nothing to run by hand).
     lists' place for that install, not the link they have otherwise: pacman 7.1, writing through the link, made a folder
     of its own there, its new entries in it and pacman's own half made (an entry with no files, the old version's still
     listed), every pacman after it failing. A folder found there is mended at the start: its complete entries put in
-    pacman's own in place of the half made ones, then the link back
+    pacman's own in place of the half made ones, then the link back. The safety snapshot is taken before that install,
+    at boot or at shutdown (`pre_update`, its number kept in `/var/lib/auto-update/pre-update` until the shutdown's
+    install uses it), so a rollback takes AgrOS's own code back too; the shutdown with nothing else to install still
+    arms the boots' watch with it
   - **AUR apps** (`packages/agros-system/auto-update-aur`, after the download; an app whose AUR maintainer
     or co-maintainers changed since its last build (a co-maintainer can push its build files too), or one its repo
     dropped (signed, now foreign), isn't built: left for `update-apps` in a terminal, where paru shows its build files

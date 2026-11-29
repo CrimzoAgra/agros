@@ -175,6 +175,31 @@ watch_boots() {
     if [[ ${pre:-} =~ ^[0-9]+$ ]]; then /usr/lib/agros/boot-trial arm "/.snapshots/$pre/snapshot" || true
     else /usr/lib/agros/boot-trial disarm; fi
 }
+# snapshot: a safety snapshot of the system as it is now (pick it in the boot menu if an update breaks something), its
+# number printed. --no-dbus: at shutdown snapperd (started on demand over DBus) can't be started any more, and the
+# snapshot was silently skipped. Then into the boot menu's snapshot list here: what does that otherwise (grub-btrfsd)
+# is stopped by then, and isn't started at shutdown. Snapper not set up: none (exit 1)
+snapshot() {
+    local n
+    snapper --no-dbus -c root list >/dev/null 2>&1 &&
+        n=$(snapper --no-dbus -c root create -c number -p -d "auto-update $(date +%F_%H%M)") && [[ $n =~ ^[0-9]+$ ]] || return 1
+    if [[ -x /etc/grub.d/41_snapshots-btrfs ]]; then
+        /etc/grub.d/41_snapshots-btrfs >/dev/null || echo "the boot menu's snapshot list not refreshed (grub-btrfs)" >&2
+    fi
+    echo "$n"
+}
+# pre_update: the snapshot to come back to taken before AgrOS's own update code goes in first, at boot or at shutdown
+# (its number in pre-update: the shutdown's install arms the boots' watch with it). Taken after it, as the install's own
+# was, a broken agros-scripts was in the very snapshot a rollback brought back, and the boot's went in with no snapshot
+# or watch at all. One already there (an earlier boot's, no install since) kept: it's from before both. made_pre: this
+# one made now (taken back if that install fails: nothing went in)
+pre_update() {
+    local n
+    made_pre=
+    n=$(cat "$au/pre-update" 2>/dev/null)
+    [[ $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n ]] && return 0
+    n=$(snapshot) && echo "$n" >"$au/pre-update" && made_pre=1
+}
 # The boot's AUR builds (auto-update-aur: what they are, and how they went)
 aur=$au/aur
 
@@ -383,10 +408,12 @@ if [[ ${1:-} == --install ]]; then
         mapfile -t first < <(/usr/lib/agros/bin/update-first)
         if ((${#first[@]})); then
             echo "AgrOS's update code first: ${first[*]#agros/}"
+            pre_update
             if SNAP_PAC_SKIP=y LC_ALL='' LC_MESSAGES=C pacman -S --needed --noconfirm -- "${first[@]}"; then
                 restore
                 SECONDS=$SECONDS AGROS_SELF_UPDATED=1 exec "$0" "$@"
             fi
+            [[ -z $made_pre ]] || rm -f "$au/pre-update"
             echo "!! AgrOS's update code couldn't be installed first: the update goes on with the code it has"
         fi
     fi
@@ -478,19 +505,19 @@ if [[ ${1:-} == --install ]]; then
     [[ ! -s $aur/failed ]] || echo "AUR apps wait, the rest installs without them (the boot's builds: $(paste -sd';' "$aur/failed" | sed 's/;/; /g'))"
     # (what AgrOS dropped removed then too: the update that took it out may have come through Updates, the old
     # update-apps, with no removal of its own)
-    [[ -n $pending || ${#targets[@]} -gt 0 ]] || { echo "nothing to install"; result ok; settled; tidy; exit 0; }
-    # safety snapshot (pick it in the boot menu if an update breaks something). --no-dbus: this runs at shutdown, when
-    # snapperd (started on demand over DBus) can't be started any more, and the snapshot was silently skipped
-    # Then into the boot menu's snapshot list here: what does that otherwise (grub-btrfsd) is stopped by now, and isn't
-    # started at shutdown, so this one never showed there. Not installed: nothing to do
-    # (its number kept: the boots after this install are watched, and this snapshot comes back if they fail, below)
-    pre=
-    if snapper --no-dbus -c root list >/dev/null 2>&1 &&
-        pre=$(snapper --no-dbus -c root create -c number -p -d "auto-update $(date +%F_%H%M)"); then
-        if [[ -x /etc/grub.d/41_snapshots-btrfs ]]; then
-            /etc/grub.d/41_snapshots-btrfs >/dev/null || echo "the boot menu's snapshot list not refreshed (grub-btrfs)"
-        fi
+    # (the snapshot from before AgrOS's update code went in first, pre_update, if it did: from before all of it)
+    pre=$(cat "$au/pre-update" 2>/dev/null)
+    [[ $pre =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$pre ]] || pre=
+    rm -f "$au/pre-update"
+    if [[ -z $pending && ${#targets[@]} -eq 0 ]]; then
+        # (AgrOS's update code alone went in first, at boot or above: its boots watched all the same, that snapshot to
+        # come back to)
+        [[ -z $pre ]] || watch_boots
+        echo "nothing to install"; result ok; settled; tidy; exit 0
     fi
+    # The safety snapshot (snapshot), its number kept: the boots after this install are watched, and it comes back if
+    # they fail (below)
+    [[ -n $pre ]] || pre=$(snapshot) || pre=
     # The boots after it watched from now, before pacman starts: an install cut off (a power cut, the PC switched off
     # during "Updates are underway", shutdown's time limit, a hook that hangs) never got to the watch below, and could
     # leave a kernel without its boot image, with no way back but the menu by hand. Armed again once it's done
@@ -763,6 +790,7 @@ if ((synced)); then
             echo "AgrOS's update code not updated first (${first[*]#agros/}): pacman's lock is taken, at shutdown with the rest"
         elif ((${#first[@]})); then
             echo "AgrOS's update code first: ${first[*]#agros/}"
+            pre_update
             # (pacman's own entries bind-mounted in these lists' place, not the link: pacman 7.1 writing through the link
             # made a folder of its own there, its entries in it and pacman's own half made; above)
             if rm -f "$db/local" && mkdir "$db/local" && mount --bind "$pacdb/local" "$db/local" &&
@@ -774,6 +802,7 @@ if ((synced)); then
             ! mountpoint -q "$db/local" || umount "$db/local"
             [[ -L $db/local ]] || { rmdir "$db/local" 2>/dev/null; ln -sfnT "$pacdb/local" "$db/local"; }
             rm -f "$pacdb/db.lck"
+            [[ -z $made_pre ]] || rm -f "$au/pre-update"
             echo "!! AgrOS's update code couldn't be installed first: the update goes on with the code it has"
         fi
     fi
