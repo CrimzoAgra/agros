@@ -44,13 +44,15 @@ local function near(a, b) return math.abs(a - b) <= 1 end
 -- The line a side is on, for the screen left by it and for the one it leads to
 local function leaving(b, k) return k.dir == 1 and b[k.p] + b[k.s] or b[k.p] end
 local function entering(b, k) return k.dir == 1 and b[k.p] or b[k.p] + b[k.s] end
--- (monitors.lua's gap between screens, which Hyprland can't take the pointer across: this does)
-local function gap() return dots.screen_gap or 0 end
+-- (monitors.lua's gap between screens, which Hyprland can't take the pointer across: this does. The widest it left,
+-- screen_seam: two gaps where rows of different screens meet one. shortcut: one width for every edge, so a desk's own
+-- gap up to it on an edge that never touched is gone over too; upgrade to a seam per pair if that bites)
+local function gap() return math.max(dots.screen_gap or 0, dots.screen_seam or 0) end
 -- A screen across the line, its edge on it or a gap past it (the widest seam monitors.lua left: two where rows of
 -- different screens meet one)
 local function across(b, k, line)
     local d = (entering(b, k) - line) * k.dir
-    return d >= -1 and d <= math.max(gap(), dots.screen_seam or 0) + 1
+    return d >= -1 and d <= gap() + 1
 end
 local function box_named(name)
     for _, b in ipairs(boxes) do if b.name == name then return b end end

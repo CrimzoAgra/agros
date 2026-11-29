@@ -1211,4 +1211,18 @@ SIG_ONE=none SIG_TWO=other "$t/auto-update"
     fail "CI's maintainers record not kept as it was with no good signature anywhere: $(cat "$t/agros/agros-aur-maintainers"; ls "$t/agros")"
 [[ $(cat "$t/agros/agros-arch-ok") == 2026/11/01 && ! -e $t/agros/agros-arch-ok.new && ! -e $t/agros/agros-arch-ok.new.sig ]] ||
     fail "the copy kept not as it was with no good signature anywhere: $(cat "$t/agros/agros-arch-ok"; ls "$t/agros")"
+# The safety snapshot at boot (snapshot --no-menu): into the boot menu's list by grub-btrfsd where it runs (the two at
+# once garbled it), by this where it doesn't; at shutdown by this always (grub-btrfsd is stopped by then)
+eval "$(sed -n '/^snapshot() {$/,/^}$/p' "$t/auto-update")"
+printf '#!/bin/sh\necho grub-btrfs >>"%s/calls"\n' "$t" >"$t/grub-btrfs"; chmod +x "$t/grub-btrfs"
+systemctl() { [[ $1 == is-active && -n ${GRUBD_ON:-} ]]; }
+for on in 1 ""; do
+    for menu in --no-menu ""; do
+        : >"$t/calls"; n=$(GRUBD_ON=$on snapshot $menu)
+        want=1; [[ -n $on && -n $menu ]] && want=0
+        [[ $n == 42 && $(grep -c '^grub-btrfs' "$t/calls") == "$want" ]] ||
+            fail "the snapshot's boot menu entry (grub-btrfsd ${on:+running}${on:-stopped}, ${menu:-at shutdown}): $(cat "$t/calls")"
+    done
+done
+unset -f systemctl
 echo "ok auto-update-install"

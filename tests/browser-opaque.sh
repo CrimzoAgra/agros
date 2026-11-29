@@ -10,7 +10,7 @@ grep -q 'opaque = true, tag = "+dots_opaque"' <<<"$(grep -A1 -F "$line" "$here/.
 re=$(sed -E 's/.*class = "([^"]*)".*/\1/; s/\\\\/\\/g' <<<"$line")
 for c in librewolf io.gitlab.librewolf-community firefox firefox-esr org.mozilla.firefox zen app.zen_browser.zen chromium \
     Chromium-browser org.chromium.Chromium google-chrome com.google.Chrome brave-browser com.brave.Browser vivaldi-stable \
-    microsoft-edge floorp mullvadbrowser; do
+    microsoft-edge floorp mullvadbrowser Google-chrome Brave-browser Vivaldi-stable Microsoft-edge Opera; do
     grep -qxE "$re" <<<"$c" || fail "a browser not drawn whole: $c"
 done
 for c in codium foot org.gnome.Nautilus firefoxpwa chrome-youtube-Default librewolf-test iogitlabXlibrewolf-community; do

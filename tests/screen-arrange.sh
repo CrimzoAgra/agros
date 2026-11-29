@@ -68,9 +68,10 @@ say(c.step({ x = 2625, y = 1000 }, { x = 2626, y = 1000 }))       -- ...and back
 hl, dots = {}, { setting = function() end, screen_gap = 64, screen_seam = 128 }
 local c = dofile(".config/caelestia/user/crossing.lua")
 c.set_boxes({ { x = 0, y = 0, w = 2560, h = 1440 }, { x = 2688, y = 0, w = 2560, h = 1440 } })
-local p = c.step({ x = 2558.9999, y = 700 }, { x = 2550, y = 700 })
-io.write(p and string.format("%.0f,%.0f", p.x, p.y) or "-")')
-    [[ $out == 2690,700 ]] || fail "the pointer not over a 128 px seam: $out"
+local function say(p) io.write(p and string.format("%.0f,%.0f", p.x, p.y) or "-", "\n") end
+say(c.step({ x = 2558.9999, y = 700 }, { x = 2550, y = 700 }))  -- pushed into the edge: over
+say(c.step({ x = 2690, y = 700 }, { x = 2550, y = 1400 }))      -- carried over by Hyprland itself, at another row: its height matched')
+    [[ $out == $'2690,700\n2690,1400' ]] || fail "the pointer not over a 128 px seam, or its height not matched there: $out"
     # The gap itself (monitors.lua): each screen placed in the Settings app moved on by it past every screen edge before
     # it; none while a screen has no position of its own there
     gaps() { cd "$here" && HOME=$t lua -e '

@@ -6,6 +6,10 @@ hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_a
 -- the windows under it too: every window is see-through (99.6%), so a floating browser playing a video had all under it
 -- blurred again at each of its frames (at 300 Hz in HDR, about 20% of an RTX 2060 more)
 hl.config({ decoration = { blur = { xray = true } } })
+-- (not for what sits over the windows and fades out: the shell's panels when see-through, Fuzzel's clipboard and emoji
+-- pickers; their blur stood at full strength, the wallpaper in their shape, over the windows till the fade ended, as the
+-- switcher's did: keys.lua)
+hl.layer_rule({ match = { namespace = "^(caelestia-drawers|launcher)$" }, xray = false })
 -- The Settings app's HDR calibration (the shell's AgrosHdrCalibrate.qml, over a whole screen): there at once, not
 -- slid in. Its pattern is a screen shader's (hdr-pattern), in its place from the start, and stood there alone while
 -- the window was still on its way

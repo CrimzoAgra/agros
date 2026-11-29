@@ -21,8 +21,8 @@ hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = t
 -- Browsers whole, not 99.6% like the rest: the wallpaper showed through their videos and pictures (in HDR plainly), and
 -- a video had everything under it blurred again at each frame. Only the page's background see-through isn't possible:
 -- Firefox (LibreWolf) tells Hyprland its whole window is opaque whatever its settings, and Chromium's are no better.
--- By class, the Flatpaks' too
-hl.window_rule({ match = { class = "^(librewolf|io\\.gitlab\\.librewolf-community|firefox(-esr|-developer-edition|-nightly)?|org\\.mozilla\\.firefox|zen(-beta|-twilight)?|app\\.zen_browser\\.zen|floorp|waterfox|mullvadbrowser|chromium|[Cc]hromium-browser|org\\.chromium\\.Chromium|google-chrome(-beta|-unstable)?|com\\.google\\.Chrome|brave-browser(-beta|-nightly)?|com\\.brave\\.Browser|vivaldi-stable|microsoft-edge(-beta|-dev)?|opera|helium)$" },
+-- By class, the Flatpaks' too, and Chromium's under XWayland (capitalised there)
+hl.window_rule({ match = { class = "^(librewolf|io\\.gitlab\\.librewolf-community|firefox(-esr|-developer-edition|-nightly)?|org\\.mozilla\\.firefox|zen(-beta|-twilight)?|app\\.zen_browser\\.zen|floorp|waterfox|mullvadbrowser|chromium|[Cc]hromium-browser|org\\.chromium\\.Chromium|[Gg]oogle-chrome(-beta|-unstable)?|com\\.google\\.Chrome|[Bb]rave-browser(-beta|-nightly)?|com\\.brave\\.Browser|[Vv]ivaldi-stable|[Mm]icrosoft-edge(-beta|-dev)?|[Oo]pera|helium)$" },
                  opaque = true, tag = "+dots_opaque" })
 -- The installer (the live USB's): sized to the screen, in the middle; at its own size its summary page ran past the
 -- bottom of a small screen and hid the Install button. Its main window only, by the product name in the title it opens
