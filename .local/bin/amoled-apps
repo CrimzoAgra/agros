@@ -40,13 +40,70 @@ def blackened(colours):
     return out
 
 
+# VSCodium (which Caelestia doesn't theme): its main backgrounds black, its pop-ups (menus, the command palette, the
+# find box) a shade above, so they stay apart. In your settings.json's workbench.colorCustomizations, only these keys,
+# and taken out again with AMOLED off (each only if still as set here: one you changed since is yours)
+VSCODIUM = os.path.expanduser("~/.config/VSCodium/User/settings.json")
+VSCODIUM_OWN = os.path.expanduser("~/.local/state/agros/vscodium-amoled.json")
+VSCODIUM_BLACK = ("editor.background", "editorGutter.background", "minimap.background", "sideBar.background",
+                  "sideBarSectionHeader.background", "activityBar.background", "panel.background", "terminal.background",
+                  "titleBar.activeBackground", "titleBar.inactiveBackground", "statusBar.background",
+                  "statusBar.noFolderBackground", "tab.activeBackground", "tab.inactiveBackground",
+                  "editorGroupHeader.tabsBackground", "breadcrumb.background", "welcomePage.background")
+VSCODIUM_RAISED = ("menu.background", "quickInput.background", "editorWidget.background", "dropdown.background",
+                   "input.background", "editorSuggestWidget.background", "editorHoverWidget.background",
+                   "notifications.background")
+
+
+def vscodium(on):
+    try:
+        with open(VSCODIUM) as f:
+            settings = json.load(f)
+    except OSError:
+        return  # (no VSCodium settings: nothing to theme)
+    except ValueError:
+        # (comments or trailing commas, as VSCodium allows: not plain JSON, rewritten it would lose them)
+        print("amoled-apps: VSCodium's settings.json isn't plain JSON (comments?): left as it is")
+        return
+    if not isinstance(settings, dict):
+        return
+    try:
+        with open(VSCODIUM_OWN) as f:
+            owned = json.load(f)
+    except (OSError, ValueError):
+        owned = {}
+    before = settings.get("workbench.colorCustomizations")
+    colours = dict(before) if isinstance(before, dict) else {}
+    for key, value in (owned.items() if isinstance(owned, dict) else ()):
+        if colours.get(key) == value:
+            del colours[key]
+    want = {k: "#000000" for k in VSCODIUM_BLACK} | {k: "#0e0e10" for k in VSCODIUM_RAISED} if on else {}
+    # (a key you set yourself before: yours, not taken over)
+    want = {k: v for k, v in want.items() if k not in colours}
+    colours |= want
+    if colours == (before if isinstance(before, dict) else {}) and want == owned:
+        return  # (as it is already: not written again, which VSCodium reloads)
+    if colours:
+        settings["workbench.colorCustomizations"] = colours
+    else:
+        settings.pop("workbench.colorCustomizations", None)
+    for path, data in ((VSCODIUM, settings), (VSCODIUM_OWN, want)):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(f"{path}.new", "w") as f:
+            json.dump(data, f, indent=4)
+            f.write("\n")
+        os.replace(f"{path}.new", path)
+
+
 def main():
     try:
         colours = json.loads(os.environ["SCHEME_COLOURS"])
     except (KeyError, ValueError):
         return
     mode = os.environ.get("SCHEME_MODE")
-    if mode != "dark" or not isinstance(colours, dict) or not amoled_on():
+    on = mode == "dark" and isinstance(colours, dict) and amoled_on()
+    vscodium(on)
+    if not on:
         return
     from caelestia.utils import theme
 

@@ -36,4 +36,20 @@ run dark
 echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
 run light
 [[ ! -e $t/out ]] || fail "light mode: the apps themed black"
+# VSCodium: AMOLED on, its main backgrounds black and pop-ups a shade above, in its settings.json beside what's there (a
+# colour you set yourself kept, not taken over); off, those taken out, yours and the rest left; not plain JSON
+# (comments), not touched
+v=$t/home/.config/VSCodium/User
+mkdir -p "$v"
+printf '{\n    "update.mode": "none",\n    "workbench.colorCustomizations": {"editor.background": "#101010", "foo": "#123456"}\n}\n' >"$v/settings.json"
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run dark
+got=$(jq -c '[.["update.mode"], .["workbench.colorCustomizations"]["editor.background"], .["workbench.colorCustomizations"]["sideBar.background"], .["workbench.colorCustomizations"]["menu.background"], .["workbench.colorCustomizations"].foo]' "$v/settings.json")
+[[ $got == '["none","#101010","#000000","#0e0e10","#123456"]' ]] || fail "VSCodium not black beside your settings (yours kept): $got"
+run light
+got=$(jq -c '[.["update.mode"], .["workbench.colorCustomizations"]]' "$v/settings.json")
+[[ $got == '["none",{"editor.background":"#101010","foo":"#123456"}]' ]] || fail "AMOLED off, VSCodium's black not taken out (or yours lost): $got"
+printf '{\n    // mine\n    "update.mode": "none"\n}\n' >"$v/settings.json"; cp "$v/settings.json" "$t/vs.orig"
+run dark
+cmp -s "$v/settings.json" "$t/vs.orig" || fail "VSCodium's settings with comments rewritten: $(cat "$v/settings.json")"
 echo "ok amoled-apps"
