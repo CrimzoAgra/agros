@@ -38,7 +38,9 @@ Scope {
             // where a screen with deep blacks tells levels apart)
             property real white: peak?.value || peak?.edid || 1000
             property real black: Math.sqrt(Math.max(0, floor?.value || floor?.edid || 0))
-            readonly property real blackNits: Math.round(black * black * 10000) / 10000
+            // (to 0.0001 nit, the least monitors.lua takes: the slider's first step, 0.000025 nit, rounded to 0 read as not
+            // calibrated, the EDID's used instead, unsaid)
+            readonly property real blackNits: black > 0 ? Math.max(0.0001, Math.round(black * black * 10000) / 10000) : 0
             // (the box: about a tenth of the screen, as a peak is measured)
             readonly property int boxW: Math.round(width * 0.32)
             readonly property int boxH: Math.round(height * 0.3)
