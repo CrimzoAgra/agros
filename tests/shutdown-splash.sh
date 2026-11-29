@@ -35,11 +35,11 @@ grep -qx 'frames = 3;' "$s" || fail "CachyOS's spinner frames not counted: $(gre
 conf=$r/run/agros-shutdown-splash/plymouthd.conf
 [[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"
 # No screens file: nothing turned, the splash still made
-rm -rf "$r/run" "$r/home"
+rm -rf "${r:?}/run" "${r:?}/home"
 run
 [[ -f $s ]] && ! grep -q 'turn\[turns\]\.w' "$s" || fail "with no screens file: no theme, or a screen turned"
 # Another splash set (chosen, or AMD's): nothing made
-rm -rf "$r/run"
+rm -rf "${r:?}/run"
 printf '[Daemon]\nTheme=cachyos\n' >"$r/etc/plymouth/plymouthd.conf"
 run
 [[ ! -e $r/run ]] || fail "a shutdown splash made over another splash: $(find "$r/run")"
