@@ -278,7 +278,7 @@ Windows, Sound & network), each with a button to its whole page.
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
-    (below); `screens.crossing` by `user/crossing.lua`. The page's drag view (`arrange` row) saves every screen's position
+    (below). The page's drag view (`arrange` row) saves every screen's position
   - a screen that takes HDR (PQ in its EDID's HDR static metadata, read by `dots-settings`: Hyprland doesn't say) has
     an option of its own among its settings, "HDR", which opens them under it (a setting's `sub`, `AgrosSections.qml`):
     `screens.<description>.hdr` ("on": the desktop always in HDR, 10-bit;
@@ -361,7 +361,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   key repeat, the `dots` table ([Lua API](#lua-api-dots)), and the modules in `user/`
 - **`.config/caelestia/user/`**: the rest of my Hyprland settings, by topic (saving one reloads Hyprland):
   - `monitors.lua`: layout and refresh rates; `hosts/<hostname>.lua`: one machine's own screens
-  - `crossing.lua`: the pointer between screens of different sizes, their shared edges matched end to end
+  - `crossing.lua`: the pointer between screens of different sizes, at the same height on the desk (each screen's
+    size from its EDID; one with none, its shared edge matched end to end)
   - `workspaces.lua`: workspaces synced across screens
   - `keys.lua`: the switchers, Scroll Lock, lock badges and my binds
   - `windows.lua`: windows like on Windows
@@ -1018,7 +1019,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   Proton notices)
 - **`.local/bin/screens-on`**: the screens Hyprland has switched off (DPMS) switched back on, in each of your Hyprland
   sessions (`hl.dsp.dpms({ action = "enable" })`, as Caelestia's idle sends it); only when one is off (screens on, a
-  fullscreen game: nothing sent), no reload, the pointer never moved; tried 10 times a second apart (just after waking
+  fullscreen game: nothing sent), no reload; tried 10 times a second apart (just after waking
   Hyprland may not answer yet), each answer waited for up to 3 s: up to ~40 s per session when Hyprland doesn't answer,
   ~70 s when it answers the check but not the switch. Run after waking by `agros-system`'s sleep hook, as each user.
   Woken locked (`qs -c caelestia ipc call lock isLocked`), with another screen: the pointer to that screen's middle and

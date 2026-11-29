@@ -275,6 +275,10 @@ out=$(run)
 [[ ! -e $t/home/.local/share/capri-data && ! -e $t/home/.config/capri && ! -e $t/home/.cache/capri &&
     ! -e $a/capri-desktop-windows.desktop ]] || fail "Capri's data kept with no app of hers installed"
 [[ $out == *"Capri as AgrOS installed her taken away"* ]] || fail "Capri's removal not said: $out"
+# (a Capri checkout of the user's own at capri/src, with no old install's link: left alone)
+mkdir -p "$t/home/.local/share/capri/src/.git"; run >/dev/null
+[[ -d $t/home/.local/share/capri/src/.git ]] || fail "a Capri checkout of the user's own taken away"
+rm -rf "$t/home/.local/share/capri"
 oldcapri
 PKGS=capri-desktop run >/dev/null
 [[ ! -e $t/home/.local/share/capri && -d $t/home/.local/share/capri-data && -d $t/home/.config/capri && -d $t/home/.cache/capri ]] ||

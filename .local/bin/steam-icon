@@ -3,11 +3,22 @@
 # what the dock, the switcher and the Super menu look for (Steam makes it only with a game's desktop shortcut: none on a
 # new system). From Steam's library cache (its hash-named .jpg, not its banners). One there already is left alone; none
 # cached: nothing, no error. Used by game-focus (a game opened) and lutris-library (a game's menu entry). The Steam
-# folder: ~/.local/share/Steam unless given (Flathub's)
+# folder: the one given, else Steam's as steam-installed-games finds it (Flathub's too)
+import importlib.machinery
+import importlib.util
 import os
 import re
 import subprocess
 import sys
+
+
+def installed_steam():
+    """Steam's folder, as steam-installed-games (beside this) finds it: the one reader of where Steam is"""
+    loader = importlib.machinery.SourceFileLoader(
+        "steam_installed_games", os.path.join(os.path.dirname(os.path.realpath(__file__)), "steam-installed-games"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module.STEAM
 
 
 def steam_icon(gid, steam=None):
@@ -18,7 +29,10 @@ def steam_icon(gid, steam=None):
     if any(os.path.exists(f"{icons}/{d}/apps/steam_icon_{gid}.png") for d in
            (os.listdir(icons) if os.path.isdir(icons) else [])):
         return True
-    cache = os.path.join(steam or os.path.expanduser("~/.local/share/Steam"), "appcache/librarycache", gid)
+    steam = steam or installed_steam()
+    if not steam:
+        return False
+    cache = os.path.join(steam, "appcache/librarycache", gid)
     src = [f for f in (os.listdir(cache) if os.path.isdir(cache) else []) if re.fullmatch(r"[0-9a-f]{40}\.jpg", f)]
     if not src:
         return False

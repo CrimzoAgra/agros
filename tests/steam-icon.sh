@@ -28,4 +28,17 @@ assert run("43") == 1 and not os.path.exists(icon.replace("42", "43")), "an icon
 cached(f"{t}/flat", "44")
 assert run("44", f"{t}/flat") == 0 and os.path.exists(icon.replace("42", "44")), "not made from the Steam folder given"
 P
+# Flathub's Steam alone (none in ~/.local/share): found as steam-installed-games finds it (game-focus gives no folder)
+HOME=$t/flathub python3 -I - "$here/.local/bin/steam-icon" "$t/flathub" <<'P' || fail "steam-icon didn't find Flathub's Steam"
+import os, subprocess, sys
+tool, home = sys.argv[1:]
+import gi
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+cache = f"{home}/.var/app/com.valvesoftware.Steam/.local/share/Steam/appcache/librarycache/45"
+os.makedirs(cache)
+GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 32, 32).savev(f"{cache}/{'b' * 40}.jpg", "jpeg", [], [])
+assert subprocess.run([tool, "45"]).returncode == 0
+assert os.path.exists(f"{home}/.local/share/icons/hicolor/32x32/apps/steam_icon_45.png")
+P
 ok_line steam-icon
