@@ -467,8 +467,17 @@ ConnectedRect {
                             moving.start();
                     }
                 }
-                onDraggingChanged: if (root.setting?.live === true)
-                    AgrosSettings.live = dragging
+                // (let go: where it was let go saved. As the release is handled, dragging still reads true, so that
+                // value waits in pending till here; saved by the timer only while still dragging, it was lost)
+                onDraggingChanged: {
+                    if (root.setting?.live === true)
+                        AgrosSettings.live = dragging;
+                    if (!dragging && !isNaN(pending)) {
+                        moving.stop();
+                        root.set(pending);
+                        pending = NaN;
+                    }
+                }
 
                 Timer {
                     id: moving

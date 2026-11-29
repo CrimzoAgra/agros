@@ -168,8 +168,10 @@ Singleton {
 
     function set(key: string, value: var): void {
         const s = byKey[key];
+        // (a new object, as now's: changed in place, a row's binding got the same one back and its value stayed the
+        // old one till the schema was read again, so a quick second change back to it was taken as no change)
         if (s) {
-            s.value = value;
+            byKey[key] = Object.assign({}, s, { value });
             root.byKeyChanged();
         }
         error = "";
@@ -177,8 +179,15 @@ Singleton {
         next();
     }
 
-    // Nexus closed: the shell's restart, if a change needs it (detached: it ends this shell, and what this shell started)
+    // Nexus closed: the shell's restart, if a change needs it (detached: it ends this shell, and what this shell started).
+    // A change still being saved then (a text field's, saved as Settings closed): after it, its answer read (flushWanted)
+    property bool flushWanted
     function flush(): void {
+        if (setter.running || queue.length) {
+            flushWanted = true;
+            return;
+        }
+        flushWanted = false;
         applyTimer.stop();
         const hows = [...pendingApply.filter(h => h !== "caelestia"), ...(restartHeld || pendingApply.includes("caelestia") ? ["caelestia"] : [])];
         const at = hows.includes("caelestia") ? reopenAt : "";
@@ -293,6 +302,9 @@ Singleton {
                 if (!root.live)
                     root.reload();
                 applyTimer.restart();
+                // (Settings closed meanwhile: its flush now, once this one's answer is in)
+                if (root.flushWanted)
+                    Qt.callLater(root.flush);
             }
             root.next();
         }

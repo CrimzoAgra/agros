@@ -25,12 +25,8 @@ PageBase {
         }
 
         AgrosRow {
-            key: "caelestia.dock_space"
-        }
-
-        AgrosRow {
             last: true
-            key: "caelestia.window_peek"
+            key: "caelestia.dock_space"
         }
     }
 }

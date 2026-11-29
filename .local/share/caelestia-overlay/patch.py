@@ -3673,8 +3673,16 @@ if sys.argv[1:] == ["--list"]:
     names = {f.__name__: name for name, f in FEATURES}
     def also(fid):
         """What turning it off turns off too, by their switches: the four windows' for any of theirs"""
-        out = [names[y] for y in off_with(fid) if y not in SPLIT]
-        return out + [names["split_windows"]] if fid != "split_windows" and SPLIT & set(off_with(fid)) else out
+        def said(ids):
+            return [names[y] for y in ids if y not in SPLIT] + ([names["split_windows"]] if SPLIT & set(ids) else [])
+        out = said([y for y in off_with(fid) if fid != "split_windows" or y not in SPLIT])
+        # (one needing one of several, NEEDS': off with this one when the others are off too, said so. Both the dock's
+        # and the workspace previews' off took window peek, the four windows and the bar's place with them, unsaid)
+        for y, ns in NEEDS.items():
+            if len(ns) > 1 and fid in ns:
+                rest = " and ".join(names[n] for n in ns if n != fid)
+                out += [f"{lab} (when {rest} is off too)" for lab in said([y, *off_with(y)]) if lab not in out]
+        return out
     print(json.dumps([{"id": f.__name__, "label": name, **({"also_off": also(f.__name__)} if also(f.__name__) else {})}
                       for name, f in FEATURES if f.__name__ not in SPLIT - {"split_windows"}]))
     sys.exit(0)
