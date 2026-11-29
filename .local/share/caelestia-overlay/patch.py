@@ -2269,8 +2269,6 @@ def lock_sleep():
             console.info(`caelestia-overlay: woke, locked ${root.lock.lock.locked}, lock screens with the keyboard ${AgrosLock.keyboard}`);
             AgrosLock.sleeping = false;
             AgrosLock.woke++;
-            // (the HDR signal sent again: the driver's restore as the PC wakes drops it, monitors.lua's dots.hdr_resend)
-            Quickshell.execDetached(["hyprctl", "eval", "dots.hdr_resend()"]);
         }
 """, "the lock before sleep")
     # The PC sleeps only once the lock is up: logind waits for a delay inhibitor (systemd-inhibit, held while awake, let

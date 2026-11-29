@@ -266,7 +266,7 @@ dots.focus_app("org.gnome.Nautilus", "Files", true); dots.focus_app(nil, nil, fa
 dots.maximise_window(); dots.minimise_window(); dots.refit_maximised(); dots.toggle_window_mode(); dots.toggle_window_mode()
 dots.titlebar_drag_start("0x3", "before"); dots.goto_workspace(13); dots.goto_workspace(1); dots.clean_workspace(2)
 dots.spotify_silent_set(true); dots.spotify_silent_set(false); dots.spotify_hide("dead"); dots.spotify_show()
-dots.minimise_launcher("0xdead"); dots.open_retry("0x4"); dots.task_manager(); dots.lock_refocus(); dots.hdr_resend()
+dots.minimise_launcher("0xdead"); dots.open_retry("0x4"); dots.task_manager(); dots.lock_refocus()
 -- Window peek (the shell's WindowPeek.qml): the other windows on that window's screen tagged see-through, then none
 local function peeked()
     local t = {}
