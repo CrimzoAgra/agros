@@ -12,8 +12,8 @@ lint=$(command -v /usr/lib/qt6/bin/qmllint qmllint6 2>/dev/null | head -1) || tr
 # syntax <file>...: all in one qmllint (one a file was ~150 runs), each error's message names its file
 syntax() {
     local out
-    # (its subkinds too, [syntax.duplicate-ids]: two items with one id, which doesn't load)
-    out=$("$lint" "$@" 2>&1 | grep -A2 -E '\[syntax(\.[a-z-]+)?\]' || true)
+    # (its subkinds too, [syntax.duplicate-ids]: two items with one id, which doesn't load; and a property bound twice)
+    out=$("$lint" "$@" 2>&1 | grep -A2 -E '\[(syntax(\.[a-z-]+)?|duplicate-property-binding)\]' || true)
     [[ -z $out ]] || fail "doesn't parse: ${out//"$t"\//}"
 }
 
@@ -34,4 +34,26 @@ DOTS_SETTINGS=$t/dots-settings python3 "$here/.local/share/caelestia-overlay/pat
 mapfile -t files < <(find "$t/caelestia" -type f -name '*.qml')
 ((${#files[@]} > 10)) || fail "only ${#files[@]} patched QML files: the overlay didn't run"
 syntax "${files[@]}"
+# ...and no name bound twice in one object, a signal handler too (qmllint says so for a property alone): two
+# Component.onCompleted in Nexus.qml, one Caelestia's and one a patch's, and the shell didn't start
+python3 -I - "$t/caelestia" "${files[@]}" <<'PY' || fail "a name bound twice in one object (the shell doesn't load it)"
+import re, sys
+root, bad = sys.argv[1], []
+for path in sys.argv[2:]:
+    sets, n = [set()], 0
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        code = re.sub(r'"(\\.|[^"\\])*"|\'(\\.|[^\'\\])*\'|//.*', "", line)
+        m = re.match(r"\s*([A-Za-z_][\w.]*)\s*:(?!:)", code)
+        if m and not code.lstrip().startswith(("case ", "default")):
+            if m.group(1) in sets[-1]:
+                bad.append(f"{path[len(root) + 1:]}:{n}: {m.group(1)}")
+            sets[-1].add(m.group(1))
+        for ch in code:
+            if ch == "{":
+                sets.append(set())
+            elif ch == "}" and len(sets) > 1:
+                sets.pop()
+print("\n".join(bad), file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY
 echo "ok qml-parse"

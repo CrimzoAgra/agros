@@ -895,9 +895,12 @@ def nexus_pages():
     nexus = insert(nexus, "import qs.modules.nexus\n", "import qs.modules.nexus.common\n", before=False)
     nexus = insert(nexus, "import QtQuick\n", "import QtQuick.Layouts\n", before=False)
     nexus = insert(nexus, "    signal close\n", """    // caelestia-overlay: AgrOS's changes waiting for Nexus to close (the shell's restart), applied now. Opened again
-    // before a change still saving at the last close was in: that close's restart left for this one's (it ended this)
-    Component.onCompleted: AgrosSettings.flushWanted = false
+    // before a change still saving at the last close was in: that close's restart left for this one's (it ended this).
+    // (Its own object: Nexus has an onCompleted of its own, and two are a load error)
     Component.onDestruction: AgrosSettings.flush()
+    QtObject {
+        Component.onCompleted: AgrosSettings.flushWanted = false
+    }
 
 """, before=False)
     # (what the search finds of AgrOS's settings, in the page's place while something's typed; and AgrOS's settings read
