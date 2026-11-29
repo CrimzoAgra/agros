@@ -1,11 +1,10 @@
 
     // ---- caelestia-overlay: hover an app for favourite (heart) and dock pin (thumbtack) buttons ----
-    property var dockPins: []
     readonly property string appId: root.modelData?.id ?? ""
     readonly property bool menuPinned: appId !== "" && Strings.testRegexList(GlobalConfig.launcher.favouriteApps, appId)
     readonly property real pinButtonsWidth: pinButtons.width - Tokens.padding.extraSmall
-    // The pin as stored: an older name for the app counts too (as the dock matches them)
-    readonly property string dockPin: dockPins.find(p => p === appId || (DesktopEntries.byId(p) ?? DesktopEntries.heuristicLookup(p))?.id === appId) ?? ""
+    // The pin as stored: an older name for the app counts too (as the dock matches them; DockPins, read once)
+    readonly property string dockPin: DockPins.pinFor(appId)
     readonly property bool dockPinned: appId !== "" && dockPin !== ""
 
     function toggleMenuPin(): void {
@@ -15,18 +14,6 @@
 
     function toggleDockPin(): void {
         Quickshell.execDetached([`${Quickshell.env("HOME")}/.local/bin/caelestia-pin`, "dock", dockPin || appId]);
-    }
-
-    FileView {
-        path: `${Quickshell.env("HOME")}/.config/quickshell/sidedock/pins.json`
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const pins = JSON.parse(text());
-                root.dockPins = Array.isArray(pins) ? pins : []; // (a hand edit that isn't a list: no pins, not a dock that errors)
-            } catch (e) {}
-        }
     }
 
     HoverHandler {

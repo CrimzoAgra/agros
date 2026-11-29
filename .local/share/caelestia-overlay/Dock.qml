@@ -9,7 +9,6 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Widgets
 import Caelestia.Config
 import qs.components
@@ -25,7 +24,7 @@ ClippingRectangle {
     required property ShellScreen screen
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property alias flick: flick
-    property var pins: []
+    readonly property var pins: DockPins.list // (the shell's one read of them)
     // The drags' numbers for caelestia-pin --order: this dock's run (only told apart, never compared) and a count
     readonly property string orderRun: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`
     property int orderSeq: 0
@@ -216,7 +215,7 @@ ClippingRectangle {
         for (const p of pins)
             keys[p] = keyFor(p);
         orderSeq++;
-        pins = next;
+        DockPins.list = next;
         Quickshell.execDetached([`${Quickshell.env("HOME")}/.local/bin/caelestia-pin`, "dock", "--order",
             JSON.stringify({ order: next, keys }), `${orderRun}:${orderSeq}`]);
     }
@@ -344,20 +343,6 @@ ClippingRectangle {
 
     Behavior on color {
         CAnim {}
-    }
-
-    FileView {
-        id: pinsFile
-
-        path: `${Quickshell.env("HOME")}/.config/quickshell/sidedock/pins.json`
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const pins = JSON.parse(text());
-                root.pins = Array.isArray(pins) ? pins : []; // (a hand edit that isn't a list: no pins, not a dock that errors)
-            } catch (e) {}
-        }
     }
 
     // Scrolls when there are more icons than fit, fading at the cut-off edge

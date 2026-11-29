@@ -139,9 +139,8 @@ def launcher():
     s = read(rel)
     if "id: favouriteIcon" not in s:
         raise LookupError("favouriteIcon")
-    s = insert(s, "import Quickshell.Widgets\n", "import Quickshell.Io\n", before=False)
     s = append_block(s, own("appitem-block.qml"))
-    return {rel: s}
+    return {rel: s, **components("services/DockPins.qml")}
 
 
 def dock():
@@ -197,7 +196,8 @@ def dock():
         "modules/bar/popouts/PopoutState.qml": state,
         "modules/bar/popouts/Content.qml": content,
     }
-    return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml", "services/AgrosHdr.qml")
+    return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml", "services/AgrosHdr.qml",
+                              "services/DockPins.qml")
 
 
 def window_icons():
