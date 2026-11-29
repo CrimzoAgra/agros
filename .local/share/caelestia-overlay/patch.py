@@ -2193,6 +2193,12 @@ def lock_intro():
                    "lock card start")
     surface = swap(surface, "        implicitHeight: size\n",
                    "        implicitHeight: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult\n", "lock card start")
+    # ...and fitted to the screen's width: sized by its height (Caelestia's 0.7 of it, 16:9), on a screen standing
+    # portrait (1080 wide, 1920 tall) it came out more than twice as wide as the screen. Scaled down whole, as it looks
+    # on a wide screen, to 92% of the width at most (a wide screen's: as it was)
+    surface = insert(surface, "        implicitHeight: (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult\n",
+                     "        scale: Math.min(1, (root.screen?.width ?? 0) * 0.92 / Math.max(1, (root.screen?.height ?? 0) * Tokens.sizes.lock.heightMult * Tokens.sizes.lock.ratio))\n",
+                     before=False)
     for line in ("rotation: 180", "scale: 0"):
         surface = drop_after(surface, "        visible: Config.lock.enabled\n", line, "lock card start")
     surface = swap(surface, "            radius: parent.radius\n",
