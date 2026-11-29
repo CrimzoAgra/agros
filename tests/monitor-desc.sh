@@ -182,6 +182,12 @@ out=$(lid closed Panel)
 grep -qE "^(eDP-1|desc:Panel) false" <<<"${out#*--}" && fail "the lid opened: a panel turned off in the Settings app on again: $out"
 out=$(lid closed "")
 grep -q "^eDP-1 false" <<<"${out#*--}" || fail "the lid opened: the panel not on again: $out"
+# (a laptop panel the host file turns off: the lid shut and opened again leaves it off)
+h=$t/.config/caelestia/user/hosts/$(cat /proc/sys/kernel/hostname).lua
+cp "$h" "$t/host.lua" && echo 'dots.monitor({ output = "desc:Panel", disabled = true })' >"$h"
+out=$(lid closed "")
+grep -qE "^(eDP-1|desc:Panel) false" <<<"${out#*--}" && fail "the lid opened: a panel the host file turns off on again: $out"
+mv "$t/host.lua" "$h"
 # Every screen set off (one listed only with all): the one left on is the main one, else the laptop's panel, whatever
 # order Hyprland lists them in
 for rev in "" 1; do

@@ -218,7 +218,7 @@ grep -qx 'GRUB_TIMEOUT=3' "$r/etc/default/grub" && ! grep -q grub-mkconfig <<<"$
 # (an install from before its services' mark: none)
 echo old >"$r/boot/grub/grub.cfg"; rm -f "$t/calls" "$r/var/lib/agros/boot-services-enabled"
 pac post_upgrade >/dev/null
-grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg.agros-new" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service agros-shutdown-splash.service' <<<"$(calls)" ||
+grep -qx "grub-mkconfig -o $r/boot/grub/grub.cfg.agros-new" <<<"$(calls)" && grep -qx 'systemctl enable agros-boot-trial.service' <<<"$(calls)" && grep -qx 'systemctl enable agros-shutdown-splash.service' <<<"$(calls)" ||
     fail "an upgrade to the boots counted didn't make GRUB's menu again: $(calls)"
 # (made beside it and renamed over it, never written in place: the menu there, nothing left beside it)
 grep -q agros_trial "$r/boot/grub/grub.cfg" && [[ ! -e $r/boot/grub/grub.cfg.agros-new ]] ||
@@ -226,10 +226,10 @@ grep -q agros_trial "$r/boot/grub/grub.cfg" && [[ ! -e $r/boot/grub/grub.cfg.agr
 # ...and turned on that once: a later upgrade leaves them as you have them (one you turned off stays off)
 rm -f "$t/calls"; pac post_upgrade >/dev/null
 ! grep -q 'systemctl enable' <<<"$(calls)" || fail "every upgrade turned the boot check and shutdown splash on again: $(calls)"
-# (one of them masked, which systemctl enable fails on: still marked, the other not turned on at every upgrade; one
-# not on otherwise, tried again)
+# (one of them masked, which a single systemctl enable of both fails on whole: each enabled on its own, still marked,
+# not tried at every upgrade; one not on otherwise, tried again)
 rm -f "$t/calls" "$r/var/lib/agros/boot-services-enabled"; UNIT_STATE=masked pac post_upgrade >/dev/null
-[[ -e $r/var/lib/agros/boot-services-enabled ]] || fail "a masked unit kept the boot services from being marked done"
+[[ $(grep -c '^systemctl enable [^ ]*$' "$t/calls") == 2 && -e $r/var/lib/agros/boot-services-enabled ]] || fail "a masked unit kept the boot services from being marked done"
 rm -f "$r/var/lib/agros/boot-services-enabled"; UNIT_STATE=disabled pac post_upgrade >/dev/null
 [[ ! -e $r/var/lib/agros/boot-services-enabled ]] || fail "the boot services marked done with one not on"
 UNIT_STATE=enabled pac post_upgrade >/dev/null

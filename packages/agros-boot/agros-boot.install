@@ -25,10 +25,12 @@ _restore() {
     fi
 }
 
-# _services_noted <units>: marked once each is on, or masked (yours: enable fails on one, and every upgrade turned the
-# others on again); one that failed otherwise tried again at the next upgrade
-_services_noted() {
+# _services_on <units>: each enabled on its own (one masked fails a single enable of them all, the rest left off), and
+# marked once each is on, or masked (yours: every upgrade otherwise tried them again); one that failed otherwise tried
+# again at the next upgrade
+_services_on() {
     local u
+    for u; do systemctl enable "$u" >/dev/null 2>&1; done
     for u; do
         case $(systemctl is-enabled "$u" 2>/dev/null) in enabled | masked | masked-runtime) ;; *) return 0 ;; esac
     done
@@ -37,8 +39,7 @@ _services_noted() {
 
 post_install() {
     _boot_menu
-    systemctl enable boot-video-mode.service agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1
-    _services_noted boot-video-mode.service agros-boot-trial.service agros-shutdown-splash.service
+    _services_on boot-video-mode.service agros-boot-trial.service agros-shutdown-splash.service
     "$_lib/splash-theme" --no-initramfs || echo "agros-boot: the splash left as it was"
 }
 
@@ -52,8 +53,7 @@ post_upgrade() {
     # (the boot check and the shutdown splash, newer than some installs, enabled once: at every upgrade, one you'd turned
     # off came back on)
     if [[ ! -e $_r/var/lib/agros/boot-services-enabled ]]; then
-        systemctl enable agros-boot-trial.service agros-shutdown-splash.service >/dev/null 2>&1
-        _services_noted agros-boot-trial.service agros-shutdown-splash.service
+        _services_on agros-boot-trial.service agros-shutdown-splash.service
     fi
     # The faster splash made again (a changed splash-theme; the boot images: mkinitcpio's hook, after the transaction)
     "$_lib/splash-theme" --update --no-initramfs >/dev/null 2>&1 ||

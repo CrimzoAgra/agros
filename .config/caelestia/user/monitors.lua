@@ -190,6 +190,7 @@ end
 
 
 local off = {}  -- (the screens this load or the lid turned off: name to its rule's output (desc: or its name), or false)
+local kept = {}  -- (the screens the host file's own rule keeps off: the lid's to neither turn off nor on)
 local lid_at_load = lid_closed()  -- (read once: it runs a shell)
 local _, set_off = screens_off(lid_at_load)
 -- The desktop's SDR picture in HDR decoded as gamma 2.2 (its .gamma, 2.2 unless "srgb"), every app's: Hyprland decodes
@@ -276,8 +277,11 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
         rule.disabled = set_off[m.name] or (not (next(s) or position) and rule.disabled) or nil
         -- (only the ones this load or the lid turned off: a host file's own, kept above, isn't the lid's to turn on)
         if set_off[m.name] then off[m.name] = rule.output end
+        kept[m.name] = rule.disabled and not set_off[m.name] or nil
         named[rule.output] = rule
         hl.monitor(rule)
+    else
+        kept[m.name] = applied.disabled and not set_off[m.name] or nil
     end
 end
 
@@ -287,7 +291,7 @@ end
 function dots.lid(closed, output)
     local lid, set = screens_off(closed, output)
     for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
-        if lid[m.name] or set[m.name] and off[m.name] == nil then
+        if (lid[m.name] or set[m.name] and off[m.name] == nil) and not (kept[m.name] and off[m.name] == nil) then
             -- Off, by a rule by its name. With no rule by its name before, this one is made from the one that applied (by
             -- make and model, else any screen's): turned on again below, Hyprland starts from it, so the screen comes
             -- back with its mode and scale, not Hyprland's defaults. A rule for it by make and model (the host file's,
