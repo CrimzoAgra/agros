@@ -429,7 +429,7 @@ index 2911644..018a6e7 100644
 +// A move started by the bar itself: past its own 5 px and the config told already (main.cpp's hook not to wait again)
 +inline bool g_barMove = false;
 diff --git a/hyprbars/main.cpp b/hyprbars/main.cpp
-index 3d88b57..becaed9 100644
+index 3d88b57..a7fd7d4 100644
 --- a/hyprbars/main.cpp
 +++ b/hyprbars/main.cpp
 @@ -12,2 +12,3 @@
@@ -673,8 +673,23 @@ index 3d88b57..becaed9 100644
 +    }
 +
      g_pGlobalState->buttons.push_back(std::move(button));
-@@ -174,2 +401,130 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -174,2 +401,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      static auto P3 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW w) { onUpdateWindowRules(w); });
++    // A screen in HDR switched back on (DPMS on, after the PC wakes) with its HDR signal in that same commit. Aquamarine
++    // sends a screen's HDR metadata only in a commit marked as changing it (CDRMOutput::commitState: "if (COMMITTED &
++    // AQ_OUTPUT_STATE_HDR)"); Hyprland marks it only when what it wants differs from what it last set, so never here.
++    // But the driver's resume had dropped it (nvidia-drm "Infoframe changed ... hdr=0" as the PC wakes, the screen off):
++    // the MSI came back in SDR showing an HDR picture, washed out, until a config change or a replug. Marked here, it goes
++    // out with the modeset that switches the screen on: no second commit, no extra blink. (Nothing for an SDR screen:
++    // its metadata says no HDR)
++    static auto P11 = Event::bus()->m_events.monitor.preCommit.listen([](PHLMONITOR mon) {
++        if (!mon || !mon->m_output || !mon->m_output->state)
++            return;
++        const auto& STATE = mon->m_output->state->state();
++        if ((STATE.committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_ENABLED) && STATE.enabled &&
++            !(STATE.committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_HDR) && STATE.hdrMetadata.hdmi_metadata_type1.eotf != 0)
++            mon->m_output->state->setHDRMetadata(STATE.hdrMetadata);
++    });
 +    // A drag's end shows the cursor for where the pointer is, as the next motion would (Hyprland's, or the bar's resize
 +    // cursor: onMouseMove). Until then the one left from the drag showed: Hyprland's top corner where the bar meets the
 +    // app, the app's own over the bar
@@ -804,11 +819,11 @@ index 3d88b57..becaed9 100644
 +        break;
 +    }
  
-@@ -220,2 +566,3 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -220,2 +590,3 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "add_button", ::newLuaButton);
 +    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "min_size", ::luaMinSize);
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "set_title", ::setLuaTitle);
-@@ -235,3 +582,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -235,3 +606,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
  
 -    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
 +    // "dotfiles" in the version: hyprbars-build tells this build from the AUR one by it

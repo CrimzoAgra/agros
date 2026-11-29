@@ -742,7 +742,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     maximised window by the app's own title bar or edges, and edge resizes moving one edge only; and every drag for
     the snapping: each one's start, after 5 px for a move, the new size then taken up by the drag (`updateDragWindow`),
     each step and its end told to `user/windows.lua`, the pointer held inside the screen's free part while moving, the
-    seam cursor and press between snapped windows, and `hl.plugin.hyprbars.min_size` for Lua), built by
+    seam cursor and press between snapped windows, and `hl.plugin.hyprbars.min_size` for Lua; and a screen in HDR
+    switched back on, DPMS on after the PC wakes, sent its HDR signal in that same commit: Aquamarine sends HDR
+    metadata only in a commit marked as changing it, the driver's resume had dropped it, and the MSI woke in SDR), built by
     `hyprbars-build` for the running Hyprland into `~/.local/lib/hyprbars/`. It runs
     as Hyprland starts (`--login`): after a Hyprland update or a patch change it rebuilds in the background, with the
     packaged build meanwhile (`agros-hyprbars`: the same patch, built by `hyprbars-build` in CI for the Hyprland
