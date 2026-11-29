@@ -2287,15 +2287,17 @@ def lock_sleep():
     # The PC sleeps only once the lock is up: logind waits for a delay inhibitor (systemd-inhibit, held while awake, let
     # go as it sleeps once Hyprland has confirmed the lock, WlSessionLock.secure, or after 4 s: logind waits 5 at most).
     # Without it the PC could go to sleep before the lock was drawn, and Hyprland draws the desktop under a lock till
-    # it's confirmed: waking showed the desktop, unblurred, for a second. (The child: gone a second after
-    # systemd-inhibit, which takes the inhibitor with it)
+    # it's confirmed: waking showed the desktop, unblurred, for a second. (The child: cat on the shell's pipe, gone as
+    # the shell stops the process or dies itself, which takes the inhibitor with it; a loop polling for its parent had
+    # started a sleep process every second)
     idle = insert(idle, "    Variants {\n", """    // caelestia-overlay (lock_sleep): sleep held till the lock is up (agrosLetGo: set as it sleeps, once it is)
     property bool agrosLetGo
 
     Process {
         running: GlobalConfig.general.idle.lockBeforeSleep && !root.agrosLetGo
+        stdinEnabled: true
         command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Caelestia", "--why=Locking the screen first",
-            "sh", "-c", "while kill -0 \\"$PPID\\" 2>/dev/null; do sleep 1; done"]
+            "cat"]
     }
 
     Timer {

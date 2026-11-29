@@ -153,10 +153,22 @@ end
 
 if not hl.timer or dots.verifying then return crossing end  -- (the config check, the tests: no timer)
 
-local timer, last
+-- (read every 8 ms while it moves, every 40 ms once it has rested half a second: Hyprland has no pointer-motion event
+-- to wait on, and 125 readings a second of a still pointer were half its idle wakeups. Two timers, one on at a time:
+-- set_timeout doesn't change a running one's. shortcut: a flick from rest across an edge inside those first 40 ms
+-- crosses as Hyprland has it, unmatched; a shorter rest timer if that shows)
+local fast, slow, last
+local still = 0
 local function tick()
     local p = hl.get_cursor_pos()
-    if not p or last and p.x == last.x and p.y == last.y then return end
+    if not p then return end
+    if last and p.x == last.x and p.y == last.y then
+        still = still + 1
+        if still == 60 then fast:set_enabled(false); slow:set_enabled(true) end
+        return
+    end
+    if still >= 60 then slow:set_enabled(false); fast:set_enabled(true) end
+    still = 0
     local out = last and crossing.step(p, last)
     -- (how far it went since the last reading, against a quarter of its screen: a flick goes 70 px and more in 8 ms, a
     -- game putting it back in the middle half the screen)
@@ -185,11 +197,15 @@ local function tick()
     last = out
 end
 local function refresh()
-    boxes, last = read_boxes(), nil
-    if #boxes > 1 and not timer then
-        timer = hl.timer(tick, { timeout = 8, type = "repeat" })
+    boxes, last, still = read_boxes(), nil, 0
+    if #boxes > 1 and not fast then
+        fast = hl.timer(tick, { timeout = 8, type = "repeat" })
+        slow = hl.timer(tick, { timeout = 40, type = "repeat" })
     end
-    if timer then timer:set_enabled(#boxes > 1) end
+    if fast then
+        fast:set_enabled(#boxes > 1)
+        slow:set_enabled(false)
+    end
 end
 refresh()
 for _, e in ipairs({ "monitor.added", "monitor.removed", "monitor.layout_changed" }) do hl.on(e, refresh) end

@@ -103,6 +103,20 @@ def logged(fn):
 
 
 def hypr(*args: str) -> str:
+    # Queries (-j) straight over Hyprland's socket, as hyprctl sends them ("j/clients"): each focus change asks two or
+    # three, a hyprctl process apiece was the most of this service's cost. The rest, and no socket, through hyprctl
+    if args[-1:] == ("-j",):
+        try:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(5)
+                s.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock")
+                s.sendall(("j/" + " ".join(args[:-1])).encode())
+                out = bytearray()
+                while chunk := s.recv(65536):
+                    out += chunk
+            return out.decode(errors="replace")
+        except (OSError, KeyError):
+            pass
     return subprocess.run(["hyprctl", *args], capture_output=True, text=True).stdout
 
 
