@@ -197,3 +197,26 @@ keep_held() {
         pacman -Sdd --needed --noconfirm --asdeps "$1" >/dev/null; } ||
         echo "!! $1: kept, but not installed here: what needs it may not build"
 }
+
+# aur_unchanged: paru's list ($aur) cut to the packages that changed. Each is cloned where paru clones it, and one that
+# reused keeps (its version, PKGBUILD, libraries, Qt and Python as published) is left out, kept with what it needs and
+# added to the repo for what's built against it. Every run built all ~16 again, 4-5 minutes, then kept the published
+# files anyway. One whose clone or check fails is built, as before; one that changed, from the sources fetched here
+aur_unchanged() {
+    local p d f before left=() new=()
+    before=$(cd "$out" && LC_ALL=C ls)
+    for p in "${aur[@]}"; do
+        d=${AGROS_PARU_CLONE:-/home/builder/.cache/paru/clone}/$p
+        { [[ -f $d/PKGBUILD ]] || asb git clone -q "https://aur.archlinux.org/$p.git" "$d" >/dev/null 2>&1; } &&
+            [[ -f $d/PKGBUILD ]] && reused "$d" || left+=("$p")
+    done
+    aur=("${left[@]}")
+    # (what a kept one needs came over with it: one of those built here goes, its published copy would sit beside the
+    # new build, and paru's --needed could take it as built)
+    for f in $(comm -13 <(echo "$before") <(cd "$out" && LC_ALL=C ls) | grep '\.pkg\.tar' | grep -v '\.sig$'); do
+        if [[ " ${left[*]} " == *" ${f%-*-*-*} "* ]]; then rm -f "$out/$f" "$out/$f.sig"; else new+=("$f"); fi
+    done
+    ((${#new[@]})) || return 0
+    asb repo-add -q "$out/agros.db.tar.gz" "${new[@]/#/$out/}" && pacman -Sy --noconfirm >/dev/null ||
+        echo "!! the AUR packages kept unbuilt not added to the repo here: what needs them may not build"
+}

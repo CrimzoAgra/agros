@@ -369,9 +369,11 @@ if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
     left=()
     for p in "${aur[@]}"; do keep_held "$p" || left+=("$p"); done
     aur=("${left[@]}")
+    # (the unchanged ones kept, not built: aur_unchanged, published.sh)
+    aur_unchanged
     # (twice: a download that drops, GitHub's now and then, fails only its package; the second pass builds what's left)
     # One that still didn't build: the published one held, with what it needs
-    aur_build || aur_build || true
+    ((${#aur[@]} == 0)) || aur_build || aur_build || true
     pacman -Sy --noconfirm >/dev/null
     why="it didn't build from the AUR (the build's log above)"
     [[ -d $work/caelestia-shell ]] || why=$fetch_why

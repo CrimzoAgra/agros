@@ -226,4 +226,41 @@ for l in 'aur_clone quickshell-git "$work/quickshell-git" || { why=$fetch_why; f
 done
 ! grep -n 'asb git clone -q https://aur.archlinux.org/\(quickshell-git\|caelestia-shell\)' "$here/ci/build-repo.sh" ||
     fail "an AUR clone in build-repo.sh not tried again (aur_clone)"
+# aur_unchanged: paru's list cut to what changed. Each cloned where paru clones it; one reused keeps left out, it and
+# what it needs (carried over) added to the repo here; one it doesn't keep, or whose clone fails, built. Nothing kept:
+# the repo left alone. One built here that came over with a kept one taken out again, signature too. (git's and reused's
+# stand-ins: those $KEEP names kept, with dep and buildme's published copy; noclone's clone fails, built though kept)
+unchanged_run() {
+    (
+        asb() {
+            echo "$*" >>"$t/calls"
+            [[ $1 == git && ${*: -1} != */noclone ]] && mkdir -p "${*: -1}" && : >"${*: -1}/PKGBUILD"
+            return 0
+        }
+        pacman() { echo "pacman $*" >>"$t/calls"; }
+        reused() {
+            [[ " $KEEP " == *" ${1##*/} "* ]] || return 1
+            : >"$out/${1##*/}-1-1-x86_64.pkg.tar.zst"; : >"$out/${1##*/}-1-1-x86_64.pkg.tar.zst.sig"
+            : >"$out/dep-1-1-x86_64.pkg.tar.zst"; : >"$out/buildme-0.9-1-x86_64.pkg.tar.zst"
+            : >"$out/buildme-0.9-1-x86_64.pkg.tar.zst.sig"
+        }
+        aur=(keepme buildme noclone)
+        AGROS_PARU_CLONE=$t/paru aur_unchanged >/dev/null
+        echo "${aur[*]}"
+    )
+}
+rm -f "$out"/* "$t/calls"; rm -rf "$t/paru"
+o=$(KEEP="keepme noclone" unchanged_run)
+[[ $o == "buildme noclone" ]] || fail "paru's list not cut to the packages that changed: $o"
+grep -qxF "repo-add -q $out/agros.db.tar.gz $out/dep-1-1-x86_64.pkg.tar.zst $out/keepme-1-1-x86_64.pkg.tar.zst" "$t/calls" &&
+    grep -qx 'pacman -Sy --noconfirm' "$t/calls" || fail "the kept ones not added to the repo here: $(cat "$t/calls")"
+[[ ! -e $out/buildme-0.9-1-x86_64.pkg.tar.zst && ! -e $out/buildme-0.9-1-x86_64.pkg.tar.zst.sig ]] ||
+    fail "a package built here left beside it as published, carried over with a kept one: $(ls "$out")"
+grep -qxF "git clone -q https://aur.archlinux.org/buildme.git $t/paru/buildme" "$t/calls" ||
+    fail "not cloned where paru clones: $(cat "$t/calls")"
+rm -f "$out"/* "$t/calls"; rm -rf "$t/paru"
+o=$(KEEP='' unchanged_run)
+[[ $o == "keepme buildme noclone" ]] && ! grep -qE '^(repo-add|pacman)' "$t/calls" ||
+    fail "nothing kept, yet the list cut or the repo changed: $o / $(cat "$t/calls")"
+grep -qF -- '    aur_unchanged' "$here/ci/build-repo.sh" || fail "build-repo.sh builds the unchanged AUR packages (no aur_unchanged)"
 echo "ok build-repo-hold"

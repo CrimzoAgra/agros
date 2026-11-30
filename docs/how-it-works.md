@@ -147,8 +147,9 @@ version>.r<count>.<commit>`: a build for another Hyprland is a new version); `ag
 change to them: CI fails when one changed under a version already published. A version already published keeps the
 published file (a rebuild under the same name read as corrupted in pacman's cache), except a compiled one built against
 other libraries, Qt or Python than it (`built_against`): that rebuild goes out, so new installs and the ISO get one that
-runs. Quickshell, Caelestia and Calamares aren't even built when nothing that would change that has (`reused` in
-`ci/published.sh`). To change AgrOS, change this repo: CI builds and publishes the packages, and pacman updates every
+runs. Quickshell, Caelestia, Calamares and the other AUR packages aren't even built when nothing that would change that
+has (`reused` in `ci/published.sh`; for paru's list, `aur_unchanged`, which hands paru only the ones that changed:
+building all ~16 every run took 4-5 minutes, to keep the published files anyway). To change AgrOS, change this repo: CI builds and publishes the packages, and pacman updates every
 machine. Settings in `/etc/skel` reach new accounts. An account that has them already gets an update's new version right
 after it (`agros-links`, run for each user by `agros-system`'s pacman hook, and again at every login) where its file is
 still one AgrOS shipped, byte for byte (one you never edited); one you edited is kept, AgrOS's new version put beside it
