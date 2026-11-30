@@ -178,6 +178,32 @@ function dots.without_warps(fn)
     if not ok then error(err) end
 end
 apply_mode_settings(window_mode())
+-- ...and with focus on hover (or tiling), where a closed window hands the focus to the one under the pointer: none there
+-- (the pointer on the bare desktop), the one used before it on that workspace instead, as on Windows (btop closed from
+-- the bar's menu, the pointer still on the desktop: nothing focused, though foot and Thunar were open, and the next
+-- Super+Q or typing went nowhere). Only when Hyprland focused nothing itself; a moment after, once it has had its go
+hl.on("window.close", function(win)
+    if not hl.timer then return end
+    local gone = win and win.address
+    hl.timer(function()
+        if hl.get_active_window() then return end
+        local ws = hl.get_active_workspace()
+        if not (ws and (ws.id or 0) > 0) then return end
+        local best, rank
+        for _, w in ipairs(hl.get_windows() or {}) do
+            local r = w.focus_history_id or -1
+            r = r < 0 and math.huge or r  -- (never focused: last)
+            if w.address ~= gone and w.mapped ~= false and w.workspace and w.workspace.id == ws.id
+                and (not best or r < rank) then
+                best, rank = w, r
+            end
+        end
+        if best then
+            hl.dispatch(hl.dsp.focus({ window = best }))
+            raise(best)
+        end
+    end, { timeout = 50, type = "oneshot" })
+end)
 
 -- Windows resize by dragging their edges, as on Windows: from just outside the 1-px border, 6 px out (Hyprland's
 -- extend_border_grab_area: from both sides it spans the 10-px gap between tiled windows. Its own 15 covered half the

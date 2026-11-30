@@ -1789,6 +1789,46 @@ print("one " .. table.concat(out, " "))
 L
 r=$(rm -f "$t/home/.config/dots/settings.lua"; cd "$t" && HOME=$t/home ONE_SCREEN=1 XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test lua one.lua stub.lua 2>&1 | grep '^one ')
 [[ $r == "one move,,3 move_silent,,10 focus,group,1 4 false" ]] || fail "the number keys on one screen: $r"
+# A window closed with the pointer on the bare desktop (focus on hover: Hyprland hands the focus to the window under the
+# pointer, and there's none): the one used before it on that workspace gets it, as on Windows; not one minimised or
+# on another workspace, and nothing when Hyprland focused one itself (the window under the pointer)
+cat >"$t/close.lua" <<'L'
+local home = os.getenv("HOME")
+package.path = home .. "/.config/caelestia/?.lua;" .. home .. "/.config/hypr/?.lua;" .. package.path
+dofile(arg[1])
+local vars = require("variables")
+for k, v in pairs(require("hypr-vars")) do vars[k] = v end
+require("hypr-user")
+local function w(address, workspace, history)
+    return { address = address, class = "foot", title = address, floating = true, fullscreen = 0, pid = 1, tags = {},
+             workspace = type(workspace) == "number" and ws(workspace) or { id = -99, name = workspace, special = true },
+             monitor = SCREENS[1], at = { x = 0, y = 0 }, size = { x = 800, y = 600 }, focus_history_id = history }
+end
+local focused
+local dispatch = hl.dispatch
+hl.dispatch = function(d) if d[1] == "focus" and d[2].window then focused = d[2].window.address end; dispatch(d) end
+local active
+hl.get_active_window = function() return active end
+local function close(gone, left, now)
+    HOLD_TIMERS, HELD_TIMERS, focused, active = true, {}, nil, gone
+    WINDOWS = { gone, table.unpack(left) }
+    for _, fn in ipairs(handlers["window.close"] or {}) do fn(gone) end
+    WINDOWS, active = left, now
+    local q = HELD_TIMERS; HELD_TIMERS = {}; for _, fn in ipairs(q) do fn() end
+    HOLD_TIMERS = false
+    return tostring(focused)
+end
+FOCUS = 1; SCREENS[1].active_workspace = ws(1)
+local btop, foot, thunar = w("0xb", 1, 0), w("0xf", 1, 2), w("0xt", 1, 1)
+local other, mini = w("0xo", 2, 3), w("0xm", "special:minimised-1", 4)
+local out = { close(btop, { foot, thunar, other, mini }, nil) }
+out[#out + 1] = close(btop, { foot, other, mini }, nil)
+out[#out + 1] = close(btop, { other, mini }, nil)
+out[#out + 1] = close(btop, { foot, thunar }, foot)
+print("close " .. table.concat(out, " "))
+L
+r=$(rm -f "$t/home/.config/dots/settings.lua"; cd "$t" && HOME=$t/home XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test lua close.lua stub.lua 2>&1 | grep '^close \|rror')
+[[ $r == "close 0xt 0xf nil nil" ]] || fail "the focus after a window closed over the bare desktop: $r"
 
 # One user module erroring (a Hyprland update renamed something it uses): the others still load, and it's still an
 # error for Hyprland to show
