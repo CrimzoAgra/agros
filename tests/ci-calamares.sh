@@ -2,7 +2,7 @@
 # ci/build-repo.sh's Calamares: the checksum recorded for calamares_rel is that of its swaps, patch and pins (one changed
 # with calamares_rel not raised fails here, before CI's long AUR builds reach it), and at the pinned commits the recipe
 # still has the lines its seds edit and the swaps and patch fit the installer's code; a line they no longer find fails
-# them (their checks), not an installer without them
+# them (their checks), not an installer without them (and CachyOS's newest: said, ahead, not a failure)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -52,4 +52,24 @@ sed -i '0,/isEfiFilesystemRecommendedSize( efiPartition )/s//isEfiFilesystemReco
     "$t/cal/src/modules/partition/gui/ChoicePage.cpp"
 out=$(prep) && fail "an EFI size check left out passed"
 [[ $out == *"AgrOS's changes to Calamares no longer fit"* ]] || fail "an EFI size check left out not said: $out"
-echo "ok ci-calamares"
+# CachyOS's newest (their recipe on CachyOS-PKGBUILDS' master, the installer's code on its cachyos branch), which the
+# weekly status says the pins lag: AgrOS's changes still fitting there or not, said (ahead, lib.sh), never a failure:
+# moving the pins on is then only a bump of them and calamares_rel, or a change to adapt first
+undo
+if curl -fsSL --retry 3 -m 60 -o "$t/PKGBUILD.new" \
+    "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/master/cachyos-calamares/PKGBUILD" 2>/dev/null &&
+    git -C "$t/cal" fetch -q --depth 1 --filter=blob:none https://github.com/CachyOS/cachyos-calamares.git cachyos 2>/dev/null &&
+    git -C "$t/cal" checkout -q FETCH_HEAD 2>/dev/null; then
+    newest=$(git -C "$t/cal" rev-parse --short=8 HEAD)
+    # shellcheck disable=SC2016  # (the recipe's own variable)
+    if ! grep -qx 'pkgrel=[0-9][0-9]*' "$t/PKGBUILD.new" ||
+        ! grep -qxF 'source=(calamares::"git+${url}.git#branch=cachyos")' "$t/PKGBUILD.new" ||
+        [[ ! $(sed -n '/^prepare() {$/{n;p;q}' "$t/PKGBUILD.new") =~ ^[[:space:]]*cd\ \"?\$\{?srcdir\}?/calamares\"?$ ]]; then
+        ahead "CachyOS's newest installer recipe no longer has the lines build-repo.sh edits (its pkgrel, source or prepare())"
+    elif ! out=$(prep); then
+        ahead "AgrOS's changes to Calamares don't fit its newest code ($newest on cachyos): $(tail -n1 <<<"$out")"
+    fi
+else
+    ahead "CachyOS's newest installer recipe or code couldn't be fetched: not checked"
+fi
+ok_line ci-calamares

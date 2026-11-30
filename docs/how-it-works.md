@@ -1757,10 +1757,11 @@ CI runs them on every push (not one changing only the manual, a README or the do
 with what the checks against Caelestia, Hyprland, Qt and the kernel need (its dots at the pinned commit), so none is
 skipped there: a skip there, whole or in part (`skipped` in `tests/lib.sh`; `tests/run.sh` for a whole one), fails CI,
 as its pass approves that Hyprland. The checks against upstream's next release (Caelestia's, Lutris's and Hyprland's
-main branches, hyprland-plugins' main: a change there that breaks one of AgrOS's shows first) are the exception: one
-that doesn't fit, or couldn't be fetched, is said on the test's last line (`ahead` in `tests/lib.sh`: "ok
-caelestia-overlay (AHEAD: ...)"), never a failure. Neither the published `[agros]` nor an older Arch undoes a change on
-main, so it read as AgrOS's own code and nothing went out; the release, once it comes, is checked as installed like any
+main branches, hyprland-plugins' main, CachyOS's newest installer recipe and code past AgrOS's pins: a change there
+that breaks one of AgrOS's shows first) are the exception: one that doesn't fit, or couldn't be fetched, is said on
+the test's last line (`ahead` in `tests/lib.sh`: "ok caelestia-overlay (AHEAD: ...)"), never a failure. Neither the
+published `[agros]` nor an older Arch undoes a change on main, so it read as AgrOS's own code and nothing went out;
+the release, once it comes, is checked as installed like any
 other (Caelestia's: the build its main gives, what doesn't fit left out, still linted, as a machine would get it once
 it's out).
 
