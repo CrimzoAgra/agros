@@ -38,6 +38,8 @@ grep -q 'FAIL lutris' "$t/body" || fail "the issue doesn't say which tests faile
     fail "a failed release not said: $(go env BUILD=success RELEASE=failure RESULT=ok)"
 [[ $(go env BUILD=success RESULT=) == "gh issue edit 12 --title Held back: the tests didn't run to the end (a step before them failed) --body-file "* ]] ||
     fail "tests that didn't run not said: $(go env BUILD=success RESULT=)"
+[[ $(go env BUILD=success RESULT= LINT=failure) == "gh issue edit 12 --title Held back: shellcheck failed (ci/lint.sh, the lint job's log) --body-file "* ]] ||
+    fail "shellcheck failing said as tests that didn't run: $(go env BUILD=success RESULT= LINT=failure)"
 [[ $(go env BUILD=failure) == "gh issue edit 12 --title Held back: the repo didn't build (failure) --body-file "* ]] ||
     fail "a failed build not said: $(go env BUILD=failure)"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok) == "gh issue close 12 --comment Everything built and passed again: https://run" ]] ||

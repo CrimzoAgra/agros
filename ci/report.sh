@@ -15,6 +15,7 @@
 #   RUN_URL  this run's page
 #   NEWER    true: the published repo was already a newer commit's (ci/newer.sh: this run a re-run of an older one),
 #            nothing put out. Nothing said: the issue stays as the newer commit's run left it
+#   LINT     the lint job's result (ci/lint.sh): failure, nothing tested, said as that
 set -uo pipefail
 shopt -s extglob
 [[ ${NEWER:-} != true ]] || { echo "A newer commit's repo is already published: this run put nothing out, nothing said"; exit 0; }
@@ -41,7 +42,8 @@ case ${BUILD:-}/${RESULT:-} in
     success/fail) state="AgrOS's own code fails its tests: nothing published"
         # (a pass that couldn't run, ci/test-passes.sh's stopped: which side broke them isn't known)
         ! grep -q '^    !! ' <<<"$report" || state="the tests couldn't be run through (said below): nothing published" ;;
-    success/) state="the tests didn't run to the end (a step before them failed): nothing published" ;;
+    success/) state="the tests didn't run to the end (a step before them failed): nothing published"
+        [[ ${LINT:-} != failure ]] || state="shellcheck failed (ci/lint.sh, the lint job's log): nothing tested or published" ;;
     *) state="the repo didn't build (${BUILD:-not run}): nothing published" ;;
 esac
 # (tested, but not put out)

@@ -697,7 +697,7 @@ jobs:
   report:
     # One issue for what this run held back or didn't put out (ci/report.sh), closed once a run puts all out (Pages'
     # deploy too: a release signed but never deployed closed the issue as all out)
-    needs: [agros, repo, test, install, release, sign, publish]
+    needs: [lint, agros, repo, test, install, release, sign, publish]
     # (not for a run a newer push cancelled: its "nothing published" would open an issue the newer run then closes)
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
@@ -731,6 +731,7 @@ jobs:
           # (what a new install fails with that holding couldn't help, or the install test not run: ci/install-test.sh)
           INSTALL: ${{ needs.install.outputs.note }}
           NEWER: ${{ needs.release.outputs.newer }}
+          LINT: ${{ needs.lint.result }}
           HELD: /tmp/held/held
           REPORT: /tmp/report/report
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
