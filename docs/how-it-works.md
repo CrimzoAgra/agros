@@ -952,7 +952,10 @@ helper a package update just brought works before `agros-links` has linked it), 
   qView's removal didn't run in the update that brought it. Both are `any` packages of scripts; none is named when
   installing them alone would take anything else (pacman's own dry run, `-Sp`: a newer library or another package, a
   partial upgrade of the rest of the update), said on stderr, and the update goes on with the code it has. Its callers
-  install them and start themselves again: `update-apps` and `auto-update` (the boot's and the shutdown's)
+  install them and start themselves again: `update-apps` and `auto-update` (the boot's and the shutdown's).
+  `agros-hyprbars` goes with a new `agros-scripts` when it takes nothing more (a new Hyprland series: it waits for the
+  rest): it's built from the hyprbars patch in `agros-scripts`, and it's what login loads while the account's own build
+  is behind that patch. On 30 November 2026 the patch went first alone, and login loaded the older packaged plugin
 - **`.local/bin/conflict-hold`**: an update pacman refused for a conflict it won't settle by itself, held back only
   where it conflicts. `--noconfirm` answers pacman's "a and b are in conflict. Remove b? [y/N]" no, and a file another
   package owns ("exists in filesystem") fails the transaction too, so one conflicting package (CachyOS's or Arch's

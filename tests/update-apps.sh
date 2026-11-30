@@ -409,10 +409,11 @@ stub paru 'echo "paru $*" >>"'"$t"'/paru"'
 mkdir -p "$t/ua" "$t/tmp"
 for f in "$here"/.local/bin/*; do ln -s "$f" "$t/ua/"; done
 rm "$t/ua/update-apps"; cp "$here/.local/bin/update-apps" "$t/ua/update-apps.old"
-# (-Qu: $FIRST_QU waiting; -Sp: what installing the targets takes, them and $FIRST_NEEDS)
+# (-Qu: $FIRST_QU waiting; -Sp: what installing the targets takes, them and $FIRST_NEEDS; agros-hyprbars, $BARS_NEEDS too)
 # shellcheck disable=SC2016  # (expanded by the stand-in)
 stub pacman 'case "$1" in -Qu) echo "linux 6.1-1 -> 6.2-1"; [ -z "$FIRST_QU" ] || printf "%s\n" "$FIRST_QU" ;;
-    -Sp) while [ "$1" != -- ]; do shift; done; shift; for a; do echo "${a#agros/}"; done; [ -z "$FIRST_NEEDS" ] || echo "$FIRST_NEEDS" ;; esac; true'
+    -Sp) while [ "$1" != -- ]; do shift; done; shift; for a; do echo "${a#agros/}"; [ "$a" != agros/agros-hyprbars ] || [ -z "$BARS_NEEDS" ] || echo "$BARS_NEEDS"; done
+        [ -z "$FIRST_NEEDS" ] || echo "$FIRST_NEEDS" ;; esac; true'
 # (paru -S of them: the new update-apps in place, a new file as pacman's, saying it ran; $FIRST_RC: it fails)
 cat >"$t/bin/paru" <<EOF
 #!/bin/sh
@@ -449,6 +450,18 @@ grep -qx -- 'paru .* -S --needed --noconfirm agros/agros-scripts' "$t/paru" ||
 FIRST_QU=$'agros-system r1-1 -> r2-1\nagros-scripts r1-1 -> r2-1' first >/dev/null || true
 grep -qx -- 'paru .* -S --needed --noconfirm agros/agros-system agros/agros-scripts' "$t/paru" ||
     fail "agros-scripts and agros-system not installed first together: $(cat "$t/paru")"
+# (agros-hyprbars, built from the patch in agros-scripts: with it, unless it takes more, a new Hyprland; alone, not first)
+FIRST_QU=$'agros-hyprbars 1-1 -> 2-1\nagros-scripts r1-1 -> r2-1' first >/dev/null || true
+grep -qx -- 'paru .* -S --needed --noconfirm agros/agros-scripts agros/agros-hyprbars' "$t/paru" ||
+    fail "agros-hyprbars not installed first with the agros-scripts whose patch it's built from: $(cat "$t/paru")"
+BARS_NEEDS=hyprland FIRST_QU=$'agros-hyprbars 1-1 -> 2-1\nagros-scripts r1-1 -> r2-1' first >/dev/null || true
+grep -qx -- 'paru .* -S --needed --noconfirm agros/agros-scripts' "$t/paru" ||
+    fail "agros-hyprbars needing a new Hyprland installed first, or held agros-scripts back: $(cat "$t/paru")"
+FIRST_QU="agros-hyprbars 1-1 -> 2-1" first >/dev/null || true
+! grep -qE -- ' -S .*agros/|^new ' "$t/paru" || fail "agros-hyprbars alone installed first: $(cat "$t/paru")"
+FIRST_QU=$'agros-hyprbars 1-1 -> 2-1\nagros-system r1-1 -> r2-1' first >/dev/null || true
+grep -qx -- 'paru .* -S --needed --noconfirm agros/agros-system' "$t/paru" ||
+    fail "agros-hyprbars installed first without a new agros-scripts (its patch): $(cat "$t/paru")"
 out=$(first) || true
 { grep -q -- ' -Su --noconfirm$' "$t/paru" && ! grep -qE -- ' -S .*agros/|^new ' "$t/paru" && [[ $out != *"update code"* ]]; } ||
     fail "a step for AgrOS's update code with none newer: $(cat "$t/paru") / $out"
