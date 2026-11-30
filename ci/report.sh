@@ -102,7 +102,7 @@ fi
 # Nothing out (main red): the owner mentioned as it starts, and again once a day at most while it lasts (when last, a
 # comment in the body, unseen: the body is written again each run, so one there says the last run put nothing out too)
 now=$(date -u -d "${AGROS_NOW:-now}" +%s)
-view= told= tell=
+view='' told='' tell=''
 # (the open one's title and body, read once; not read: its title taken as new, said in a comment, the owner told)
 [[ -z $first ]] || view=$(gh issue view "$first" --json title,body -q '.title + "\n" + .body' 2>/dev/null) || view=
 was=${view%%$'\n'*}
