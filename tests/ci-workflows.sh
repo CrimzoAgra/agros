@@ -104,6 +104,15 @@ db = idx(rs, "ci/repo-db.sh")
 if len(held) != 1 or "build-repo.sh out/x86_64 --hold-new" not in rs[held[0]].get("run", "") or \
         rs[held[0]].get("env", {}).get("AGROS_HELD") != "/tmp/held/held" or not th or not db or not th[0] < held[0] < db[0]:
     bad.append("the release doesn't hold what a new install fails with (after the tests' hold, before the database, said in the held list)")
+# (what the agros job holds of AgrOS's own, built with AVX-512: in the held list the report says, not in its log alone)
+ab = [s for s in jobs["agros"]["steps"] if "ci/build-repo.sh out/x86_64" in s.get("run", "")]
+f = ab[0].get("env", {}).get("AGROS_HELD") if ab else None
+out = jobs["agros"].get("outputs", {}).get("held", "")
+src = [s for s in jobs["agros"]["steps"] if f and f in s.get("run", "") and s.get("id") and out == "${{ steps.%s.outputs.held }}" % s["id"]]
+rb = [s for s in jobs["repo"]["steps"] if "ci/build-repo.sh out/x86_64" in s.get("run", "")]
+if not f or not src or not rb or "${{ needs.agros.outputs.held }}" not in rb[0].get("env", {}).values() or \
+        ">>/tmp/held/held" not in rb[0]["run"].split("ci/build-repo.sh out/x86_64", 1)[1]:
+    bad.append("what the agros job holds of AgrOS's own isn't in the held list (AGROS_HELD, its held output, the repo job's list)")
 rp = jobs["report"]
 if "install" not in needs("report") or "needs.install.outputs.note" not in json.dumps(rp["steps"][-1].get("env", {})):
     bad.append("the report job doesn't say what a new install fails with")

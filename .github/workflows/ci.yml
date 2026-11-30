@@ -296,6 +296,9 @@ jobs:
       sums: ${{ steps.sums.outputs.sums }}
       aur_state: ${{ steps.aur.outputs.state }}
       aur_held: ${{ steps.aur.outputs.held }}
+      # (one of its own held back, the published one kept: built with AVX-512, build-repo.sh's portable. For the held
+      # issue: the repo job adds it to its held list)
+      held: ${{ steps.sums.outputs.held }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     container:
@@ -324,6 +327,7 @@ jobs:
         env:
           AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_SKIP_AUR: 1
+          AGROS_HELD: /tmp/held-own
         run: |
           git config --global --add safe.directory '*'
           ci/build-repo.sh out/x86_64
@@ -331,6 +335,7 @@ jobs:
         id: sums
         shell: bash
         run: |
+          { echo 'held<<EOF'; cat /tmp/held-own 2>/dev/null; echo EOF; } >>"$GITHUB_OUTPUT"
           cd out/x86_64
           { echo 'sums<<EOF'; for f in agros-*.pkg.tar*; do [[ $f == *.sig ]] || sha256sum "$f"; done; echo EOF; } >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
@@ -369,10 +374,13 @@ jobs:
           AGROS_HELD: /tmp/held/held
           AGROS_SKIP_OWN: 1
           AGROS_AUR_HELD: ${{ needs.agros.outputs.aur_held }}
+          # (what the agros job held of AgrOS's own, in the same list)
+          OWN_HELD: ${{ needs.agros.outputs.held }}
         run: |
           git config --global --add safe.directory '*'
           mkdir -p /tmp/held && : >/tmp/held/held
           ci/build-repo.sh out/x86_64
+          printf '%s\n' "$OWN_HELD" | sed '/^$/d' >>/tmp/held/held
       # (one tar: upload-artifact refuses a ":" in a file's name, which a package with an epoch has. ci/artifact.sh)
       - name: The repo as one file
         run: ci/artifact.sh pack out /tmp/built.tar
