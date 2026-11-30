@@ -28,7 +28,7 @@ apps) in a terminal.
 ## Finding your way around
 
 - Press **Super** (the Windows key) to open the app menu and type to search.
-- The bar on the left holds your workspaces, the dock, the tray, the clock and the power button.
+- The bar at the bottom holds your workspaces, the dock, the tray, the clock and the power button.
 - **Super+T** opens a terminal, **Super+W** the browser, **Super+E** your files.
 
 Next: [Coming from Windows](04-coming-from-windows.md)

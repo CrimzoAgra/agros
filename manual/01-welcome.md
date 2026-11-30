@@ -7,7 +7,7 @@ to piece together.
 ## What you get
 
 - **A modern desktop**: [Hyprland](https://hyprland.org) with the [Caelestia](https://github.com/caelestia-dots/shell)
-  shell. A bar down the left side with a dock, a Super-key menu for apps, notifications, desktop widgets (clock,
+  shell. A bar along the bottom with a dock, a Super-key menu for apps, notifications, desktop widgets (clock,
   weather, calendar, system meters, music), and colours taken from your wallpaper.
 - **Windows-style habits**: windows float and open in the middle, with title bars, minimise and maximise.
   Alt+Tab switches windows, and Ctrl+Shift+Esc opens a task manager.

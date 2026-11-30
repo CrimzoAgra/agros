@@ -2,7 +2,8 @@
 
 ## The bar
 
-The bar runs down the left edge of the screen. From top to bottom:
+The bar runs along the bottom of the screen (**Settings → Panels → Taskbar** moves it to another edge). From left
+to right:
 
 - **The AgrOS logo**
 - **Workspaces**: the dots. Hover one to preview it, click to go there

@@ -33,7 +33,7 @@ Press **Super+Alt+Space** (or right-click an empty part of the bar) to switch be
 ## Workspaces
 
 Workspaces are like Windows' virtual desktops. You have ten: **Super+1** to **Super+0** jumps between them, and the dots
-at the top of the bar show which ones hold windows. Hover a dot for a live preview; rest the pointer on the preview for
+on the bar show which ones hold windows. Hover a dot for a live preview; rest the pointer on the preview for
 a moment and that workspace's windows show alone on the screen, the others faded out, until you move away. The dock's
 previews do the same for one window: rest on a window's preview and that window shows alone.
 

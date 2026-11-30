@@ -5,7 +5,7 @@ Most things work the way you're used to. A few are different.
 | On Windows | On AgrOS |
 |---|---|
 | Start menu | **Super**: the app menu (type to search) |
-| Taskbar | The **bar** on the left: the dock shows pinned and open apps |
+| Taskbar | The **bar** at the bottom: the dock shows pinned and open apps |
 | Alt+Tab | **Alt+Tab**: the same, with live previews |
 | Task Manager (Ctrl+Shift+Esc) | **Ctrl+Shift+Esc** opens btop |
 | Task View, virtual desktops (Win+Tab) | **Workspaces**: Super+Tab shows them, Super+1...0 jumps to one (see [Windows and workspaces](07-windows-and-workspaces.md)) |
