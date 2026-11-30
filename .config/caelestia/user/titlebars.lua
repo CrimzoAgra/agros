@@ -38,15 +38,18 @@ local height = 32
 -- the rules at the end give none, by the same tags and classes: fullscreen windows, Caelestia's game tag (games; a
 -- store launcher, which under Proton or Lutris gets it too with the class steam_app_default, has its bar, tagged
 -- store_launcher by apps.lua), Proton's steam_app_<id>, X11 menus and pop-ups (Caelestia's xwl_popup tag), apps with
--- their own
+-- their own. As Hyprland applies those rules, the last that matches winning: a store launcher's bar given back over
+-- Proton's class too (one a Steam game starts, the EA app, has that game's steam_app_<id>), not over the rules after it
 function dots.titlebar_height(win)
-    if not win.floating or win.fullscreen ~= 0 or (win.class or ""):match("^steam_app_%d+$") then return 0 end
+    if not win.floating or win.fullscreen ~= 0 then return 0 end
     local tags = {}
     for _, t in ipairs(win.tags or {}) do tags[t:gsub("%*$", "")] = true end
-    if tags.xwl_popup or tags.game and not tags.store_launcher then return 0 end
+    if tags.xwl_popup then return 0 end
     for _, c in ipairs(own_title_bar) do
         if win.class == c then return 0 end
     end
+    if tags.store_launcher then return height end
+    if tags.game or (win.class or ""):match("^steam_app_%d+$") then return 0 end
     return height
 end
 hl.config({ plugin = { hyprbars = {

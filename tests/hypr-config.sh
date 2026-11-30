@@ -1597,7 +1597,9 @@ WINDOWS = { gl, gr }
 dots.window_drag_start("0x29", "move"); dots.window_drag_end("0x29", "move"); result()
 SCREENS[2].x = 1920
 -- The title bar counted (titlebar_height) exactly where the plugin's rules give one (hyprbars:no_bar): a store
--- launcher under Proton (steam_app_default, Caelestia's game tag, yet not a game to dots.is_game) included
+-- launcher under Proton (steam_app_default, Caelestia's game tag, yet not a game to dots.is_game) included, and one a
+-- Steam game started (that game's steam_app_<id>). As Hyprland applies them: in order, the last rule that matches wins
+-- (the store launcher's false over the game's and the class's true)
 local function rx(pat, str)
     local alts = pat:match("^%^%((.*)%)%$$")
     if alts then
@@ -1607,8 +1609,9 @@ local function rx(pat, str)
     return str:match((pat:gsub("\\d", "%%d"):gsub("\\%.", "%%."))) ~= nil
 end
 local function no_bar(w)
+    local out = false
     for _, r in ipairs(WINDOW_RULES) do
-        if r["hyprbars:no_bar"] then
+        if r["hyprbars:no_bar"] ~= nil then
             local m, hit = r.match, true
             if m.float ~= nil and w.floating ~= m.float then hit = false end
             if m.fullscreen ~= nil and (w.fullscreen ~= 0) ~= m.fullscreen then hit = false end
@@ -1618,13 +1621,17 @@ local function no_bar(w)
                 for _, t in ipairs(w.tags) do if t == m.tag or t == m.tag .. "*" then has = true end end
                 hit = hit and has
             end
-            if hit then return true end
+            if hit then out = r["hyprbars:no_bar"] end
         end
     end
-    return false
+    return out
 end
 for _, w in ipairs({
     { class = "steam_app_default", tags = { "game" } }, { class = "steam_app_2357570", tags = {} },
+    { class = "steam_app_default", tags = { "game*", "store_launcher" } },
+    { class = "steam_app_1238840", tags = { "game*", "store_launcher" } },
+    { class = "steam_app_1238840", tags = { "game*", "store_launcher", "xwl_popup*" } },
+    { class = "steam_app_1238840", tags = { "game*", "store_launcher" }, fullscreen = 1 },
     { class = "SomeNativeGame", tags = { "game*" } }, { class = "thunar", tags = {} }, { class = "steam", tags = {} },
     { class = "proton.vpn.app.gtk", tags = {} }, { class = "wine", tags = { "xwl_popup*" } },
     { class = "thunar", tags = {}, fullscreen = 2 }, { class = "thunar", tags = {}, floating = false },
