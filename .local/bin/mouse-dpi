@@ -12,7 +12,9 @@ marks=${XDG_STATE_HOME:-$HOME/.local/state}/mouse-dpi-profiles-off  # the mice w
 mkdir -p "${marks%/*}"
 # (Solaar's answers read below, its devices' list and their settings' values, in its own words, not the region's)
 export LC_ALL=C
-timeout 20 solaar show 2>/dev/null | sed -n 's/^  [0-9]*: //p' | while read -r mouse; do
+# (its mice: "  1: <name>" through a receiver; a name alone at the line's start for one connected straight, by
+# Bluetooth or its cable, as a receiver's is, which the dpi_extended check below leaves out; not its version line)
+timeout 20 solaar show 2>/dev/null | sed -n -e '/^solaar version /d' -e '/^[^ ]/{p;d;}' -e 's/^  [0-9]*: //p' | while read -r mouse; do
     timeout 20 solaar config "$mouse" dpi_extended >/dev/null 2>&1 || continue
     # "Own" (no DPI chosen): its onboard profile back on, if it was this that turned it off (one you turned off in
     # Solaar stays off)
