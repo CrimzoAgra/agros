@@ -1872,6 +1872,17 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   judged (a root no system has booted).
 - **Upstream's next release** no longer fitting AgrOS's changes (a check against a main branch, above): nothing held,
   everything goes out, and the issue below says which change to adapt before that release.
+- **Caelestia's dots followed by CI itself** (`ci/dots-next.sh`): `agros-hyprland-settings` pins them by commit, and
+  no one moves the pin by hand. The daily run's test job reads their main's newest commit at least 3 days old (time for
+  upstream to undo a bad one of its own), when it's after the pin in main's history, before anything built is there
+  (as the gated versions: what's pinned is never a later step's word, the tests' packages run as root in that job);
+  with every test passing, they all run once more in a copy of the checkout with the pin moved there (that commit in
+  CI's copy of the dots and its `variables.lua` in the test user's home; `tests/dots-pin.sh` checks that what
+  `package()` takes from them and its change to their `execs.lua` still fit). All passing and the run out, the `pin`
+  job moves the pin, a commit of its own on main ("Caelestia dots: pin <commit>"; the one job whose token writes to
+  the repo: nothing but the checkout, that line's change and git), and the next daily run builds and tests it as any
+  commit (GitHub starts no run for that push). A test failing with it: an AHEAD line, a heads-up in the issue below,
+  the pin where it is. The pin moved by hand meanwhile is left as it is; main moved on is fine.
 - **Never an older commit's over a newer one.** Runs on `main` go one at a time, a newer push cancelling the one still
   running (safe at any point: nothing is out before Pages' deploy, which goes through whole or not at all; the
   cancelled run neither tests nor reports; pushes closer together than a run, about 15 minutes, publish only the
@@ -1881,8 +1892,11 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   is, nothing is signed or put out (no ISO either) and the report job says nothing.
 - **One issue** (`ci/report.sh`, label `held`) says what was held back or why nothing went out (or, as "Heads-up", what
   of upstream's next release doesn't fit), brought up to date by each run and closed by itself once one puts everything
-  out again with none of these. GitHub notifies of it, and of a new state of the open one, said in a comment too (an
-  edit notifies no one). (GitHub's API failing: each call tried three times, then the
+  out again with none of these. A check of upstream's next release that couldn't fetch it opens none (an open one stays
+  open: unchecked isn't all well), and what only the daily run tries (Arch's own builds ahead of CachyOS's, Caelestia's
+  dots' next commit: lines ending "(the daily run's)") is kept from the open issue by a push's run, which doesn't try
+  it: each push closed it and each night opened it again. GitHub notifies of it, and of a new state of the open one,
+  said in a comment too (an edit notifies no one). (GitHub's API failing: each call tried three times, then the
   report job fails, so the run and the Friday status show it; never a second issue, and one that turns up anyway is
   closed beside the first. So does a release that went through whose held list or test report the report job couldn't
   download: read as nothing held, it closed the issue as all out. A test report too long for an issue, GitHub's 65536 characters, is cut short, said: the
@@ -1901,9 +1915,10 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   its record, `agros-aur-maintainers`, unreadable), and `agros-desktop` not resolving with CachyOS's v3 or znver4 repos
   (or a library there at another soname) for 3 days or more (above; a shorter one only in its table); a lookup that
   fails is said too, never read as nothing to say. What CI handles by itself is said apart, "for your information",
-  nothing asked: each AUR package it holds while its new maintainers wait their 14 days (above), and until when. Its table also says how far Caelestia's dots have
-  gone since the commit `agros-hyprland-settings` pins (a new one is taken on purpose; nothing else says when there's
-  one). The owner is mentioned, so GitHub notifies them. Its size watch
+  nothing asked: each AUR package it holds while its new maintainers wait their 14 days (above), and until when. Its
+  table also says how far Caelestia's dots have gone since the commit `agros-hyprland-settings` pins (CI moves it on
+  itself, below); the pin no longer in their main's history (rewritten, or a commit off main set by hand), which CI
+  never moves on from, needs a look. The owner is mentioned, so GitHub notifies them. Its size watch
   (`ci/sizes.sh` in an Arch container, `ci/sizes.py`) works out from the package databases what goes on the live ISO
   (agros-iso's list as `agros-trim.sh` leaves it) and on a new install (`netinstall.yaml`'s selected groups), nothing
   built, and says: a package new this week of 20 MiB or more and what pulled it in, either set grown 50 MiB or more, a
