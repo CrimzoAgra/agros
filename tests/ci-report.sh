@@ -12,7 +12,7 @@ echo "gh $*" >>@T@/gh.log
 case "$1 $2" in
   "issue list") [[ -e @T@/listfail ]] && exit 1; cat @T@/open 2>/dev/null; true ;;
   "issue view") [[ -e @T@/listfail ]] && exit 1
-    if [[ " $* " == *" body "* ]]; then cat @T@/issuebody 2>/dev/null; else cat @T@/title 2>/dev/null; fi; true ;;
+    if [[ " $* " == *" body "* ]]; then cat @T@/issuebody 2>/dev/null; else cat @T@/title @T@/viewbody 2>/dev/null; fi; true ;;
   "issue create"|"issue edit"|"issue close"|"issue comment")
     [[ -e @T@/writefail || ( -e @T@/commentfail && $2 == comment ) ]] && exit 1
     b=; for a; do [[ $p == --body-file ]] && { cp "$a" @T@/body; b=$a; }; p=$a; done
@@ -23,8 +23,8 @@ GH
 chmod +x "$t/bin/gh"
 # (the held list and the tests' report empty files unless a case gives its own, as the report job downloads them)
 : >"$t/none"
-go() { rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null; grep -v '^gh issue list\|^gh issue view\|^gh label' "$t/gh.log" || true; }
-said() { local rc=0; rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null 2>&1 || rc=$?; return "$rc"; }
+go() { rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH OWNER=owner AGROS_NOW=@1000000 RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null; grep -v '^gh issue list\|^gh issue view\|^gh label' "$t/gh.log" || true; }
+said() { local rc=0; rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH OWNER=owner AGROS_NOW=@1000000 RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null 2>&1 || rc=$?; return "$rc"; }
 echo "quickshell-git: AgrOS's fix didn't build" >"$t/held"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held") == "gh issue create --label held --title Held back: built and tested, but some packages were held back (below) --body-file "* ]] ||
     fail "a held package didn't open an issue: $(go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held")"
@@ -38,8 +38,6 @@ grep -q 'FAIL lutris' "$t/body" || fail "the issue doesn't say which tests faile
     fail "a failed release not said: $(go env BUILD=success RELEASE=failure RESULT=ok)"
 [[ $(go env BUILD=success RESULT=) == "gh issue edit 12 --title Held back: the tests didn't run to the end (a step before them failed) --body-file "* ]] ||
     fail "tests that didn't run not said: $(go env BUILD=success RESULT=)"
-[[ $(go env BUILD=success RESULT= LINT=failure) == "gh issue edit 12 --title Held back: shellcheck failed (ci/lint.sh, the lint job's log) --body-file "* ]] ||
-    fail "shellcheck failing said as tests that didn't run: $(go env BUILD=success RESULT= LINT=failure)"
 [[ $(go env BUILD=failure) == "gh issue edit 12 --title Held back: the repo didn't build (failure) --body-file "* ]] ||
     fail "a failed build not said: $(go env BUILD=failure)"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok) == "gh issue close 12 --comment Everything built and passed again: https://run" ]] ||
@@ -166,15 +164,35 @@ out=$(go env BUILD=success RELEASE=success RESULT=ok)
 rm -f "$t/title"; echo 12 >"$t/open"
 echo "Heads-up: upstream's next release no longer fits AgrOS's changes" >"$t/title"
 out=$(go env BUILD=success RESULT=fail REPORT="$t/report")
-[[ $out == "gh issue edit 12 --title Held back: AgrOS's own code fails its tests --body-file "*$'\n'"gh issue comment 12 --body Now **AgrOS's own code fails its tests: nothing published**: https://run" ]] ||
+[[ $out == "gh issue edit 12 --title Held back: AgrOS's own code fails its tests --body-file "*$'\n'"gh issue comment 12 --body @owner Now **AgrOS's own code fails its tests: nothing published**: https://run" ]] ||
     fail "a new state of the open issue not said in a comment: $out"
 echo "Held back: AgrOS's own code fails its tests" >"$t/title"
+echo '<!-- agros-told:996400 -->' >"$t/viewbody"
 out=$(go env BUILD=success RESULT=fail REPORT="$t/report")
 [[ $out == "gh issue edit 12 "* && $out != *"issue comment"* ]] || fail "the same state commented on again: $out"
-rm "$t/title"
+grep -qx '<!-- agros-told:996400 -->' "$t/body" && ! grep -q '@owner' "$t/body" ||
+    fail "the owner told again within a day, or when not kept: $(cat "$t/body")"
+rm "$t/title" "$t/viewbody"
 [[ $(go env BUILD=success RESULT=fail REPORT="$t/report") == *"gh issue comment 12 "* ]] || fail "a title not read: no comment"
 echo "Heads-up: x" >"$t/title"; touch "$t/commentfail"
 ! said env BUILD=success RESULT=fail REPORT="$t/report" || fail "the comment couldn't be written, and the report job passed"
 [[ $(grep -c '^gh issue comment' "$t/gh.log") == 3 ]] || fail "the comment not tried three times: $(cat "$t/gh.log")"
 rm -f "$t/commentfail" "$t/title" "$t/open"
+# Nothing out (main red): the owner mentioned (GitHub notifies a mention whatever their watch settings: main stayed red
+# for two days, said in an edit and one comment on a Heads-up open for days), as it starts and then once a day at most
+# while it lasts, when in the body; a hold that let the rest out, or all out, tells no one
+[[ $(go env BUILD=success RESULT=fail REPORT="$t/report") == "gh issue create "* ]] && head -n1 "$t/body" | grep -q '^@owner \*\*AgrOS' &&
+    grep -qx '<!-- agros-told:1000000 -->' "$t/body" || fail "a new issue with nothing out: the owner not mentioned: $(cat "$t/body")"
+go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held" >/dev/null
+! grep -q '@owner\|agros-told' "$t/body" || fail "the owner told of a hold that let the rest out: $(cat "$t/body")"
+echo 12 >"$t/open"; echo "Held back: AgrOS's own code fails its tests" >"$t/title"
+echo '<!-- agros-told:913000 -->' >"$t/viewbody"
+out=$(go env BUILD=success RESULT=fail REPORT="$t/report")
+[[ $out == *"gh issue comment 12 --body @owner Now **AgrOS's own code fails its tests: nothing published**: https://run" ]] &&
+    grep -qx '<!-- agros-told:1000000 -->' "$t/body" || fail "nothing out for over a day: the owner not told again: $out"
+echo "Heads-up: upstream's next release no longer fits AgrOS's changes" >"$t/title"; : >"$t/viewbody"
+[[ $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") != *"@owner"* ]] || fail "a Heads-up told the owner"
+[[ $(go env BUILD=success RESULT= LINT=failure) == "gh issue edit 12 --title Held back: shellcheck failed (ci/lint.sh, the lint job's log) --body-file "*$'\n'"gh issue comment 12 --body @owner Now **shellcheck failed"* ]] ||
+    fail "shellcheck failing said as something else, or no one told: $(go env BUILD=success RESULT= LINT=failure)"
+rm -f "$t/title" "$t/viewbody" "$t/open"
 echo "ok ci-report"

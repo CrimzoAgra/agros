@@ -732,6 +732,8 @@ jobs:
           INSTALL: ${{ needs.install.outputs.note }}
           NEWER: ${{ needs.release.outputs.newer }}
           LINT: ${{ needs.lint.result }}
+          # (mentioned when nothing went out: as it starts, then once a day at most)
+          OWNER: ${{ github.repository_owner }}
           HELD: /tmp/held/held
           REPORT: /tmp/report/report
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

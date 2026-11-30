@@ -1897,8 +1897,11 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   open: unchecked isn't all well), and what only the daily run tries (Arch's own builds ahead of CachyOS's, Caelestia's
   dots' next commit: lines ending "(the daily run's)") is kept from the open issue by a push's run, which doesn't try
   it: each push closed it and each night opened it again. GitHub notifies of it, and of a new state of the open one,
-  said in a comment too (an edit notifies no one). (GitHub's API failing: each call tried three times, then the
-  report job fails, so the run and the Friday status show it; never a second issue, and one that turns up anyway is
+  said in a comment too (an edit notifies no one). When nothing went out (main red: AgrOS's code failing its tests,
+  shellcheck failing, said as that, the build or the release failing), the owner is mentioned, so GitHub notifies them
+  whatever they watch: as it starts, then once a day at most while it lasts (main stayed red for two days unseen, said
+  only on a Heads-up issue open for days). (GitHub's API failing: each call tried three times, then the report job
+  fails, so the run and the Friday status show it; never a second issue, and one that turns up anyway is
   closed beside the first. So does a release that went through whose held list or test report the report job couldn't
   download: read as nothing held, it closed the issue as all out. A test report too long for an issue, GitHub's 65536 characters, is cut short, said: the
   run's `report` artifact has it all.)

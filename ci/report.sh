@@ -16,6 +16,9 @@
 #   NEWER    true: the published repo was already a newer commit's (ci/newer.sh: this run a re-run of an older one),
 #            nothing put out. Nothing said: the issue stays as the newer commit's run left it
 #   LINT     the lint job's result (ci/lint.sh): failure, nothing tested, said as that
+#   OWNER    who's told, mentioned (GitHub notifies a mention whatever their watch settings), when nothing went out:
+#            once as it starts, then once a day at most while it lasts (main stayed red on 2026-11-29 and 30, said
+#            only in an edit and one comment on a Heads-up issue open for days, and nobody noticed)
 set -uo pipefail
 shopt -s extglob
 [[ ${NEWER:-} != true ]] || { echo "A newer commit's repo is already published: this run put nothing out, nothing said"; exit 0; }
@@ -96,9 +99,23 @@ elif [[ $state == ok && -n $install ]]; then
 elif [[ $state == ok ]]; then
     state="upstream's next release no longer fits AgrOS's changes: everything went out, nothing held" title=Heads-up
 fi
+# Nothing out (main red): the owner mentioned as it starts, and again once a day at most while it lasts (when last, a
+# comment in the body, unseen: the body is written again each run, so one there says the last run put nothing out too)
+now=$(date -u -d "${AGROS_NOW:-now}" +%s)
+view= told= tell=
+# (the open one's title and body, read once; not read: its title taken as new, said in a comment, the owner told)
+[[ -z $first ]] || view=$(gh issue view "$first" --json title,body -q '.title + "\n" + .body' 2>/dev/null) || view=
+was=${view%%$'\n'*}
+if [[ $state == *": nothing "*published ]]; then
+    told=$(sed -n 's/.*<!-- agros-told:\([0-9]*\) -->.*/\1/p' <<<"$view" | tail -n1)
+    owner=${OWNER:-${GITHUB_REPOSITORY_OWNER:-}}
+    if [[ -n $owner ]] && { [[ -z $told ]] || ((now - told >= 86400)); }; then tell="@$owner " told=$now; fi
+else
+    told=
+fi
 body=$(mktemp)
 {
-    echo "**$state**"
+    echo "$tell**$state**"
     echo
     echo "Run: $RUN_URL"
     if [[ -n $held ]]; then
@@ -118,16 +135,16 @@ body=$(mktemp)
     fi
     echo
     echo "This issue is updated by each run, and closes itself once one puts everything out again, with nothing of upstream's next release to adapt."
+    [[ -z $told ]] || echo "<!-- agros-told:$told -->"
 } >"$body"
 gh label create held --color D93F0B --description "CI held something back" --force >/dev/null 2>&1 || true
 title="$title: ${state%%:*}"
 rc=0
 if [[ -n $first ]]; then
     # (an edit notifies no one: a new state, a Heads-up turned into nothing published, also said in a comment, which
-    # GitHub notifies of. Its title not read: said, as a new one)
-    was=$(gh issue view "$first" --json title -q .title 2>/dev/null) || was=
+    # GitHub notifies of, as is the owner's mention. Its title not read: said, as a new one)
     again gh issue edit "$first" --title "$title" --body-file "$body" || rc=1
-    ((rc)) || [[ $was == "$title" ]] || again gh issue comment "$first" --body "Now **$state**: $RUN_URL" || rc=1
+    ((rc)) || [[ $was == "$title" && -z $tell ]] || again gh issue comment "$first" --body "${tell}Now **$state**: $RUN_URL" || rc=1
     for n in $others; do again gh issue close "$n" --comment "A second copy of #$first: said there" || rc=1; done
 else
     again gh issue create --label held --title "$title" --body-file "$body" || rc=1
