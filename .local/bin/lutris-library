@@ -69,10 +69,15 @@ def load(name):
 
 
 def library():
-    """What an open Lutris shows of the library (its games and their categories), to tell whether this run changed it"""
+    """What an open Lutris shows of the library (its games and their categories), to tell whether this run changed it.
+    Not a category with no games: Lutris deletes those as its sidebar updates (a refresh does), so the empty .hidden
+    each run makes again counted as a change, its refresh deleted it, and that write started the next run: one every
+    22 s, ~0.7 s of CPU each, for as long as Lutris was open"""
     with sqlite3.connect(settings.DB_PATH, timeout=10) as c:
-        return [c.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall()
-                for table in ("games", "categories", "games_categories")]
+        return [c.execute(f"SELECT * FROM {table} {where} ORDER BY 1, 2").fetchall()
+                for table, where in (("games", ""),
+                                     ("categories", "WHERE id IN (SELECT category_id FROM games_categories)"),
+                                     ("games_categories", ""))]
 
 
 before = library()

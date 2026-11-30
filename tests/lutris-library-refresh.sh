@@ -37,6 +37,12 @@ python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("I
     "$T/.local/share/lutris/pga.db"
 run   # a store game added
 [[ $(refreshes) == 2 ]] || fail "a run that added a game did not refresh Lutris"
+# Lutris's sidebar, as a refresh updates it, deletes the categories with no games (the empty .hidden each run makes):
+# that write starts the next run, which must not count the category it makes again as a change (a refresh every 22 s)
+python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM categories WHERE id NOT IN (SELECT category_id FROM games_categories)"); c.commit()' \
+    "$T/.local/share/lutris/pga.db"
+run   # Lutris's clean-up seen
+[[ $(refreshes) == 2 ]] || fail "a run after Lutris dropped the empty categories refreshed Lutris again"
 echo "ok lutris-library-refresh"
 S
 dbus-run-session -- bash "$t/test"
