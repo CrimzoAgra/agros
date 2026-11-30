@@ -135,14 +135,18 @@ if prev=$(gh issue list --label status --state all -L 1 --json createdAt -q '.[0
 else
     problems+=("Last week's status couldn't be looked up: whether it went out not checked")
 fi
-# Caelestia's dots: pinned by commit (agros-hyprland-settings' _dots), a new one taken on purpose; how far upstream has
-# gone since, in the table (nothing else says it; a pin fails nothing, so not a problem)
+# Caelestia's dots: pinned by commit (agros-hyprland-settings' _dots), moved on by CI itself (ci/dots-next.sh: main's
+# newest commit 3 days old, every test passing with it, the daily run; one that fails a test is in the held issue as
+# a heads-up). How far upstream has gone since, in the table; a person needed only when the pin isn't in main's history
+# any more (main rewritten, or a commit off main pinned by hand), which CI never moves
 dots=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
 dots_cell="pinned ${dots:0:7}"
 if [[ -n $dots ]] && d=$(gh api "repos/caelestia-dots/caelestia/compare/$dots...HEAD" \
-    -q '"\(.ahead_by) \(.base_commit.commit.committer.date[:10])"' 2>/dev/null); then
-    read -r n since <<<"$d"
-    dots_cell+=" ($since), $n newer commit(s) upstream"
+    -q '"\(.ahead_by) \(.base_commit.commit.committer.date[:10]) \(.status)"' 2>/dev/null); then
+    read -r n since how <<<"$d"
+    dots_cell+=" ($since), $n newer commit(s) upstream, CI moves the pin on by itself"
+    [[ $how != diverged ]] ||
+        problems+=("Caelestia's dots: the pin (${dots:0:7}, agros-hyprland-settings' _dots) isn't in their main's history any more (rewritten?), so CI doesn't move it on: set it to a commit of their main")
 else
     dots_cell+=", upstream couldn't be read"
 fi

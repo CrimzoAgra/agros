@@ -79,7 +79,8 @@ case "$*" in
     [[ $STATE == *sync* ]] && json '[{"title": "CachyOS: 2 new commit(s)", "url": "https://p", "createdAt": "2026-11-12T03:00:00Z"}]' || json '[]' ;;
   "api repos/caelestia-dots/caelestia/compare/"*)
     [[ $STATE == *gh-down* ]] && exit 1
-    json '{"ahead_by": 12, "base_commit": {"commit": {"committer": {"date": "2026-11-03T10:00:00Z"}}}}' ;;
+    how=ahead; [[ $STATE == *dots-diverged* ]] && how=diverged
+    json "{\"ahead_by\": 12, \"status\": \"$how\", \"base_commit\": {\"commit\": {\"committer\": {\"date\": \"2026-11-03T10:00:00Z\"}}}}" ;;
   # (CachyOS's installer recipe: the newest commit on it, AgrOS's pin unless it has moved on)
   "api repos/CachyOS/CachyOS-PKGBUILDS/commits?path=cachyos-calamares"*)
     [[ $STATE == *gh-down* ]] && exit 1
@@ -170,9 +171,16 @@ grep -qxF "| [agros]'s AUR packages | 3 packages, 0 held by CI, the AUR last rea
 grep -q 'For your information' "$t/body" && fail "information with nothing to say: $(cat "$t/body")"
 # (how far Caelestia's dots have gone since the pinned commit: in the table, not a problem)
 dots=$(sed -n 's/^_dots=//p' "$here/packages/agros-hyprland-settings/PKGBUILD")
-grep -qxF "| Caelestia's dots | pinned ${dots:0:7} (2026-11-03), 12 newer commit(s) upstream |" "$t/body" ||
+grep -qxF "| Caelestia's dots | pinned ${dots:0:7} (2026-11-03), 12 newer commit(s) upstream, CI moves the pin on by itself |" "$t/body" ||
     fail "the dots' pin not in the table: $(cat "$t/body")"
 grep -qF "compare/$dots...HEAD" "$t/gh.log" || fail "not compared from the pinned commit: $(cat "$t/gh.log")"
+grep -q "isn't in their main's history" "$t/body" && fail "the dots' pin said off main while it's in main's history"
+# (...the pin no longer in their main's history, which CI never moves on from: a person's)
+cp "$t/body" "$t/body-before-dots"
+go "dots-diverged"
+grep -qF -- "- Caelestia's dots: the pin (${dots:0:7}, agros-hyprland-settings' _dots) isn't in their main's history any more" "$t/body" ||
+    fail "the dots' pin off main's history not said: $(cat "$t/body")"
+cp "$t/body-before-dots" "$t/body"
 # (the baseline in the body, unseen, and read back by --last-sizes as it was)
 cp "$t/body" "$t/lastbody"
 [[ $(last_sizes) == $'iso hyprland 66560\ninst cairo 1536' ]] || fail "the baseline not read back: $(last_sizes)"
