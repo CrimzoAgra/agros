@@ -444,9 +444,13 @@ grep -qx '    windowOpacity = 0.996,' "$here/.config/caelestia/hypr-vars.lua" ||
 [[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 2 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" &&
     grep -q 'opaque = true' <<<"$(grep -A1 'class = "^(librewolf|' "$here/.config/caelestia/user/apps.lua")" ||
     fail "an app made opaque on its own (apps.lua): $(grep -n 'opaque = true' "$here/.config/caelestia/user/apps.lua")"
-# ...and every one called from outside the config (scripts, the shell's overlay, the hyprbars patch) is in that table
+# ...and every one called from outside the config (scripts, the shell's overlay, the hyprbars patch, the switcher and
+# widgets) or through hyprctl by the config itself (a sleep in its own process, a title bar button's command) is in
+# that table
 table=$(grep -E '^\| `[a-z_]+\(' "$here/docs/how-it-works.md" | cut -d'|' -f2 | grep -oE '`[a-z_]+\(' | tr -d '`(')
-for f in $(grep -rhoE 'dots\.[a-z_]+\(' "$here/.local" "$here/packages" "$here/system" 2>/dev/null | sort -u | sed 's/^dots\.//; s/($//'); do
+for f in $({ grep -rhoE 'dots\.[a-z_]+\(' "$here/.local" "$here/packages" "$here/system" "$here/.config/quickshell" 2>/dev/null
+             grep -rhE 'hyprctl eval|on_bar\(' "$here/.config/caelestia" | grep -oE 'dots\.[a-z_]+\('
+           } | sort -u | sed 's/^dots\.//; s/($//'); do
     grep -qx "$f" <<<"$table" || fail "dots.$f is called from outside the config but isn't in the Lua API table (docs/how-it-works.md)"
 done
 # Caelestia's launcher interrupt on Super+scroll: the workspace keys take Super+scroll with two screens, and give the

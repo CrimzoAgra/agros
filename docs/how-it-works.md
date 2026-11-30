@@ -1692,6 +1692,8 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `window_drag_start(address, kind)`, `window_drag_step(address, kind)`, `window_drag_end(address, kind)`, `titlebar_drag_start(address, phase)` | `user/windows.lua` | the hyprbars patch (each drag's start, each step, its end) |
 | `titlebar_height(win)` | `user/titlebars.lua` | `user/windows.lua` |
 | `bar_window(address)` | `user/titlebars.lua` | the title bar's buttons and double click (their own window; none once it's gone) |
+| `close_window(w)` | `user/titlebars.lua` | the title bar's close button (a Wine program still there a moment later, with no new window of its own, ended) |
+| `snap_to(address, zone, screen)` | `user/windows.lua` | the switcher's Snap Assist: the window picked for a snapped window's empty half (a minimised one back first) |
 | `is_game(win)` | `user/apps.lua` | `user/windows.lua`, `user/titlebars.lua` |
 | `started_for_game(pid)` | `user/apps.lua` | `user/apps.lua` (store launchers a game started open minimised) |
 | `without_warps(fn)` | `user/windows.lua` | `user/workspaces.lua` (Super+N, `clean_workspace`) |
@@ -1707,6 +1709,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `lid(closed, output)` | `user/monitors.lua` | itself (at load, and the lid switch: at once, no reload); `output` only to try it on a screen that isn't a laptop panel |
 | `spotify_silent_set(on)`, `spotify_hide(address)`, `spotify_show()` | `user/apps.lua` | spotify-tray, tray-keeper, caelestia-restart |
 | `minimise_launcher(address)`, `open_retry(address)` | `user/apps.lua`, `user/windows.lua` | themselves, a moment after a window opens (a sleep in its own process: a config reload would drop a timer) |
+| `close_wine_tray(address)`, `splash_release(pid)`, `games_out_of_fullscreen()` | `user/apps.lua`, `user/windows.lua` | themselves, the same way: Wine's stray tray window closed half a second after it opens, a game's windows held behind its splash shown after 30 s at most, the games over their screen out of fullscreen noted a second after a config load |
 
 ## Keeping it in sync
 
