@@ -12,8 +12,8 @@
 # of what the rest of the update brings), or pacman can't work it out: said on stderr, the update goes on as it is
 set -uo pipefail
 helpers=$(dirname "$(readlink -f "$0")")
-mapfile -t pending < <(LC_ALL=C pacman -Qu "$@" 2>/dev/null | "$helpers/updates-pending" |
-    awk '$1 == "agros-scripts" || $1 == "agros-system" || $1 == "agros-hyprbars" { print $1 }')
+qu=$(LC_ALL=C pacman -Qu "$@" 2>/dev/null | "$helpers/updates-pending")
+mapfile -t pending < <(awk '$1 == "agros-scripts" || $1 == "agros-system" || $1 == "agros-hyprbars" { print $1 }' <<<"$qu")
 newer=()
 for p in "${pending[@]}"; do [[ $p == agros-hyprbars ]] || newer+=("$p"); done
 ((${#newer[@]})) || exit 0
@@ -29,8 +29,14 @@ if [[ -n $extra ]]; then
 fi
 # agros-hyprbars too beside a new agros-scripts: CI builds it from the hyprbars patch that comes in agros-scripts, and
 # it's what login loads while this account's build is behind the patch. The patch alone went first on 2026-11-30, the
-# old packaged plugin loaded. Not when it takes more (a new Hyprland series): it comes with the rest then
-if [[ " ${pending[*]} " == *" agros-hyprbars "* && " ${newer[*]} " == *" agros-scripts "* ]] &&
+# old packaged plugin loaded. Not when it takes more (a new Hyprland series): it comes with the rest then. Nor when it's
+# built for another Hyprland than the one installed (its version starts with that Hyprland's, "0.57.3_1.r6.<commit>":
+# one the gate still holds, or one the rest of the update brings): login loads the packaged one only on the Hyprland
+# it's built for, so the old one, built for the Hyprland running, stays the fallback until then
+bars=$(awk '$1 == "agros-hyprbars" { print $4 }' <<<"$qu")
+hypr=$(LC_ALL=C pacman -Q "$@" hyprland 2>/dev/null || LC_ALL=C pacman -Q "$@" hyprland-git 2>/dev/null)
+hypr=${hypr#* } hypr=${hypr//[:-]/_}
+if [[ -n $hypr && ${bars%.r*} == "$hypr" && " ${pending[*]} " == *" agros-hyprbars "* && " ${newer[*]} " == *" agros-scripts "* ]] &&
     takes=$(LC_ALL=C pacman -Sp --needed --noconfirm --print-format '%n' "$@" -- "${newer[@]/#/agros/}" agros/agros-hyprbars 2>/dev/null) &&
     [[ -z $(grep -vxF -f <(printf '%s\n' "${newer[@]}" agros-hyprbars) <<<"$takes") ]]; then
     newer+=(agros-hyprbars)

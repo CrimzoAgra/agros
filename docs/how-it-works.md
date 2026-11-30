@@ -965,7 +965,10 @@ helper a package update just brought works before `agros-links` has linked it), 
   install them and start themselves again: `update-apps` and `auto-update` (the boot's and the shutdown's).
   `agros-hyprbars` goes with a new `agros-scripts` when it takes nothing more (a new Hyprland series: it waits for the
   rest): it's built from the hyprbars patch in `agros-scripts`, and it's what login loads while the account's own build
-  is behind that patch. On 30 November 2026 the patch went first alone, and login loaded the older packaged plugin
+  is behind that patch. On 30 November 2026 the patch went first alone, and login loaded the older packaged plugin.
+  Only when it's built for the Hyprland installed (its version starts with that Hyprland's, `0.57.2_1.r6.<commit>`):
+  built for another one (the gate still holding it, or the rest of the update bringing it), login wouldn't load it,
+  and the old one, built for the Hyprland running, stays the fallback until the rest goes in
 - **`.local/bin/conflict-hold`**: an update pacman refused for a conflict it won't settle by itself, held back only
   where it conflicts. `--noconfirm` answers pacman's "a and b are in conflict. Remove b? [y/N]" no, and a file another
   package owns ("exists in filesystem") fails the transaction too, so one conflicting package (CachyOS's or Arch's
