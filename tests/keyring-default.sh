@@ -73,4 +73,26 @@ moved=$'create login moved pw\nSetAlias default /org/freedesktop/secrets/collect
 [[ $(check cancelled) == "unlock Default_5fkeyring" ]] || fail "its prompt cancelled: $(check cancelled)"
 [[ -z $(check already) ]] || fail "login the default already: $(check already)"
 [[ -z $(check login-locked) ]] || fail "login not unlocked: $(check login-locked)"
+
+# Its lock with no XDG_RUNTIME_DIR (su, a cron job): /run/user/<uid>, else a folder of its own in TMPDIR (0700), never
+# a file in /tmp itself, which every account shares (another's there first refused the open, and it failed)
+uid=$(id -u)
+mkdir -p "$t/run" "$t/tmp" "$t/elsewhere"
+nort() { ( unset XDG_RUNTIME_DIR; export AGROS_RUN_USER=$t/run TMPDIR=$t/tmp; check move ); }
+[[ $(nort) == "$moved" ]] || fail "no XDG_RUNTIME_DIR: not run: $(nort)"
+[[ -f $t/tmp/keyring-default-$uid/keyring-default.lock && $(stat -c %a "$t/tmp/keyring-default-$uid") == 700 ]] ||
+    fail "no XDG_RUNTIME_DIR nor /run/user: the lock not in a folder of its own in TMPDIR: $(ls -la "$t/tmp")"
+[[ $(find "$t/tmp" -mindepth 1 -maxdepth 1) == "$t/tmp/keyring-default-$uid" ]] || fail "a file left in TMPDIR itself"
+mkdir -m700 "$t/run/$uid"
+[[ $(nort) == "$moved" && -f $t/run/$uid/keyring-default.lock ]] || fail "no XDG_RUNTIME_DIR: the lock not in /run/user/<uid>"
+# ...that folder's name taken by a link (another account's, made first): not written through, run all the same
+rm -rf "$t/run/$uid" "$t/tmp/keyring-default-$uid"
+ln -s "$t/elsewhere" "$t/tmp/keyring-default-$uid"
+[[ $(nort) == "$moved" ]] || fail "its folder's name taken: not run: $(nort)"
+[[ -z $(ls -A "$t/elsewhere") ]] || fail "the lock written through a link in TMPDIR: $(ls -A "$t/elsewhere")"
+# ...or by a folder anyone can write in: not used
+rm "$t/tmp/keyring-default-$uid"
+mkdir -m777 "$t/tmp/keyring-default-$uid" && chmod 777 "$t/tmp/keyring-default-$uid"
+[[ $(nort) == "$moved" && ! -e $t/tmp/keyring-default-$uid/keyring-default.lock ]] ||
+    fail "the lock put in a folder anyone can write in"
 echo "ok keyring-default"

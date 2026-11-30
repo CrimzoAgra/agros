@@ -8,18 +8,49 @@ and makes "login" the default. Hyprland runs it at login; once "login" is the de
 """
 import fcntl
 import os
+import stat
+import tempfile
 
 import secretstorage
 
 LOGIN = "/org/freedesktop/secrets/collection/login"
 
 
+def own_dir(path: str) -> bool:
+    """A folder of yours alone: yours, not a link, no one else's to write in"""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & 0o022
+
+
+def runtime_dir() -> str | None:
+    """Where the lock goes: your runtime folder (XDG_RUNTIME_DIR; unset, as from su or a cron job: /run/user/<uid>,
+    AGROS_RUN_USER the tests'), else a folder of your own in TMPDIR, made 0700. Never a file in /tmp itself, shared with
+    every account: another's there first refused the open (and this failed), or was a link written through. None when
+    even that name is taken by someone else"""
+    uid = os.getuid()
+    for d in (os.environ.get("XDG_RUNTIME_DIR"), f"{os.environ.get('AGROS_RUN_USER', '/run/user')}/{uid}"):
+        if d and own_dir(d):
+            return d
+    d = os.path.join(tempfile.gettempdir(), f"keyring-default-{uid}")
+    try:
+        os.mkdir(d, 0o700)
+    except OSError:
+        pass
+    return d if own_dir(d) else None
+
+
 def main() -> None:
     # One at a time: it runs at login and again before Proton VPN starts (user/apps.lua), which waits for this one
     # The second waits for the first to finish and then does nothing: it would ask again right after you cancelled
-    lock = open(f"{os.environ.get('XDG_RUNTIME_DIR', '/tmp')}/keyring-default.lock", "w")
+    # (no folder of your own for the lock: run without it)
+    run = runtime_dir()
+    lock = open(f"{run}/keyring-default.lock", "w") if run else None
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         fcntl.flock(lock, fcntl.LOCK_EX)
         return
