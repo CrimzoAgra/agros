@@ -1727,6 +1727,40 @@ out=$(cd "$t" && HOME=$t/home XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE
 [[ $(grep -E '^(open|closed|let go|died)' <<<"$out" | paste -sd'|') == \
     "open 0|closed 1|let go, not yet 0|died open 1|let go, closed 1" ]] ||
     fail "Super+drag around the switcher: $(grep -E '^(open|closed|let go|died)' <<<"$out" | paste -sd'|')"
+# Letting go of a modifier of the switchers' shortcuts picks, whatever they are in the Settings app: Ctrl for Alt+Tab
+# moved to Ctrl+Tab (its Shift, the previous one's, not: let go of mid-cycle), Super and Alt as by default
+cat >"$t/pick.lua" <<'L'
+local home = os.getenv("HOME")
+package.path = home .. "/.config/caelestia/?.lua;" .. home .. "/.config/hypr/?.lua;" .. package.path
+dofile(arg[1])
+local vars = require("variables")
+for k, v in pairs(require("hypr-vars")) do vars[k] = v end
+require("hypr-user")
+local picks = 0
+local dispatch = hl.dispatch
+hl.dispatch = function(d) if d[1] == "global" and d[2] == "switcher:commit" then picks = picks + 1 end; dispatch(d) end
+local out = {}
+-- left/right Ctrl, Alt, Shift, Super
+for _, k in ipairs({ 37, 105, 64, 108, 50, 62, 133, 134 }) do
+    picks = 0
+    for _, fn in ipairs(handlers["input.keyboard.key"] or {}) do fn(k, 0, 0) end
+    out[#out + 1] = k .. "=" .. picks
+end
+print("picks " .. table.concat(out, " "))
+L
+pick() { # <settings.lua>: which keys let go of pick
+    rm -f "$t/home/.config/dots/settings.lua"
+    [[ -z $1 ]] || printf '%s\n' "$1" >"$t/home/.config/dots/settings.lua"
+    (cd "$t" && HOME=$t/home XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test lua pick.lua stub.lua 2>&1 | grep '^picks ')
+}
+r=$(pick 'return { ["keys.windows_next"] = { "CTRL + Tab" }, ["keys.windows_prev"] = { "CTRL + SHIFT + Tab" },
+                   ["keys.switcher_next"] = { "SUPER + Tab" }, ["keys.switcher_prev"] = { "SUPER + SHIFT + Tab" } }')
+[[ $r == "picks 37=1 105=1 64=0 108=0 50=0 62=0 133=1 134=1" ]] || fail "the switcher's pick with Alt+Tab moved to Ctrl+Tab: $r"
+r=$(pick 'return { ["keys.windows_next"] = { "ALT + Tab" }, ["keys.windows_prev"] = { "ALT + SHIFT + Tab" },
+                   ["keys.switcher_next"] = { "SUPER + Tab" }, ["keys.switcher_prev"] = { "SUPER + SHIFT + Tab" } }')
+[[ $r == "picks 37=0 105=0 64=1 108=1 50=0 62=0 133=1 134=1" ]] || fail "the switcher's pick with its default keys: $r"
+r=$(pick '')
+[[ $r == "picks 37=0 105=0 64=1 108=1 50=0 62=0 133=1 134=1" ]] || fail "the switcher's pick with no settings: $r"
 
 # One user module erroring (a Hyprland update renamed something it uses): the others still load, and it's still an
 # error for Hyprland to show

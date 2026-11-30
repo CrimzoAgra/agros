@@ -669,8 +669,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **Laptop lid** (`user/monitors.lua`): closed with another screen connected (docked: logind doesn't suspend), the
   laptop's panel turns off and its windows go to the other screen as above; opened, it's back with them. Closed with no
   other screen: logind suspends as usual. Booting or reloading with the lid closed keeps it off
-- **Switchers** (`.config/quickshell/switcher/`, in Caelestia's style; releasing Super/Alt or clicking picks, Tab and
-  the arrow keys move, the mouse over a preview only highlights it, Escape cancels):
+- **Switchers** (`.config/quickshell/switcher/`, in Caelestia's style; releasing Super/Alt (the modifiers of their
+  shortcuts as the Settings app has them: Ctrl for Alt+Tab moved to Ctrl+Tab, not a "previous" one's Shift;
+  `user/keys.lua`'s `pick_codes`) or clicking picks, Tab and the arrow keys move, the mouse over a preview only
+  highlights it, Escape cancels):
   - Super+Tab: live previews of the workspaces with windows, the current one first, then the last used first (as
     Alt+Tab orders windows), Tab cycling on from the current one
   - Alt+Tab: the current workspace's windows, most recently used first (minimised ones too), each preview in its

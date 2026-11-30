@@ -10,13 +10,34 @@ dots.bind("switcher_prev", hl.dsp.global("switcher:prev"))
 -- Alt+Tab: the same switcher for the workspace's windows (last used first); releasing Alt goes there
 dots.bind("windows_next", hl.dsp.global("switcher:windows-next"))
 dots.bind("windows_prev", hl.dsp.global("switcher:windows-prev"))
--- Releasing Super or Alt picks. A key hook, not a release bind: Hyprland drops a release bind once another key (the
--- Tab) was pressed in between (which is also why Caelestia's Super-release launcher stays shut). Codes as this hook
--- gets them (evdev + 8): left Super 133, right Super 134, left Alt 64, right Alt 108
+-- Releasing Super or Alt picks: a modifier of these four shortcuts, whatever the Settings app has them as (Alt+Tab
+-- moved to Ctrl+Tab: letting go of Ctrl picks). Not a "previous" one's Shift, which goes back and is let go of
+-- mid-cycle. A key hook, not a release bind: Hyprland drops a release bind once another key (the Tab) was pressed in
+-- between (which is also why Caelestia's Super-release launcher stays shut). Codes as this hook gets them (evdev + 8),
+-- left and right: Super 133 and 134, Alt 64 and 108, Ctrl 37 and 105, Shift 50 and 62
 -- (In the one key hook at the end of this file, with the other two: it runs on every key press and release)
+local MOD_CODES = { SUPER = { 133, 134 }, WIN = { 133, 134 }, LOGO = { 133, 134 }, MOD4 = { 133, 134 },
+                    META = { 133, 134 }, ALT = { 64, 108 }, MOD1 = { 64, 108 }, CTRL = { 37, 105 },
+                    CONTROL = { 37, 105 }, SHIFT = { 50, 62 } }
+local pick_codes = {}
+-- (no settings at all: as their defaults, Super+Tab and Alt+Tab)
+local fallback = { switcher_next = { "SUPER + Tab" }, windows_next = { "ALT + Tab" } }
+for _, name in ipairs({ "switcher_next", "switcher_prev", "windows_next", "windows_prev" }) do
+    local list = dots.setting("keys." .. name)
+    if type(list) ~= "table" then list = fallback[name] or {} end
+    for _, combo in ipairs(list) do
+        local parts = {}
+        for p in tostring(combo):gmatch("[^+%s]+") do parts[#parts + 1] = p:upper() end
+        for i = 1, #parts - 1 do  -- (the last is the key itself)
+            if not (parts[i] == "SHIFT" and name:match("_prev$")) then
+                for _, code in ipairs(MOD_CODES[parts[i]] or {}) do pick_codes[code] = true end
+            end
+        end
+    end
+end
 -- Clicking a workspace in Super+Tab: Super is held then (releasing it picks), and Super+click is Caelestia's window
 -- drag, which Hyprland took before the click reached the switcher. Off while the switcher is open (it calls this
--- as it opens and closes), back as it closes. Letting go of Super or Alt closes it (the key hook below: its pick), so
+-- as it opens and closes), back as it closes. Letting go of Super or Alt (pick_codes) closes it (the key hook below: its pick), so
 -- one still open by its last word a moment after that has died or hung (one Quickshell restarts after a crash comes
 -- back closed without saying so): Super+drag back all the same, not off until the next config reload
 local switcher_shown = false
@@ -71,7 +92,7 @@ end
 -- The key hook: releases only (presses return at once)
 hl.on("input.keyboard.key", function(key, _, pressed)
     if pressed ~= 0 then return end
-    if key == 133 or key == 134 or key == 64 or key == 108 then  -- Super or Alt: the switcher picks
+    if pick_codes[key] then  -- a switcher shortcut's modifier (Super or Alt): the switcher picks
         hl.dispatch(hl.dsp.global("switcher:commit"))
         if switcher_shown then
             hl.timer(function() if switcher_shown then dots.switcher_open(false) end end,
