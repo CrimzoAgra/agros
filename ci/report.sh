@@ -62,6 +62,17 @@ again() {
 # (every open one: a second one, from a create GitHub made but answered as failed, closed beside the first)
 open=$(again gh issue list --label held --state open --json number -q '.[].number') || exit 1
 read -r first others <<<"$(paste -sd' ' <<<"$open")"
+# What only the daily run tries (Arch's own builds ahead of CachyOS's, Caelestia's dots' next commit: its lines end
+# "(the daily run's)") a push's run doesn't: what the open issue has of it kept, not read as gone (closed by each push,
+# opened again each night, a notification each)
+if [[ -n $first && ${GITHUB_EVENT_NAME:-schedule} != schedule ]]; then
+    daily=$(again gh issue view "$first" --json body -q .body) || exit 1
+    daily=$(grep "^    AHEAD .* (the daily run's)$" <<<"$daily" | awk '!seen[$0]++')
+    if [[ -n $daily ]]; then
+        ahead+=${ahead:+$'\n'}$daily
+        report+=${report:+$'\n'}"- Kept from the last daily run (a push's run doesn't try these):"$'\n'"$daily"
+    fi
+fi
 if [[ $state == ok && -z $held && -z $ahead && -z $install ]]; then
     for n in $open; do
         again gh issue close "$n" --comment "Everything built and passed again: $RUN_URL" || exit 1

@@ -11,7 +11,8 @@ sed "s|@T@|$t|g" >"$t/bin/gh" <<'GH'
 echo "gh $*" >>@T@/gh.log
 case "$1 $2" in
   "issue list") [[ -e @T@/listfail ]] && exit 1; cat @T@/open 2>/dev/null; true ;;
-  "issue view") [[ -e @T@/listfail ]] && exit 1; cat @T@/title 2>/dev/null; true ;;
+  "issue view") [[ -e @T@/listfail ]] && exit 1
+    if [[ " $* " == *" body "* ]]; then cat @T@/issuebody 2>/dev/null; else cat @T@/title 2>/dev/null; fi; true ;;
   "issue create"|"issue edit"|"issue close"|"issue comment")
     [[ -e @T@/writefail || ( -e @T@/commentfail && $2 == comment ) ]] && exit 1
     b=; for a; do [[ $p == --body-file ]] && { cp "$a" @T@/body; b=$a; }; p=$a; done
@@ -22,8 +23,8 @@ GH
 chmod +x "$t/bin/gh"
 # (the held list and the tests' report empty files unless a case gives its own, as the report job downloads them)
 : >"$t/none"
-go() { rm -f "$t/gh.log"; PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null; grep -v '^gh issue list\|^gh issue view\|^gh label' "$t/gh.log" || true; }
-said() { local rc=0; rm -f "$t/gh.log"; PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null 2>&1 || rc=$?; return "$rc"; }
+go() { rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null; grep -v '^gh issue list\|^gh issue view\|^gh label' "$t/gh.log" || true; }
+said() { local rc=0; rm -f "$t/gh.log"; GITHUB_EVENT_NAME=schedule PATH=$t/bin:$PATH RUN_URL=https://run AGROS_RETRY_WAIT=0 HELD=$t/none REPORT=$t/none "$@" "$here/ci/report.sh" >/dev/null 2>&1 || rc=$?; return "$rc"; }
 echo "quickshell-git: AgrOS's fix didn't build" >"$t/held"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held") == "gh issue create --label held --title Held back: built and tested, but some packages were held back (below) --body-file "* ]] ||
     fail "a held package didn't open an issue: $(go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held")"
@@ -93,6 +94,22 @@ echo 13 >"$t/open"
 sed -i '/AHEAD/d' "$t/report"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") == "gh issue close 13 "* ]] ||
     fail "the heads-up not closed once it's gone: $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report")"
+echo 13 >"$t/open"
+# (what only the daily run tries, "(the daily run's)" lines: a push's run, which doesn't, keeps the open issue's, said;
+# the daily run's own word replaces them; none open, nothing read)
+printf '%s\n' "- With this run's [agros], on today's Arch:" '    all passed' >"$t/report"
+cat >"$t/issuebody" <<'R'
+**upstream...**
+    AHEAD dots: Caelestia's dots' next commit, 1234567, fails lutris: the pin stays at abcdef0 (the daily run's)
+    AHEAD lutris-overlay: x
+R
+[[ $(go env GITHUB_EVENT_NAME=push BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") == "gh issue edit 13 --title Heads-up: "* ]] &&
+    grep -qx "    AHEAD dots: Caelestia's dots' next commit, 1234567, fails lutris: the pin stays at abcdef0 (the daily run's)" "$t/body" &&
+    ! grep -q 'lutris-overlay' "$t/body" ||
+    fail "a push's run closed what only the daily run tries, or kept more: $(cat "$t/body")"
+[[ $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") == "gh issue close 13 "* ]] ||
+    fail "the daily run's word not taken over the open issue's: $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report")"
+rm -f "$t/open" "$t/issuebody"
 # What a new install fails with that holding couldn't help (or the install test not run: ci/install-test.sh): all went
 # out, the issue opened, said, kept open while it lasts; a hold over it said as one
 rm -f "$t/open"

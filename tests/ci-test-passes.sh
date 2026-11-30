@@ -187,7 +187,7 @@ v3conf() {
 }
 v3conf
 [[ $(go "lutris@archnew") == "result=ok | all|all" ]] || fail "failing on Arch's own builds only: not ok, or not tried there: $(go "lutris@archnew")"
-grep -qx "    AHEAD lutris: fails on Arch's own builds, ahead of CachyOS's v3 rebuilds of them: broken" "$t/report" ||
+grep -qx "    AHEAD lutris: fails on Arch's own builds, ahead of CachyOS's v3 rebuilds of them: broken (the daily run's)" "$t/report" ||
     fail "failing on Arch's own builds not said: $(cat "$t/report")"
 grep -qx '\[cachyos-v3\]' "$t/pacman.conf" && grep -qx 'Architecture = x86_64 x86_64_v3' "$t/pacman.conf" && [[ $(tail -n1 "$t/syncs") == *-Syyuu* ]] ||
     fail "CachyOS's v3 repos not put back after: $(cat "$t/pacman.conf") $(cat "$t/syncs")"

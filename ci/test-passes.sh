@@ -230,7 +230,7 @@ arch_ahead() {
     if pacman -Syyuu --noconfirm >/dev/null 2>&1; then
         run_tests
         while read -r n why; do
-            ahead+=${ahead:+$'\n'}"    AHEAD ${n%:}: fails on Arch's own builds, ahead of CachyOS's v3 rebuilds of them: $why"
+            ahead+=${ahead:+$'\n'}"    AHEAD ${n%:}: fails on Arch's own builds, ahead of CachyOS's v3 rebuilds of them: $why (the daily run's)"
         done < <(sed -n 's/^FAIL //p' <<<"$log")
     else
         echo "    (not tried on Arch's own builds, ahead of CachyOS's: they didn't install)" >>"$report"
