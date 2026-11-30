@@ -702,20 +702,19 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     title bar resizes upwards from the bar's top, its top corners there (where the bar meets the app is a side; the
     plugin's patch). Not while a game is open: the grab area of a borderless game reached the next screen and the
     screen's corners, so a click there started resizing it
-  - Snapping, as on Windows (floating mode; not games or fullscreen windows; needs the title bar plugin's hook): let
-    go with the pointer at a screen's top edge, a window is maximised; at its left or right edge, that half; in a corner
-    (the last sixth of an edge), that quarter; on the screen the pointer is on. The edges are inside Caelestia's border
-    and bar, where the pointer is held while a window is moved; a side with another screen beyond (across the gap
-    between screens too) isn't one (the pointer goes on across). A move takes effect after 5 px: a click on a
-    maximised or snapped window's title bar (an app's own too, or Super+click) leaves it as it is. A see-through
-    preview (the overlay's `SnapPreview.qml`) shows the zone and follows the pointer between zones. Dragged away, a
-    snapped window gets back the size it had; maximised or floated by the switch, it's no longer snapped. Snapped
-    windows next to each other (side by side or one above the other) share their seam: a two-way resize cursor over
-    the gap (not while a special workspace is open over them), where a press resizes that one edge (the plugin takes the
-    press: not the app's, nor a title bar button's); resizing one moves every edge on that seam's line (the whole line
-    with four quarters) in the same frame, stopping at either app's smallest size. Snapping, its seams and maximise
-    follow Hyprland's gaps and border as they are now (Caelestia's Game mode sets them while it runs), as the plugin's
-    seams do
+  - Snapping, as on Windows (floating mode; not games or fullscreen windows; needs the title bar plugin's hook): let go
+    with the pointer at a screen's top edge, a window is maximised; at its left, right or bottom edge, that half; in a
+    corner (the last sixth of an edge), that quarter; on the screen the pointer is on. The edges are inside Caelestia's
+    border and bar, where the pointer is held while a window is moved; a side with another screen beyond (across the gap
+    between screens too) isn't one (the pointer goes on across). A move takes effect after 5 px: a click on a maximised
+    or snapped window's title bar (an app's own too, or Super+click) leaves it as it is. A see-through preview (the
+    overlay's `SnapPreview.qml`) shows the zone and follows the pointer between zones. Dragged away, a snapped window
+    gets back the size it had; maximised or floated by the switch, it's no longer snapped. Snapped windows next to each
+    other (side by side or one above the other) share their seam: a two-way resize cursor over the gap (not while a
+    special workspace is open over them), where a press resizes that one edge (the plugin takes the press: not the
+    app's, nor a title bar button's); resizing one moves every edge on that seam's line (the whole line with four
+    quarters) in the same frame, stopping at either app's smallest size. Snapping, its seams and maximise follow
+    Hyprland's gaps and border as they are now (Caelestia's Game mode sets them while it runs), as the plugin's seams do
   - Always within reach: after a move and after a screen change, a floating window's title bar is all below the top
     border and at least 150 px of it inside the other borders (not on a side with another screen beyond). A screen's
     size change (a VM window resized) re-fits windows once, from Hyprland's event: maximised ones fill it again, snapped
