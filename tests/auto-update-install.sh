@@ -65,7 +65,7 @@ grep -q 'systemd-inhibit' <<<"$unit" && fail "the boot's download blocks shutdow
 # (logind refuses the user that hold outside a session) around that step alone, under its own half hour; the
 # system-wide ones once as root, each user's as them, through the same steps
 # shellcheck disable=SC2016  # (the generated script's own text)
-{ grep -q -- '"$@" '"$here"'/.local/bin/flatpak-bundle-update --fetch "$fetched"$' "$t/auto-update" &&
+{ grep -q -- '"$@" '"$here"'/.local/bin/flatpak-bundle-update --fetch "$fetched" || apps_ok=0$' "$t/auto-update" &&
     ! grep -q systemd-inhibit <<<"$(grep -- '--fetch "$fetched"' "$t/auto-update")" &&
     grep -q '^ *timeout 30m systemd-inhibit --what=sleep:shutdown --mode=block ' <<<"$(grep -B2 -- '--install-fetched "$fetched"' "$t/auto-update")" &&
     grep -qx 'bundles' "$t/auto-update" && grep -qx '    bundles "$each_user" --as "$user"' "$t/auto-update" &&

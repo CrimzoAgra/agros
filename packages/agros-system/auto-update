@@ -724,11 +724,12 @@ rm -f "$archok.new" "$archok.new.sig"
 # kept (none: no such rebuild, the new runtime waits)
 aurmaint=/var/lib/agros/agros-aur-maintainers
 while read -r server; do
-    curl -fsS --connect-timeout 10 -m 30 --max-filesize 1000000 -o "$aurmaint.new" "$server/agros-aur-maintainers" 2>/dev/null &&
+    if curl -fsS --connect-timeout 10 -m 30 --max-filesize 1000000 -o "$aurmaint.new" "$server/agros-aur-maintainers" 2>/dev/null &&
         curl -fsS --connect-timeout 10 -m 30 -o "$aurmaint.new.sig" "$server/agros-aur-maintainers.sig" 2>/dev/null &&
-        gpgv --keyring "$keyring" "$aurmaint.new.sig" "$aurmaint.new" >/dev/null 2>&1 || continue
-    chmod 644 "$aurmaint.new" && mv -f "$aurmaint.new" "$aurmaint"
-    break
+        gpgv --keyring "$keyring" "$aurmaint.new.sig" "$aurmaint.new" >/dev/null 2>&1; then
+        chmod 644 "$aurmaint.new" && mv -f "$aurmaint.new" "$aurmaint"
+        break
+    fi
 done < <(pacman-conf --repo agros Server 2>/dev/null)
 rm -f "$aurmaint.new" "$aurmaint.new.sig"
 
@@ -898,8 +899,7 @@ bundles() {
     ((apps)) && command -v flatpak >/dev/null && [[ -x /usr/lib/agros/bin/flatpak-bundle-update ]] || return 0
     # (on disk, /var/tmp: the file and the repo it's read into, about twice the app's size, in /tmp took memory)
     fetched=$("$@" mktemp -d -p /var/tmp agros-flatpak.XXXXXX) || return 0
-    "$@" /usr/lib/agros/bin/flatpak-bundle-update --fetch "$fetched"
-    (($? == 0)) || apps_ok=0
+    "$@" /usr/lib/agros/bin/flatpak-bundle-update --fetch "$fetched" || apps_ok=0
     if [[ -s $fetched/fetched ]] && ((SECONDS > 4 * 3600 - 35 * 60)); then
         echo "Flatpaks from a file: too little of the run's time left to reinstall them, at the next boot"
         apps_ok=0
