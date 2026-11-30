@@ -210,7 +210,7 @@ lists() {
 res() { cat "$t/au/install-result" 2>/dev/null; }
 # (the apps' part at boot: once in 20 h, its mark apps-done. A boot that checks it: the last one's mark a day old)
 next_day() { [[ ! -e $t/au/apps-done ]] || touch -d '21 hours ago' "$t/au/apps-done"; }
-boot() { next_day; "$t/auto-update" "$@"; }
+boot() { next_day; "$t/auto-update"; }
 
 lists
 "$t/auto-update" --install || fail "the install failed: $(cat "$t/log")"

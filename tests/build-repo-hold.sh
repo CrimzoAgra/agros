@@ -169,6 +169,7 @@ heavy && fail "kept though its PKGBUILD changed"
 rm -f "$out"/relab-*
 # (but one ci/republish.txt names, a wrong build: built, never kept and relabelled as if it were the rebuild)
 mkdir -p "$t/rp/ci" && echo relab-2-1.1-x86_64.pkg.tar.zst >"$t/rp/ci/republish.txt"
+# shellcheck disable=SC2034 # (root: read by reused)
 (PATH=$t/bin:$PATH; root=$t/rp; NAME=relab reused "$t/relab") >/dev/null && fail "a published build ci/republish.txt names kept"
 rm -f "$out"/relab-*
 # The AUR packages CI holds unbuilt (AGROS_AUR_HELD, ci/aur-maintainers.sh's "<name> <base> <why>"): each base's
