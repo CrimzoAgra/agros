@@ -553,7 +553,7 @@ end
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/mouse-dpi") end)
 
 -- The night light (gammastep: warmer screens after sunset, ~/.config/gammastep/config.ini), when you turn it on (off
--- at first; Settings app, Screens page). Caelestia's execs.lua started it at every login: taken out there
+-- at first; Settings app, Display page). Caelestia's execs.lua started it at every login: taken out there
 -- (agros-hyprland-settings' _execs_sed)
 if dots.setting("nightlight") then hl.on("hyprland.start", function() hl.exec_cmd("gammastep") end) end
 

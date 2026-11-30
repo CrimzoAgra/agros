@@ -578,7 +578,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   environment (no `XDG_CURRENT_DESKTOP`: the shell would start with no Qt theme), it has Hyprland run it instead, once
 - **`.local/bin/caelestia-pin`**: pin apps to the launcher or dock from a picker
 - **Night light** (`.config/gammastep/config.ini`): off by default. Caelestia's `execs.lua` started gammastep at every
-  login; `agros-hyprland-settings` takes that line out (`_execs_sed`) and Settings > Screens > Night light
+  login; `agros-hyprland-settings` takes that line out (`_execs_sed`) and Settings > Display > Night light
   (`nightlight`, `user/apps.lua`) starts it instead. geoclue's demo agent (Caelestia's `execs.lua`, both in
   `agros-desktop`) gives it the location. It turns the screens warmer after sunset (6500 K by day, 4000 K at
   night, faded in). Its location comes from geoclue (Arch's: Wi-Fi networks and then the IP, looked up on BeaconDB, its

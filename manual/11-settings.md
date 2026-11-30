@@ -37,7 +37,7 @@ automatic), set at every login without asking for your password.
 
 ## Night light
 
-Off by default. Turn on **Screens > Night light** and, from your next login, the screens turn warmer after sunset,
+Off by default. Turn on **Display > Night light** and, from your next login, the screens turn warmer after sunset,
 from where your PC finds you on the network. To set your location or the colours yourself, see
 `~/.config/gammastep/config.ini`.
 
