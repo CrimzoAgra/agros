@@ -165,6 +165,9 @@ printf '#!/bin/sh\n[ "$1" = get-updates ] && [ -n "$FW" ] && { echo "$FW"; exit 
 # shellcheck disable=SC2016
 printf '#!/bin/sh\nif [ "$1" = get-updates ]; then [ -n "$FW_LEFT" ] && echo "$FW_LEFT"; exit 0; fi\necho "fwupdtool $*" >>%s/calls\necho "flashing"\n[ -z "$FW_LEFT" ] || echo "  ‣ Device requires AC power to be connected"\n[ -z "$FW_NOROOM" ] || echo "/boot does not have sufficient space, required 64.0 MB, need additional 30.0 MB"\nexit ${FWTOOL_RC:-0}\n' "$t" >"$t/bin/fwupdtool"
 printf '#!/bin/sh\necho "systemd-run $*" >>%s/calls\n' "$t" >"$t/bin/systemd-run"
+# modprobe: noted apart (the boot's modules, loaded before anything else; not in calls, which an install of nothing
+# leaves empty)
+printf '#!/bin/sh\necho "modprobe $*" >>%s/modprobe\n' "$t" >"$t/bin/modprobe"
 # fstab and mounts (this machine's not read): $FSTAB_BOOT puts /boot in fstab, $BOOT_UNMOUNTED has it not mounted
 # shellcheck disable=SC2016  # (expanded by the stand-ins)
 # (and what's mounted there: $BOOT_FSTYPE, autofs an automount's placeholder; the boot folder a throwaway one)
@@ -241,6 +244,11 @@ echo "$(date -d '1 day ago' '+%F %H:%M') @/.snapshots/41/snapshot x 1" >"$t/au/r
     fail "installed in the days after a rollback: $(cat "$t/calls")"
 : >"$t/syncs"
 QU='foo 1-1 -> 2-1' "$t/auto-update" >/dev/null || fail "the boot while held failed"
+# The AUR builds' sandbox's modules loaded at the boot's start: an update that replaced the kernel meanwhile (Updates'
+# paru) took its modules away, and pasta (tun) or bwrap's overlay of /usr (overlay) failed every build
+for m in tun overlay; do
+    grep -qx "modprobe -q $m" "$t/modprobe" || fail "the boot didn't load $m first: $(cat "$t/modprobe" 2>&1)"
+done
 [[ ! -s $t/syncs && ! -e $t/au/db/complete ]] && grep -q "the system's updates wait until" "$t/log" ||
     fail "downloaded in the days after a rollback: $(cat "$t/syncs")"
 out=$(Q_HAVE=1-1 HOME=$t/h AUTO_UPDATE_DIR=$t/au PACMAN_DB_DIR=$t/pac "$here/.local/bin/agros-check" 2>&1) || true

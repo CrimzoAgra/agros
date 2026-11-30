@@ -221,10 +221,12 @@ if [[ ${1:-} == --firmware-note ]]; then
     exit 0
 fi
 
-# The tun module loaded first, while the running kernel's modules are still there: the AUR builds' sandbox reaches the
-# internet through pasta, which needs /dev/net/tun, and an update that replaced the kernel took its modules away (26 Nov
-# 2026: every build's fetch failed, "Failed to open() /dev/net/tun", nothing rebuilt for the new Qt)
-modprobe -q tun 2>/dev/null || true
+# The modules the AUR builds' sandbox needs loaded first, while the running kernel's modules are still there: an update
+# that replaced the kernel took them away (26 Nov 2026: every build's fetch failed, "Failed to open() /dev/net/tun",
+# nothing rebuilt for the new Qt). tun: its internet through pasta; overlay: the build's /usr, the download's packages
+# laid over it (bwrap --overlay-src; a module on CachyOS's kernel too, loaded at the first build, every build failing
+# where Updates had replaced the kernel by then)
+for m in tun overlay; do modprobe -q "$m" 2>/dev/null || true; done
 
 if [[ ${1:-} == --install ]]; then
     # How a real install went, for agros-check (this runs at shutdown: its log alone was never seen): ok, held or
