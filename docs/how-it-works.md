@@ -471,7 +471,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - Bluetooth pairing from the Bluetooth popout
     - A Scroll Lock icon (`ScrollLock.qml`, `LockStatus.qml`); Caps/Num Lock icons re-read the keyboard after login
       and on keymap changes (no Caps Lock shown on at boot; Caelestia's own fix, PR #1899, only covers remapped Caps
-      keys, so this stays)
+      keys, so this stays); the Caps and Num Lock binds Caelestia makes for them at every shell start made once, each
+      key's own taken off first (`lock_keys_once`: they piled up, another of each per restart, all run on every press)
     - The logo does nothing (no click)
   - Super menu (launcher):
     - Pin buttons; favourites at the top, then everything A-Z

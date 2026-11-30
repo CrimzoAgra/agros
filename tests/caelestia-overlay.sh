@@ -62,6 +62,26 @@ for can in 0 1; do
     [[ $(cat "$t/slept") == "$want" ]] || fail "a critical battery with hibernation $( ((can == 0)) && echo working || echo refused): $(cat "$t/slept")"
 done
 rm -rf "$t/sleep-bin" "$t/slept"
+# Caps and Num Lock's badge binds (services/Hypr.qml) made once, not again at every shell start: each key's own taken
+# off first. Its eval lines run as two shell starts would, through a stand-in for Hyprland's hl: one bind of each left
+hypr=$dst/services/Hypr.qml
+for key in Caps_Lock Num_Lock; do
+    grep -qF "'eval pcall(hl.unbind, \"$key\") hl.bind(\"$key\", " "$hypr" ||
+        fail "the $key bind is made again at every shell start: $(grep -F "hl.bind(\"$key\"" "$hypr")"
+done
+if command -v lua >/dev/null; then
+    evals=$(grep -oE "'eval [^']*'" "$hypr" | sed "s/^'eval //; s/'$//")
+    left=$(EVALS=$evals lua -e '
+local binds = {}
+hl = { dsp = { global = function(g) return g end },
+       bind = function(key) binds[#binds + 1] = key end,
+       unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end }
+for _ = 1, 2 do for line in os.getenv("EVALS"):gmatch("[^\n]+") do assert(load(line))() end end
+table.sort(binds); print(table.concat(binds, " "))')
+    [[ $left == "Caps_Lock Num_Lock" ]] || fail "Caps and Num Lock's binds after two shell starts: $left"
+else
+    skipped "no lua: Caps and Num Lock's binds not run"
+fi
 # The bar's reserved space changing (Hyprland has no event for it): maximised and snapped windows fitted again
 grep -q 'onExclusiveZoneChanged: Quickshell.execDetached(\["hyprctl", "eval", "dots.refit_placed_soon()"\])' "$dst/modules/drawers/Exclusions.qml" ||
     fail "the bar's space changing doesn't refit windows: $(grep -A3 'anchors.left: true' "$dst/modules/drawers/Exclusions.qml")"

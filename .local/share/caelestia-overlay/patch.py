@@ -3546,6 +3546,17 @@ def bar_across(side):
     return out
 
 
+def lock_keys_once():
+    # The Caps and Num Lock binds that re-read the lock badges (services/Hypr.qml's reloadDynamicConfs): made at every
+    # shell start and never taken off, so each shell restart added another of each, all run on every press until the
+    # next config reload. Each key's own taken off first, so there's one of each
+    rel = "services/Hypr.qml"
+    s = read(rel)
+    for key in ("Caps_Lock", "Num_Lock"):
+        s = swap(s, f"'eval hl.bind(\"{key}\", ", f"'eval pcall(hl.unbind, \"{key}\") hl.bind(\"{key}\", ", f"the {key} bind")
+    return {rel: s}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3631,6 +3642,7 @@ FEATURES = (
     ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviours", split_windows),
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
     ("going to sleep: locked first, media paused, the screens black at once, typing on the lock after waking", lock_sleep),
+    ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
 )
 
 
