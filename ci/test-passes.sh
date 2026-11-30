@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The tests on what this run built, and when some fail, which side broke them (CI's test job, as root in its container,
-# the tests run as the ci user). Each pass runs every test, not only those that failed before: a hold puts out what
-# that pass had (the published AUR builds beside this commit's own packages, Hyprland approved after B), and a test
+# the tests run as the ci user). Each pass that passes has run every test, not only those that failed before: a hold
+# puts out what that pass had (the published AUR builds beside this commit's own packages, Hyprland approved after B), and a test
 # that passed on this run's builds can fail on those (an overlay changed for the new Caelestia, run on the old one):
 #   A. [agros] as this run built it ($1, a pacman Server line's URL), on today's CachyOS above Arch (its v3 repos, as
 #      CI's build tools set up, as most machines have): all pass, result=ok. Then once more on Arch's own builds, ahead
@@ -9,7 +9,8 @@
 #      CachyOS catches up: adapt before), nothing held; CachyOS's put back after (the gate approves what's installed).
 #      And, with Caelestia's dots' next commit given (DOTS_NEXT, ci/dots-next.sh), once more with the pin moved there:
 #      all pass, dots=<commit> (CI's pin job moves it), else an AHEAD line. Both only in the daily run
-#   B. the published [agros] ($2), the last good one: all pass, result=hold-agros (this run's new AUR builds broke them;
+#   B. the published [agros] ($2), the last good one (B and C: those that failed in A first, all only when they pass):
+#      all pass, result=hold-agros (this run's new AUR builds broke them;
 #      today's Arch, Hyprland too, passed). Which one: each new build of a package installed here tried alone over B's
 #      (with the new builds it needs), only the tests that failed in A run again (twice when they fail: once is chance),
 #      then all the tests with the others together. Found: hold=<"<name>: <why>" lines> (ci/published.sh's
@@ -57,6 +58,19 @@ tests() {
     # (run.sh failing with none named (runuser refused, run.sh cut off): the tests didn't run, not "all passed", which
     # approves Hyprland)
     ((rc == 0 || ${#failed[@]})) || { echo "    the tests didn't run (run.sh: exit $rc)" >>"$report"; result fail 1; }
+}
+# again: pass B's or C's tests: those that failed in A first, and only when they pass every test (what a hold puts out:
+# that pass's packages). Still failing, that pass fails, the rest not run for nothing (~4.5 minutes a pass on CI: a run
+# where AgrOS's own code fails ran both in full, 17 minutes of tests)
+again() {
+    run_tests "${broke[@]}"
+    if ((${#failed[@]})); then
+        grep '^FAIL ' <<<"$log" | sed 's/^/    /' >>"$report"
+        echo "    (the other tests not run again: these still fail)" >>"$report"
+        return 0
+    fi
+    ((rc == 0)) || { echo "    the tests didn't run (run.sh: exit $rc)" >>"$report"; result fail 1; }
+    tests
 }
 # stopped <why>: a pass that couldn't be run (a download failed, an install refused), said in the report too: the issue
 # read as AgrOS's own code failing, with nothing under it saying otherwise
@@ -289,8 +303,8 @@ broke=("${failed[@]}")
 agros_at "$published"
 # (-yy: the sync db is the built one, newer than the published; -y kept it, checked against the published .sig)
 synced "!! the published [agros] didn't install" -Syyuu --noconfirm
-echo "- All again with the published [agros]:" >>"$report"
-tests
+echo "- Again with the published [agros] (those that failed, then all):" >>"$report"
+again
 ((${#failed[@]})) || { echo "    passed: this run's new AUR builds broke them" >>"$report"; culprits; result hold-agros; }
 # (none: agros-arch-ok not published yet, or not read, CI's test job's fetch failing)
 [[ $day =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2}$ ]] || stopped "!! no day Arch last passed on (agros-arch-ok), not tried on an older Arch"
@@ -299,8 +313,8 @@ printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$day"
 v3_off
 # (no download timeout: the archive answers slowly, pacman gave up after 10 seconds under a byte a second)
 synced "!! Arch as of $day didn't install" -Syyuu --noconfirm --disable-download-timeout
-echo "- All again on Arch as of $day (the last day they passed on it; CachyOS's v3 rebuilds left out):" >>"$report"
-tests
+echo "- Again on Arch as of $day (the last day they passed on it; CachyOS's v3 rebuilds left out; those that failed, then all):" >>"$report"
+again
 ((${#failed[@]})) || { echo "    passed: an upstream update since (Arch's, or CachyOS's rebuild of it) broke them" >>"$report"; result hold-upstream; }
 echo "    still failing: AgrOS's own code" >>"$report"
 result fail 1

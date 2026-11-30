@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ci/test-passes.sh: which side broke the tests. All pass on this run's [agros]: ok; those that failed pass with the
 # published [agros]: hold-agros, and which new build broke them (each tried alone, those tests alone run again), held
-# with what needs it; then on Arch as of the last good day: hold-upstream; else fail. Each pass runs every test (what it
-# ran: "all"). pacman and the tests are stand-ins, which fail as $BROKEN says (built, published, today, a new build)
+# with what needs it; then on Arch as of the last good day: hold-upstream; else fail. Each pass runs those that failed
+# first, then every test (what it ran: "all"). pacman and the tests are stand-ins, which fail as $BROKEN says (built, published, today, a new build)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -114,14 +114,14 @@ go "" >/dev/null
     fail "[agros]'s old database signatures left, or another repo's file taken: $(ls "$t/sync")"
 # (the published [agros] fixes lutris: this run's AUR builds broke it; every test run again. Each new build installed
 # here then tried alone, lutris alone run: none fails it, so not found which, every new build held (no hold= line))
-[[ $(go "lutris@built") == "result=hold-agros | all|all|lutris|lutris|lutris" ]] || fail "broken by this run's [agros]: $(go "lutris@built")"
+[[ $(go "lutris@built") == "result=hold-agros | all|lutris|all|lutris|lutris|lutris" ]] || fail "broken by this run's [agros]: $(go "lutris@built")"
 grep -q 'FAIL lutris' "$t/report" || fail "the report doesn't say what failed: $(cat "$t/report")"
 [[ -z $(holds) ]] && grep -q '^    not found which one (each passes alone: .*): every new AUR build held$' "$t/report" ||
     fail "none found to have broken them, and not all held, said: $(holds) $(cat "$t/report")"
 # Which one: Caelestia's new build breaks lutris (tried with Quickshell's, which it needs; twice), the others pass alone,
 # then every test with them together: Caelestia held, with the meta package that needs it (not installed here); the CLI
 # and Quickshell go out. Not the spicetify build the published one has, nor AgrOS's own
-[[ $(go "lutris@caelestia-shell") == "result=hold-agros | all|all|lutris|lutris|lutris|lutris|all" ]] ||
+[[ $(go "lutris@caelestia-shell") == "result=hold-agros | all|lutris|all|lutris|lutris|lutris|lutris|all" ]] ||
     fail "the new build that broke them not looked for: $(go "lutris@caelestia-shell")"
 [[ $(holds) == "caelestia-meta: it needs caelestia-shell's new build, held"$'\n'"caelestia-shell: its new build fails AgrOS's tests lutris (they pass with the published one)" ]] ||
     fail "not the new build that broke them held, with what needs it: $(holds)"
@@ -145,23 +145,26 @@ done
 rm -f "$t/flaky"
 # (one that passed on this run's [agros] fails on the published one, which a hold would put out beside this commit's
 # own packages: an overlay changed for the new Caelestia, on the old one): not a hold
-[[ $(go "hypr-api@built lutris@published") == "result=fail | all|all" ]] ||
+[[ $(go "hypr-api@built lutris@published") == "result=fail | all|hypr-api|all" ]] ||
     fail "a test failing only on the published [agros] not run before holding it: $(go "hypr-api@built lutris@published")"
 # (broken on today's Arch, whatever [agros]; fine on the last good day's Arch)
-[[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|all|all" ]] || fail "broken by an Arch update: $(go "hypr-api@today" 2026/11/14)"
+[[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|hypr-api|hypr-api|all" ]] || fail "broken by an Arch update: $(go "hypr-api@today" 2026/11/14)"
 grep -qx 'Server = https://archive.archlinux.org/repos/2026/11/14/$repo/os/$arch' "$t/mirrorlist" || fail "not on Arch's snapshot of that day: $(cat "$t/mirrorlist")"
-[[ $(go "hypr-api@today hypr-api@always" 2026/11/14) == "result=fail | all|all|all" ]] || fail "AgrOS's own break not a failure"
-[[ $(go "hypr-api@today") == "result=fail | all|all" ]] || fail "no last good day: not a failure"
+# (those that failed still failing in a pass: that pass fails, the other tests not run again, said: a run where AgrOS's
+# own code failed ran every test three times, 17 minutes)
+[[ $(go "hypr-api@today hypr-api@always" 2026/11/14) == "result=fail | all|hypr-api|hypr-api" ]] || fail "AgrOS's own break not a failure, or every test run again: $(go "hypr-api@today hypr-api@always" 2026/11/14)"
+grep -qx '    (the other tests not run again: these still fail)' "$t/report" || fail "the other tests not run again: not said: $(cat "$t/report")"
+[[ $(go "hypr-api@today") == "result=fail | all|hypr-api" ]] || fail "no last good day: not a failure"
 grep -q '^    !! no day Arch last passed on .*: not known which side' "$t/report" || fail "no last good day not said: $(cat "$t/report")"
 # (run.sh failing with no test named (runuser refused, run.sh cut off): not "all passed", which approves Hyprland)
 [[ $(go crash) == "result=fail | all" ]] || fail "the tests not run read as all passed: $(go crash)"
 # (upstream's next release not fitting: no failure, said in the report once, after what failed, whatever the result)
 [[ $(go "lutris@main") == "result=ok | all" ]] || fail "upstream's main not fitting: not ok: $(go "lutris@main")"
 grep -qx '    AHEAD lutris: no longer fits main; x' "$t/report" || fail "upstream's main not fitting not in the report: $(cat "$t/report")"
-[[ $(go "lutris@main hypr-api@built") == "result=hold-agros | all|all|hypr-api|hypr-api|hypr-api" ]] || fail "with upstream's main not fitting: $(go "lutris@main hypr-api@built")"
+[[ $(go "lutris@main hypr-api@built") == "result=hold-agros | all|hypr-api|all|hypr-api|hypr-api|hypr-api" ]] || fail "with upstream's main not fitting: $(go "lutris@main hypr-api@built")"
 [[ $(grep -c AHEAD "$t/report") == 1 && $(tail -n1 "$t/report") == "    AHEAD lutris: no longer fits main; x" ]] ||
     fail "upstream's main not said once, at the end: $(cat "$t/report")"
-[[ $(go "lutris@main hypr-api@today hypr-api@always" 2026/11/14) == "result=fail | all|all|all" ]] ||
+[[ $(go "lutris@main hypr-api@today hypr-api@always" 2026/11/14) == "result=fail | all|hypr-api|hypr-api" ]] ||
     fail "AgrOS's own break not a failure with a test saying upstream's main doesn't fit"
 # (a pass that couldn't install, a download failed: nothing out, and said in the report, not read as AgrOS's code)
 [[ $(PACFAIL=published go "lutris@built") == "result=fail | all" ]] ||
@@ -170,12 +173,12 @@ grep -q "^    !! the published \[agros\] didn't install: not known which side" "
     fail "an install that failed not in the report: $(cat "$t/report")"
 # (a download that failed once, the archive's or the published [agros]'s: tried again, the pass run; the archive's
 # without pacman's download timeout, which its slow answers tripped. Failing every time: tried three times, stopped)
-[[ $(PACFAIL=published:once go "lutris@built") == "result=hold-agros | all|all|lutris|lutris|lutris" ]] ||
+[[ $(PACFAIL=published:once go "lutris@built") == "result=hold-agros | all|lutris|all|lutris|lutris|lutris" ]] ||
     fail "the published [agros] failing once: not tried again: $(PACFAIL=published:once go "lutris@built")"
-[[ $(PACFAIL=archive:once go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|all|all" ]] ||
+[[ $(PACFAIL=archive:once go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|hypr-api|hypr-api|all" ]] ||
     fail "Arch's archive failing once: not tried again: $(PACFAIL=archive:once go "hypr-api@today" 2026/11/14)"
 grep -q '^archive .*--disable-download-timeout' "$t/syncs" || fail "the archive's sync with pacman's download timeout: $(cat "$t/syncs")"
-[[ $(PACFAIL=archive go "hypr-api@today" 2026/11/14) == "result=fail | all|all" && $(grep -c '^archive ' "$t/syncs") == 3 ]] ||
+[[ $(PACFAIL=archive go "hypr-api@today" 2026/11/14) == "result=fail | all|hypr-api" && $(grep -c '^archive ' "$t/syncs") == 3 ]] ||
     fail "Arch's archive failing each time: not tried three times, then stopped: $(cat "$t/syncs")"
 # On CachyOS's v3 repos above Arch's (as CI's build tools set them up): all passing, the tests once more on Arch's own
 # builds (the v3 repos out): what fails there an AHEAD line, still ok, CachyOS's put back after (the gate approves what's
@@ -199,7 +202,7 @@ v3conf
     grep -qx "    (on Arch's own builds: tried in the daily run)" "$t/report" ||
     fail "a push's run tried Arch's own builds, or didn't say it left them: $(GITHUB_EVENT_NAME=push go "lutris@archnew") $(cat "$t/report")"
 v3conf
-[[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|all|all" ]] && ! grep -q 'cachyos-v3' "$t/pacman.conf" &&
+[[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|hypr-api|hypr-api|all" ]] && ! grep -q 'cachyos-v3' "$t/pacman.conf" &&
     grep -qx 'Architecture = auto' "$t/pacman.conf" || fail "Arch as of the last good day with CachyOS's v3 repos still above: $(cat "$t/pacman.conf")"
 cp "$t/pacman.conf.plain" "$t/pacman.conf"
 # Caelestia's dots' next commit (DOTS_NEXT): every test once more with the pin moved there, in a copy (the checkout's

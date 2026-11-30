@@ -1846,8 +1846,9 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   With every test passing, they run once more on Arch's own builds (the v3 repos out, `ci/test-passes.sh`): what fails
   there is an AHEAD line in the issue (machines meet it once CachyOS catches up; nothing held), and CachyOS's are put
   back, as the gate approves what's installed. A runner without x86-64-v3: said in the run, built and tested on Arch's.
-- **Tests that fail** (`ci/test-passes.sh`): all the tests are run again, to see which side broke them: with the
-  published `[agros]` (they pass: this run's new AUR builds broke them; the new Hyprland still approved). Which one:
+- **Tests that fail** (`ci/test-passes.sh`): the tests are run again, to see which side broke them, those that failed
+  first and every test only once they pass (still failing, that side isn't it, and the rest isn't run for nothing): with
+  the published `[agros]` (they pass: this run's new AUR builds broke them; the new Hyprland still approved). Which one:
   each new build of a package the tests have installed (Caelestia's, Quickshell's) put alone over the published ones,
   with the new builds it needs, and the tests that failed run again (twice when they fail: once is chance), then every
   test with the others together; the one that fails them is held (`build-repo.sh --hold-new`, `AGROS_HOLD_ONLY`), with
