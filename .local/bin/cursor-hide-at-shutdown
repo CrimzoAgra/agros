@@ -25,7 +25,8 @@ monitor=$!
 # a crash. Watched beside the listener, which reads whole lines, never cut off by a timeout)
 hpid=$(head -n1 "${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock" 2>/dev/null)
 if [[ $hpid =~ ^[0-9]+$ ]]; then
-    { while kill -0 "$hpid" 2>/dev/null; do sleep "${CURSOR_HIDE_POLL:-10}"; done; kill -TERM $$; } &
+    # (util-linux's waitpid: woken as it ends (a pidfd), not a sleep started every 10 s all session; stopped with this)
+    { trap 'kill $w 2>/dev/null; exit 0' TERM; waitpid -e "$hpid" 2>/dev/null & w=$!; wait $w; kill -TERM $$; } &
     watcher=$!
 fi
 hold

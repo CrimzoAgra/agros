@@ -31,7 +31,7 @@ G
 printf '#!/bin/sh\necho "hyprctl $*" >>"$log"\n' >"$t/bin/hyprctl"
 chmod +x "$t/bin/"*
 # (its Hyprland, as its lock file names it: running, the session going on)
-export XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test CURSOR_HIDE_POLL=0.2
+export XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test
 mkdir -p "$t/run/hypr/test"
 sleep 60 &
 hypr=$!
@@ -43,6 +43,20 @@ for _ in $(seq 50); do [[ $(grep -c '^released' "$log") == 2 ]] && break; sleep 
 seq=$(grep -vx gdbus "$log" | sed -E 's/^inhibit --what=shutdown --mode=delay .*/inhibit/; s/^hyprctl .*invisible = (true|false).*/\1/')
 [[ $(grep -cx gdbus "$log") == 1 && $seq == $'inhibit\ntrue\nreleased\nfalse\ninhibit\ntrue\nreleased' ]] ||
     fail "not: one listener, the lock held, the pointer hidden before the lock let go, back and the lock again when called off: $(cat "$log")"
+# Idle all session: its Hyprland waited on without a sleep every few seconds (a process started each time, the whole
+# session long), and that wait not left behind once it ends
+real_sleep=$(command -v sleep)
+mv "$t/bin/gdbus" "$t/gdbus.signals"
+printf '#!/bin/sh\necho "sleep $*" >>"$log"\nexec %s "$@"\n' "$real_sleep" >"$t/bin/sleep"
+printf '#!/bin/sh\necho gdbus >>"$log"\nexec %s 1.5\n' "$real_sleep" >"$t/bin/gdbus"
+chmod +x "$t/bin/sleep" "$t/bin/gdbus"
+: >"$log"
+PATH=$t/bin:$PATH timeout 10 "$here/.local/bin/cursor-hide-at-shutdown" || fail "it didn't end with its listener"
+rm "$t/bin/sleep"
+mv "$t/gdbus.signals" "$t/bin/gdbus"
+grep -q '^sleep' "$log" && fail "its Hyprland polled with sleep while idle: $(cat "$log")"
+"$real_sleep" 0.2
+grep -q "^waitpid.* $hypr\$" <<<"$(ps -eo args=)" && fail "its wait on Hyprland left running"
 # The lock refused (systemd-inhibit failing): the pointer hidden all the same, and nothing to let go (no error)
 printf '#!/bin/sh\necho "inhibit refused" >>"$log"\nexit 1\n' >"$t/bin/systemd-inhibit"
 : >"$log"
