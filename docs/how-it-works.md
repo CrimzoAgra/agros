@@ -849,7 +849,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **`.local/bin/lutris-library`**: Lutris's Games view lists every game you own on Steam, EA, Ubisoft, Epic, GOG,
   Battle.net and Rockstar, installed first and the rest below (opening one installs it through its store). One run at a
   time. Rerun after every store sync by `.config/systemd/user/lutris-library.path`; an open Lutris shows the changes at
-  once (the overlay's `library-refresh` action, asked over D-Bus; a plain Lutris once restarted). Installed Steam games
+  once (the overlay's `library-refresh` action, asked over D-Bus; a plain Lutris once restarted), told only when what
+  it shows changed (not an empty category: Lutris deletes those as it refreshes, and that write started the next run,
+  every 22 s while Lutris was open). Installed Steam games
   join even when Lutris can't read the Steam library (game details private), with their covers (Steam's own copy when
   Lutris can't download one). A game on more than one store shows once: an installed
   copy, else the Steam one. The other copies go to Lutris's Hidden category. The store launchers (EA app, Ubisoft
