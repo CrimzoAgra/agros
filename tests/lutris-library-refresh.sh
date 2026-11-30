@@ -6,7 +6,9 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 command -v dbus-run-session >/dev/null || { echo "skip lutris-library-refresh (no dbus-run-session)"; exit 0; }
-export HOME=$t XDG_DATA_HOME=$t/.local/share XDG_CACHE_HOME=$t/.cache XDG_CONFIG_HOME=$t/.config T=$t HERE=$here
+# (GIO_USE_VFS=local: no gvfs started on the test's bus, which outlived it and said "A connection to the bus can't be
+# made" after the test's own last line)
+export HOME=$t XDG_DATA_HOME=$t/.local/share XDG_CACHE_HOME=$t/.cache XDG_CONFIG_HOME=$t/.config T=$t HERE=$here GIO_USE_VFS=local
 mkdir -p "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
 cat >"$t/lutris.py" <<'P'
 import sys
