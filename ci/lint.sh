@@ -8,9 +8,11 @@ sc() { xargs -0 -P"$(nproc)" -n16 shellcheck "$@"; }
 rc=0
 # Every shell script in .local, the packages, system/ and ci/ (by its shebang, so a new one is never left out; a sourced
 # .sh has none), and the session's environment files (sh, sourced by uwsm)
-scripts=()
+scripts=() shebang='^#!.*(/|env )(ba|da)?sh( |$)'
 while IFS= read -r -d '' f; do
-    { [[ $f == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*(/|env )(ba|da)?sh( |$)'; } && scripts+=("$f")
+    first=
+    [[ $f == *.sh ]] || IFS= read -r first <"$f" 2>/dev/null || true
+    [[ $f == *.sh || $first =~ $shebang ]] && scripts+=("$f")
 done < <(find .local/bin .local/share packages system ci -type f -print0)
 printf '%s\0' "${scripts[@]}" .config/uwsm/env.d/*.sh | sc -S warning || rc=1
 # The tests (their own .shellcheckrc: what they source followed)
