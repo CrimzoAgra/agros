@@ -399,8 +399,13 @@ jobs:
     # approved Hyprland list; the day Arch last passed. No secret: pacman's repo-add reads the packages' .PKGINFO here,
     # and runs a line of the wrong kind as code (ci/own-check.sh refuses such a package first, ci/repo-db.sh again). The
     # sign job signs what this leaves
-    needs: [agros, repo, test, install]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # (the install test as the install job ran it, beside the tests, when they all passed; once they held something back,
+    # install_held's, with their hold. Each named: one skipped is no pass)
+    needs: [agros, repo, test, install, install_held]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.agros.result == 'success' && needs.repo.result == 'success' && needs.test.result == 'success' &&
+      needs.install.result == 'success' && (needs.test.outputs.result == 'ok' || needs.install_held.result == 'success') }}
     outputs:
       newer: ${{ steps.newer.outputs.newer }}
       sums: ${{ steps.sums.outputs.sums }}
@@ -462,11 +467,11 @@ jobs:
           ci/build-repo.sh out/x86_64 --hold-new
       # What a new install fails with (the install job, ci/install-test.sh): held, the published one kept
       - name: Held back (what a new install fails with)
-        if: needs.install.outputs.hold != ''
+        if: (needs.test.outputs.result == 'ok' && needs.install.outputs.hold || needs.install_held.outputs.hold) != ''
         env:
           AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_HELD: /tmp/held/held
-          AGROS_HOLD_ONLY: ${{ needs.install.outputs.hold }}
+          AGROS_HOLD_ONLY: ${{ needs.test.outputs.result == 'ok' && needs.install.outputs.hold || needs.install_held.outputs.hold }}
         run: ci/build-repo.sh out/x86_64 --hold-new
       - uses: actions/upload-artifact@v7
         with:
@@ -550,9 +555,11 @@ jobs:
     # The release installed for real, as a new install gets it (ci/install-test.sh: base and every agros-* package into
     # an empty root, with [cachyos] above Arch's as machines have it): what it fails with (a file another package ships
     # too, an install script failing) held by the release job (the published one kept), what can't be held said. The
-    # release's packages made here as the release job makes them: the hold above, the database. Its own container,
-    # privileged (pacstrap's mounts), no secret: it runs the packages' install scripts as root, and hands on only names
-    needs: [agros, repo, test]
+    # release's packages made here as the release job makes them when the tests all pass (most runs): the database. So
+    # it runs beside the tests, not after them (2.5 minutes of every run); when they hold something back, install_held
+    # (below) installs the release with their hold. Its own container, privileged (pacstrap's mounts), no secret: it
+    # runs the packages' install scripts as root, and hands on only names
+    needs: [agros, repo]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     outputs:
       hold: ${{ steps.install.outputs.hold }}
@@ -587,19 +594,23 @@ jobs:
             pacman -Syy --noconfirm && break
             [ "$i" != 5 ] || exit 1; sleep 60
           done
-      - uses: actions/checkout@v7
+      - &install-checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
+      - &install-download
+        uses: actions/download-artifact@v8
         with:
           name: built
           path: /tmp/built-tar
-      - name: The repo job's repo
+      - &install-unpack
+        name: The repo job's repo
         run: ci/artifact.sh unpack /tmp/built-tar/built.tar out
-      - *hold
-      - name: The database
+      - &install-db
+        name: The database
         run: ci/repo-db.sh out/x86_64
-      - name: A new install, for real
+      - &install-run
+        name: A new install, for real
         id: install
         shell: bash
         env:
@@ -610,6 +621,32 @@ jobs:
           pacman-key --add ci/agros.asc
           pacman-key --lsign-key BFE9289F7759E521AE60CFCD23B6096B42D05E1E
           ci/install-test.sh out/x86_64
+
+  install_held:
+    # The install job's test once the tests held something back (any result but ok): the release as the release job then
+    # makes it (their hold, the database) installed for real. The release takes this one's word then, the install job's
+    # when they all passed
+    needs: [agros, repo, test]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.test.outputs.result != 'ok'
+    outputs:
+      hold: ${{ steps.install.outputs.hold }}
+      note: ${{ steps.install.outputs.note }}
+      fails: ${{ steps.install.outputs.fails }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - *container-hooks
+      - *release-tools
+      - *cachyos-repo
+      - *install-checkout
+      - *install-download
+      - *install-unpack
+      - *hold
+      - *install-db
+      - *install-run
 
   sign:
     # The release signed (ci/sign-repo.sh) and put out: the only place AgrOS's key is. A job of its own, so a container
@@ -705,7 +742,7 @@ jobs:
   report:
     # One issue for what this run held back or didn't put out (ci/report.sh), closed once a run puts all out (Pages'
     # deploy too: a release signed but never deployed closed the issue as all out)
-    needs: [lint, agros, repo, test, install, release, sign, publish]
+    needs: [lint, agros, repo, test, install, install_held, release, sign, publish]
     # (not for a run a newer push cancelled: its "nothing published" would open an issue the newer run then closes)
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
@@ -735,9 +772,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.test.outputs.result }}
           BUILD: ${{ needs.agros.result == 'success' && needs.repo.result || needs.agros.result }}
-          RELEASE: ${{ needs.install.result != 'success' && needs.install.result || needs.release.result != 'success' && needs.release.result || needs.sign.result != 'success' && needs.sign.result || needs.publish.result }}
+          RELEASE: ${{ needs.install.result != 'success' && needs.install.result || needs.test.outputs.result != 'ok' && needs.install_held.result != 'success' && needs.install_held.result || needs.release.result != 'success' && needs.release.result || needs.sign.result != 'success' && needs.sign.result || needs.publish.result }}
           # (what a new install fails with that holding couldn't help, or the install test not run: ci/install-test.sh)
-          INSTALL: ${{ needs.install.outputs.note }}
+          INSTALL: ${{ needs.test.outputs.result == 'ok' && needs.install.outputs.note || needs.install_held.outputs.note }}
           NEWER: ${{ needs.release.outputs.newer }}
           LINT: ${{ needs.lint.result }}
           # (mentioned when nothing went out: as it starts, then once a day at most)
@@ -797,8 +834,12 @@ jobs:
     # Arch update breaks the tests (hold-upstream): the ISO takes today's Arch, and its upstream gate holds back only
     # Hyprland's packages, so a break elsewhere (Qt, a library Caelestia needs) went onto a new ISO
     # Nor when the install test found a new install failing: an ISO whose install fails
-    needs: [test, publish, install]
-    if: needs.test.outputs.result != 'hold-upstream' && needs.install.outputs.fails != '1'
+    # (!cancelled(): install_held, skipped when the tests all passed, would skip this too; publish's success says the
+    # rest went through)
+    needs: [test, publish, install, install_held]
+    if: >-
+      ${{ !cancelled() && needs.publish.result == 'success' && needs.test.outputs.result != 'hold-upstream' &&
+      (needs.test.outputs.result == 'ok' && needs.install.outputs.fails || needs.install_held.outputs.fails) != '1' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:

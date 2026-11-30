@@ -24,7 +24,10 @@ needs = [needs] if isinstance(needs, str) else needs
 if not {"repo", "test"} <= set(needs):
     bad.append(f"the release doesn't wait for the build and the tests: needs {needs}")
 cond = str(rel.get("if", ""))
-if any(w in cond for w in ("always()", "failure()", "cancelled()")):
+# (!cancelled() only beside each job it needs said to have passed: install_held, skipped when the tests all pass, would
+# skip it otherwise)
+musts = [f"needs.{j}.result == 'success'" for j in ("agros", "repo", "test", "install")]
+if any(w in cond for w in ("always()", "failure()")) or ("cancelled()" in cond and not all(m in cond for m in musts)):
     bad.append(f"the release can run when the tests failed: if {cond}")
 held = [s for s in rel["steps"] if "--hold-new" in s.get("run", "")]
 on_tests = [s for s in held if s.get("if", "").replace('"', "'") == "needs.test.outputs.result != 'ok'"]
@@ -32,8 +35,9 @@ if len(on_tests) != 1:
     bad.append("the release doesn't hold back new builds whenever the tests didn't all pass on them")
 # (the install test's hold besides: only the packages it names, never every new build)
 for s in held:
-    if s not in on_tests and (s.get("if", "").replace('"', "'") != "needs.install.outputs.hold != ''"
-                              or "needs.install.outputs.hold" not in str(s.get("env", {}).get("AGROS_HOLD_ONLY", ""))):
+    pick = "needs.test.outputs.result == 'ok' && needs.install.outputs.hold || needs.install_held.outputs.hold"
+    if s not in on_tests and (s.get("if", "").replace('"', "'") != f"({pick}) != ''"
+                              or pick not in str(s.get("env", {}).get("AGROS_HOLD_ONLY", ""))):
         bad.append(f"a hold step other than the tests' and the install test's named ones: {s.get('name')}")
 # (agros-hyprbars, built for Arch's Hyprland, held with it when an Arch update broke the tests, and only then)
 own = str(held[0].get("env", {}).get("AGROS_HOLD_OWN", "")) if held else ""

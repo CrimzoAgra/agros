@@ -55,9 +55,11 @@ for b in bad:
 sys.exit(1 if bad else 0)
 PY
 # CI's per-package gating (ci.yml): the test job hands on the new build that broke the tests (ci/test-passes.sh's hold=),
-# held alone by the release (AGROS_HOLD_ONLY); the install job makes the release as the release job does (that hold,
-# the database), with CachyOS's repo above Arch's, installs it for real (ci/install-test.sh), and the release holds
-# what that fails with, after the tests' hold, before the database; the report says what couldn't be held
+# held alone by the release (AGROS_HOLD_ONLY); the install job makes the release as the release job does when the tests
+# all pass (the database), beside the tests, and install_held once they hold something back (their hold, the
+# database), each with CachyOS's repo above Arch's, installs it for real (ci/install-test.sh), and the release holds
+# what the one for its result fails with, after the tests' hold, before the database; the report says what couldn't be
+# held
 python3 - "$here"/.github/workflows/ci.yml <<'PY' || fail "ci.yml's gating: see above"
 import json, sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
@@ -66,39 +68,52 @@ needs = lambda j: [jobs[j].get("needs")] if isinstance(jobs[j].get("needs"), str
 idx = lambda steps, w: [i for i, s in enumerate(steps) if w in s.get("run", "")]
 if jobs["test"].get("outputs", {}).get("hold") != "${{ steps.tests.outputs.hold }}":
     bad.append("the test job doesn't hand on which new build broke the tests (hold)")
-ins = jobs.get("install")
 rs = jobs["release"]["steps"]
-if not ins:
-    bad.append("no install job")
-else:
+for jn, held_too in (("install", False), ("install_held", True)):
+    ins = jobs.get(jn)
+    if not ins:
+        bad.append(f"no {jn} job")
+        continue
     st = ins["steps"]
-    if "test" not in needs("install"):
-        bad.append("the install job doesn't wait for the tests")
+    # (install: beside the tests, the release as it is when they all pass; install_held: after them, only when they
+    # held something back, their hold applied)
+    if held_too and ("test" not in needs(jn) or "needs.test.outputs.result != 'ok'" not in str(ins.get("if", ""))):
+        bad.append("install_held doesn't wait for the tests, or runs when they all passed")
+    if not held_too and "test" in needs(jn):
+        bad.append("the install job waits for the tests (it runs beside them)")
     hold, db, it = idx(st, "build-repo.sh out/x86_64 --hold-new"), idx(st, "ci/repo-db.sh out/x86_64"), idx(st, "ci/install-test.sh out/x86_64")
     cachy = idx(st, "cachyos-mirrorlist")
-    if len(hold) != 1 or len(db) != 1 or len(it) != 1 or not hold[0] < db[0] < it[0]:
-        bad.append("the install job doesn't install the release as the release job makes it (the hold, the database, then ci/install-test.sh)")
+    if len(hold) != int(held_too) or len(db) != 1 or len(it) != 1 or not (hold or [-1])[0] < db[0] < it[0]:
+        bad.append(f"the {jn} job doesn't install the release as the release job makes it (the hold{'' if held_too else ' none'}, the database, then ci/install-test.sh)")
     else:
-        same = [s for s in rs if s.get("name") == st[hold[0]].get("name")]
-        if st[hold[0]].get("env", {}).get("AGROS_HOLD_ONLY") != "${{ needs.test.outputs.hold }}" or \
-                not same or st[hold[0]].get("env") != same[0].get("env"):
-            bad.append("the install job's hold not the release job's")
+        if held_too:
+            same = [s for s in rs if s.get("name") == st[hold[0]].get("name")]
+            if st[hold[0]].get("env", {}).get("AGROS_HOLD_ONLY") != "${{ needs.test.outputs.hold }}" or \
+                    not same or st[hold[0]] != same[0]:
+                bad.append("install_held's hold not the release job's")
         if not cachy or cachy[0] > it[0]:
-            bad.append("the install job doesn't set CachyOS's repo up above Arch's before the install")
+            bad.append(f"the {jn} job doesn't set CachyOS's repo up above Arch's before the install")
         if st[it[0]].get("id") != "install" or \
                 ins.get("outputs", {}) != {"hold": "${{ steps.install.outputs.hold }}", "note": "${{ steps.install.outputs.note }}",
                                            "fails": "${{ steps.install.outputs.fails }}"}:
-            bad.append("the install job doesn't hand on what to hold, what to say and whether it fails (hold, note, fails)")
+            bad.append(f"the {jn} job doesn't hand on what to hold, what to say and whether it fails (hold, note, fails)")
     if "secrets." in json.dumps(ins):
-        bad.append("a secret in the install job (it runs the packages' install scripts as root)")
+        bad.append(f"a secret in the {jn} job (it runs the packages' install scripts as root)")
+# (the same steps in both, but the hold)
+if jobs.get("install") and jobs.get("install_held") and \
+        [s for s in jobs["install_held"]["steps"] if "--hold-new" not in s.get("run", "")] != jobs["install"]["steps"]:
+    bad.append("install_held's steps not the install job's with the tests' hold")
 # (built and tested on CachyOS's v3 repos above Arch's, as most machines have: Quickshell built for the Qt they run)
 for j, first in (("agros", "ci/build-repo.sh"), ("repo", "ci/build-repo.sh"), ("test", "test-passes")):
     v3, at = idx(jobs[j]["steps"], "[cachyos-v3]"), idx(jobs[j]["steps"], first)
     if not v3 or not at or v3[0] > at[0]:
         bad.append(f"the {j} job doesn't set CachyOS's v3 repos up before {first}")
-if "install" not in needs("release"):
-    bad.append("the release doesn't wait for the install test")
-held = [i for i, s in enumerate(rs) if s.get("env", {}).get("AGROS_HOLD_ONLY") == "${{ needs.install.outputs.hold }}"]
+pick = "needs.test.outputs.result == 'ok' && needs.install.outputs.%s || needs.install_held.outputs.%s"
+rif = str(jobs["release"].get("if", ""))
+if not {"install", "install_held"} <= set(needs("release")) or "needs.install.result == 'success'" not in rif or \
+        "(needs.test.outputs.result == 'ok' || needs.install_held.result == 'success')" not in rif:
+    bad.append("the release doesn't wait for the install test (install's, and install_held's when the tests held something)")
+held = [i for i, s in enumerate(rs) if s.get("env", {}).get("AGROS_HOLD_ONLY") == "${{ %s }}" % (pick % ("hold", "hold"))]
 th = [i for i, s in enumerate(rs) if s.get("env", {}).get("AGROS_HOLD_ONLY") == "${{ needs.test.outputs.hold }}"]
 db = idx(rs, "ci/repo-db.sh")
 if len(held) != 1 or "build-repo.sh out/x86_64 --hold-new" not in rs[held[0]].get("run", "") or \
@@ -114,8 +129,11 @@ if not f or not src or not rb or "${{ needs.agros.outputs.held }}" not in rb[0].
         ">>/tmp/held/held" not in rb[0]["run"].split("ci/build-repo.sh out/x86_64", 1)[1]:
     bad.append("what the agros job holds of AgrOS's own isn't in the held list (AGROS_HELD, its held output, the repo job's list)")
 rp = jobs["report"]
-if "install" not in needs("report") or "needs.install.outputs.note" not in json.dumps(rp["steps"][-1].get("env", {})):
-    bad.append("the report job doesn't say what a new install fails with")
+if not {"install", "install_held"} <= set(needs("report")) or \
+        rp["steps"][-1].get("env", {}).get("INSTALL") != "${{ %s }}" % (pick % ("note", "note")):
+    bad.append("the report job doesn't say what a new install fails with (install's, or install_held's)")
+if (pick % ("fails", "fails")) not in str(jobs["iso"].get("if", "")) or "needs.publish.result == 'success'" not in str(jobs["iso"].get("if", "")):
+    bad.append("the ISO started though the new install fails, or with nothing published")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)

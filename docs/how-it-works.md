@@ -1863,9 +1863,9 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   so the published one, built for the approved Hyprland, is kept, `AGROS_HOLD_OWN`). Failing even then: AgrOS's own
   code, and nothing goes out (so too when a pass can't install, a download that still failed on its third try a minute
   apart, the archive's without pacman's download timeout: the issue says that pass, not AgrOS's code).
-- **A new install that fails** (`ci/install-test.sh`, the `install` job, between the tests and the release): the
-  release, as the release job makes it (the hold above, the database), installed for real into an empty root (base and
-  every `agros-*` package, pacstrap's mounts, `[cachyos]` above Arch's as machines have it, `[agros]` last, nothing
+- **A new install that fails** (`ci/install-test.sh`, the `install` job, beside the tests, and `install_held` after them
+  when they hold something back): the release, as the release job makes it (the hold above, the database), installed
+  for real into an empty root (base and every `agros-*` package, pacstrap's mounts, `[cachyos]` above Arch's as machines have it, `[agros]` last, nothing
   left out by NoExtract). A file another package ships too (an Arch or CachyOS package that starts shipping one of
   AgrOS's), a conflict, a dependency not met or an install script failing, where pacman names an `[agros]` package
   that is this run's new build: held, as one that doesn't build (the published one kept), named in the issue with
