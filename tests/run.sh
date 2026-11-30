@@ -3,6 +3,8 @@
 # Run after changing a script, and after Caelestia, Lutris or Hyprland updates (the overlays and patch must still fit)
 # Several at once (one per CPU; AGROS_TEST_JOBS=1: one at a time). One that fails among the others runs again alone:
 # only a failure there counts (two tests at once sharing something, /tmp or the user manager, isn't the code's fault)
+# The slowest tests' times said at the end, on stderr (CI's log): the suite takes as long as its slowest one at least
+# (AGROS_SLOWEST of them, 10; 0: none)
 here=$(cd "$(dirname "$0")" && pwd)
 failed=0
 tests=("$@")
@@ -12,7 +14,7 @@ if ((!${#tests[@]})); then
 fi
 # one <test>: its line, "ok <test>" or "FAIL <test>: <why>"
 one() {
-    local t=$1 out f last raw=
+    local t=$1 out f last raw='' start=$EPOCHREALTIME
     case $t in
         boot-video-mode) out=$(python3 "$here/../system/boot-video-mode" --test 2>&1 </dev/null) && out="ok boot-video-mode" ;;
         # (no test can wait on the terminal: no stdin, and in a session of its own, without it, as sudo asks there)
@@ -43,6 +45,8 @@ one() {
     fi
     # (a failure's whole output kept beside its line: said if it then passes alone, its last lines if it fails)
     [[ $out != "FAIL $t: "* || -z ${ONE_LOGS:-} ]] || printf '%s\n' "$raw" >"$ONE_LOGS/$t.log"
+    # (its time, in milliseconds: one run again alone has two lines, both kept)
+    [[ -z ${ONE_LOGS:-} ]] || echo "$t $(((${EPOCHREALTIME//[!0-9]/} - ${start//[!0-9]/}) / 1000))" >>"$ONE_LOGS/times"
     echo "$out" | tail -1
 }
 jobs=${AGROS_TEST_JOBS:-$(nproc 2>/dev/null || echo 1)}
@@ -75,4 +79,8 @@ for t in "${tests[@]}"; do
         tail -n "${AGROS_FAIL_LINES:-40}" "$res/$t.log" | sed 's/^/!!   /' >&2
     fi
 done
+if ((${#tests[@]} > 1 && ${AGROS_SLOWEST:-10} > 0)) && [[ -s $res/times ]]; then
+    echo "-- the slowest tests (seconds):" >&2
+    sort -k2,2nr "$res/times" | head -n "${AGROS_SLOWEST:-10}" | awk '{ printf "--   %6.1f %s\n", $2 / 1000, $1 }' >&2
+fi
 exit $failed

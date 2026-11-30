@@ -70,4 +70,18 @@ for j in 1 3; do
     grep -xF '!!   line two' "$t/err" >/dev/null && grep -xF '!!   line three' "$t/err" >/dev/null ||
         fail "a multi-line failure's rest not on stderr ($j at once): $(cat "$t/err")"
 done
+# The slowest tests' times at the end, on stderr (CI's log), slowest first: what the suite can't be faster than. The
+# results on stdout as they were; one test alone, or AGROS_SLOWEST=0: none said
+printf '#!/bin/sh\nsleep 1\necho "ok slow"\n' >"$t/tests/slow.sh" && chmod +x "$t/tests/slow.sh"
+for j in 1 3; do
+    out=$(AGROS_TEST_JOBS=$j bash "$t/tests/run.sh" plain slow 2>"$t/err") && [[ $out == $'ok plain\nok slow' ]] ||
+        fail "the times changed the results ($j at once): $out"
+    mapfile -t got < <(sed -n 's/^--   *\([0-9.]*\) \(.*\)$/\2 \1/p' "$t/err")
+    [[ ${#got[@]} == 2 && ${got[0]%% *} == slow && ${got[1]%% *} == plain ]] && grep -qx -- '-- the slowest tests (seconds):' "$t/err" ||
+        fail "the slowest tests not said, slowest first ($j at once): $(cat "$t/err")"
+    awk -v s="${got[0]#* }" 'BEGIN { exit !(s >= 1 && s < 30) }' || fail "the slow test's time not its own: ${got[0]}"
+done
+AGROS_TEST_JOBS=3 bash "$t/tests/run.sh" slow >/dev/null 2>"$t/err"
+AGROS_SLOWEST=0 AGROS_TEST_JOBS=3 bash "$t/tests/run.sh" plain slow >/dev/null 2>>"$t/err"
+! grep -q 'slowest' "$t/err" || fail "times said for one test alone, or with AGROS_SLOWEST=0: $(cat "$t/err")"
 echo "ok run-ci-skip"
