@@ -41,8 +41,8 @@ sed -e "s|/var/lib/auto-update|$t/au|g" -e "s|/var/lib/pacman|$t/pac|g" -e "s|/v
     -e "s|/var/lib/agros/|$t/agros/|g" -e "s|/usr/share/pacman/keyrings/agros.gpg|$t/agros.gpg|g" \
     -e "s|/usr/share/agros/retired|$t/retired|g" -e "s|/usr/lib/agros/boot-trial|$t/boot-trial|g" \
     "$au/auto-update" >"$t/auto-update"
-# (agros-boot's boot-trial: noted; pending only with $TRIAL_PENDING, said)
-printf '#!/bin/sh\nif [ "$1" = pending ]; then [ -n "$TRIAL_PENDING" ] && echo "not confirmed yet"; exit $?; fi\necho "boot-trial $*" >>%s/calls\n' "$t" >"$t/boot-trial"; chmod +x "$t/boot-trial"
+# (agros-boot's boot-trial: noted; pending only with $TRIAL_PENDING, said; the snapshot armed $TRIAL_SNAP, none else)
+printf '#!/bin/sh\nif [ "$1" = pending ]; then [ -n "$TRIAL_PENDING" ] && echo "not confirmed yet"; exit $?; fi\nif [ "$1" = snapshot ]; then [ -n "$TRIAL_SNAP" ] && echo "$TRIAL_SNAP"; exit $?; fi\necho "boot-trial $*" >>%s/calls\n' "$t" >"$t/boot-trial"; chmod +x "$t/boot-trial"
 sed -e "s|/var/lib/auto-update|$t/au|g" -e "s|/usr/lib/agros/auto-update-aur|$t/auto-update-aur|g" \
     -e "s|/usr/lib/agros/bin/|$here/.local/bin/|g" "$au/auto-update-aur" >"$t/auto-update-aur"
 grep -q -- '--install' "$t/auto-update" || fail "auto-update has no --install"
@@ -149,6 +149,8 @@ export AGROS_SNAPSHOTS=$t/snaps; mkdir -p "$t/snaps/42"
 # snapper at shutdown: over DBus it fails (snapperd can't start while the system goes down), and only what worked is noted
 cat >"$t/bin/snapper" <<EOF
 #!/bin/sh
+# (its list of snapshots with --columns: \$SNAP_LIST; a modify noted apart, in snapmod)
+case " \$* " in *" --no-dbus "*" --columns "*) printf '%s\\n' "\$SNAP_LIST"; exit 0 ;; *" --no-dbus "*" modify "*) echo "snapper \$*" >>"$t/snapmod"; exit 0 ;; esac
 case " \$* " in *" --no-dbus "*) echo "snapper \$*" >>"$t/calls" ;; *) exit 1 ;; esac
 # (the new snapshot's number, -p)
 case " \$* " in *" create "*" -p "*) echo 42 ;; esac
@@ -227,6 +229,21 @@ grep -q "^pacman -Su .*(SNAP_PAC_SKIP=y)" "$t/calls" || fail "snap-pac's snapsho
 [[ ! -e $t/au/installing && ! -e $t/au/prev ]] || fail "an install that went fine left its marks"
 # ...and the boots after it watched, this snapshot to come back if they fail (agros-boot's boot-trial)
 grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" || fail "the boots after the install not watched: $(cat "$t/calls")"
+# ...that snapshot kept out of snapper's cleanup while it's armed (no cleanup algorithm, marked AgrOS's): the number
+# cleanup's ranges delete down to 2 while the disk is short of space, the one to come back to among them
+grep -qx "snapper --no-dbus -c root modify -c  -u agros-trial=yes 42" "$t/snapmod" ||
+    fail "the snapshot the boots come back to not kept out of snapper's cleanup: $(cat "$t/snapmod" 2>&1)"
+# ...and handed back once it's no longer the one armed, at the next install or boot: only AgrOS's marked ones with no
+# cleanup algorithm (41 armed still, 40 not; 39 already back, 38 someone else's)
+snaps=$'number,cleanup,userdata\n41,,agros-trial=yes\n40,,"x=1,agros-trial=yes"\n39,number,agros-trial=yes\n38,,'
+lists; : >"$t/snapmod"
+SNAP_LIST=$snaps TRIAL_SNAP=@/.snapshots/41/snapshot "$t/auto-update" --install >/dev/null || fail "the install with kept snapshots failed"
+[[ $(grep -- '-c number' "$t/snapmod") == "snapper --no-dbus -c root modify -c number -u agros-trial=no 40" ]] ||
+    fail "a kept snapshot no longer armed not handed back alone (the armed one kept): $(cat "$t/snapmod")"
+: >"$t/snapmod"
+SNAP_LIST=$snaps "$t/auto-update" >/dev/null || fail "the boot with kept snapshots failed"
+[[ $(grep -c -- ' -c number -u agros-trial=no 4[01]$' "$t/snapmod") == 2 ]] ||
+    fail "the boot didn't hand back the kept snapshots with nothing armed: $(cat "$t/snapmod")"
 # The last update's boots not confirmed yet (boot-trial pending): nothing installed, so its snapshot stays the one to
 # come back to
 lists; : >"$t/calls"

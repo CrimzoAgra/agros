@@ -172,8 +172,31 @@ trial_pending() { [[ -x /usr/lib/agros/boot-trial ]] && /usr/lib/agros/boot-tria
 # to come back to: an older update's watch cleared, never left to bring back one from before this
 watch_boots() {
     [[ -x /usr/lib/agros/boot-trial ]] || return 0
-    if [[ ${pre:-} =~ ^[0-9]+$ ]]; then /usr/lib/agros/boot-trial arm "/.snapshots/$pre/snapshot" || true
+    if [[ ${pre:-} =~ ^[0-9]+$ ]]; then keep_snapshot "$pre"; /usr/lib/agros/boot-trial arm "/.snapshots/$pre/snapshot" || true
     else /usr/lib/agros/boot-trial disarm; fi
+}
+# keep_snapshot <number>: the snapshot the boots' watch comes back to, out of snapper's cleanup while it's armed (no
+# cleanup algorithm: snapper's number cleanup, which deletes down to 2 while the disk is short of space, takes only
+# those with one), marked as AgrOS's (userdata agros-trial=yes). release_snapshots hands each marked one back to the
+# number cleanup once it's no longer the one armed (confirmed, rolled back and cleared, the watch cleared, or a newer
+# update's armed instead: boot-trial snapshot), at every boot's run and every shutdown's install. The mark is in the
+# snapshot's own metadata (/.snapshots/<n>/info.xml), which a rollback doesn't take back, never a note of this script's,
+# which it does. Snapper not set up: nothing
+keep_snapshot() { snapper --no-dbus -c root modify -c '' -u agros-trial=yes "$1" >/dev/null 2>&1 || true; }
+release_snapshots() {
+    local n armed='' rc=0
+    if [[ -x /usr/lib/agros/boot-trial ]]; then
+        armed=$(/usr/lib/agros/boot-trial snapshot 2>/dev/null) || rc=$?
+        # (an agros-boot from before "snapshot": none released while its boots are watched)
+        if ((rc == 2)); then ! trial_pending >/dev/null || return 0; armed=''; fi
+    fi
+    # (CSV: "<number>,<cleanup>,<userdata>"; the header's cleanup is "cleanup")
+    for n in $(snapper --no-dbus -c root --csvout list --columns number,cleanup,userdata 2>/dev/null |
+        awk -F, '$1 ~ /^[0-9]+$/ && $2 == "" && /(^|[,"])agros-trial=yes([,"]|$)/ { print $1 }'); do
+        [[ -z $armed || "/$armed" != *"/.snapshots/$n/snapshot" ]] || continue
+        snapper --no-dbus -c root modify -c number -u agros-trial=no "$n" &&
+            echo "snapshot $n back in snapper's number cleanup (the boots' watch no longer comes back to it)"
+    done
 }
 # snapshot: a safety snapshot of the system as it is now (pick it in the boot menu if an update breaks something), its
 # number printed. --no-dbus: at shutdown snapperd (started on demand over DBus) can't be started any more, and the
@@ -270,7 +293,7 @@ if [[ ${1:-} == --install ]]; then
         # arm GRUB never counted). Its note kept till that works)
         n=$(cat "$au/pre-update" 2>/dev/null)
         if [[ ${2:-} != keep && $n =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$n && -x /usr/lib/agros/boot-trial ]] &&
-            /usr/lib/agros/boot-trial arm "/.snapshots/$n/snapshot"; then
+            keep_snapshot "$n" && /usr/lib/agros/boot-trial arm "/.snapshots/$n/snapshot"; then
             rm -f "$au/pre-update"
         fi
         read -r skips since _ 2>/dev/null <"$au/skipped" || true
@@ -366,6 +389,8 @@ if [[ ${1:-} == --install ]]; then
     # (the last update's boots not confirmed yet: counted as a skip, so agros-check says it after 3, a machine never
     # reaching the desktop, used only at the login screen or over SSH, waiting for good otherwise)
     ! hold=$(trial_pending) || skip "$hold" keep
+    # (an earlier update's snapshot, its boots no longer watched, back in snapper's cleanup)
+    release_snapshots
     [[ -e $db/complete || -s $db/keyrings ]] || skip "$(unfinished)"
     # (nor while something else using pacman holds its lock: its lists would change under it)
     ! holder=$(held) || skip "something using pacman still ran ($holder)"
@@ -702,6 +727,8 @@ for inst in "$pacdb"/local/agros-system-*/install; do
     # shellcheck source=/dev/null
     [[ ! -f $inst ]] || (. "$inst" && snapper_limits) >/dev/null 2>&1
 done
+# ...and the snapshots kept out of it for a watch that's over (confirmed at the last boot, rolled back, or cleared)
+release_snapshots
 
 # wait for the network (at most ~2 min; what fails without it is said below)
 /usr/lib/agros/bin/wait-online https://archlinux.org

@@ -1546,7 +1546,12 @@ brings each change; nothing to run by hand).
   install (`auto-update`, after a good install) runs `boot-trial arm` with the snapshot taken before it (none: an older
   update's watch cleared): GRUB's environment file on the EFI partition (`/EFI/agros/trial.env`: GRUB can't write one
   on Btrfs) gets a count of 2, the filesystem, the root's and the snapshot's subvolumes, the kernel, its boot images
-  (the CPU's microcode first) and this boot's options (`panic=10` added where they lack it). While the count runs or
+  (the CPU's microcode first) and this boot's options (`panic=10` added where they lack it). That snapshot is kept out
+  of snapper's cleanup while it's the one armed (`snapper modify -c ''`, no cleanup algorithm, and the userdata
+  `agros-trial=yes`: the number cleanup, which deletes down to 2 while the disk is short of space, takes only snapshots
+  with one), and handed back to it (`-c number`) by the next boot's or shutdown's `auto-update` once `boot-trial
+  snapshot` no longer names it: confirmed, rolled back and cleared, the watch cleared, or a newer update armed. The mark
+  is the snapshot's own metadata, in `/.snapshots`, which a rollback doesn't take back. While the count runs or
   the desktop isn't confirmed (`boot-trial pending`), the shutdown's install waits, and so does the boot's install of
   AgrOS's own update code: a snapshot of a failing system would take the place of the one to come back to. A failed
   install is watched too (pacman may have got part of it in). It isn't armed where GRUB's menu doesn't count (no

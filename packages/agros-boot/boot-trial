@@ -11,6 +11,8 @@
 #   boot-trial pending          exit 0 while the boots after the last update aren't confirmed (said why): the shutdown's
 #                               install waits, else its snapshot of a failing system replaced the one to come back to
 #   boot-trial disarm           the count cleared
+#   boot-trial snapshot         the armed snapshot's subvolume (agros_snap, whatever the count: 2 before a boot counted
+#                               too), exit 1 with none armed: auto-update keeps that one out of snapper's cleanup
 # GRUB's counting entry takes one off as it boots (01_agros-trial: 2, 1, 0) and at 0 boots the snapshot, which
 # boot-rollback (in the boot image) makes the system. A boot that crashes (panic=10: restarts) or hangs before here
 # counts that way too. The login screen up stops the count ("greeter"). The desktop failing (Caelestia's shell not
@@ -202,10 +204,14 @@ pending() {
     esac
 }
 
+# armed: the snapshot armed, if any
+armed() { [[ -n $env && -f $env ]] && grep . <<<"$(get agros_snap)"; }
+
 case ${1:-} in
     arm) arm "${2:-}" ;;
     pending) pending ;;
+    snapshot) armed ;;
     watch) watch ;;
     disarm) disarm ;;
-    *) echo "usage: boot-trial arm <snapshot> | watch | pending | disarm" >&2; exit 2 ;;
+    *) echo "usage: boot-trial arm <snapshot> | watch | pending | snapshot | disarm" >&2; exit 2 ;;
 esac

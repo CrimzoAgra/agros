@@ -79,11 +79,14 @@ touch "$t/snap/boot/amd-ucode.img"
 # and not yet booted, nor with nothing armed
 "$bt" arm "$t/snap" >/dev/null
 "$bt" pending >/dev/null && fail "pending before a boot was counted"
+# snapshot (auto-update keeps it out of snapper's cleanup): the one armed, whatever the count, before a boot too
+[[ $("$bt" snapshot) == @/.snapshots/5/snapshot ]] || fail "the armed snapshot not named: $("$bt" snapshot 2>&1)"
 for c in 1 0 greeter rollback; do
     grub-editenv "$BOOT_TRIAL_ENV" set "agros_trial=$c"
     "$bt" pending >/dev/null || fail "not pending at $c"
 done
 "$bt" disarm; "$bt" pending >/dev/null && fail "pending with nothing armed"
+out=$("$bt" snapshot) && fail "a snapshot named with nothing armed: $out"
 
 # A desktop already open when the login screen is looked for (it came and went between two looks): taken as up, the
 # desktop watched, never restarted under it
