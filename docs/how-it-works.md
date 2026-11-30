@@ -697,7 +697,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     same gaps as tiled windows; dragging a maximised window by its title bar (the plugin's, or the app's own: GTK
     header bars, LibreWolf's tabs, VSCodium's) un-maximises it round the pointer and the drag goes on; resizing it
     just makes it no longer maximised (both need the title bar plugin's hook)
-  - Windows resize by dragging their edges and corners (from the border to 15 px outside it), floating and tiled; an
+  - Windows resize by dragging their edges and corners (from the border to 6 px outside it), floating and tiled; an
     edge moves only that edge, a corner both (as far along each edge as Hyprland's corner cursor), and a window with a
     title bar resizes upwards from the bar's top, its top corners there (where the bar meets the app is a side; the
     plugin's patch). Not while a game is open: the grab area of a borderless game reached the next screen and the
