@@ -10,7 +10,8 @@
 #                        (at login and on the Scroll Lock key; Hyprland doesn't report Scroll Lock)
 case ${1:-} in
 keymap)
-    conf=/etc/X11/xorg.conf.d/00-keyboard.conf  # the system's layout (localectl), as Hyprland uses
+    # the system's layout (localectl), as Hyprland uses (AGROS_ETC, as agros-check: the tests' /etc)
+    conf=${AGROS_ETC:-/etc}/X11/xorg.conf.d/00-keyboard.conf
     layout=$(grep -oP '"XkbLayout"\s+"\K[^"]+' "$conf" 2>/dev/null | head -1)
     variant=$(grep -oP '"XkbVariant"\s+"\K[^"]+' "$conf" 2>/dev/null | head -1)
     options=$(grep -oP '"XkbOptions"\s+"\K[^"]+' "$conf" 2>/dev/null | head -1)
