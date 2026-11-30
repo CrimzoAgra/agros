@@ -181,7 +181,7 @@ rm -f "$t/commentfail" "$t/title" "$t/open"
 # Nothing out (main red): the owner mentioned (GitHub notifies a mention whatever their watch settings: main stayed red
 # for two days, said in an edit and one comment on a Heads-up open for days), as it starts and then once a day at most
 # while it lasts, when in the body; a hold that let the rest out, or all out, tells no one
-[[ $(go env BUILD=success RESULT=fail REPORT="$t/report") == "gh issue create "* ]] && head -n1 "$t/body" | grep -q '^@owner \*\*AgrOS' &&
+[[ $(go env BUILD=success RESULT=fail REPORT="$t/report") == "gh issue create "* ]] && [[ $(head -n1 "$t/body") == "@owner **AgrOS"* ]] &&
     grep -qx '<!-- agros-told:1000000 -->' "$t/body" || fail "a new issue with nothing out: the owner not mentioned: $(cat "$t/body")"
 go env BUILD=success RELEASE=success RESULT=ok HELD="$t/held" >/dev/null
 ! grep -q '@owner\|agros-told' "$t/body" || fail "the owner told of a hold that let the rest out: $(cat "$t/body")"
