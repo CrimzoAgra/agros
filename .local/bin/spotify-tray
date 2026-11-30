@@ -23,19 +23,57 @@ item() {
         grep -oE '"[^"]*spotify_client[^"]*"' | head -1 | tr -d '"'
 }
 
-# Click a tray menu entry by its label
+# labels <English label>: what Spotify calls that menu entry in each of its languages (its own translations, its
+# locales' .mo files, the user's install and the system's; as it is and with an accelerator, "&Show Spotify"), English
+# too, without their accelerator marks (& and dbusmenu's _), one a line. Its menu follows Spotify's language: matched
+# in English alone, a Portuguese Spotify was never shown or minimised from here
+labels() {
+    {
+        echo "$1"
+        python3 -I - "$SPOTIFY_DIR/locales:/var/lib/flatpak/app/com.spotify.Client/current/active/files/extra/share/spotify/locales" \
+            "$1" 2>/dev/null <<'P'
+import gettext, glob, sys
+for d in sys.argv[1].split(":"):
+    for mo in glob.glob(f"{d}/*.mo"):
+        try:
+            with open(mo, "rb") as f:
+                t = gettext.GNUTranslations(f)
+        except Exception:  # (one unreadable: the others still read)
+            continue
+        for msgid in (sys.argv[2], "&" + sys.argv[2]):
+            print(t.gettext(msgid))
+P
+    } | tr -d '&_' | sort -u
+}
+
+# entries <bus name> <menu path>: "<id>\t<label>" of each entry of a tray menu, as its layout lists them (at whatever
+# ids it chose), else asked of ids 1 to 20 one by one. Read as JSON: busctl's text form escapes letters outside ASCII
+entries() {
+    local id l layout
+    layout=$(busctl --user --json=short call "$1" "$2" com.canonical.dbusmenu GetLayout iias 0 -- -1 0 2>/dev/null) &&
+        jq -er '.data[1] | recurse(.[2][]?.data) | select(.[1].label) | "\(.[0])\t\(.[1].label.data)"' <<<"$layout" \
+            2>/dev/null && return
+    for id in $(seq 1 20); do
+        l=$(busctl --user --json=short call "$1" "$2" com.canonical.dbusmenu GetProperty is "$id" label 2>/dev/null |
+            jq -r '.data[0].data // empty' 2>/dev/null) && [[ -n $l ]] && printf '%s\t%s\n' "$id" "$l"
+    done
+    return 0
+}
+
+# Click a tray menu entry by its English label (in Spotify's language, as labels finds it)
 click() {
-    local it svc path menu id
+    local it svc path menu id l want
     it=$(item) || return 1
     [[ -n $it ]] || return 1
     svc=${it%%/*} path=/${it#*/}
     menu=$(busctl --user get-property "$svc" "$path" org.kde.StatusNotifierItem Menu | awk '{print $2}' | tr -d '"')
-    for id in $(seq 1 20); do
-        if busctl --user call "$svc" "$menu" com.canonical.dbusmenu GetProperty is "$id" label 2>/dev/null | grep -qF "\"$1\""; then
-            busctl --user call "$svc" "$menu" com.canonical.dbusmenu Event isvu "$id" clicked s "" 0
-            return 0
-        fi
-    done
+    want=$(labels "$1")
+    while IFS=$'\t' read -r id l; do
+        l=${l//[&_]/}
+        [[ -n $l ]] && grep -qixF -- "$l" <<<"$want" || continue
+        busctl --user call "$svc" "$menu" com.canonical.dbusmenu Event isvu "$id" clicked s "" 0
+        return 0
+    done < <(entries "$svc" "$menu")
     return 1
 }
 

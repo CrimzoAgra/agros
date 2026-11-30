@@ -1073,7 +1073,8 @@ helper a package update just brought works before `agros-links` has linked it), 
   brings back tray icons apps don't re-add (Proton VPN), and keeps Spotify hidden
 - **`.local/bin/spotify-tray`, `protonvpn-open`**: start Spotify / Proton VPN in the tray; opening them from the
   launcher or dock shows them (the launcher entries in `.local/share/applications/` run these). `spotify-tray` also
-  re-applies Spicetify when a Spotify update undid it
+  re-applies Spicetify when a Spotify update undid it. It clicks Spotify's tray menu entries ("Show Spotify", "Minimize
+  to Tray") by their labels in any of Spotify's languages, read from Spotify's own translations (its `locales/*.mo`)
 - **`.local/bin/artcraft-silent`**: ArtCraft Launcher at login in its tray only (`user/apps.lua`, Settings > Startup,
   off by default): it shows its window when it restarts after updating itself, so for its first two minutes any
   ArtCraft window that opens is closed, to its tray
