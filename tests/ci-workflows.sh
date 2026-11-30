@@ -111,4 +111,40 @@ for b in bad:
     print(b)
 sys.exit(1 if bad else 0)
 PY
+# Caelestia's dots' pin moved by CI itself (ci/dots-next.sh): the commit read in the test job before anything built is
+# there (its packages' code runs as root later in that job, and could make a later step say anything), the tests'
+# word only confirming it; the pin job, the only one whose token writes to the repo, runs nothing but the checkout,
+# the pin's sed and git, after the run went out
+python3 - "$here"/.github/workflows/*.yml <<'PY' || fail "the dots' pin: see above"
+import json, sys, yaml
+bad = []
+for path in sys.argv[1:]:
+    for jn, job in yaml.safe_load(open(path))["jobs"].items():
+        if "write" in json.dumps(job.get("permissions", {}).get("contents", "")) and not (path.endswith("/ci.yml") and jn == "pin"):
+            bad.append(f"{path.rsplit('/', 1)[-1]}: job {jn} writes to the repo (contents: write)")
+jobs = yaml.safe_load(open([p for p in sys.argv[1:] if p.endswith("/ci.yml")][0]))["jobs"]
+st = jobs["test"]["steps"]
+at = lambda pred: next((i for i, s in enumerate(st) if pred(s)), None)
+dots, built = at(lambda s: s.get("id") == "dots"), at(lambda s: s.get("with", {}).get("name") == "built")
+tests = at(lambda s: s.get("id") == "tests")
+if dots is None or "ci/dots-next.sh find" not in st[dots].get("run", "") or built is None or not dots < built:
+    bad.append("the dots' next commit not read in the test job before what was built is there")
+if tests is None or st[tests].get("env", {}).get("DOTS_NEXT") != "${{ steps.dots.outputs.next }}":
+    bad.append("the tests not given the dots' next commit (DOTS_NEXT)")
+o = jobs["test"].get("outputs", {})
+if o.get("dots_next") != "${{ steps.dots.outputs.next }}" or o.get("dots") != "${{ steps.tests.outputs.dots }}":
+    bad.append("the test job doesn't hand on the dots' next commit (dots_next) and the tests' word on it (dots)")
+pin = jobs.get("pin", {})
+cond = pin.get("if", "")
+if not {"test", "publish"} <= set(pin.get("needs", [])) or "needs.publish.result == 'success'" not in cond or \
+        "needs.test.outputs.dots == needs.test.outputs.dots_next" not in cond:
+    bad.append("the pin job doesn't wait for the run to go out, or for the tests to have passed with that very commit")
+runs = [s for s in pin.get("steps", []) if "run" in s]
+if any(s.get("uses", "").split("@")[0] not in ("", "actions/checkout") for s in pin.get("steps", [])) or len(runs) != 1 or \
+        runs[0].get("env", {}).get("NEXT") != "${{ needs.test.outputs.dots_next }}" or "ci/dots-next.sh pin " not in runs[0]["run"]:
+    bad.append("the pin job runs more than the checkout and the pin's change, or pins what the tests said, not dots_next")
+for b in bad:
+    print(b)
+sys.exit(1 if bad else 0)
+PY
 echo "ok ci-workflows"

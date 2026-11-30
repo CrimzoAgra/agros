@@ -71,6 +71,11 @@ jobs:
       flaky: ${{ steps.tests.outputs.flaky }}
       gated: ${{ steps.gated.outputs.gated }}
       approved: ${{ steps.approved.outputs.approved }}
+      # (Caelestia's dots' next commit and the pin it moves from, read before anything built was here; and that commit
+      # again when every test passed with it: the pin job's)
+      dots_next: ${{ steps.dots.outputs.next }}
+      dots_from: ${{ steps.dots.outputs.from }}
+      dots: ${{ steps.tests.outputs.dots }}
     runs-on: ubuntu-26.04
     # (three passes of the tests at most, ci/test-passes.sh, each test within run.sh's own time limit)
     timeout-minutes: 90
@@ -189,6 +194,19 @@ jobs:
           { echo 'gated<<EOF'
             for p in "${gated[@]}"; do v=$(pacman -Q "$p"); v=${v#* }; echo "$p ${v%-*}"; done
             echo EOF; } >>"$GITHUB_OUTPUT"
+      # Caelestia's dots followed by CI itself (ci/dots-next.sh): main's newest commit 3 days old or more, newer than the
+      # pin, read here, before anything built is here (as the gated versions above: what's pinned is never a later
+      # step's word); the daily run's tests then run once more with the pin there (ci/test-passes.sh), and the pin job
+      # moves it when all pass. Only in the daily run
+      - name: Caelestia's dots' next commit (before anything built is here)
+        id: dots
+        if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          next=$(ci/dots-next.sh find)
+          echo "next=$next" >>"$GITHUB_OUTPUT"
+          echo "from=$(sed -n 's/^_dots=//p' packages/agros-hyprland-settings/PKGBUILD)" >>"$GITHUB_OUTPUT"
+          [ -z "$next" ] || echo "Caelestia's dots' next commit: $next"
       - name: Caelestia (from the published [agros] repo) and its dots' shortcuts, for the tests that check against it
         run: |
           pacman-key --init
@@ -221,6 +239,7 @@ jobs:
         shell: bash
         env:
           AGROS_TEST_REPORT: /tmp/report/report
+          DOTS_NEXT: ${{ steps.dots.outputs.next }}
         run: |
           useradd -m ci
           install -Dm644 -o ci -g ci /tmp/dots/hypr/variables.lua /home/ci/.config/hypr/variables.lua
@@ -728,6 +747,39 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/deploy-pages@v5
+
+  # Caelestia's dots' pin moved on (agros-hyprland-settings' _dots): the daily run's tests all passed with it at main's
+  # newest commit 3 days old or more (ci/dots-next.sh, ci/test-passes.sh), and this run went out. A commit of its own on
+  # main, that line alone, to the commit the test job read before anything built was there (dots_next: its later word,
+  # dots, only confirms it, so nothing the tests' packages do chooses what's pinned); main moved on meanwhile is fine,
+  # the pin moved by hand meanwhile is left as it is. The only job whose token writes to the repo: it runs nothing but
+  # the checkout, that sed and git. (GitHub starts no workflow for a push made with this token: the next daily run
+  # builds and tests it like any commit)
+  pin:
+    needs: [test, publish]
+    if: needs.publish.result == 'success' && needs.test.outputs.dots_next != '' && needs.test.outputs.dots == needs.test.outputs.dots_next
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Caelestia's dots' pin moved on
+        shell: bash
+        env:
+          NEXT: ${{ needs.test.outputs.dots_next }}
+          FROM: ${{ needs.test.outputs.dots_from }}
+        run: |
+          ci/dots-next.sh pin "$NEXT" "$FROM" || exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Caelestia dots: pin ${NEXT::7}" packages/agros-hyprland-settings/PKGBUILD
+          # (main moved on since the checkout: tried again by the next daily run; refused otherwise, a failure to see)
+          git push -q origin HEAD:main && exit 0
+          git fetch -q origin main
+          [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD~1)" ] || exit 1
+          echo "::warning::main moved on meanwhile: the dots' pin is moved by the next daily run"
 
   iso:
     # A new ISO with the packages just published (agros-iso's ISO workflow; it skips when nothing changed). Not while an
