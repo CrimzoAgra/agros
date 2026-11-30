@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Before a push: CI's lint (ci/lint.sh), when shellcheck is installed here. Set up once per clone:
+#   git config core.hooksPath .githooks
+command -v shellcheck >/dev/null || { echo "pre-push: no shellcheck here: CI's lint job checks the scripts"; exit 0; }
+"$(git rev-parse --show-toplevel)/ci/lint.sh" || { echo "pre-push: shellcheck found the above: fix it before pushing"; exit 1; }

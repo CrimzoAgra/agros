@@ -53,21 +53,9 @@ jobs:
           persist-credentials: false
       - name: Shellcheck's tool
         run: pacman -Sy --noconfirm --needed shellcheck >/dev/null
+      # (the same script as the pre-push hook, .githooks/pre-push)
       - name: Shellcheck (AgrOS's own scripts and package scripts, the tests)
-        run: |
-          # Every shell script in .local, the packages, system/ and ci/ (by its shebang, so a new one is never left out; a
-          # sourced .sh has none), and the session's environment files (sh, sourced by uwsm)
-          scripts=()
-          while IFS= read -r -d '' f; do
-            { [[ $f == *.sh ]] || head -n1 "$f" | grep -qE '^#!.*(/|env )(ba|da)?sh( |$)'; } && scripts+=("$f")
-          done < <(find .local/bin .local/share packages system ci -type f -print0)
-          shellcheck -S warning "${scripts[@]}" .config/uwsm/env.d/*.sh
-          # The tests (their own .shellcheckrc: what they source followed)
-          shellcheck -S warning tests/*.sh tests/fixtures/*.sh
-          # (pacman's install scriptlets, mkinitcpio's install hook and drop-in: bash, with no shebang to go by)
-          shellcheck -S warning -s bash packages/*/*.install packages/agros-boot/{plymouth-title-font,mkinitcpio-plymouth.conf,mkinitcpio-snapshot-overlay.conf}
-          # The PKGBUILDs (bash, sourced by makepkg: its variables set or read by it, its functions run in $srcdir)
-          shellcheck -S warning -s bash -e SC2034,SC2154,SC2164 packages/*/PKGBUILD
+        run: ci/lint.sh
 
   test:
     needs: [agros, repo, lint]

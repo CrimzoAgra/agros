@@ -1701,6 +1701,10 @@ the `pkgver` of a package that has a fixed one: see [How it's packaged](#how-its
 
 ## Tests
 
+`ci/lint.sh` is shellcheck over every shell script, the same as CI's first job. Run it before pushing, or let git do it:
+`git config core.hooksPath .githooks` once in a clone, and `.githooks/pre-push` runs it at every push (when shellcheck
+is installed) and stops a push it fails. It also checks `auto-update` at every level, as its test does.
+
 `tests/run.sh` runs them all (`tests/run.sh lutris-overlay` just one), each in a throwaway home, so nothing of yours is
 touched. Several run at once (one per CPU; `AGROS_TEST_JOBS=1`, one at a time), and one that fails among them runs again
 alone: only a failure there counts (one that passed only alone is said, as flaky; one that fails has its line, the
