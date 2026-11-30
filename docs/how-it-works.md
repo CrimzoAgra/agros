@@ -714,7 +714,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     special workspace is open over them), where a press resizes that one edge (the plugin takes the press: not the
     app's, nor a title bar button's); resizing one moves every edge on that seam's line (the whole line with four
     quarters) in the same frame, stopping at either app's smallest size. Snapping, its seams and maximise follow
-    Hyprland's gaps and border as they are now (Caelestia's Game mode sets them while it runs), as the plugin's seams do
+    Hyprland's gaps and border as they are now (Caelestia's Game mode sets them while it runs), as the plugin's seams
+    do. Snapped into a half with the other half empty (no window snapped into any of it there), the switcher (its
+    `assist` mode) offers that workspace's other windows for it, as Windows' Snap Assist: the one picked fills it
+    (`dots.snap_to`), Esc or a click elsewhere leaves it empty
   - Always within reach: after a move and after a screen change, a floating window's title bar is all below the top
     border and at least 150 px of it inside the other borders (not on a side with another screen beyond). A screen's
     size change (a VM window resized) re-fits windows once, from Hyprland's event: maximised ones fill it again, snapped

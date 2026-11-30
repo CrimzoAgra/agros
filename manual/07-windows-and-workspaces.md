@@ -8,10 +8,11 @@ Windows behave the way they do on Windows:
 - Floating windows have a title bar with **minimise**, **maximise** and **close**. Double-click the title bar to
   maximise; drag a maximised window to un-maximise it.
 - Resize by dragging any edge or corner.
-- Drag a window to the top edge of the screen to maximise it, to the left, right or bottom edge for that half, or
-  into a corner for a quarter. A see-through box shows where it will go. Drag it away and it gets its old size back.
-  Snapping works in floating mode (not tiling), and not for games or fullscreen windows. An edge with another screen
-  beyond it doesn't snap: the window goes on across to that screen.
+- Drag a window to the top edge of the screen to maximise it, to the left, right or bottom edge for that half, or into a
+  corner for a quarter. A see-through box shows where it will go. Drag it away and it gets its old size back. Snap one
+  into a half and your other windows there are offered for the empty half: click one to fill it, or press Esc. Snapping
+  works in floating mode (not tiling), and not for games or fullscreen windows. An edge with another screen beyond it
+  doesn't snap: the window goes on across to that screen.
 - Two snapped windows next to each other (side by side, or one above the other) share their edge: drag the gap
   between them to resize both at once. When the gaps between windows change (Game mode, or the Settings app), snapped
   and maximised windows move to fit the new gaps and stay side by side.
