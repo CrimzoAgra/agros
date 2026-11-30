@@ -54,10 +54,10 @@ for m in 'MX Anywhere 3' 'MX Master 3S'; do
     [[ $(cat "$t/profiles/$m" 2>/dev/null) == Disabled ]] || fail "$m's onboard profile not turned off"
     grep -qxF "$m" "$marks" || fail "$m not marked as turned off here"
 done
-! grep -E 'dpi_extended [XY]|onboard_profiles [A-Z]' "$t/called" | grep -qvE '^config (MX Anywhere 3|MX Master 3S) ' ||
+[[ -z $(grep -E 'dpi_extended [XY]|onboard_profiles [A-Z]' "$t/called" | grep -vE '^config (MX Anywhere 3|MX Master 3S) ') ]] ||
     fail "the receiver or Solaar's version line taken for a mouse: $(cat "$t/called")"
 ! grep -q '^config solaar' "$t/called" || fail "Solaar's version line asked about as a mouse"
-grep -c . "$marks" | grep -qx 2 || fail "a mouse marked twice, or something else marked: $(cat "$marks")"
+[[ $(grep -c . "$marks") == 2 ]] || fail "a mouse marked twice, or something else marked: $(cat "$marks")"
 
 # Again (at the next login): nothing marked twice, the DPI set again
 dpi 1600
