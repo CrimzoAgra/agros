@@ -94,7 +94,19 @@ echo 13 >"$t/open"
 sed -i '/AHEAD/d' "$t/report"
 [[ $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") == "gh issue close 13 "* ]] ||
     fail "the heads-up not closed once it's gone: $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report")"
+# (a check against upstream's next release that couldn't fetch it: no issue opened for it alone, an open one kept open)
+rm -f "$t/open"
+cat >"$t/report" <<'R'
+- With this run's [agros], on today's Arch:
+    all passed
+- Upstream's next release...:
+    AHEAD caelestia-overlay: Caelestia's main couldn't be fetched: not checked
+R
+[[ -z $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") ]] ||
+    fail "an issue opened for an upstream main that couldn't be fetched: $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report")"
 echo 13 >"$t/open"
+[[ $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report") == "gh issue edit 13 --title Heads-up: "* ]] ||
+    fail "a heads-up closed as all well while its check couldn't fetch upstream: $(go env BUILD=success RELEASE=success RESULT=ok REPORT="$t/report")"
 # (what only the daily run tries, "(the daily run's)" lines: a push's run, which doesn't, keeps the open issue's, said;
 # the daily run's own word replaces them; none open, nothing read)
 printf '%s\n' "- With this run's [agros], on today's Arch:" '    all passed' >"$t/report"

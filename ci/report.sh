@@ -62,6 +62,12 @@ again() {
 # (every open one: a second one, from a create GitHub made but answered as failed, closed beside the first)
 open=$(again gh issue list --label held --state open --json number -q '.[].number') || exit 1
 read -r first others <<<"$(paste -sd' ' <<<"$open")"
+# A check against upstream's next release that couldn't fetch it says nothing either way: it keeps an open issue open
+# (closed, it said all was well, unchecked) but opens none (a fetch's hiccup opened one, the next run closed it, a
+# notification each, nothing to do)
+unfetched=$(grep "couldn't be fetched" <<<"$ahead")
+ahead=$(grep -v "couldn't be fetched" <<<"$ahead")
+[[ -z $first || -z $unfetched ]] || ahead+=${ahead:+$'\n'}$unfetched
 # What only the daily run tries (Arch's own builds ahead of CachyOS's, Caelestia's dots' next commit: its lines end
 # "(the daily run's)") a push's run doesn't: what the open issue has of it kept, not read as gone (closed by each push,
 # opened again each night, a notification each)
