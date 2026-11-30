@@ -58,13 +58,22 @@ chown builder: "$work/agros/packages/agros-keyring/"agros*
 
 # portable <pkg>: its programs and libraries run on any PC AgrOS installs on: no AVX-512. makepkg's flags are fixed
 # below, but a project's own build files can still ask for the build machine's CPU, and GitHub's runners have AVX-512
-# (Hyprland died on hyprbars' at every login, 2026-11-26). Those that have it printed. Each disassembled in parallel
+# (Hyprland died on hyprbars' at every login, 2026-11-26). Those that have it printed. Each disassembled in parallel.
+# AVX-512: its registers (zmm, the masks, xmm16-31 and ymm16-31: what -march=native gives with 256-bit vectors, the
+# compilers' default there) and its broadcasts. Not looked at: upstream's own builds (a -bin package: nothing compiled
+# here, so nothing of this machine's CPU in it), and Go's programs built for v1-v3 (its compiler takes no -march: what
+# AVX-512 they have is its runtime's, behind a check of the CPU it runs on). Both had it and run on any PC (Equibop's
+# Electron, spicetify, 2026-11-30): every new version of theirs was held back
 portable() {
     local d bad
+    [[ $(bsdtar -xOf "$1" .PKGINFO 2>/dev/null | sed -n 's/^pkgbase = //p') != *-bin ]] || return 0
     d=$(mktemp -d)
     bsdtar -xf "$1" -C "$d" --exclude '.*' 2>/dev/null
-    bad=$(find "$d" -type f \( -perm -u+x -o -name '*.so*' \) -print0 | xargs -0r -P"$(nproc)" -n1 sh -c \
-        'objdump -d --no-show-raw-insn "$1" 2>/dev/null | grep -qE "%zmm|%k[1-7]|\{1to[0-9]+\}" && echo "${1##*/}"' _ |
+    bad=$(find "$d" -type f \( -perm -u+x -o -name '*.so*' \) -print0 | xargs -0r -P"$(nproc)" -n1 sh -c '
+        objdump -d --no-show-raw-insn "$1" 2>/dev/null |
+            grep -qE "%zmm|%k[0-7]|%[xy]mm(1[6-9]|2[0-9]|3[01])|\{1to[0-9]+\}" || exit 0
+        objdump -h "$1" 2>/dev/null | grep -q "[.]go[.]buildinfo" && grep -aqE "GOAMD64=v[123]" "$1" && exit 0
+        echo "${1##*/}"' _ |
         sort | paste -sd' ')
     rm -rf "$d"
     [[ -z $bad ]] || { echo "$bad"; return 1; }

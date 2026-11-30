@@ -221,5 +221,20 @@ pkg "$t" v4.pkg.tar.zst "${ok[@]}" 'file = usr/bin/tool vaddps %zmm1,%zmm2,%zmm3
     'file = usr/lib/libm.so.1 vmovaps %xmm1,%xmm2{%k1}' 'file = usr/lib/libb.so vaddps (%rax){1to16},%ymm1,%ymm2'
 o=$(portable "$t/v4.pkg.tar.zst") && fail "a build with AVX-512 passed"
 [[ $o == "libb.so libm.so.1 tool" ]] || fail "a build with AVX-512: not each file named: $o"
+# (AVX-512 with 256-bit vectors, -march=native's default: its registers past the 16th, the mask k0)
+pkg "$t" vl.pkg.tar.zst 'file = usr/lib/libv.so vpternlogd $0x96,%ymm17,%ymm1,%ymm2' \
+    'file = usr/lib/libk.so vpcmpeqb %xmm1,%xmm0,%k0'
+o=$(portable "$t/vl.pkg.tar.zst") && fail "a build with AVX-512 on ymm/xmm registers passed"
+[[ $o == "libk.so libv.so" ]] || fail "a build with AVX-512 on ymm/xmm registers: not each file named: $o"
+# (upstream's own builds, a -bin package: nothing compiled here; Go's programs built for v1-v3, AVX-512 behind its
+# runtime's check of the CPU: Equibop's Electron and spicetify, held back at each new version. Go's built for v4: held)
+pkg "$t" bin.pkg.tar.zst 'pkgbase = app-bin' 'file = usr/lib/app/app vaddps %zmm1,%zmm2,%zmm3' 'mode = usr/lib/app/app 755'
+o=$(portable "$t/bin.pkg.tar.zst") || fail "upstream's own build (a -bin package) refused for AVX-512: $o"
+pkg "$t" go.pkg.tar.zst 'file = usr/bin/gotool .go.buildinfo build GOAMD64=v1 vmovdqu64 (%rax),%zmm1' 'mode = usr/bin/gotool 755'
+o=$(portable "$t/go.pkg.tar.zst") || fail "a Go program built for v1 refused for its runtime's AVX-512: $o"
+pkg "$t" go4.pkg.tar.zst 'file = usr/bin/gotool .go.buildinfo build GOAMD64=v4 vmovdqu64 (%rax),%zmm1' 'mode = usr/bin/gotool 755'
+o=$(portable "$t/go4.pkg.tar.zst") && fail "a Go program built for v4 passed"
+pkg "$t" notgo.pkg.tar.zst 'file = usr/bin/tool GOAMD64=v1 vmovdqu64 (%rax),%zmm1' 'mode = usr/bin/tool 755'
+o=$(portable "$t/notgo.pkg.tar.zst") && fail "a program that only names GOAMD64, no Go build info, passed"
 rm "$t/bin/objdump"
 echo "ok build-repo-keep"
