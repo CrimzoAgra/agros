@@ -113,7 +113,8 @@ details: [Keeping itself up](../docs/how-it-works.md#keeping-itself-up) and
 ## If an update goes wrong
 
 The system takes a snapshot before every update (on the btrfs drive AgrOS installs by default, where snapshots are set
-up). Snapshots hold the system only: your home folder and its files are never rolled back.
+up). Snapshots hold the system only: your home folder and its files are never rolled back. Up to 50 are kept, the
+oldest removed first, down to 2 when the drive runs short of space (less than a fifth of it free).
 
 **Usually it fixes itself.** After an update installed at shutdown, the next start is watched. If the computer
 doesn't get to the login screen (it crashes, or the screen never comes up), it restarts by itself and tries once more.

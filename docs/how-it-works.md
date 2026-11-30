@@ -1520,7 +1520,14 @@ brings each change; nothing to run by hand).
   AUR builds and all, everything it started: nothing it runs as a user leaves its unit) stops after 4 h; a Flatpak from
   a file isn't reinstalled with less than 35 min of that left (cut off between its removal and install, the app would be
   gone). Settings' Updates page waits only for its downloads. The install has 60 min (shutdown's own limit is made 75 min for
-  it); `paccache.timer` keeps pacman's cache from growing for good
+  it); `paccache.timer` keeps pacman's cache from growing for good, and snapper's number cleanup the snapshots: the
+  installer's root config keeps a fixed 50 (15 important; snapper's own template 10), and snapper heeds `FREE_LIMIT`
+  (20% of the disk free) only where those limits are ranges (snapper(8), "CLEANUP ALGORITHMS"), so every update's
+  snapshot, holding old kernels and drivers, could fill the disk. `agros-system`'s install code (`snapper_limits`, at
+  install, at upgrade, and at the boot's update: a new install's snapper config comes after its package step) makes
+  them `2-50` and `2-15` once (`/var/lib/agros/snapper-ranges`), only where they're still the installer's values: up to
+  as many, down to 2 while the disk is short of space (`SPACE_LIMIT` needs btrfs quota, which isn't on). A value of
+  yours, or one set after, stays; removal puts back the ones it changed
 - **`agros-boot`**: hidden boot menu (GRUB only): straight into the system, Esc in the first second shows
   the menu (Windows and snapshots listed). No motherboard wait before the boot loader (`efibootmgr -t 0`; F11 still
   opens its boot menu). An update that changes `boot-menu` applies its settings again, over any of yours (one that

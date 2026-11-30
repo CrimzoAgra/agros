@@ -22,6 +22,21 @@ quiet_passim() {
     systemctl stop passim.service >/dev/null 2>&1
     mkdir -p "${_passim_done%/*}" && : >"$_passim_done"
 }
+# Snapper's number cleanup freeing space by itself, once (its note: removal puts the values back): the installer's root
+# config keeps a fixed 50 snapshots and 15 important ones (CachyOS's template; snapper's own, 10), and snapper heeds
+# FREE_LIMIT (20% of the disk free) only where those limits are ranges (snapper(8), CLEANUP ALGORITHMS): with every
+# update's snapshots holding old kernels and drivers, the disk filled and installs failed. 2-50 and 2-15: up to the same
+# number, down to 2 while the disk is short of space. Only a value still the installer's: one you set stays, and so does
+# a later one of yours (the note: done). No config yet (the installer's package step, before it makes it): at the
+# next upgrade, or the boot's update (auto-update runs this)
+_snapper_done=$_r/var/lib/agros/snapper-ranges
+snapper_limits() {
+    local c=$_r/etc/snapper/configs/root
+    [[ -f $c && ! -e $_snapper_done ]] || return 0
+    sed -i -E 's/^NUMBER_LIMIT="50"$/NUMBER_LIMIT="2-50"/; s/^NUMBER_LIMIT_IMPORTANT="(10|15)"$/NUMBER_LIMIT_IMPORTANT="2-\1"/' "$c" ||
+        return 0
+    mkdir -p "${_snapper_done%/*}" && : >"$_snapper_done"
+}
 
 # [agros] in pacman.conf as agros-iso's pacman.conf files have it: its database's signature required too (pacman's
 # default, DatabaseOptional, took an unsigned one: a server could list packages AgrOS's CI never put together). Added under
@@ -111,6 +126,7 @@ post_install() {
     agros_repo
     quiet_ufw
     quiet_passim
+    snapper_limits
     true # (the quiet_ steps' status isn't the scriptlet's: a note not written is tried again at the next upgrade)
 }
 
@@ -119,6 +135,7 @@ post_upgrade() {
     agros_repo
     quiet_ufw
     quiet_passim
+    snapper_limits
     true # (the quiet_ steps' status isn't the scriptlet's: a note not written is tried again at the next upgrade)
 }
 
@@ -160,6 +177,12 @@ post_remove() {
     if [[ -e $_passim_done ]]; then
         systemctl unmask passim.service >/dev/null 2>&1
         rm -f "$_passim_done"
+    fi
+    # (snapper's limits back to the installer's where they're still the ranges this set)
+    if [[ -e $_snapper_done ]]; then
+        sed -i -E 's/^NUMBER_LIMIT="2-50"$/NUMBER_LIMIT="50"/; s/^NUMBER_LIMIT_IMPORTANT="2-(10|15)"$/NUMBER_LIMIT_IMPORTANT="\1"/' \
+            "$_r/etc/snapper/configs/root" 2>/dev/null
+        rm -f "$_snapper_done"
     fi
     if [[ -f $_ufw_done ]]; then
         x=$(cat "$_ufw_done")

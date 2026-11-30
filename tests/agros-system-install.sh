@@ -119,4 +119,26 @@ else
     grep -qx '%wheel ALL=(root) CWD=/ NOPASSWD: /usr/bin/papirus-folders ^-C \[a-z\]+ -u\$' "$rule" ||
         fail "the sudoers rule isn't papirus-folders alone, without a password, run from /: $(grep -v '^#' "$rule")"
 fi
+
+# Snapper's number cleanup as ranges, so FREE_LIMIT frees space by itself (snapper(8): heeded only with ranges): the
+# installer's values (CachyOS's 50 and 15, snapper's own 10) made 2-50 and 2-15 once; a value of yours never, nor one
+# set after (the note); no config yet, at the next upgrade; removal puts them back
+snap=$r/etc/snapper/configs/root
+rm -rf "$r/etc/snapper" "$r/var/lib/agros/snapper-ranges"
+pac post_install
+[[ ! -e $r/var/lib/agros/snapper-ranges ]] || fail "snapper's limits noted as done with no config to change"
+mkdir -p "${snap%/*}"
+printf '%s\n' 'FREE_LIMIT="0.2"' 'NUMBER_CLEANUP="yes"' 'NUMBER_LIMIT="50"' 'NUMBER_LIMIT_IMPORTANT="15"' >"$snap"
+pac post_upgrade
+[[ $(cat "$snap") == $'FREE_LIMIT="0.2"\nNUMBER_CLEANUP="yes"\nNUMBER_LIMIT="2-50"\nNUMBER_LIMIT_IMPORTANT="2-15"' ]] ||
+    fail "snapper's installer limits not made ranges: $(cat "$snap")"
+sed -i 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="50"/' "$snap"
+pac post_upgrade
+grep -qx 'NUMBER_LIMIT="50"' "$snap" || fail "a snapper limit set after AgrOS's changed again: $(cat "$snap")"
+pac post_remove
+[[ $(sed -n 's/^NUMBER_LIMIT_IMPORTANT=//p' "$snap") == '"15"' && ! -e $r/var/lib/agros/snapper-ranges ]] ||
+    fail "snapper's limits not put back at removal: $(cat "$snap")"
+printf '%s\n' 'NUMBER_LIMIT="20"' 'NUMBER_LIMIT_IMPORTANT="10"' >"$snap"
+pac post_upgrade
+[[ $(cat "$snap") == $'NUMBER_LIMIT="20"\nNUMBER_LIMIT_IMPORTANT="2-10"' ]] || fail "snapper: a limit of yours changed, or snapper's own 10 not: $(cat "$snap")"
 echo "ok agros-system-install"

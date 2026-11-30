@@ -249,6 +249,15 @@ QU='foo 1-1 -> 2-1' "$t/auto-update" >/dev/null || fail "the boot while held fai
 for m in tun overlay; do
     grep -qx "modprobe -q $m" "$t/modprobe" || fail "the boot didn't load $m first: $(cat "$t/modprobe" 2>&1)"
 done
+# Snapper's installer limits made ranges at the boot too, by agros-system's install code (pacman's copy of it): a new
+# install's snapper config is made after its package step, so its install found none
+mkdir -p "$t/pac/local/agros-system-1-1" "$t/sroot/etc/snapper/configs"
+cp "$au/agros-system.install" "$t/pac/local/agros-system-1-1/install"
+printf '%s\n' 'NUMBER_LIMIT="50"' 'NUMBER_LIMIT_IMPORTANT="15"' >"$t/sroot/etc/snapper/configs/root"
+AGROS_ROOT=$t/sroot "$t/auto-update" >/dev/null || fail "the boot with snapper's installer limits failed"
+[[ $(cat "$t/sroot/etc/snapper/configs/root") == $'NUMBER_LIMIT="2-50"\nNUMBER_LIMIT_IMPORTANT="2-15"' ]] ||
+    fail "the boot didn't make snapper's installer limits ranges: $(cat "$t/sroot/etc/snapper/configs/root")"
+rm -rf "$t/pac/local/agros-system-1-1" "$t/sroot"
 [[ ! -s $t/syncs && ! -e $t/au/db/complete ]] && grep -q "the system's updates wait until" "$t/log" ||
     fail "downloaded in the days after a rollback: $(cat "$t/syncs")"
 out=$(Q_HAVE=1-1 HOME=$t/h AUTO_UPDATE_DIR=$t/au PACMAN_DB_DIR=$t/pac "$here/.local/bin/agros-check" 2>&1) || true

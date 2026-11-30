@@ -695,6 +695,13 @@ conf_repair() {
     fi
 }
 conf_repair
+# Snapper's number cleanup freeing space when the disk is short of it (agros-system's install code, snapper_limits: once,
+# only values still the installer's): a new install's snapper config is made after its packages are in, so its
+# install's run found none
+for inst in "$pacdb"/local/agros-system-*/install; do
+    # shellcheck source=/dev/null
+    [[ ! -f $inst ]] || (. "$inst" && snapper_limits) >/dev/null 2>&1
+done
 
 # wait for the network (at most ~2 min; what fails without it is said below)
 /usr/lib/agros/bin/wait-online https://archlinux.org
