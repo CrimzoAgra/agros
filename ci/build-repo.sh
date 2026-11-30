@@ -56,9 +56,33 @@ chown builder: "$work/agros/packages/agros-keyring/"agros*
 { pacman-key --add "$keyring" && pacman-key --lsign-key "$fpr"; } >/dev/null 2>&1 ||
     echo "!! AgrOS's key not added to pacman's keyring (pacman-key --init first?)"
 
+# portable <pkg>: its programs and libraries run on any PC AgrOS installs on: no AVX-512. makepkg's flags are fixed
+# below, but a project's own build files can still ask for the build machine's CPU, and GitHub's runners have AVX-512
+# (Hyprland died on hyprbars' at every login, 2026-11-26). Those that have it printed. Each disassembled in parallel
+portable() {
+    local d bad
+    d=$(mktemp -d)
+    bsdtar -xf "$1" -C "$d" --exclude '.*' 2>/dev/null
+    bad=$(find "$d" -type f \( -perm -u+x -o -name '*.so*' \) -print0 | xargs -0r -P"$(nproc)" -n1 sh -c \
+        'objdump -d --no-show-raw-insn "$1" 2>/dev/null | grep -qE "%zmm|%k[1-7]|\{1to[0-9]+\}" && echo "${1##*/}"' _ |
+        sort | paste -sd' ')
+    rm -rf "$d"
+    [[ -z $bad ]] || { echo "$bad"; return 1; }
+}
+
 # make_db: the database of the packages here
 make_db() {
-    local pkgs f
+    local pkgs f bad name
+    # The builds made here (not signed yet: what's kept from the published repo has its .sig), the agros job's own ones
+    # left to it: one with AVX-512 in it taken out, the published one held
+    for f in *.pkg.tar.zst; do
+        [[ -e $f && ! -e $f.sig && $f != *-any.pkg.tar.zst ]] || continue
+        [[ -n ${AGROS_SKIP_OWN:-} && $f == agros-* ]] && continue
+        bad=$(portable "$f") && continue
+        name=$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null | sed -n 's/^pkgname = //p')
+        rm -f "$f"
+        hold "${name:-${f%-*-*-*}}" "built with AVX-512, which most PCs lack (in $bad)"
+    done
     # Every package here, whatever its compression or none (an AUR PKGBUILD may set its own PKGEXT: one left out of the database
     # was built for nothing), not their .sig files
     shopt -s nullglob

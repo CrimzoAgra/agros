@@ -206,4 +206,20 @@ cal "$t/cal.pkg.tar.zst" welcome partition shellprocess
 o=$(calamares_modules "$t/cal.pkg.tar.zst") && fail "an installer without a module its settings name passed"
 [[ $o == *"its settings name modules it wasn't built with: users" && ! -e $t/cal.pkg.tar.zst && ! -e $t/cal.pkg.tar.zst.sig ]] ||
     fail "an installer without a module: not said, or not taken out: $o"
+
+# The builds' CPU: no AVX-512 in their programs and libraries, each one named; AVX2 (the repos' own level) and a data
+# file passed (objdump a stand-in: a file's text is its disassembly)
+sed -n '/^portable() {$/,/^}$/p' "$b" >"$t/portable"
+# shellcheck disable=SC1091
+. "$t/portable"
+declare -F portable >/dev/null || fail "portable not found in build-repo.sh"
+printf '#!/bin/sh\nfor a; do f=$a; done; cat "$f"\n' >"$t/bin/objdump" && chmod +x "$t/bin/objdump"
+ok=('file = usr/lib/libok.so vpxor %ymm0,%ymm1,%ymm2' 'file = usr/share/x/notes vmovdqu64 %zmm0,(%rax)')
+pkg "$t" v3.pkg.tar.zst "${ok[@]}"
+o=$(portable "$t/v3.pkg.tar.zst") || fail "a build with AVX2 and AVX-512 only in a data file refused: $o"
+pkg "$t" v4.pkg.tar.zst "${ok[@]}" 'file = usr/bin/tool vaddps %zmm1,%zmm2,%zmm3' 'mode = usr/bin/tool 755' \
+    'file = usr/lib/libm.so.1 vmovaps %xmm1,%xmm2{%k1}' 'file = usr/lib/libb.so vaddps (%rax){1to16},%ymm1,%ymm2'
+o=$(portable "$t/v4.pkg.tar.zst") && fail "a build with AVX-512 passed"
+[[ $o == "libb.so libm.so.1 tool" ]] || fail "a build with AVX-512: not each file named: $o"
+rm "$t/bin/objdump"
 echo "ok build-repo-keep"

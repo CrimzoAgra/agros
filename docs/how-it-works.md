@@ -80,6 +80,9 @@ Everything is built for any x86-64 machine, with Arch's flags (`-march=x86-64 -m
 container has CachyOS's packages, and its `makepkg.conf` builds for the CPU it runs on (`-march=native`, Rust's
 `target-cpu=native`). `build-repo.sh` puts Arch's flags back and stops if a native one is left. On 26 November 2026
 the runner's AVX-512 got into `agros-hyprbars`, and Hyprland crashed loading it on CPUs without it (most of Intel's).
+A project's own build files can still ask for the build machine's CPU, so each package built in that run (not yet
+signed) also has its programs and libraries disassembled, in parallel: one with AVX-512 in it is taken out and the
+published one kept, as for a failed build.
 
 The second server is a mirror on Cloudflare R2 (the bucket agros-iso's ISO is downloaded from, under `repo/x86_64`), so
 a GitHub Pages outage doesn't stop every machine's updates: pacman tries Pages first and the mirror only when Pages
