@@ -25,4 +25,10 @@ printf '%s\0' packages/*/PKGBUILD | sc -S warning -s bash -e SC2034,SC2154,SC216
 # auto-update at every level, as tests/auto-update-install.sh checks the script it makes from it (found here, not a
 # quarter of an hour into the test job)
 shellcheck -s bash packages/agros-system/auto-update || rc=1
+# The tests' own lint of pipelines into grep -q under pipefail (tests/no-pipefail-grep-q.sh, a quarter of a second):
+# here too, not only in the test job half an hour in (main red on 2026-11-30 for one of lint.sh's own lines). Where
+# there's a Python to run it (Git Bash on Windows may have none: left to CI)
+if python3 -c '' 2>/dev/null; then
+    tests/no-pipefail-grep-q.sh || rc=1
+fi
 exit "$rc"

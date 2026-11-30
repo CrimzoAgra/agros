@@ -1730,7 +1730,8 @@ the `pkgver` of a package that has a fixed one: see [How it's packaged](#how-its
 
 ## Tests
 
-`ci/lint.sh` is shellcheck over every shell script, the same as CI's first job. Run it before pushing, or let git do it:
+`ci/lint.sh` is shellcheck over every shell script, with the tests' pipefail lint (`no-pipefail-grep-q`, below, where
+there's a Python), the same as CI's first job. Run it before pushing, or let git do it:
 `git config core.hooksPath .githooks` once in a clone, and `.githooks/pre-push` runs it at every push (when shellcheck
 is installed) and stops a push it fails. It also checks `auto-update` at every level, as its test does.
 
