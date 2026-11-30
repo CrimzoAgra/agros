@@ -85,6 +85,8 @@ for n in ${*:-hypr-api lutris}; do
 done
 S
 chmod +x "$t/bin/"* "$t/repo/tests/run.sh"
+# (the daily run's, not the push's CI itself runs this test in)
+export GITHUB_EVENT_NAME=schedule
 # go <BROKEN> [<day>]: the result line, what ran (a line per pass, or trial: the tests it ran)
 go() {
     rm -f "$t/ran" "$t/out" "$t/flaky-seen" "$t/failed-once" "$t/syncs"; : >"$t/mirrorlist"; : >"$t/installed"
