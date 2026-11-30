@@ -83,7 +83,7 @@ carry_over() {
 # Python. Anything else or unclear: 1, built as before (built_against then checks that build). Skips the long builds of
 # a run that changes none of them
 reused() {
-    local info name ver desc f bi dep='' log x s cur pub pv
+    local info name ver desc f bi dep='' log x s cur pub pv found libs
     # (each way it gives up said, with why: one that never said built every time, unseen)
     log=$(cd "$1" && asb makepkg -od --noconfirm 2>&1) ||
         { echo "-- ${1##*/}: built (its sources not fetched to compare: $(tail -n3 <<<"$log" | paste -sd' '))"; return 1; }
@@ -106,15 +106,23 @@ reused() {
     bi=$(bsdtar -xOf "$f" .BUILDINFO 2>/dev/null)
     grep -qxF "pkgbuild_sha256sum = $(sha256sum <"$1/PKGBUILD" | cut -d' ' -f1)" <<<"$bi" || dep=PKGBUILD
     # (the libraries: each one it needs, but its own, found in the repos' file lists, this repo's too: synced each time,
-    # it grows as the build goes)
+    # it grows as the build goes. All asked of pacman at once: each pacman -F reads every repo's file list, 3-4 s, and
+    # one a library took ~6 minutes over the AUR packages, more than building them)
     x=$(mktemp -d) && bsdtar -xf "$f" -C "$x" 2>/dev/null
-    pacman -Fy >/dev/null 2>&1
+    libs=()
     for s in $(find "$x" -type f \( -name '*.so*' -o -perm -u+x \) -print0 2>/dev/null | xargs -0r readelf -d 2>/dev/null |
         sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u); do
-        [[ -z $dep ]] || break
-        [[ -n $(find "$x" -name "$s" -print -quit) ]] && continue
-        [[ -n $(pacman -Fq "$s" 2>/dev/null) ]] || dep="the library $s (gone)"
+        [[ -n $(find "$x" -name "$s" -print -quit) ]] || libs+=("$s")
     done
+    if [[ -z $dep ]] && ((${#libs[@]})); then
+        pacman -Fy >/dev/null 2>&1
+        # (each file found, "<repo>\0<package>\0<version>\0<path>": the libraries by their file's name)
+        found=$(pacman -F --machinereadable -- "${libs[@]}" 2>/dev/null | tr '\0' '\t' |
+            awk -F'\t' 'NF >= 4 { n = split($4, p, "/"); print p[n] }')
+        for s in "${libs[@]}"; do
+            grep -qxF -- "$s" <<<"$found" || { dep="the library $s (gone)"; break; }
+        done
+    fi
     # (Qt's and Python's versions without Arch's rebuild number, as built_against: x.y for Python)
     if [[ -z $dep ]] && find "$x" -type f -print0 | xargs -0r readelf -d 2>/dev/null | grep 'NEEDED.*\[libQt6' >/dev/null; then
         pub=$(sed -n 's/^installed = qt6-base-\(.*\)-[^-]*-[^-]*$/\1/p' <<<"$bi")

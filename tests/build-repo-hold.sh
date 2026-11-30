@@ -29,7 +29,11 @@ pkg() {
     for p in "$@"; do
         [[ $p == 'file = '* ]] || continue
         p=$s/${p#file = } && mkdir -p "${p%/*}"
-        if [[ $p == */usr/bin/* ]]; then cp "$(type -P true)" "$p"; else : >"$p"; fi
+        case $p in
+            */usr/bin/*-tar) cp "$(type -P bsdtar)" "$p" ;;
+            */usr/bin/*) cp "$(type -P true)" "$p" ;;
+            *) : >"$p" ;;
+        esac
     done
     # shellcheck disable=SC2046  # (no .BUILDINFO, no files: not in the package)
     bsdtar -cf "$d/$n-$v-x86_64.pkg.tar.zst" --zstd -C "$s" .PKGINFO $([[ -s $s/.BUILDINFO ]] && echo .BUILDINFO) \
@@ -45,9 +49,10 @@ pkg "$pub" quickshell-git 0.3-1.1 'provides = quickshell=0.3'
 pkg "$pub" lonely 1-1
 pkg "$pub" agros-hyprbars 0.57.2.r3.abc-1 'depend = hyprland>=0.57.0'
 SIGNER=$other pkg "$pub" stranger 1-1
-# (for reused: heavy, built from $t/heavy/PKGBUILD with libq 5-1: a program that needs libc.so.6, a Python 3.11 module)
+# (for reused: heavy, built from $t/heavy/PKGBUILD with libq 5-1: a program that needs libc.so.6, one that needs bsdtar's
+# libraries, a Python 3.11 module)
 mkdir -p "$t/heavy" && echo 'pkgname=heavy' >"$t/heavy/PKGBUILD"
-pkg "$pub" heavy 2-1 'depend = libq>=5' 'installed = libq-5-1-x86_64' 'file = usr/bin/heavy' \
+pkg "$pub" heavy 2-1 'depend = libq>=5' 'installed = libq-5-1-x86_64' 'file = usr/bin/heavy' 'file = usr/bin/heavy-tar' \
     'file = usr/lib/python3.11/heavy.py' "pkgbuild_sha256sum = $(sha256sum <"$t/heavy/PKGBUILD" | cut -d' ' -f1)"
 # (and relab, published relabelled as its own release, 2-1.1: keep_published's rebuild for a new library)
 mkdir -p "$t/relab" && echo 'pkgname=relab' >"$t/relab/PKGBUILD"
@@ -143,16 +148,34 @@ cp "$pub/libx-2-1-x86_64.pkg.tar.zst" "$t/libx.real" && printf 'x' >>"$pub/libx-
 cp "$t/libx.real" "$pub/libx-2-1-x86_64.pkg.tar.zst"
 # reused: the published package kept, not built, unless its rebuild would go out: its version or PKGBUILD changed, a
 # library it needs gone from the repos, another Python (makepkg and pacman stand-ins: the version $REL gives, the
-# library $GONE not in any repo's file list, the repos' Python at $PY)
+# library $GONE not in any repo's file list, the repos' Python at $PY; each file list search logged in $t/fcalls)
 mkdir -p "$t/bin"
 # shellcheck disable=SC2016
 printf '#!/bin/sh\n[ "$1" = --printsrcinfo ] && printf "pkgbase = %%s\\n\\tpkgver = 2\\n\\tpkgrel = %%s\\n\\npkgname = %%s\\n" "${NAME:-heavy}" "${REL:-1}" "${NAME:-heavy}"\nexit 0\n' >"$t/bin/makepkg"
 # shellcheck disable=SC2016
-printf '#!/bin/sh\ncase "$1" in\n-Fy) exit 0 ;;\n-Fq) [ "$2" = "${GONE:-}" ] && exit 1; echo core/some ;;\n-Sp) [ "$4" = python ] && echo "${PY:-3.11.9-1}" ;;\nesac\n' >"$t/bin/pacman"
+cat >"$t/bin/pacman" <<P
+#!/bin/bash
+case \$1 in
+    -Fy) exit 0 ;;
+    -Fq) echo "\$*" >>$t/fcalls; [[ \$2 == "\${GONE:-}" ]] && exit 1; echo core/some ;;
+    -F) echo "\$*" >>$t/fcalls; shift; [[ \$1 == --machinereadable ]] && shift; [[ \$1 == -- ]] && shift
+        for l; do [[ \$l == "\${GONE:-}" ]] || printf '%s\0%s\0%s\0%s\n' core some 1-1 "usr/lib/\$l"; done ;;
+    -Sp) [[ \$4 == python ]] && echo "\${PY:-3.11.9-1}" ;;
+esac
+exit 0
+P
 chmod +x "$t/bin/"*
 heavy() { rm -f "$out"/heavy-*; (PATH=$t/bin:$PATH; reused "$t/heavy") >/dev/null; }
+rm -f "$t/fcalls"
 heavy && [[ -e $out/heavy-2-1-x86_64.pkg.tar.zst && -e $out/heavy-2-1-x86_64.pkg.tar.zst.sig ]] ||
     fail "an unchanged package not kept as published"
+# (its libraries asked of pacman's file lists at once: one search reads them all, 3-4 s, and one a library took ~6
+# minutes of every run over the AUR packages)
+lib=$(readelf -d "$(type -P bsdtar)" | sed -n 's/.*(NEEDED).*\[\(libarchive[^]]*\)\].*/\1/p')
+[[ -n $lib ]] || fail "test setup: bsdtar needs no libarchive"
+[[ $(wc -l <"$t/fcalls") == 1 ]] && grep -qF "$lib" "$t/fcalls" ||
+    fail "the libraries not asked of pacman at once: $(cat "$t/fcalls")"
+GONE=$lib heavy && fail "kept though one of several libraries it needs is gone"
 # (a newer libq alone: its rebuild would be thrown away, built_against the same, so not built: caelestia-shell and
 # Calamares were, every run)
 LIBQ=6-1 heavy || fail "built though only a dependency's version changed"
