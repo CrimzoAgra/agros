@@ -23,7 +23,7 @@ printf '#!/bin/sh\necho "$*" >>%s/login-calls\n[ "$3" = version ] && echo "{\\"c
     "$t" "$t" >"$t/lbin/hyprctl"
 printf '#!/bin/sh\necho "$*" >>%s/notified\n' "$t" >"$t/lbin/notify-send"
 chmod +x "$t/lbin/"*
-login() { HOME=$t/lhome HYPRBARS_LIVE=$t/nolive HYPRBARS_PACKAGED=$t/pkg/libhyprbars.so PATH=$t/lbin:$PATH COMMIT=$1 \
+login() { HYPRBARS_SETTLE=0 HOME=$t/lhome HYPRBARS_LIVE=$t/nolive HYPRBARS_PACKAGED=$t/pkg/libhyprbars.so PATH=$t/lbin:$PATH COMMIT=$1 \
     "$here/.local/bin/hyprbars-build" --login >/dev/null 2>&1; }
 login 1111111111111111111111111111111111111111 || fail "--login failed"
 grep -qx -- "-i 0 plugin load $t/pkg/libhyprbars.so" "$t/login-calls" || fail "--login: the packaged one built for this Hyprland not loaded: $(cat "$t/login-calls")"
@@ -63,6 +63,30 @@ LOADED=1 login 1111111111111111111111111111111111111111 || fail "--login with an
 [[ $(cat "$t/notified" 2>/dev/null) == *"the packaged ones for now"* && $(cat "$t/notified") != *"no hover highlight"* ]] ||
     fail "--login's failed build with the packaged one loaded not said as it is: $(cat "$t/notified" 2>/dev/null)"
 rm "$t/pkg/libhyprbars.built-for"
+# A build that crashes Hyprland as it loads (30 Nov 2026: the packaged one, an AVX-512 build, sent Hyprland into its
+# safe mode at every login): tried again once, then no more after two logins it crashed in a row (said); a new build
+# tried as usual, and one crash with a login that went fine after it isn't counted on. ($CRASH: Hyprland stops
+# answering once a plugin is loaded)
+mkdir -p "$t/cbin"
+cp "$t/lbin/notify-send" "$t/cbin/"
+# shellcheck disable=SC2016  # (expanded by the stand-in)
+printf '#!/bin/sh\necho "$*" >>%s/crash-calls\nif [ "$3" = version ]; then [ -n "$CRASH" ] && grep -q "plugin load" %s/crash-calls && exit 1\n  echo "{\\"commit\\":\\"1111111111111111111111111111111111111111\\",\\"version\\":\\"0.57.2\\",\\"abiHash\\":\\"1111111111111111111111111111111111111111_aq_0.12\\"}"; fi\n[ "$3" = plugin ] && [ "$4" = list ] && echo "[]"\nexit 0\n' \
+    "$t" "$t" >"$t/cbin/hyprctl"
+chmod +x "$t/cbin/"*
+echo "1111111111111111111111111111111111111111_aq_0.12 0000" >"$t/pkg/libhyprbars.built-for"
+rm -rf "$t/lhome/.local/lib/hyprbars"
+clogin() { : >"$t/crash-calls"; rm -f "$t/notified"; HYPRBARS_SETTLE=0 HOME=$t/lhome HYPRBARS_LIVE=$t/nolive \
+    HYPRBARS_PACKAGED=$t/pkg/libhyprbars.so PATH=$t/cbin:$PATH "$here/.local/bin/hyprbars-build" --login >/dev/null 2>&1; }
+tried() { grep -qx -- "-i 0 plugin load $t/pkg/libhyprbars.so" "$t/crash-calls"; }
+CRASH=1 clogin || fail "--login with a crashing build failed"
+tried && [[ -s $t/lhome/.local/state/agros/hyprbars-loading ]] || fail "--login: a crashing load not noted: $(cat "$t/crash-calls")"
+CRASH=1 clogin; tried || fail "--login: a build that crashed once not tried again"
+CRASH=1 clogin; ! tried || fail "--login: a build that crashed Hyprland at two logins in a row loaded again"
+[[ $(cat "$t/notified" 2>/dev/null) == *"crashed Hyprland as it loaded"* ]] || fail "--login: a build left out for crashing not said: $(cat "$t/notified" 2>/dev/null)"
+printf 'ELF\0%s\0new\0' 1111111111111111111111111111111111111111 >"$t/pkg/libhyprbars.so"
+clogin; tried || fail "--login: a new build not tried after an older one crashed"
+CRASH=1 clogin; clogin; CRASH=1 clogin; clogin; tried || fail "--login: crashes with a good login between them counted on"
+rm -rf "$t/lhome/.local/state" "$t/pkg/libhyprbars.built-for"
 # On the live USB: at login the packaged one is loaded (the installer's title bar), again only when it was built for
 # that Hyprland; nothing built; otherwise nothing at all
 mkdir -p "$t/live"

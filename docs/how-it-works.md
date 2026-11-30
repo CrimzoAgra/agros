@@ -757,7 +757,13 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     rebuilt against other libraries too, the plugin's own check refuses it with a red "Version mismatch" error on
     screen), and a notification if the build fails. No build at all when the packaged one is that very build (its
     stamp has this Hyprland's ABI hash and this patch's sum): a new account's first login, and the update's build for
-    each user (`--prebuild`, the pacman hook), which held the shutdown's install up compiling the same plugin. On the live USB (no compiler) only that packaged build, when it matches
+    each user (`--prebuild`, the pacman hook), which held the shutdown's install up compiling the same plugin. On the live USB (no compiler) only that packaged build, when it matches.
+    A build that crashes Hyprland as it loads is loaded no more after two logins in a row it did so (30 November 2026:
+    the packaged one, an AVX-512 build, sent Hyprland into its safe mode at every login): its file's hash noted before
+    each load (`~/.local/state/agros/hyprbars-loading`) and cleared once Hyprland still answers 3 s after; one left at
+    the next login counted (`hyprbars-crashed`), a load that survives clearing it. Left out, it's said in a
+    notification, and a new build (another hash) is tried as any (not at one crash: a session ended in those seconds
+    looks the same)
 - **Keys** (`user/keys.lua`):
   - Ctrl+Shift+Esc opens btop (Task Manager; the open one if there is); Print selects an area to screenshot, opened
     in swappy (`.config/swappy/config`): Save puts it in `~/Pictures/Screenshots` (swappy makes the folder), where

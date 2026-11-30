@@ -31,6 +31,50 @@ aur_stamp=${aur%.so}.built-for
 # Hyprland named (its first one when run from an SSH login or a text console: there hyprctl didn't know it, and this
 # stopped on jq's parse error)
 hyprctl() { command hyprctl -i "${HYPRLAND_INSTANCE_SIGNATURE:-0}" "$@"; }
+# A build that crashes Hyprland as it loads is loaded no more after two logins it did so in a row (30 Nov 2026: the
+# packaged one, an AVX-512 build, sent Hyprland into its safe mode at every login). Its file's hash noted before each
+# load (hyprbars-loading) and taken away once Hyprland still answers a moment after; one still there at the next login
+# is a crash, counted for that hash (hyprbars-crashed, "<hash> <crashes in a row>"). A load that survives clears its
+# count; a new build (another hash) is tried as any. Not at one crash: a session ended in that moment counts as one
+state="${XDG_STATE_HOME:-$HOME/.local/state}/agros"
+loading=$state/hyprbars-loading crashed=$state/hyprbars-crashed
+blocked=
+crashes() { awk -v h="$1" '$1 == h { print $2; exit }' "$crashed" 2>/dev/null || true; }
+set_crashes() {
+    mkdir -p "$state" &&
+        { awk -v h="$1" '$1 != h' "$crashed" 2>/dev/null || true; [[ -z ${2:-} ]] || echo "$1 $2"; } >"$crashed.new" &&
+        mv -f "$crashed.new" "$crashed"
+}
+# (a load the last login didn't see through: counted)
+if [[ ${1:-} == --login ]]; then
+    if [[ -s $loading ]]; then
+        h=$(head -c 64 "$loading")
+        n=$(crashes "$h")
+        [[ $n =~ ^[0-9]+$ ]] || n=0
+        set_crashes "$h" $((n + 1)) || true
+    fi
+    rm -f "$loading"
+fi
+# load <file>: into the running Hyprland, unless it crashed it twice in a row (said, blocked set). Hyprland gone with
+# it: this ends here (its instance gone, nothing more to load into), the note left for the next login
+load() {
+    local h n
+    # (on the live USB as it is: its home in RAM keeps no count)
+    if [[ -d ${HYPRBARS_LIVE:-/run/archiso} ]]; then hyprctl plugin load "$1" >/dev/null 2>&1 || true; return 0; fi
+    h=$(sha256sum "$1" 2>/dev/null | cut -d' ' -f1) || h=
+    n=$(crashes "$h")
+    if [[ -n $h && $n =~ ^[0-9]+$ ]] && ((n >= 2)); then
+        echo "Not loading $1: it crashed Hyprland as it loaded at the last two logins."
+        blocked=$1
+        return 0
+    fi
+    [[ -z $h ]] || { mkdir -p "$state" && echo "$h" >"$loading"; } || true
+    hyprctl plugin load "$1" >/dev/null 2>&1 || true
+    sleep "${HYPRBARS_SETTLE:-3}"
+    hyprctl version >/dev/null 2>&1 || exit 0
+    rm -f "$loading"
+    [[ -z $h || -z $(crashes "$h") ]] || set_crashes "$h" || true
+}
 # The packaged one loaded, only when it was built for this Hyprland (its commit is in it, its ABI hash in the stamp the
 # package has beside it, $abi): any other Hyprland build, a point release or the same one rebuilt against other
 # libraries too, fails the plugin's own check with a red "Version mismatch" error on screen, at every login until this
@@ -39,7 +83,7 @@ hyprctl() { command hyprctl -i "${HYPRLAND_INSTANCE_SIGNATURE:-0}" "$@"; }
 load_packaged() {
     [[ -n $hypr && -f $aur ]] && grep -qaF -- "$hypr" "$aur" || return 0
     [[ -z ${abi:-} || ! -f $aur_stamp || $(cut -d' ' -f1 "$aur_stamp") == "$abi" ]] || return 0
-    hyprctl plugin load "$aur" >/dev/null 2>&1 || true
+    load "$aur"
 }
 # On the live USB: never built (no compiler, nothing to keep it for); at login the packaged one the ISO ships is loaded,
 # patched as here, so the installer's window has the same title bar (when it was built for its Hyprland, as anywhere)
@@ -94,18 +138,20 @@ loaded() {
 }
 
 if [[ ${1:-} == --login ]]; then
+    # (notify-when-up: at login Caelestia, the notification server, may not be up yet)
+    warn() { "$helpers/notify-when-up" -u normal -a Hyprbars -i dialog-warning "$@"; }
     if [[ -f $out && $(cat "$stamp" 2>/dev/null) == "$build_id" ]]; then
-        hyprctl plugin load "$out" >/dev/null 2>&1 || true
+        load "$out"
         loaded mine && exit 0
     fi
     load_packaged
+    # (one left out for crashing Hyprland: said, whatever loads instead)
+    [[ -z $blocked ]] || warn "Title bars: a build left out" "hyprbars ($blocked) crashed Hyprland as it loaded at the last two logins, so it isn't loaded any more. A new build of it is tried as usual."
     # (the packaged one is this very build, its stamp says: this Hyprland's ABI and this patch. Nothing to build: every
     # new account's first login compiled the same plugin again, and offline said its title bars had no highlight)
     [[ $(cat "$aur_stamp" 2>/dev/null) == "$build_id" ]] && loaded && exit 0
     log="$HOME/.cache/hyprbars-build.log"
     if ! "$0" >"$log" 2>&1; then
-        # (notify-when-up: at login Caelestia, the notification server, may not be up yet)
-        warn() { "$helpers/notify-when-up" -u normal -a Hyprbars -i dialog-warning "$@"; }
         # (the packaged one is built for one Hyprland build: after an update it may not fit either. Loaded, it's AgrOS's
         # patch as packaged, an older one than this: it has the highlight)
         if loaded; then
@@ -174,7 +220,7 @@ fi
 # the config, which is safe only from here). After any game: the reload would take it out of fullscreen
 "$helpers/after-games"
 for so in "$out" "$aur"; do hyprctl plugin unload "$so" >/dev/null 2>&1 || true; done
-hyprctl plugin load "$out" >/dev/null 2>&1 || true
+load "$out"
 if ! loaded mine; then
     load_packaged
     echo "The new build didn't start; the packaged one is loaded instead, if it was built for this Hyprland."
