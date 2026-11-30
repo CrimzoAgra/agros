@@ -6,7 +6,9 @@
 #   A. [agros] as this run built it ($1, a pacman Server line's URL), on today's CachyOS above Arch (its v3 repos, as
 #      CI's build tools set up, as most machines have): all pass, result=ok. Then once more on Arch's own builds, ahead
 #      of CachyOS's rebuilds of them (its v3 repos out): what fails there said as AHEAD lines (machines meet it once
-#      CachyOS catches up: adapt before), nothing held; CachyOS's put back after (the gate approves what's installed)
+#      CachyOS catches up: adapt before), nothing held; CachyOS's put back after (the gate approves what's installed).
+#      And, with Caelestia's dots' next commit given (DOTS_NEXT, ci/dots-next.sh), once more with the pin moved there:
+#      all pass, dots=<commit> (CI's pin job moves it), else an AHEAD line. Both only in the daily run
 #   B. the published [agros] ($2), the last good one: all pass, result=hold-agros (this run's new AUR builds broke them;
 #      today's Arch, Hyprland too, passed). Which one: each new build of a package installed here tried alone over B's
 #      (with the new builds it needs), only the tests that failed in A run again (twice when they fail: once is chance),
@@ -44,7 +46,7 @@ v3_off() { sed -i -e '/^\[cachyos-\(core-\|extra-\)\?v3\]$/,/^Include/d' -e 's/^
 # that, and dotfiles-sync-edge tests one)
 run_tests() {
     rc=0
-    log=$(runuser -u ci -- env DOTS_BUILD_TESTS=1 "$here/tests/run.sh" "$@") || rc=$?
+    log=$(runuser -u ci -- env DOTS_BUILD_TESTS=1 "${tree:-$here}/tests/run.sh" "$@") || rc=$?
     printf '%s\n' "$log" >&2
     mapfile -t failed < <(sed -n 's/^FAIL \([^:]*\): .*/\1/p' <<<"$log")
 }
@@ -236,7 +238,53 @@ arch_ahead() {
     cp "$keep/pacman.conf" "$conf"
     synced "!! CachyOS's v3 builds didn't install again" -Syyuu --noconfirm
 }
-((${#failed[@]})) || { echo "    all passed" >>"$report"; arch_ahead; result ok; }
+# dots_next: Caelestia's dots' next commit (DOTS_NEXT, ci/dots-next.sh find's, read before anything built was here):
+# every test once more with agros-hyprland-settings' pin moved there, in a copy of the checkout, that commit in CI's
+# copy of the dots (DOTS_DIR, /tmp/dots: lib.sh's caelestia_dots) and its variables.lua in the ci user's home (CI_HOME)
+# for the run, both put back after. All passing: dots=<commit> (CI's pin job moves the pin, a commit on main); else an
+# AHEAD line, the pin where it is. Only in the daily run, as arch_ahead (a whole pass more). "(the daily run's)" on
+# its line: ci/report.sh keeps it while a push's run, which doesn't try it, says the issue's state
+dots_next() {
+    local next=${DOTS_NEXT:-} dots=${DOTS_DIR:-/tmp/dots} vars=${CI_HOME:-/home/ci}/.config/hypr/variables.lua copy i n why
+    local failing=() tried=
+    [[ $next =~ ^[0-9a-f]{40}$ ]] || return 0
+    if [[ ${GITHUB_EVENT_NAME:-schedule} != schedule ]]; then
+        echo "    (Caelestia's dots' next commit, ${next:0:7}: tried in the daily run)" >>"$report"
+        return 0
+    fi
+    copy=$(mktemp -d "${TMPDIR:-/tmp}/agros-dots-next.XXXX")
+    cp -a "$here/." "$copy/" && chmod 755 "$copy"
+    chown -R --reference="$here" "$copy" 2>/dev/null || true
+    # (CI's copy and the ci user's variables.lua kept aside, that commit's in their place for the run)
+    [[ ! -e $dots ]] || mv "$dots" "$keep/dots"
+    [[ ! -e $vars ]] || cp -a "$vars" "$keep/variables.lua"
+    if "$copy/ci/dots-next.sh" pin "$next" 2>>"$report" && git init -q "$dots"; then
+        for i in 1 2 3; do
+            git -C "$dots" fetch -q --depth 1 "${AGROS_DOTS_REPO:-https://github.com/caelestia-dots/caelestia}" "$next" 2>/dev/null &&
+                git -C "$dots" checkout -q FETCH_HEAD && tried=1 && break
+            ((i == 3)) || sleep "${AGROS_RETRY_WAIT:-60}"
+        done
+    fi
+    if [[ -n $tried ]] && install -Dm644 "$dots/hypr/variables.lua" "$vars"; then
+        [[ ! -e $keep/dots ]] || chown -R --reference="$keep/dots" "$dots" 2>/dev/null || true
+        [[ ! -e $keep/variables.lua ]] || chown --reference="$keep/variables.lua" "$vars" 2>/dev/null || true
+        tree=$copy run_tests
+        while read -r n why; do failing+=("${n%:}"); done < <(sed -n 's/^FAIL //p' <<<"$log")
+        if ((${#failing[@]} == 0 && rc == 0)); then
+            echo "    (Caelestia's dots' next commit, ${next:0:7}: every test passes with it, the pin moves on)" >>"$report"
+            echo "dots=$next" >>"$out"
+        else
+            ahead+=${ahead:+$'\n'}"    AHEAD dots: Caelestia's dots' next commit, ${next:0:7}, fails ${failing[*]:-the tests (run.sh: exit $rc)}: the pin stays at ${pin_was:-its commit} (the daily run's)"
+        fi
+    else
+        echo "    (Caelestia's dots' next commit, ${next:0:7}: not tried, it couldn't be fetched)" >>"$report"
+    fi
+    rm -rf "$dots" "$copy"
+    [[ ! -e $keep/dots ]] || mv "$keep/dots" "$dots"
+    if [[ -e $keep/variables.lua ]]; then cp -a "$keep/variables.lua" "$vars"; else rm -f "$vars"; fi
+}
+pin_was=$(sed -n 's/^_dots=\([0-9a-f]\{7\}\).*/\1/p' "$here/packages/agros-hyprland-settings/PKGBUILD" 2>/dev/null)
+((${#failed[@]})) || { echo "    all passed" >>"$report"; arch_ahead; dots_next; result ok; }
 broke=("${failed[@]}")
 agros_at "$published"
 # (-yy: the sync db is the built one, newer than the published; -y kept it, checked against the published .sig)

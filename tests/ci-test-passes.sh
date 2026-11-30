@@ -6,8 +6,9 @@
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-mkdir -p "$t/repo/ci" "$t/repo/tests" "$t/bin"
-cp "$here/ci/test-passes.sh" "$t/repo/ci/"
+mkdir -p "$t/repo/ci" "$t/repo/tests" "$t/bin" "$t/repo/packages/agros-hyprland-settings"
+cp "$here/ci/test-passes.sh" "$here/ci/dots-next.sh" "$t/repo/ci/"
+echo "_dots=$(printf 'a%.0s' {1..40})" >"$t/repo/packages/agros-hyprland-settings/PKGBUILD"
 printf '[core]\nInclude = x\n[agros]\nServer = https://example.invalid/old\n' >"$t/pacman.conf"
 : >"$t/mirrorlist"
 # mkdb <db> <name>-<version>[:<needs>,...[:<provides>,...]]...: a sync database
@@ -69,6 +70,12 @@ for n in ${*:-hypr-api lutris}; do
     case " $BROKEN " in *" $n@$agros "* | *" $n@today "*) [[ -n $arch && " $BROKEN " != *" $n@always "* ]] || br=1 ;; esac
     # (archnew: Arch's own builds, CachyOS's v3 repos not above them)
     [[ " $BROKEN " != *" $n@archnew "* ]] || grep -q '^\[cachyos-v3\]' @T@/pacman.conf || br=1
+    # (dots: the tree this runs from has the pin moved to Caelestia's dots' next commit, DOTS_NEXT; what the ci user's
+    # variables.lua said then kept)
+    if [[ -n $DOTS_NEXT ]] && grep -qx "_dots=$DOTS_NEXT" "$(dirname "$0")/../packages/agros-hyprland-settings/PKGBUILD"; then
+        cat "$CI_HOME/.config/hypr/variables.lua" "$DOTS_DIR/hypr/variables.lua" >@T@/dots-seen 2>&1
+        [[ " $BROKEN " != *" $n@dots "* ]] || br=1
+    fi
     for w in $BROKEN; do
         [[ $w == "$n@"* ]] || continue
         all=1
@@ -195,6 +202,38 @@ v3conf
 [[ $(go "hypr-api@today" 2026/11/14) == "result=hold-upstream | all|all|all" ]] && ! grep -q 'cachyos-v3' "$t/pacman.conf" &&
     grep -qx 'Architecture = auto' "$t/pacman.conf" || fail "Arch as of the last good day with CachyOS's v3 repos still above: $(cat "$t/pacman.conf")"
 cp "$t/pacman.conf.plain" "$t/pacman.conf"
+# Caelestia's dots' next commit (DOTS_NEXT): every test once more with the pin moved there, in a copy (the checkout's
+# pin as it was), that commit in CI's copy of the dots and its variables.lua in the ci user's home for the run, both put
+# back after; all passing: dots=<commit>, else an AHEAD line saying it's the daily run's; a push's run leaves it
+mkdir -p "$t/nd/hypr" "$t/cidots" "$t/cihome/.config/hypr"
+git init -q -b main "$t/nd" && echo next-vars >"$t/nd/hypr/variables.lua" && git -C "$t/nd" add -A &&
+    git -C "$t/nd" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm next
+echo pinned >"$t/cidots/marker"; echo pinned-vars >"$t/cihome/.config/hypr/variables.lua"
+mkdir "$t/tmpd"
+export DOTS_NEXT DOTS_DIR=$t/cidots CI_HOME=$t/cihome AGROS_DOTS_REPO=$t/nd TMPDIR=$t/tmpd
+DOTS_NEXT=$(git -C "$t/nd" rev-parse HEAD)
+pin_before=$(cat "$t/repo/packages/agros-hyprland-settings/PKGBUILD")
+rm -f "$t/dots-seen"
+[[ $(go "") == "result=ok | all|all" ]] && grep -qx "dots=$DOTS_NEXT" "$t/out" ||
+    fail "Caelestia's dots' next commit, every test passing with it: not tried, or not handed on: $(go "") $(cat "$t/out")"
+[[ $(cat "$t/dots-seen" 2>/dev/null) == next-vars$'\n'next-vars ]] ||
+    fail "the trial didn't have that commit's dots and variables.lua: $(cat "$t/dots-seen" 2>/dev/null)"
+[[ $(cat "$t/cidots/marker" 2>/dev/null) == pinned && ! -e $t/cidots/hypr && $(cat "$t/cihome/.config/hypr/variables.lua") == pinned-vars &&
+    $(cat "$t/repo/packages/agros-hyprland-settings/PKGBUILD") == "$pin_before" ]] ||
+    fail "the pinned dots, variables.lua or the checkout's pin not as they were after: $(ls "$t/cidots") $(cat "$t/cihome/.config/hypr/variables.lua")"
+[[ -z $(ls -A "$TMPDIR") ]] || fail "the trial's copy of the checkout left behind: $(ls -A "$TMPDIR")"
+[[ $(go "lutris@dots") == "result=ok | all|all" ]] && ! grep -q '^dots=' "$t/out" &&
+    grep -qx "    AHEAD dots: Caelestia's dots' next commit, ${DOTS_NEXT:0:7}, fails lutris: the pin stays at aaaaaaa (the daily run's)" "$t/report" ||
+    fail "Caelestia's dots' next commit failing a test: handed on, or not said: $(cat "$t/out") $(cat "$t/report")"
+[[ $(GITHUB_EVENT_NAME=push go "lutris@dots") == "result=ok | all" ]] && ! grep -q 'AHEAD\|^dots=' "$t/report" "$t/out" &&
+    grep -qx "    (Caelestia's dots' next commit, ${DOTS_NEXT:0:7}: tried in the daily run)" "$t/report" ||
+    fail "a push's run tried the dots' next commit, or didn't say it left it: $(cat "$t/report")"
+[[ $(AGROS_DOTS_REPO=$t/nowhere go "") == "result=ok | all" ]] && ! grep -q '^dots=' "$t/out" &&
+    grep -q "^    (Caelestia's dots' next commit, .*: not tried, it couldn't be fetched)$" "$t/report" &&
+    [[ $(cat "$t/cidots/marker") == pinned && $(cat "$t/cihome/.config/hypr/variables.lua") == pinned-vars ]] ||
+    fail "the dots' next commit not fetched: handed on, not said, or the pinned ones not put back: $(cat "$t/report")"
+DOTS_NEXT=
+unset TMPDIR
 # (not in a background job, which starts with Ctrl+C ignored: dotfiles-sync-edge's Ctrl+C then never reached the sync)
 [[ ! -s $t/int ]] || fail "the tests ran with Ctrl+C ignored: $(sort -u "$t/int")"
 echo "ok ci-test-passes"
