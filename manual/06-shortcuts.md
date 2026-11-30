@@ -45,6 +45,9 @@ another window, or press **Ctrl+Alt+Esc**, to have them back.
 | Super+scroll, Super+PageUp/PageDown, Ctrl+Super+Left/Right | Next / previous workspace |
 | Super+Alt+scroll, Super+Alt+PageUp/PageDown | Move the window to the next / previous workspace |
 
+The numbers are the keys on the row above the letters, whatever your keyboard layout: on a French (AZERTY) keyboard
+too, without Shift.
+
 ## Screenshots and tools
 
 | Shortcut | Does |

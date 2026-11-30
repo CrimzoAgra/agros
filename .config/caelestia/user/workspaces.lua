@@ -73,13 +73,16 @@ end
 -- Caelestia binds Super+N to its own workspace switch: these replace it (a different action, not another key,
 -- so not something hypr-vars.lua can change)
 -- Only with a modifier (the Settings app can remove it, or set several): bare number keys would be taken
-if type(vars.kbGoToWs) == "string" and vars.kbGoToWs:match("%S") then
-    for i = 1, 10 do
-        local key = vars.kbGoToWs .. " + " .. (i % 10)
-        pcall(hl.unbind, key)
-        hl.bind(key, function() show(i) end)
-    end
+-- The number keys by their place on the keyboard, the number row's (code:10 to 18 its 1 to 9, code:19 its 0), not by
+-- the digit they type: on AZERTY that row types & é " ' ... and the digits only with Shift, so Super+1 never came. The
+-- same keys on pt and us. Caelestia's by the digit taken off first (one key, one action)
+local function number(mods, i, fn)
+    if not (type(mods) == "string" and mods:match("%S")) then return end
+    pcall(hl.unbind, mods .. " + " .. (i % 10))
+    pcall(hl.unbind, mods .. " + code:" .. (9 + i))
+    hl.bind(mods .. " + code:" .. (9 + i), fn)
 end
+for i = 1, 10 do number(vars.kbGoToWs, i, function() show(i) end) end
 -- No special workspaces (hypr-vars.lua): Caelestia's touchpad swipes up and down (3 fingers) that open its general one
 -- are off too (an empty one came up over the screen). Not under pcall: hl.gesture reports an error as a config error
 -- instead of raising it, so a Caelestia update that drops these swipes shows here
@@ -161,11 +164,10 @@ local function rebind(keys, fn, repeating)
 end
 if #list >= 2 then
     for i = 1, 10 do
-        local function with(mods) return type(mods) == "string" and mods:match("%S") and mods .. " + " .. (i % 10) end
-        rebind(with(vars.kbMoveWinToWs), function() move(i, true) end)
-        rebind(with(vars.kbMoveWinToWsSilent), function() move(i, false) end)
-        rebind(with(vars.kbGoToWsGroup), function() to_screen(i) end)
-        rebind(with(vars.kbMoveWinToWsGroup), function()
+        number(vars.kbMoveWinToWs, i, function() move(i, true) end)
+        number(vars.kbMoveWinToWsSilent, i, function() move(i, false) end)
+        number(vars.kbGoToWsGroup, i, function() to_screen(i) end)
+        number(vars.kbMoveWinToWsGroup, i, function()
             if screens()[i] then hl.dispatch(hl.dsp.window.move({ workspace = (i - 1) * 10 + current_column() })) end
         end)
     end
@@ -175,6 +177,18 @@ if #list >= 2 then
     rebind(vars.kbPrevWsGroup, function() to_screen(focused() - 1) end, true)
     rebind(vars.kbMoveWinToWsNext, function() move(math.min(current_column() + 1, 10), true) end, true)
     rebind(vars.kbMoveWinToWsPrev, function() move(math.max(current_column() - 1, 1), true) end, true)
+else
+    -- One screen: Caelestia's own actions for its other number keys, on the keys by their place too (left as Caelestia
+    -- binds them if its functions module is gone)
+    local okf, fn = pcall(require, "utils.functions")
+    if okf and type(fn) == "table" and type(fn.wsaction) == "function" then
+        for i = 1, 10 do
+            number(vars.kbMoveWinToWs, i, fn.wsaction("move", "", i))
+            number(vars.kbMoveWinToWsSilent, i, fn.wsaction("move_silent", "", i))
+            number(vars.kbGoToWsGroup, i, fn.wsaction("focus", "group", i))
+            number(vars.kbMoveWinToWsGroup, i, fn.wsaction("move", "group", i))
+        end
+    end
 end
 -- Anything else that changes a screen's workspace (a window moved there and followed, the touchpad's swipe, the bar, a
 -- script) brings the others to its column. The swipe goes to the screen's own next workspace, except off the end of

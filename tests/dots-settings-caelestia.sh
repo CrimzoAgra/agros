@@ -146,6 +146,13 @@ rows = {r["label"]: r["default"] for r in ds.binds_group({}, {})}
 assert rows == {"Mute": ["XF86AudioMute"], "Volume up": ["XF86AudioRaiseVolume"],
                 "Play / pause": ["XF86AudioPlay", "XF86AudioPause"], "Brightness up": ["XF86MonBrightnessUp"],
                 "Runs a command": ["F12"]}, rows
+# ...and a "mod + 0-9" shortcut's number keys, bound by their place on the keyboard (code:10-19, user/workspaces.lua:
+# every layout), are that setting's, not fixed ones; another keycode bind still listed
+ds.hyprctl = lambda *a: [{"modmask": 64, "key": "", "keycode": c, "dispatcher": "function: 0x1", "arg": "1",
+                          "description": ""} for c in (*range(10, 20), 30)] if a[0] == "binds" else []
+mod = {"key": "caelestia-keys.kbGoToWs", "type": "keys", "modifier": True, "default": ["SUPER"]}
+rows = {r["label"]: r["default"] for r in ds.binds_group({mod["key"]: mod}, {})}
+assert rows == {"A desktop action": ["SUPER + code:30"]}, rows
 ds.hyprctl = real_hyprctl
 options = ds.caelestia_options()
 if not os.path.exists(ds.QML) or not options:

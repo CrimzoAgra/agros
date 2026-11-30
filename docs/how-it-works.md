@@ -659,6 +659,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     same screen's N; Ctrl+Super+N and Ctrl+Super+scroll go to screen N, or the next/previous screen, same column, and
     Ctrl+Super+Alt+N moves the window there
   - With one screen, Caelestia's own workspaces and keys, unchanged
+  - Every key with a number (Super+N, Super+Alt+N, Super+Shift+N, Ctrl+Super+N, Ctrl+Super+Alt+N, Caelestia's on one
+    screen too) is bound by its place on the keyboard, the number row's (`code:10` to `code:19`), not by the digit it
+    types: AZERTY types its digits with Shift, and Super+1 never came. The same keys on pt and us. The Settings app's
+    Shortcuts page counts those as the "mod + 0-9" shortcut's, not as fixed ones (`dots-settings`' `binds_group`)
   - A screen unplugged (or the laptop lid closed, below): each of its workspaces with windows (minimised windows with
     theirs) goes to the next empty workspace of the first screen left, in order, not among the windows already there
     (onto the same number once there are no empty ones). Plugged in again, its windows go back to their own workspaces

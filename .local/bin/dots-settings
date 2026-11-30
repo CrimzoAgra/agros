@@ -815,7 +815,11 @@ def binds_group(settings, saved):
     for s in settings.values():
         if s["type"] == "keys":
             for k in current(s, saved):
-                taken.update(norm(f"{k} + {d}") for d in "1234567890") if s.get("modifier") else taken.add(norm(k))
+                # (a "mod + 0-9" one's number keys by their names or their place, code:10-19: user/workspaces.lua's)
+                if s.get("modifier"):
+                    taken.update(norm(f"{k} + {d}") for d in [*"1234567890", *(f"code:{c}" for c in range(10, 20))])
+                else:
+                    taken.add(norm(k))
     rows = {}
     for b in hyprctl("binds") or []:
         if b.get("submap"):

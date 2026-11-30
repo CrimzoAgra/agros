@@ -35,6 +35,9 @@ return { kbGoToWs = "SUPER", gestureFingers = 3, windowGapsOut = 10, windowBorde
          kbNextWsGroup = "CTRL + SUPER + mouse_down", kbMoveWinToWsNext = { "SUPER + ALT + Page_Down" } }
 L
 echo 'return { surfaceContainer = "1f1f25" }' >"$t/home/.config/hypr/scheme/current.lua"
+mkdir -p "$t/home/.config/hypr/utils"
+echo 'return { wsaction = function(a, r, i) return function() WSACTION = a .. "," .. r .. "," .. i end end }' \
+    >"$t/home/.config/hypr/utils/functions.lua"
 # (no dots-settings or scroll-lock in this home: what hypr-user.lua runs of them finds nothing)
 
 cat >"$t/stub.lua" <<'L'
@@ -368,7 +371,11 @@ for plugin in 0 1; do
     grep -q '^config error' <<<"$out" && fail "config errors (plugin $plugin): $(grep '^config error' <<<"$out")"
     grep -qx "bind ALT + TAB" <<<"$out" || fail "a bind from the settings is missing: $out"
     grep -qx "bind SUPER + DOWN" <<<"$out" || fail "the second key of a bind is missing"
-    grep -qx "bind ALT + 3" <<<"$out" || fail "Super+N didn't follow the kbGoToWs setting"
+    grep -qx "bind ALT + code:12" <<<"$out" || fail "Super+N didn't follow the kbGoToWs setting"
+    # The number keys by their place (code:10-19, the number row: AZERTY types its digits with Shift), not the digit
+    grep -qx "bind ALT + 3" <<<"$out" && fail "a workspace key bound by the digit it types: AZERTY never sends it"
+    grep -qx "bind SUPER + ALT + code:19" <<<"$out" && grep -qx "bind SUPER + SHIFT + code:10" <<<"$out" &&
+        grep -qx "bind CTRL + SUPER + code:11" <<<"$out" || fail "the window-to-workspace keys not by their place: $(grep '^bind .*code' <<<"$out")"
     # A rule matching a tag beats one that doesn't, whatever the order: Spotify's hidden workspace needs a rule matching
     # Caelestia's music_player tag (Spotify has it), or that tag's workspace "unset" (user/apps.lua) wins
     grep -qx "hidden rule tag music_player" <<<"$out" || fail "Spotify's hidden start loses to the music_player tag's rule"
@@ -533,7 +540,7 @@ press("SUPER + mouse_down"); press("CTRL + SUPER + Right"); check("next workspac
 check("focus after next/previous", FOCUS, 2)
 -- Super+Alt+N on the 2nd screen: its own N (13)
 WINDOWS = { win("0xa", 20) }; ACTIVE = WINDOWS[1]
-press("SUPER + ALT + 3"); check("Super+Alt+3 on the 2nd screen", where("0xa"), "13")
+press("SUPER + ALT + code:12"); check("Super+Alt+3 on the 2nd screen", where("0xa"), "13")
 press("SUPER + ALT + Page_Down"); check("window to the next workspace", where("0xa"), "14")
 -- Any workspace change on one screen brings the other to its column (a window followed, a swipe, a script)
 SCREENS[2].active_workspace = ws(14); fire("workspace.active", ws(14))
@@ -1761,6 +1768,27 @@ r=$(pick 'return { ["keys.windows_next"] = { "ALT + Tab" }, ["keys.windows_prev"
 [[ $r == "picks 37=0 105=0 64=1 108=1 50=0 62=0 133=1 134=1" ]] || fail "the switcher's pick with its default keys: $r"
 r=$(pick '')
 [[ $r == "picks 37=0 105=0 64=1 108=1 50=0 62=0 133=1 134=1" ]] || fail "the switcher's pick with no settings: $r"
+# One screen: Caelestia's own actions for its number keys, on the keys by their place (code:10-19) like Super+N
+cat >"$t/one.lua" <<'L'
+local home = os.getenv("HOME")
+package.path = home .. "/.config/caelestia/?.lua;" .. home .. "/.config/hypr/?.lua;" .. package.path
+dofile(arg[1])
+local vars = require("variables")
+for k, v in pairs(require("hypr-vars")) do vars[k] = v end
+require("hypr-user")
+local function press(key)
+    for _, a in ipairs(BIND_ACTIONS[key] or {}) do if type(a) == "function" then a() else hl.dispatch(a) end end
+end
+local out = {}
+for _, key in ipairs({ "SUPER + ALT + code:12", "SUPER + SHIFT + code:19", "CTRL + SUPER + code:10" }) do
+    WSACTION = "none"; press(key); out[#out + 1] = WSACTION
+end
+press("SUPER + code:13"); out[#out + 1] = tostring(SCREENS[1].active_workspace.id)
+out[#out + 1] = tostring(BIND_ACTIONS["SUPER + ALT + 3"] ~= nil)
+print("one " .. table.concat(out, " "))
+L
+r=$(rm -f "$t/home/.config/dots/settings.lua"; cd "$t" && HOME=$t/home ONE_SCREEN=1 XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test lua one.lua stub.lua 2>&1 | grep '^one ')
+[[ $r == "one move,,3 move_silent,,10 focus,group,1 4 false" ]] || fail "the number keys on one screen: $r"
 
 # One user module erroring (a Hyprland update renamed something it uses): the others still load, and it's still an
 # error for Hyprland to show
