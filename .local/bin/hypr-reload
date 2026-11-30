@@ -9,23 +9,38 @@
 exec >/dev/null 2>&1
 bin=$(dirname "$(readlink -f "$0")")
 tell=false; [ "${1:-}" = --tell ] && tell=true
-told=${XDG_RUNTIME_DIR:-/tmp}/hypr-reload-told  # (a --tell already said for the waiting reload)
+# Its notes in your runtime folder (XDG_RUNTIME_DIR); unset (su, a cron job), a folder of yours alone: /run/user/<uid>
+# (AGROS_RUN_USER: the tests'), else one of its own in TMPDIR, made 0700. Never /tmp itself, which every account
+# shares: another's file there first and the lock failed, or a link was written through. None to be had: no notes and
+# no waiter's lock (each request then waits for the game itself)
+run=${XDG_RUNTIME_DIR:-}
+if [ -z "$run" ]; then
+    uid=$(id -u)
+    # (yours, a folder, no one else's to write in: a link, itself writable by all, fails that too)
+    for d in "${AGROS_RUN_USER:-/run/user}/$uid" "${TMPDIR:-/tmp}/hypr-reload-$uid"; do
+        [ "$d" = "${AGROS_RUN_USER:-/run/user}/$uid" ] || mkdir -m 700 "$d"
+        [ -n "$(find "$d" -maxdepth 0 -type d -user "$uid" ! -perm /022)" ] && { run=$d; break; }
+    done
+fi
+told=$run/hypr-reload-told  # (a --tell already said for the waiting reload)
 # tell_later: the change said to wait for the game, marked told (the notice not given fd 7, the waiter's lock)
 tell_later() {
-    : >"$told" && setsid -f "$bin/notify-when-up" -a Hyprland "Applied once your game closes" \
+    { [ -z "$run" ] || : >"$told"; } && setsid -f "$bin/notify-when-up" -a Hyprland "Applied once your game closes" \
         "Your change to the desktop applies then: now it would take the game out of fullscreen" </dev/null 7>&-
 }
 # A game open: one waiter per game (as caelestia-restart's); later requests during it leave it to that one's reload,
 # which reads the config then (the lock held through the reload). A --tell one said even when a waiter is there
 if "$bin/game-focus" --game-open; then
-    exec 7>"${XDG_RUNTIME_DIR:-/tmp}/hypr-reload-pending"
-    if ! flock -n 7; then
-        $tell && [ ! -e "$told" ] && tell_later
-        exit 3
+    if [ -n "$run" ]; then
+        exec 7>"$run/hypr-reload-pending"
+        if ! flock -n 7; then
+            $tell && [ ! -e "$told" ] && tell_later
+            exit 3
+        fi
+        rm -f "$told"
     fi
-    rm -f "$told"
     $tell && tell_later
     "$bin/after-games" 7>&-
-    rm -f "$told"
+    [ -z "$run" ] || rm -f "$told"
 fi
 exec hyprctl -i "${HYPRLAND_INSTANCE_SIGNATURE:-0}" reload
