@@ -10,8 +10,9 @@ end
 -- its own). None preset. Lutris, Proton VPN, Solaar and ArtCraft added there start quietly, in their tray
 -- (dots-settings' LOGIN_EXEC)
 -- Steam's own notification toasts ("friend started playing...") are windows: tag them like its menus, so the dock
--- doesn't show them
-hl.window_rule({ match = { class = "steam", title = "notificationtoasts_.*" }, tag = "+xwl_popup" })
+-- doesn't show them. Never focused as they open: one took the focus from a game, which in exclusive fullscreen dropped
+-- out of it (frame drops, the shell over it)
+hl.window_rule({ match = { class = "steam", title = "notificationtoasts_.*" }, tag = "+xwl_popup", no_initial_focus = true })
 -- The live ISO's installer splash (named after its launcher entry: QS_APP_ID, agros-iso's calamares-online.sh): the
 -- float and opaque Caelestia gives Quickshell windows (org.quickshell, its rules.lua). Set as such, not as its "float"
 -- and "opaque" tags: a tag only takes effect from rules made before Caelestia's rule for it, which come before this file
