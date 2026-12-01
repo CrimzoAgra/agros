@@ -23,11 +23,15 @@ local function module(name)
     return ok and type(m) == "table" and m or {}
 end
 local scheme, vars = module("scheme.current"), module("variables")
-for k, v in pairs({ surfaceContainer = "1f1f25", onSurface = "e4e1e9", surfaceContainerHighest = "35343a",
+for k, v in pairs({ surface = "131318", surfaceContainer = "1f1f25", onSurface = "e4e1e9", surfaceContainerHighest = "35343a",
                     error = "ffb4ab", onError = "690005" }) do scheme[k] = scheme[k] or v end
--- (from 0 to 1 whatever it is: a hand edit's 1.5 made three digits, a colour Hyprland can't read, and text that isn't
--- a number an error that stopped this file)
-local alpha = string.format("%02x", math.floor(math.max(0, math.min(1, tonumber(vars.windowOpacity) or 1)) * 255))
+-- The bar in the windows' own background (surface: black with AMOLED) and as solid as they are (hypr-vars.lua's
+-- windowOpacity), from 0 to 1 whatever it is (a hand edit's 1.5 made three digits, a colour Hyprland can't read, and
+-- text that isn't a number an error that stopped this file), at most 99.6% (fe): the plugin draws a fully solid bar by
+-- a path without its blur pass, and on an SDR screen that drew nothing (the bars see-through on the Samsung, fine in
+-- HDR); at 99.6% it takes the blurred one (bar_blur below), which draws. shortcut: the 0.4% is one shade at most,
+-- unseen; 100% once the plugin's plain path draws on SDR screens
+local alpha = string.format("%02x", math.min(254, math.floor(math.max(0, math.min(1, tonumber(vars.windowOpacity) or 1)) * 255)))
 -- This bar is the only set of window buttons: GTK apps (LibreWolf too, and any installed later) draw none, as the GTK
 -- button layout has none (agros-welcome: window_buttons); VSCodium's are hidden (window.controlsStyle); Electron and Qt apps
 -- draw none under Hyprland unless they draw their own title bar. Apps that can't hide theirs get no bar from here (a
@@ -54,8 +58,8 @@ function dots.titlebar_height(win)
 end
 hl.config({ plugin = { hyprbars = {
     bar_height                 = height,
-    bar_color                  = "rgba(" .. scheme.surfaceContainer .. alpha .. ")",
-    bar_blur                   = false,  -- (solid, as the windows: hypr-vars.lua)
+    bar_color                  = "rgba(" .. scheme.surface .. alpha .. ")",
+    bar_blur                   = true,  -- (the path that draws: alpha above; behind a 99.6% bar, unseen)
     ["col.text"]               = "rgb(" .. scheme.onSurface .. ")",
     -- Icons are drawn in the same font as the title: Rubik has no Material Symbols codepoints, so they fall through
     bar_text_font              = "Rubik, Material Symbols Rounded",
