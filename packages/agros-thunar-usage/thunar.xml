@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AgrOS' defaults for Thunar (a setting you change is kept in your own thunar.xml over these): the status bar
+     without the size in bytes beside the size (its usage bar's words beside it); the size, file type and name, as
+     Thunar's own -->
+<channel name="thunar" version="1.0">
+  <property name="misc-status-bar-active-info" type="uint" value="13"/>
+</channel>

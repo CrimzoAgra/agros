@@ -2,9 +2,12 @@
  * as a measured drawing: the drive's whole size above the bar, the space used under its filled part and the space free
  * under the rest, each with a line spanning the length it measures (ticks at its ends). Each window follows its own
  * folder (its tabs too), so each shows the drive it's on; the trash, the home drive's (where it is). In the theme's
- * colours (its accent, the warning colour past 90%). Thunar's internals it relies on (a ThunarStatusbar in the window,
+ * colours (its accent, the warning colour past 90%). Thunar's own text kept to one width (the bar's always the same) and
+ * without the free space it ends with (the bar shows it); its space kept where no drive (recent files, network places),
+ * the status bar one height everywhere. Thunar's internals it relies on (a ThunarStatusbar in the window,
  * the window's "current-directory"): when one isn't there, no bar, nothing else changes */
 #include <gtk/gtk.h>
+#include <string.h>
 #include <thunarx/thunarx.h>
 
 typedef struct {
@@ -44,6 +47,32 @@ G_MODULE_EXPORT void agros_usage_place(double x0, double split, double x1, doubl
         if (fx + free_w > x1) ux -= fx + free_w - x1, fx = x1 - free_w;
     }
     *used_x = ux, *free_x = fx;
+}
+
+// Thunar's text without the free space it ends with when nothing's selected ("  |  Free space: 374.9 GB"; its words,
+// free_words, in the language Thunar's in, up to the size; none: the text as it is) (exported: tests/thunar-usage.sh)
+G_MODULE_EXPORT char *agros_usage_trim(const char *text, const char *free_words) {
+    char *mark = g_strconcat("  |  ", free_words, NULL);
+    const char *at = *free_words ? g_strrstr(text, mark) : NULL;
+    g_free(mark);
+    return at ? g_strndup(text, at - text) : g_strdup(text);
+}
+
+static const char *free_words(void) {
+    static char *w;
+    if (!w) {
+        const char *f = g_dgettext("thunar", "Free space: %s"), *s = strstr(f, "%s");
+        w = s ? g_strndup(f, s - f) : g_strdup("");
+    }
+    return w;
+}
+
+// Each text Thunar puts on its status bar, after GTK's shown it: shown again without the free space
+static void trim_text(G_GNUC_UNUSED GtkStatusbar *bar, G_GNUC_UNUSED guint id, const char *text, gpointer label) {
+    if (!text) return;
+    char *t = agros_usage_trim(text, free_words());
+    if (strcmp(t, text)) gtk_label_set_text(label, t);
+    g_free(t);
 }
 
 #define BAR_H 8.0     // the bar's thickness
@@ -145,7 +174,7 @@ static void got_info(GObject *src, GAsyncResult *res, gpointer data) {
             g_free(tip);
             gtk_widget_queue_draw(q->area);
         }
-        gtk_widget_set_visible(q->area, size && avail <= size);
+        else u->size = 0, gtk_widget_set_tooltip_text(q->area, NULL), gtk_widget_queue_draw(q->area);
     }
     if (u && u->pending == q->cancel) u->pending = NULL;
     if (info) g_object_unref(info);
@@ -171,7 +200,9 @@ static void update(GtkWidget *area) {
         g_file_query_filesystem_info_async(loc, G_FILE_ATTRIBUTE_FILESYSTEM_SIZE "," G_FILE_ATTRIBUTE_FILESYSTEM_FREE,
                                            G_PRIORITY_LOW, q->cancel, got_info, q);
     } else {
-        gtk_widget_hide(area);
+        u->size = 0;  // (no bar, its space kept)
+        gtk_widget_set_tooltip_text(area, NULL);
+        gtk_widget_queue_draw(area);
     }
     if (loc) g_object_unref(loc);
     if (dir) g_object_unref(dir);
@@ -206,10 +237,22 @@ static void attach(GtkWidget *window) {
     GParamSpec *p = g_object_class_find_property(G_OBJECT_GET_CLASS(window), "current-directory");
     if (!p || !g_type_is_a(p->value_type, G_TYPE_OBJECT) || !(p->flags & G_PARAM_READABLE)) return;
     gtk_container_foreach(GTK_CONTAINER(window), find_statusbar, &statusbar);
-    if (!statusbar || !GTK_IS_BOX(statusbar)) return;
+    if (!statusbar || !GTK_IS_STATUSBAR(statusbar)) return;
 
-    // Along the status bar: Thunar's text (its own part kept to the width it needs) then the drawing over the rest, as
-    // tall as its two rows of words, two lines and the bar
+    // Thunar's text: one width, whatever it says (a long one cut short), so the bar's the same width in every folder;
+    // without the free space
+    GList *kids = gtk_container_get_children(GTK_CONTAINER(gtk_statusbar_get_message_area(GTK_STATUSBAR(statusbar))));
+    if (kids && GTK_IS_LABEL(kids->data)) {
+        gtk_label_set_ellipsize(kids->data, PANGO_ELLIPSIZE_END);
+        gtk_label_set_width_chars(kids->data, 44);
+        gtk_label_set_max_width_chars(kids->data, 44);
+        gtk_label_set_xalign(kids->data, 0);
+        g_signal_connect_after(statusbar, "text-pushed", G_CALLBACK(trim_text), kids->data);
+    }
+    g_list_free(kids);
+
+    // Along the status bar: Thunar's text then the drawing over the rest, as tall as its two rows of words, two lines
+    // and the bar (with or without a bar to draw)
     GtkWidget *area = gtk_drawing_area_new();
     PangoLayout *probe = words(area, "0");
     int h;
@@ -219,7 +262,6 @@ static void attach(GtkWidget *window) {
     gtk_widget_set_valign(area, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_start(area, 12);
     gtk_widget_set_margin_end(area, 12);
-    gtk_widget_set_no_show_all(area, TRUE);
     GList *own = gtk_container_get_children(GTK_CONTAINER(statusbar));
     for (GList *l = own; l; l = l->next) {
         gboolean expand, fill;
@@ -230,6 +272,7 @@ static void attach(GtkWidget *window) {
     }
     g_list_free(own);
     gtk_box_pack_end(GTK_BOX(statusbar), area, TRUE, TRUE, 0);
+    gtk_widget_show(area);
 
     Usage *u = g_new0(Usage, 1);
     u->window = window;

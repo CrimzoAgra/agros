@@ -180,15 +180,19 @@ def thunar_infobar(colours):
         return
     c = {k: "#" + str(colours.get(k, d)) for k, d in
          (("surfaceContainerLow", "1b1b21"), ("onSurface", "e4e1e9"), ("primary", "bdc4ee"))}
-    # (its buttons off the window's edge, where the theme left Empty Trash; nothing under them, and the status bar
-    # below closer than Caelestia's 15 px, which with the bar's own padding left a wide gap there)
+    # (its buttons off the window's edge, where the theme left Empty Trash; nothing under them; the status bar below
+    # without Caelestia's 15 px above and under it and its 10 px inside: as tall as the usage bar's drawing, a hair
+    # off the window's bottom)
     block = f""".thunar infobar > revealer > box {{
     background-color: {c["surfaceContainerLow"]};
     border-top: 1px solid alpha({c["onSurface"]}, 0.1);
     padding: 8px 16px 0;
 }}
 .thunar statusbar {{
-    margin-top: 4px;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 2px;
+    padding-bottom: 4px;
 }}
 .thunar infobar button {{
     background: alpha({c["primary"]}, 0.15);

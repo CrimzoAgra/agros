@@ -43,6 +43,19 @@ for split, end in ((250, 1000), (980, 1000), (5, 1000), (290, 300)):
 # (the last a short bar nearly full: the two pushed apart, 12 px between them, the free ones at the end)
 want=$'120.0\u00a0GB used\n250 75 575\n980 440 900\n5 0 452\n290 88 200'
 [[ $r == "$want" ]] || fail "the usage bar's words or their places: $r"
+# Thunar's text without the free space at its end (only there: a file named like it kept); a language whose words
+# start with the size (none before it): as it is
+r=$(python3 -I -c '
+import ctypes, sys
+f = ctypes.CDLL(sys.argv[1]).agros_usage_trim
+f.argtypes, f.restype = [ctypes.c_char_p, ctypes.c_char_p], ctypes.c_char_p
+for text, words in (("8 files: 10.3 MiB  |  Free space: 374.9 GB", "Free space: "),
+                    ("\"Free space: x\" selected  |  Free space: 1 GB", "Free space: "),
+                    ("Selection: 2 files: 3 MiB", "Free space: "), ("8 files  |  1 GB free", "")):
+    print(f(text.encode(), words.encode()).decode())
+' "$t/agros-thunar-usage.so")
+want=$'8 files: 10.3 MiB\n"Free space: x" selected\nSelection: 2 files: 3 MiB\n8 files  |  1 GB free'
+[[ $r == "$want" ]] || fail "Thunar's text not without its free space: $r"
 grep -q 'g_file_has_uri_scheme(loc, "trash")' "$here/packages/agros-thunar-usage/thunar-usage.c" ||
     fail "no usage bar in the trash (the home drive's)"
 echo "ok thunar-usage"
