@@ -1,60 +1,161 @@
-/* Thunar: a bar along each window's status bar, after Thunar's own text, showing how full the folder's drive is, with
- * its sizes on it ("120 GB used of 500 GB · 380 GB free"). Each window follows its own folder (its tabs too), so
- * each shows the drive it's on; the trash, the home drive's (where it is). GTK's level bar, coloured by the theme (the
- * warning colour past 90%). Thunar's internals it relies on (a ThunarStatusbar in the window, the window's
- * "current-directory"): when one isn't there, no bar, nothing else changes */
+/* Thunar: a bar along each window's status bar, after Thunar's own text, showing how full the folder's drive is, drawn
+ * as a measured drawing: the drive's whole size above the bar, the space used under its filled part and the space free
+ * under the rest, each with a line spanning the length it measures (ticks at its ends). Each window follows its own
+ * folder (its tabs too), so each shows the drive it's on; the trash, the home drive's (where it is). In the theme's
+ * colours (its accent, the warning colour past 90%). Thunar's internals it relies on (a ThunarStatusbar in the window,
+ * the window's "current-directory"): when one isn't there, no bar, nothing else changes */
 #include <gtk/gtk.h>
 #include <thunarx/thunarx.h>
 
 typedef struct {
-    GtkWidget *window, *box, *label;
+    GtkWidget *window;
     guint timer, gen;
     gboolean gone;
+    guint64 used, size;
     GCancellable *pending;  // (the query not finished yet, its Query's: a tick waits for it)
 } Usage;
 
 typedef struct {
-    GtkWidget *bar;
+    GtkWidget *area;
     guint gen;
     GCancellable *cancel;
 } Query;
 
-// The sizes on the bar (exported: tests/thunar-usage.sh)
-G_MODULE_EXPORT char *agros_usage_text(guint64 used, guint64 size) {
-    char *u = g_format_size(used), *s = g_format_size(size), *f = g_format_size(size - used);
-    char *text = g_strdup_printf("%s used of %s \u00b7 %s free", u, s, f);
-    g_free(u), g_free(s), g_free(f);
+// One measure's words, a size and what it is: "120.9 GB used" (exported: tests/thunar-usage.sh)
+G_MODULE_EXPORT char *agros_usage_label(guint64 bytes, const char *what) {
+    char *s = g_format_size(bytes), *text = g_strdup_printf("%s %s", s, what);
+    g_free(s);
     return text;
+}
+
+// Where the used and free words go under the bar: each centred under its part, kept inside the bar's ends and apart
+// from each other (a nearly full or nearly empty drive: one part too short for its words), the used ones on the left
+// (exported: tests/thunar-usage.sh)
+G_MODULE_EXPORT void agros_usage_place(double x0, double split, double x1, double used_w, double free_w, double gap,
+                                       double *used_x, double *free_x) {
+    double ux = (x0 + split) / 2 - used_w / 2, fx = (split + x1) / 2 - free_w / 2;
+    if (ux < x0) ux = x0;
+    if (fx + free_w > x1) fx = x1 - free_w;
+    if (ux + used_w + gap > fx) {
+        // (overlapping: pushed apart around the point between them, then kept inside the ends)
+        double mid = (ux + used_w + fx) / 2;
+        ux = mid - gap / 2 - used_w, fx = mid + gap / 2;
+        if (ux < x0) fx += x0 - ux, ux = x0;
+        if (fx + free_w > x1) ux -= fx + free_w - x1, fx = x1 - free_w;
+    }
+    *used_x = ux, *free_x = fx;
+}
+
+#define BAR_H 8.0     // the bar's thickness
+#define TICK 4.0      // a measuring line's end ticks
+#define GAP 3.0       // between a line and the bar, and a line and its words
+#define SIDE 2.0      // the drawing's own margin, so the ends' ticks and round caps aren't cut
+
+static PangoLayout *words(GtkWidget *w, const char *text) {
+    PangoLayout *l = gtk_widget_create_pango_layout(w, text);
+    PangoAttrList *attrs = pango_attr_list_new();
+    pango_attr_list_insert(attrs, pango_attr_scale_new(0.85));
+    pango_layout_set_attributes(l, attrs);
+    pango_attr_list_unref(attrs);
+    return l;
+}
+
+// A measuring line from x0 to x1 at y, its end ticks pointing at the bar (dir: +1 down, -1 up)
+static void measure(cairo_t *cr, double x0, double x1, double y, double dir) {
+    cairo_move_to(cr, x0 + 0.5, y + dir * TICK), cairo_line_to(cr, x0 + 0.5, y + 0.5);
+    cairo_line_to(cr, x1 - 0.5, y + 0.5), cairo_line_to(cr, x1 - 0.5, y + dir * TICK);
+    cairo_stroke(cr);
+}
+
+static void put(cairo_t *cr, PangoLayout *l, double x, double y) {
+    cairo_move_to(cr, x, y);
+    pango_cairo_show_layout(cr, l);
+}
+
+static gboolean draw(GtkWidget *w, cairo_t *cr, gpointer data) {
+    Usage *u = data;
+    if (!u->size) return FALSE;
+    GtkStyleContext *ctx = gtk_widget_get_style_context(w);
+    GdkRGBA fg, fill;
+    gtk_style_context_get_color(ctx, gtk_style_context_get_state(ctx), &fg);
+    double frac = (double)u->used / u->size;
+    // (the theme's names for them: adw-gtk3's accent_bg_color and warning_bg_color, Adwaita's accent_color and
+    // warning_color; none: the text's colour)
+    const char *names[] = {frac > 0.9 ? "warning_bg_color" : "accent_bg_color", frac > 0.9 ? "warning_color" : "accent_color"};
+    if (!gtk_style_context_lookup_color(ctx, names[0], &fill) && !gtk_style_context_lookup_color(ctx, names[1], &fill))
+        fill = fg;
+
+    char *t_s = agros_usage_label(u->size, "total"), *u_s = agros_usage_label(u->used, "used"),
+         *f_s = agros_usage_label(u->size - u->used, "free");
+    PangoLayout *total = words(w, t_s), *used = words(w, u_s), *avail = words(w, f_s);
+    g_free(t_s), g_free(u_s), g_free(f_s);
+    int tw, th, uw, uh, fw, fh;
+    pango_layout_get_pixel_size(total, &tw, &th);
+    pango_layout_get_pixel_size(used, &uw, &uh);
+    pango_layout_get_pixel_size(avail, &fw, &fh);
+
+    double x0 = SIDE, x1 = gtk_widget_get_allocated_width(w) - SIDE, split = x0 + (x1 - x0) * frac;
+    // Top to bottom: the total's words, its line, the bar, the used and free lines, their words
+    double top_line = th + GAP, bar_y = top_line + TICK + GAP, low_line = bar_y + BAR_H + GAP + TICK, low_words = low_line + GAP;
+
+    // The bar: its empty part faint, its filled part in the accent (round ends, the fill cut to them)
+    double r = BAR_H / 2;
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x0 + r, bar_y + r, r, G_PI / 2, 3 * G_PI / 2);
+    cairo_arc(cr, x1 - r, bar_y + r, r, 3 * G_PI / 2, G_PI / 2);
+    cairo_close_path(cr);
+    cairo_save(cr);
+    cairo_clip_preserve(cr);
+    cairo_set_source_rgba(cr, fg.red, fg.green, fg.blue, 0.15);
+    cairo_fill(cr);
+    gdk_cairo_set_source_rgba(cr, &fill);
+    cairo_rectangle(cr, x0, bar_y, split - x0, BAR_H);
+    cairo_fill(cr);
+    cairo_restore(cr);
+
+    // The lines, fainter than the words; the used and free ones meeting at the fill's end (one tick each side of it)
+    cairo_set_line_width(cr, 1);
+    cairo_set_source_rgba(cr, fg.red, fg.green, fg.blue, 0.6);
+    measure(cr, x0, x1, top_line, 1);
+    if (split - x0 >= 2) measure(cr, x0, split, low_line, -1);
+    if (x1 - split >= 2) measure(cr, split, x1, low_line, -1);
+
+    double ux, fx;
+    agros_usage_place(x0, split, x1, uw, fw, 12, &ux, &fx);
+    cairo_set_source_rgba(cr, fg.red, fg.green, fg.blue, 0.85);
+    put(cr, total, (x0 + x1) / 2 - tw / 2.0, 0);
+    put(cr, used, ux, low_words);
+    put(cr, avail, fx, low_words);
+    g_object_unref(total), g_object_unref(used), g_object_unref(avail);
+    return FALSE;
 }
 
 static void got_info(GObject *src, GAsyncResult *res, gpointer data) {
     Query *q = data;
-    Usage *u = g_object_get_data(G_OBJECT(q->bar), "agros-usage");
+    Usage *u = g_object_get_data(G_OBJECT(q->area), "agros-usage");
     GFileInfo *info = g_file_query_filesystem_info_finish(G_FILE(src), res, NULL);
     if (u && !u->gone && q->gen == u->gen) {  // (an older query, finished after a newer one, dropped)
         guint64 size = info ? g_file_info_get_attribute_uint64(info, G_FILE_ATTRIBUTE_FILESYSTEM_SIZE) : 0;
         guint64 avail = info ? g_file_info_get_attribute_uint64(info, G_FILE_ATTRIBUTE_FILESYSTEM_FREE) : 0;
         if (size && avail <= size) {
             // (used as size - free: the same free space Thunar's text shows beside it)
-            guint64 used = size - avail;
-            double frac = (double)used / size;
-            char *text = agros_usage_text(used, size), *tip = g_strdup_printf("%.0f%% used", frac * 100);
-            gtk_level_bar_set_value(GTK_LEVEL_BAR(q->bar), frac);
-            gtk_label_set_text(GTK_LABEL(u->label), text);
-            gtk_widget_set_tooltip_text(u->box, tip);
-            g_free(text), g_free(tip);
+            u->used = size - avail, u->size = size;
+            char *tip = g_strdup_printf("%.0f%% used", 100.0 * u->used / size);
+            gtk_widget_set_tooltip_text(q->area, tip);
+            g_free(tip);
+            gtk_widget_queue_draw(q->area);
         }
-        gtk_widget_set_visible(u->box, size && avail <= size);
+        gtk_widget_set_visible(q->area, size && avail <= size);
     }
     if (u && u->pending == q->cancel) u->pending = NULL;
     if (info) g_object_unref(info);
     g_object_unref(q->cancel);
-    g_object_unref(q->bar);
+    g_object_unref(q->area);
     g_free(q);
 }
 
-static void update(GtkWidget *bar) {
-    Usage *u = g_object_get_data(G_OBJECT(bar), "agros-usage");
+static void update(GtkWidget *area) {
+    Usage *u = g_object_get_data(G_OBJECT(area), "agros-usage");
     GObject *dir = NULL;
     u->gen++;
     // (a change of folder: the one still asked about, on a drive that may hang, dropped for the new one)
@@ -66,11 +167,11 @@ static void update(GtkWidget *bar) {
     // Only folders on a drive: no size for recent files, network places
     if (loc && g_file_is_native(loc)) {
         Query *q = g_new(Query, 1);
-        q->bar = g_object_ref(bar), q->gen = u->gen, q->cancel = u->pending = g_cancellable_new();
+        q->area = g_object_ref(area), q->gen = u->gen, q->cancel = u->pending = g_cancellable_new();
         g_file_query_filesystem_info_async(loc, G_FILE_ATTRIBUTE_FILESYSTEM_SIZE "," G_FILE_ATTRIBUTE_FILESYSTEM_FREE,
                                            G_PRIORITY_LOW, q->cancel, got_info, q);
     } else {
-        gtk_widget_hide(u->box);
+        gtk_widget_hide(area);
     }
     if (loc) g_object_unref(loc);
     if (dir) g_object_unref(dir);
@@ -78,14 +179,14 @@ static void update(GtkWidget *bar) {
 
 // Every 5 seconds while the window is on screen (files copied in or deleted), besides each change of folder; not while
 // the last one hasn't answered (a hung network mount: they'd pile up in GIO's threads)
-static gboolean tick(gpointer bar) {
-    Usage *u = g_object_get_data(G_OBJECT(bar), "agros-usage");
-    if (gtk_widget_get_mapped(u->window) && !u->pending) update(bar);
+static gboolean tick(gpointer area) {
+    Usage *u = g_object_get_data(G_OBJECT(area), "agros-usage");
+    if (gtk_widget_get_mapped(u->window) && !u->pending) update(area);
     return G_SOURCE_CONTINUE;
 }
 
-static void bar_destroyed(GtkWidget *bar, G_GNUC_UNUSED gpointer data) {
-    Usage *u = g_object_get_data(G_OBJECT(bar), "agros-usage");
+static void area_destroyed(GtkWidget *area, G_GNUC_UNUSED gpointer data) {
+    Usage *u = g_object_get_data(G_OBJECT(area), "agros-usage");
     if (u->timer) g_source_remove(u->timer), u->timer = 0;
     if (u->pending) g_cancellable_cancel(u->pending), u->pending = NULL;
     u->gone = TRUE;
@@ -107,49 +208,18 @@ static void attach(GtkWidget *window) {
     gtk_container_foreach(GTK_CONTAINER(window), find_statusbar, &statusbar);
     if (!statusbar || !GTK_IS_BOX(statusbar)) return;
 
-    GtkWidget *bar = gtk_level_bar_new();
-    // Default offsets are a battery's (low is bad): here past 90% is, in the theme's warning colour ("low"). Adwaita's
-    // and adw-gtk3's CSS paint every filled block in the accent colour after their .low rule, so .low is restated
-    static GtkCssProvider *css;
-    if (!css) {
-        // (the theme's name for it: adw-gtk3's warning_bg_color, Adwaita's warning_color)
-        GdkRGBA c;
-        const char *name = gtk_style_context_lookup_color(gtk_widget_get_style_context(window), "warning_bg_color", &c)
-                               ? "warning_bg_color" : "warning_color";
-        // (and the bar tall enough for its sizes on it, readable over the filled part and the empty one alike)
-        char *rule = g_strdup_printf("levelbar.agros-usage block.low:not(.empty) "
-                                     "{ background-color: @%s; border-color: @%s; }"
-                                     "levelbar.agros-usage.horizontal trough, levelbar.agros-usage.horizontal trough > block "
-                                     "{ min-height: 18px; border-radius: 9px; }"
-                                     "label.agros-usage { font-size: smaller; "
-                                     "text-shadow: 0 0 2px rgba(0,0,0,0.9), 0 0 4px rgba(0,0,0,0.7); }", name, name);
-        css = gtk_css_provider_new();
-        gtk_css_provider_load_from_data(css, rule, -1, NULL);
-        g_free(rule);
-        gtk_style_context_add_provider_for_screen(gtk_widget_get_screen(window), GTK_STYLE_PROVIDER(css),
-                                                  GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    }
-    gtk_style_context_add_class(gtk_widget_get_style_context(bar), "agros-usage");
-    gtk_level_bar_remove_offset_value(GTK_LEVEL_BAR(bar), GTK_LEVEL_BAR_OFFSET_LOW);
-    gtk_level_bar_remove_offset_value(GTK_LEVEL_BAR(bar), GTK_LEVEL_BAR_OFFSET_HIGH);
-    gtk_level_bar_remove_offset_value(GTK_LEVEL_BAR(bar), GTK_LEVEL_BAR_OFFSET_FULL);
-    gtk_level_bar_add_offset_value(GTK_LEVEL_BAR(bar), GTK_LEVEL_BAR_OFFSET_HIGH, 0.9);
-    gtk_level_bar_add_offset_value(GTK_LEVEL_BAR(bar), GTK_LEVEL_BAR_OFFSET_LOW, 1.0);
-    gtk_widget_set_size_request(bar, 120, -1);
-    gtk_widget_set_valign(bar, GTK_ALIGN_CENTER);
-    // Along the status bar: Thunar's text (its own part kept to the width it needs) then the bar over the rest, its
-    // sizes in its middle
-    GtkWidget *box = gtk_overlay_new(), *label = gtk_label_new(NULL);
-    gtk_widget_set_margin_start(box, 12);
-    gtk_widget_set_margin_end(box, 12);
-    gtk_container_add(GTK_CONTAINER(box), bar);
-    gtk_style_context_add_class(gtk_widget_get_style_context(label), "agros-usage");
-    gtk_widget_set_halign(label, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(label, GTK_ALIGN_CENTER);
-    gtk_overlay_add_overlay(GTK_OVERLAY(box), label);
-    gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(box), label, TRUE);
-    gtk_widget_show_all(box);
-    gtk_widget_set_no_show_all(box, TRUE);
+    // Along the status bar: Thunar's text (its own part kept to the width it needs) then the drawing over the rest, as
+    // tall as its two rows of words, two lines and the bar
+    GtkWidget *area = gtk_drawing_area_new();
+    PangoLayout *probe = words(area, "0");
+    int h;
+    pango_layout_get_pixel_size(probe, NULL, &h);
+    g_object_unref(probe);
+    gtk_widget_set_size_request(area, 200, (int)(2 * h + 4 * GAP + 2 * TICK + BAR_H + 1));
+    gtk_widget_set_valign(area, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_start(area, 12);
+    gtk_widget_set_margin_end(area, 12);
+    gtk_widget_set_no_show_all(area, TRUE);
     GList *own = gtk_container_get_children(GTK_CONTAINER(statusbar));
     for (GList *l = own; l; l = l->next) {
         gboolean expand, fill;
@@ -159,15 +229,16 @@ static void attach(GtkWidget *window) {
         gtk_box_set_child_packing(GTK_BOX(statusbar), l->data, FALSE, fill, padding, type);
     }
     g_list_free(own);
-    gtk_box_pack_end(GTK_BOX(statusbar), box, TRUE, TRUE, 0);
+    gtk_box_pack_end(GTK_BOX(statusbar), area, TRUE, TRUE, 0);
 
     Usage *u = g_new0(Usage, 1);
-    u->window = window, u->box = box, u->label = label;
-    g_object_set_data_full(G_OBJECT(bar), "agros-usage", u, g_free);
-    g_signal_connect(bar, "destroy", G_CALLBACK(bar_destroyed), NULL);
-    g_signal_connect_object(window, "notify::current-directory", G_CALLBACK(update), bar, G_CONNECT_SWAPPED);
-    u->timer = g_timeout_add_seconds(5, tick, bar);
-    update(bar);
+    u->window = window;
+    g_object_set_data_full(G_OBJECT(area), "agros-usage", u, g_free);
+    g_signal_connect(area, "draw", G_CALLBACK(draw), u);
+    g_signal_connect(area, "destroy", G_CALLBACK(area_destroyed), NULL);
+    g_signal_connect_object(window, "notify::current-directory", G_CALLBACK(update), area, G_CONNECT_SWAPPED);
+    u->timer = g_timeout_add_seconds(5, tick, area);
+    update(area);
 }
 
 static gboolean on_map(G_GNUC_UNUSED GSignalInvocationHint *hint, G_GNUC_UNUSED guint n, const GValue *params,

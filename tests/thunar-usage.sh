@@ -26,15 +26,23 @@ for p in sys.argv[2:]:
     /a/png /a.png/j /a/k.png.txt)
 want=$'/a/b.png 1\n/a/B.JPG 1\n/a/c.jpeg 1\n/a/d.webp 1\n/a/e.tif 1\n/a/f.tiff 1\n/a/g.gif 1\n/a/h.svg 0\n/a/i.bmp 0\n/a/png 0\n/a.png/j 0\n/a/k.png.txt 0'
 [[ $r == "$want" ]] || fail "Set as wallpaper offered for the wrong files: $r"
-# The usage bar's sizes beside it: used of the whole, then free (the free as the whole less the used)
+# The usage bar's words (a size and what it is; GLib's size has a no-break space before the unit), and where the used
+# and free ones go: centred under their parts, kept inside the bar's ends and apart (a nearly full drive)
 r=$(LC_ALL=C python3 -I -c '
 import ctypes, sys
-f = ctypes.CDLL(sys.argv[1]).agros_usage_text
-f.argtypes, f.restype = [ctypes.c_uint64, ctypes.c_uint64], ctypes.c_char_p
-print(f(120 * 10**9, 500 * 10**9).decode())
+lib = ctypes.CDLL(sys.argv[1])
+lib.agros_usage_label.argtypes, lib.agros_usage_label.restype = [ctypes.c_uint64, ctypes.c_char_p], ctypes.c_char_p
+print(lib.agros_usage_label(120 * 10**9, b"used").decode())
+d = ctypes.c_double
+lib.agros_usage_place.argtypes = [d, d, d, d, d, d, ctypes.POINTER(d), ctypes.POINTER(d)]
+for split, end in ((250, 1000), (980, 1000), (5, 1000), (290, 300)):
+    u, f = d(), d()
+    lib.agros_usage_place(0, split, end, 100, 100, 12, ctypes.byref(u), ctypes.byref(f))
+    print(split, round(u.value), round(f.value))
 ' "$t/agros-thunar-usage.so")
-# (GLib's size: a no-break space before the unit)
-[[ $r == $'120.0\u00a0GB used of 500.0\u00a0GB \u00b7 380.0\u00a0GB free' ]] || fail "the usage bar's sizes: $r"
+# (the last a short bar nearly full: the two pushed apart, 12 px between them, the free ones at the end)
+want=$'120.0\u00a0GB used\n250 75 575\n980 440 900\n5 0 452\n290 88 200'
+[[ $r == "$want" ]] || fail "the usage bar's words or their places: $r"
 grep -q 'g_file_has_uri_scheme(loc, "trash")' "$here/packages/agros-thunar-usage/thunar-usage.c" ||
     fail "no usage bar in the trash (the home drive's)"
 echo "ok thunar-usage"
