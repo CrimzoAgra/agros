@@ -1,5 +1,5 @@
 /* Thunar: a bar along each window's status bar, after Thunar's own text, showing how full the folder's drive is, with
- * its sizes beside it ("120 GB used of 500 GB · 380 GB free"). Each window follows its own folder (its tabs too), so
+ * its sizes on it ("120 GB used of 500 GB · 380 GB free"). Each window follows its own folder (its tabs too), so
  * each shows the drive it's on; the trash, the home drive's (where it is). GTK's level bar, coloured by the theme (the
  * warning colour past 90%). Thunar's internals it relies on (a ThunarStatusbar in the window, the window's
  * "current-directory"): when one isn't there, no bar, nothing else changes */
@@ -19,7 +19,7 @@ typedef struct {
     GCancellable *cancel;
 } Query;
 
-// The sizes beside the bar (exported: tests/thunar-usage.sh)
+// The sizes on the bar (exported: tests/thunar-usage.sh)
 G_MODULE_EXPORT char *agros_usage_text(guint64 used, guint64 size) {
     char *u = g_format_size(used), *s = g_format_size(size), *f = g_format_size(size - used);
     char *text = g_strdup_printf("%s used of %s \u00b7 %s free", u, s, f);
@@ -116,8 +116,13 @@ static void attach(GtkWidget *window) {
         GdkRGBA c;
         const char *name = gtk_style_context_lookup_color(gtk_widget_get_style_context(window), "warning_bg_color", &c)
                                ? "warning_bg_color" : "warning_color";
+        // (and the bar tall enough for its sizes on it, readable over the filled part and the empty one alike)
         char *rule = g_strdup_printf("levelbar.agros-usage block.low:not(.empty) "
-                                     "{ background-color: @%s; border-color: @%s; }", name, name);
+                                     "{ background-color: @%s; border-color: @%s; }"
+                                     "levelbar.agros-usage.horizontal trough, levelbar.agros-usage.horizontal trough > block "
+                                     "{ min-height: 18px; border-radius: 9px; }"
+                                     "label.agros-usage { font-size: smaller; "
+                                     "text-shadow: 0 0 2px rgba(0,0,0,0.9), 0 0 4px rgba(0,0,0,0.7); }", name, name);
         css = gtk_css_provider_new();
         gtk_css_provider_load_from_data(css, rule, -1, NULL);
         g_free(rule);
@@ -133,12 +138,16 @@ static void attach(GtkWidget *window) {
     gtk_widget_set_size_request(bar, 120, -1);
     gtk_widget_set_valign(bar, GTK_ALIGN_CENTER);
     // Along the status bar: Thunar's text (its own part kept to the width it needs) then the bar over the rest, its
-    // sizes after it
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *label = gtk_label_new(NULL);
+    // sizes in its middle
+    GtkWidget *box = gtk_overlay_new(), *label = gtk_label_new(NULL);
     gtk_widget_set_margin_start(box, 12);
     gtk_widget_set_margin_end(box, 12);
-    gtk_box_pack_start(GTK_BOX(box), bar, TRUE, TRUE, 0);
-    gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+    gtk_container_add(GTK_CONTAINER(box), bar);
+    gtk_style_context_add_class(gtk_widget_get_style_context(label), "agros-usage");
+    gtk_widget_set_halign(label, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(label, GTK_ALIGN_CENTER);
+    gtk_overlay_add_overlay(GTK_OVERLAY(box), label);
+    gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(box), label, TRUE);
     gtk_widget_show_all(box);
     gtk_widget_set_no_show_all(box, TRUE);
     GList *own = gtk_container_get_children(GTK_CONTAINER(statusbar));
