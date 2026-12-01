@@ -274,42 +274,68 @@ librewolf_setup() {
         touch "$prof/.dotfiles-imported"
         echo "LibreWolf settings applied."
     fi
-    # Its theme downloaded: offline at the first login, tried again at the next (it was never tried again), failing a
-    # third login in a row said and counted as done, as VSCodium's step
+    # Its theme and extensions downloaded: offline at the first login, tried again at the next (it was never tried
+    # again), failing a third login in a row said and counted as done, as VSCodium's step
     local tries="$st/librewolf-theme-failed"
-    librewolf_theme "$prof" && { rm -f "$tries"; return 0; }
+    librewolf_addons "$prof" && { rm -f "$tries"; return 0; }
     (($("$helpers/fail-streak" "$tries") < 3)) && return 1
-    echo "!! The Lagoon theme didn't download three logins in a row: pick it in LibreWolf's settings, Appearance"
+    echo "!! LibreWolf's theme or extensions didn't download three logins in a row: add them in LibreWolf (Add-ons and themes)"
     rm -f "$tries"
 }
 
-# The Lagoon theme settings.js picks (Mozilla's, on addons.mozilla.org; not part of LibreWolf): put in the profile's
-# extensions folder and allowed from there (extensions.autoDisableScopes), registered by one start, then made the theme
-# in use (one appearing that way comes in turned off, and extensions.activeThemeID alone doesn't turn it on)
-librewolf_theme() {
-    local prof=$1 id=nova-lagoon@mozilla.org pid
-    grep -q "\"$id\"" "$prof/extensions.json" 2>/dev/null && return 0
+# What a new profile gets from addons.mozilla.org (not part of LibreWolf, which brings uBlock Origin by its own
+# policy): each by its id, then its name there. The Lagoon theme settings.js picks, then the extensions: I don't care
+# about cookies, SponsorBlock, BlockTube, Dark Reader, Return YouTube Dislike
+LIBREWOLF_THEME=nova-lagoon@mozilla.org
+LIBREWOLF_ADDONS=(
+    "nova-lagoon@mozilla.org nova-lagoon"
+    "jid1-KKzOGWgsW3Ao4Q@jetpack i-dont-care-about-cookies"
+    "sponsorBlocker@ajay.app sponsorblock"
+    "{58204f8b-01c2-4bbc-98f8-9a90458fd9ef} blocktube"
+    "addon@darkreader.org darkreader"
+    "{762f9885-5a13-4abd-9c77-433dcd38b8fd} return-youtube-dislikes"
+)
+# Each one the profile hasn't got put in its extensions folder and allowed from there (extensions.autoDisableScopes),
+# all registered by one start, then Lagoon made the theme in use (one appearing that way comes in turned off, and
+# extensions.activeThemeID alone doesn't turn it on). One that didn't download fails the step (tried again at the next
+# login); one removed after the step is done stays removed
+librewolf_addons() {
+    local prof=$1 entry id slug pid all failed=0 got=()
     mkdir -p "$prof/extensions"
-    curl -sfL --max-time 60 -o "$prof/extensions/$id.xpi" \
-        https://addons.mozilla.org/firefox/downloads/latest/nova-lagoon/latest.xpi ||
-        { rm -f "$prof/extensions/$id.xpi"; echo "!! The Lagoon theme didn't download (offline?): tried again at the next login"; return 1; }
+    for entry in "${LIBREWOLF_ADDONS[@]}"; do
+        read -r id slug <<<"$entry"
+        grep -qF "\"$id\"" "$prof/extensions.json" 2>/dev/null && continue
+        if curl -sfL --max-time 60 -o "$prof/extensions/$id.xpi" "https://addons.mozilla.org/firefox/downloads/latest/$slug/latest.xpi"; then
+            got+=("$id")
+        else
+            rm -f "$prof/extensions/$id.xpi"
+            failed=1
+            echo "!! LibreWolf's $slug didn't download (offline?): tried again at the next login"
+        fi
+    done
+    ((${#got[@]})) || return "$failed"
     echo 'user_pref("extensions.autoDisableScopes", 14);' >>"$prof/prefs.js"
     librewolf --headless about:blank >/dev/null 2>&1 &
     pid=$!
     for _ in $(seq 30); do
         sleep 1
-        grep -q "\"$id\"" "$prof/extensions.json" 2>/dev/null && break
+        all=1
+        for id in "${got[@]}"; do grep -qF "\"$id\"" "$prof/extensions.json" 2>/dev/null || { all=0; break; }; done
+        ((all)) && break
     done
     sleep 2
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-    # Lagoon the one theme on (json-edit: replaced whole, never left half-written); not listed: left as it is
-    [[ -s $prof/extensions.json ]] && "$helpers/json-edit" "$prof/extensions.json" --arg id "$id" '
-        if any(.addons[]; .type == "theme" and .id == $id) | not then error("Lagoon not installed") else . end
-        | .addons |= map(if .type == "theme" then .active = (.id == $id) | .userDisabled = (.id != $id) else . end)' \
-        2>/dev/null || echo "!! The Lagoon theme isn't turned on: pick it in LibreWolf's settings, Appearance"
-    # The add-on startup cache still names the old theme, and LibreWolf draws that one (Lagoon only listed as on):
-    # without it LibreWolf rebuilds it from extensions.json
-    rm -f "$prof/addonStartup.json.lz4"
+    if [[ " ${got[*]} " == *" $LIBREWOLF_THEME "* ]]; then
+        # Lagoon the one theme on (json-edit: replaced whole, never left half-written); not listed: left as it is
+        [[ -s $prof/extensions.json ]] && "$helpers/json-edit" "$prof/extensions.json" --arg id "$LIBREWOLF_THEME" '
+            if any(.addons[]; .type == "theme" and .id == $id) | not then error("Lagoon not installed") else . end
+            | .addons |= map(if .type == "theme" then .active = (.id == $id) | .userDisabled = (.id != $id) else . end)' \
+            2>/dev/null || echo "!! The Lagoon theme isn't turned on: pick it in LibreWolf's settings, Appearance"
+        # The add-on startup cache still names the old theme, and LibreWolf draws that one (Lagoon only listed as on):
+        # without it LibreWolf rebuilds it from extensions.json
+        rm -f "$prof/addonStartup.json.lz4"
+    fi
+    return "$failed"
 }
 
 # VSCodium's extensions (Claude Code's among them: its CLI is ~/.local/bin/claude), then Claude Code's plugins and its

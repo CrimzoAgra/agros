@@ -48,4 +48,7 @@ package() {
     install -d "$pkgdir/usr/lib/systemd/user/graphical-session-pre.target.wants"
     ln -s ../caelestia-prepare.service \
         "$pkgdir/usr/lib/systemd/user/graphical-session-pre.target.wants/caelestia-prepare.service"
+    # Thunar's and the file services' wording in US English on another English: "Trash" (us-wording)
+    install -Dm644 "$startdir/thunar-us-wording.conf" "$pkgdir/usr/lib/systemd/user/thunar.service.d/agros-us-wording.conf"
+    install -Dm644 "$startdir/gvfs-us-wording.conf" "$pkgdir/usr/lib/systemd/user/gvfs-daemon.service.d/agros-us-wording.conf"
 }

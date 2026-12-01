@@ -1128,7 +1128,8 @@ helper a package update just brought works before `agros-links` has linked it), 
   an answer (its Stop hook, added to `~/.claude/settings.json` by `agros-welcome` too)
 - **`.local/share/firefox/`**: the LibreWolf settings Firefox Sync doesn't carry (`settings.js`: privacy, new tab,
   theme, toolbar layout, sidebar; add a `user_pref` line to keep another; its values refreshed from your profile by
-  `dotfiles-sync`), the Lagoon theme with the Linux system theme off (a new profile gets Lagoon installed from
+  `dotfiles-sync`), the Lagoon theme with the Linux system theme off (a new profile gets Lagoon, and the extensions
+  I don't care about cookies, SponsorBlock, BlockTube, Dark Reader and Return YouTube Dislike, installed from
   addons.mozilla.org by `agros-welcome`; its backgrounds made black over it by `amoled-apps` while AMOLED is on), and the
   new tab's background picture (`newtab-wallpaper.png`: the fox and stars over black waves). Your bookmarks
   aren't here: they travel in your LibreWolf profile on the pen drive (`agros-personal`).

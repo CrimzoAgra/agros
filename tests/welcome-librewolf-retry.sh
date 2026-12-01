@@ -26,13 +26,22 @@ run && fail "offline a second login in a row, the LibreWolf step counted as done
 [[ $(applied) == 1 ]] || fail "LibreWolf's settings applied again on the retry"
 run || fail "the theme failing a third login in a row not counted as done"
 
-# Online: downloaded, registered by LibreWolf's start (its extensions.json), then the theme in use
-printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo xpi >"$2"; exit 0; }; shift; done\nexit 1\n' >"$sb/curl"
-printf '#!/bin/sh\necho %s >%q\n' \
-    "'{\"addons\":[{\"id\":\"default-theme@mozilla.org\",\"type\":\"theme\",\"active\":true},{\"id\":\"nova-lagoon@mozilla.org\",\"type\":\"theme\",\"active\":false}]}'" \
-    "$prof/extensions.json" >"$sb/librewolf"
+# Online: the theme and the extensions downloaded (by their names on addons.mozilla.org, each saved under its id),
+# registered by LibreWolf's start (its extensions.json), then the theme in use
+printf '#!/bin/sh\necho "$*" >>%q\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo xpi >"$2"; exit 0; }; shift; done\nexit 1\n' "$t/curl.log" >"$sb/curl"
+ids=(nova-lagoon@mozilla.org jid1-KKzOGWgsW3Ao4Q@jetpack sponsorBlocker@ajay.app '{58204f8b-01c2-4bbc-98f8-9a90458fd9ef}'
+    addon@darkreader.org '{762f9885-5a13-4abd-9c77-433dcd38b8fd}')
+addons=$(jq -cn --args '{addons: ([{id: "default-theme@mozilla.org", type: "theme", active: true}]
+    + [$ARGS.positional[] | {id: ., type: (if . == "nova-lagoon@mozilla.org" then "theme" else "extension" end), active: false}])}' "${ids[@]}")
+printf '#!/bin/sh\necho %q >%q\n' "$addons" "$prof/extensions.json" >"$sb/librewolf"
+SECONDS=0
 run || fail "online, the LibreWolf step failed"
-[[ -s $prof/extensions/nova-lagoon@mozilla.org.xpi ]] || fail "the theme not put in the profile"
+((SECONDS < 20)) || fail "the step waited out its 30 s for add-ons LibreWolf had registered"
+for id in "${ids[@]}"; do [[ -s $prof/extensions/$id.xpi ]] || fail "$id not put in the profile"; done
+for name in nova-lagoon i-dont-care-about-cookies sponsorblock blocktube darkreader return-youtube-dislikes; do
+    grep -q "addons.mozilla.org/firefox/downloads/latest/$name/latest.xpi" "$t/curl.log" || fail "$name not downloaded from addons.mozilla.org"
+done
+! grep -qi pixiv "$t/curl.log" || fail "BetterPixiv shipped"
 [[ $(jq -r '.addons[] | select(.active) | .id' "$prof/extensions.json") == nova-lagoon@mozilla.org ]] ||
     fail "the theme not the one in use: $(cat "$prof/extensions.json")"
 [[ $(applied) == 1 ]] || fail "LibreWolf's settings applied again once the theme came"

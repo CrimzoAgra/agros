@@ -1,0 +1,5 @@
+#!/bin/sh
+# thunar: Thunar with US English wording on an English other than US ("Trash", not en_GB's "Wastebasket": us-wording).
+# Ahead of /usr/bin in PATH, for the launcher, the file manager key, xdg-open and the apps that open a folder. Opened
+# through D-Bus instead, its service's drop-in does the same (agros-scripts)
+exec "$(dirname "$(readlink -f "$0")")/us-wording" /usr/bin/thunar "$@"

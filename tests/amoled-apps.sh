@@ -22,7 +22,7 @@ def apply_colours(colours, mode):
         json.dump({"colours": colours, "mode": mode, "config": get_config(), "terms": gen_sequences(colours)}, f)
 P
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
-run() { rm -f "$t/out"; HOME=$t/home OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
+run() { rm -f "$t/out"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
 run dark
 [[ -f $t/out ]] || fail "unset AMOLED in dark mode: the apps not themed again"
 got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
@@ -86,9 +86,23 @@ cmp -s "$p/chrome/userChrome.css" "$t/uc.orig" || fail "LibreWolf's userChrome.c
 q=$t/home/.config/librewolf/librewolf/new.default
 mkdir -p "$q" "$t/home/.local/state/caelestia"
 : >"$q/prefs.js"
-lw() { echo "{\"mode\": \"$1\"}" >"$t/home/.local/state/caelestia/scheme.json"; HOME=$t/home XDG_STATE_HOME= "$here/.local/bin/amoled-apps" --librewolf; }
+lw() { echo "{\"mode\": \"$1\"}" >"$t/home/.local/state/caelestia/scheme.json"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config XDG_STATE_HOME= "$here/.local/bin/amoled-apps" --librewolf; }
 lw dark
 grep -q -- '--toolbar-background-color: #000' "$q/chrome/userChrome.css" 2>/dev/null || fail "--librewolf in dark mode: the new profile not black"
 lw light
 ! grep -q -- '--toolbar-background-color' "$q/chrome/userChrome.css" || fail "--librewolf in light mode: the profile left black"
+# Thunar's bar over the trash (GTK's info bar, which Caelestia's thunar.css leaves grey-blue): after each theming, the
+# scheme's colours (black with AMOLED), once; a GTK set Caelestia doesn't theme (no thunar.css) left alone
+g=$t/home/.config/gtk-3.0
+mkdir -p "$g"
+echo '.thunar.background { background: #0d0e12; }' >"$g/thunar.css"
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run dark
+run dark
+[[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #000000;' "$g/thunar.css" &&
+    grep -q '^.thunar.background' "$g/thunar.css" || fail "Thunar's bar over the trash not black (once, beside Caelestia's): $(cat "$g/thunar.css")"
+run light
+[[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #1a1b20;' "$g/thunar.css" ||
+    fail "AMOLED off, Thunar's bar not in the scheme's own colours: $(cat "$g/thunar.css")"
+[[ ! -e $t/home/.config/gtk-4.0/thunar.css ]] || fail "a thunar.css made where Caelestia wrote none"
 echo "ok amoled-apps"

@@ -38,7 +38,8 @@ CAELESTIA = {
     "wl-paste": "wl-clipboard", "trash-empty": "trash-cli", "gsettings": "glib2", "agent": "geoclue",
     "gammastep": "gammastep", "mpris-proxy": "bluez-utils", "hyprpicker": "hyprpicker", "wpctl": "wireplumber",
     "pkill": "procps-ng", "ydotool": "ydotool", "cliphist": "cliphist", "notify-send": "libnotify",
-    "codium": "vscodium", "thunar": "thunar", "pwvucontrol": "pwvucontrol", "librewolf": "librewolf",
+    # (thunar: AgrOS's, .local/bin, which runs the package's: us-wording)
+    "codium": "vscodium", "pwvucontrol": "pwvucontrol", "librewolf": "librewolf",
 }
 if dots:
     PROGRAMS.update(CAELESTIA)

@@ -140,7 +140,7 @@ LIBREWOLF_CONTENT = """@-moz-document url-prefix("about:newtab"), url-prefix("ab
 LIBREWOLF_PREF = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
 
 
-def marked(path, block):
+def marked(path, block, mark=MARK, end_mark=END):
     """The file with amoled-apps' block (None: without it), written only if that changes it"""
     try:
         with open(path) as f:
@@ -148,14 +148,14 @@ def marked(path, block):
     except FileNotFoundError:
         text = ""
     own = text
-    start = text.find(MARK)
+    start = text.find(mark)
     if start >= 0:
-        end = text.find(END, start)
+        end = text.find(end_mark, start)
         if end < 0:
             return  # (its end mark gone, edited by hand: what's after the start may be yours, left as it is)
-        own = text[:start] + text[end + len(END):].lstrip("\n")
+        own = text[:start] + text[end + len(end_mark):].lstrip("\n")
     if block:
-        own += ("\n" if own and not own.endswith("\n") else "") + f"{MARK}\n{block}\n{END}\n"
+        own += ("\n" if own and not own.endswith("\n") else "") + f"{mark}\n{block}\n{end_mark}\n"
     if own != text:
         write(path, own)
 
@@ -167,6 +167,40 @@ def librewolf(on):
             marked(f"{profile}/chrome/userChrome.css", LIBREWOLF_CHROME if on else None)
             marked(f"{profile}/chrome/userContent.css", LIBREWOLF_CONTENT if on else None)
             marked(f"{profile}/user.js", LIBREWOLF_PREF if on else None)
+
+
+# Thunar's bar over the trash (Restore, Empty: GTK's info bar), which Caelestia's thunar.css leaves to the GTK theme's
+# grey-blue: the scheme's own colours, as the status bar under it (black with AMOLED). After every theming, which
+# writes the file anew; only where Caelestia themes GTK (its thunar.css there)
+THUNAR_MARK = "/* amoled-apps: Thunar's bar over the trash in the scheme's colours */"
+
+
+def thunar_infobar(colours):
+    if not isinstance(colours, dict):
+        return
+    c = {k: "#" + str(colours.get(k, d)) for k, d in
+         (("surfaceContainerLow", "1b1b21"), ("onSurface", "e4e1e9"), ("primary", "bdc4ee"))}
+    block = f""".thunar infobar > revealer > box {{
+    background-color: {c["surfaceContainerLow"]};
+    border-top: 1px solid alpha({c["onSurface"]}, 0.1);
+}}
+.thunar infobar button {{
+    background: alpha({c["primary"]}, 0.15);
+    color: {c["primary"]};
+    border: none;
+    box-shadow: none;
+}}
+.thunar infobar button:hover {{
+    background: alpha({c["primary"]}, 0.25);
+}}
+.thunar infobar button:disabled {{
+    background: alpha({c["onSurface"]}, 0.06);
+    color: alpha({c["onSurface"]}, 0.38);
+}}"""
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    for gtk in ("gtk-3.0", "gtk-4.0"):
+        if os.path.exists(f"{config}/{gtk}/thunar.css"):
+            marked(f"{config}/{gtk}/thunar.css", block, THUNAR_MARK, END)
 
 
 def scheme_mode():
@@ -191,7 +225,7 @@ def main():
     vscodium(on)
     librewolf(on)
     if not on:
-        return
+        return thunar_infobar(colours)
     from caelestia.utils import theme
 
     # Caelestia's own theming, run again with these colours: without its lock (held by the run that called this, which
@@ -207,6 +241,7 @@ def main():
     sequences = theme.gen_sequences
     theme.gen_sequences = lambda c: sequences(c).replace("\x1b]11;rgb:00/00/00\x1b\\", "\x1b]11;rgba:00/00/00/ff\x1b\\")
     theme.apply_colours(blackened(colours), mode)
+    thunar_infobar(blackened(colours))
 
 
 if __name__ == "__main__":

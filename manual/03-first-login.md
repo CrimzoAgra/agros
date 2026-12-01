@@ -4,7 +4,8 @@ Log in on the AgrOS login screen. Your first login takes a few minutes longer th
 finishes the parts that belong to your account:
 
 - the wallpaper and the colours taken from it
-- LibreWolf's settings and its Lagoon theme
+- LibreWolf's settings, its Lagoon theme and its extensions (uBlock Origin, I don't care about cookies, SponsorBlock,
+  BlockTube, Dark Reader, Return YouTube Dislike)
 - Spotify, Nuvio and ArtCraft
 - VSCodium's extensions and Claude Code's plugins
 
