@@ -244,8 +244,8 @@ static void attach(GtkWidget *window) {
     GList *kids = gtk_container_get_children(GTK_CONTAINER(gtk_statusbar_get_message_area(GTK_STATUSBAR(statusbar))));
     if (kids && GTK_IS_LABEL(kids->data)) {
         gtk_label_set_ellipsize(kids->data, PANGO_ELLIPSIZE_END);
-        gtk_label_set_width_chars(kids->data, 44);
-        gtk_label_set_max_width_chars(kids->data, 44);
+        gtk_label_set_width_chars(kids->data, 28);
+        gtk_label_set_max_width_chars(kids->data, 28);
         gtk_label_set_xalign(kids->data, 0);
         g_signal_connect_after(statusbar, "text-pushed", G_CALLBACK(trim_text), kids->data);
     }
