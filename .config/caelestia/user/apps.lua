@@ -25,10 +25,14 @@ hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = t
 -- Firefox (LibreWolf) tells Hyprland its whole window is opaque whatever its settings, and Chromium's are no better.
 -- By class, the Flatpaks' too, and Chromium's under XWayland (capitalised there)
 hl.window_rule({ match = { class = "^(librewolf|io\\.gitlab\\.librewolf-community|firefox(-esr|-developer-edition|-nightly)?|org\\.mozilla\\.firefox|zen(-beta|-twilight)?|app\\.zen_browser\\.zen|floorp|waterfox|mullvadbrowser|[Cc]hromium|[Cc]hromium-browser|org\\.chromium\\.Chromium|[Gg]oogle-chrome(-beta|-unstable)?|com\\.google\\.Chrome|[Bb]rave-browser(-beta|-nightly)?|com\\.brave\\.Browser|[Vv]ivaldi-stable|[Mm]icrosoft-edge(-beta|-dev)?|[Oo]pera|[Hh]elium|com-nuvio-app-MainKt|com\\.nuvio\\.media\\.desktop)$" },
-                 opaque = true, tag = "+dots_opaque" })
+                 opaque = true, force_rgbx = true, tag = "+dots_opaque" })
 -- No blur behind any window (all solid, hypr-vars.lua's windowOpacity): only the shell's panels, the switcher, Fuzzel
 -- and the widgets keep theirs
 hl.window_rule({ match = { class = ".*" }, no_blur = true })
+-- ...and their pixels' own see-through ignored (force_rgbx: opaque above only sets the window's opacity) for the
+-- browsers above and Thunar: Firefox's and GTK windows carry an alpha the blur used to hide, and without it the
+-- wallpaper showed through them. Not on every window: an app's own rounded menus and shadows could show black corners
+hl.window_rule({ match = { class = "^[Tt]hunar$" }, force_rgbx = true })
 -- The installer (the live USB's): sized to the screen, in the middle; at its own size its summary page ran past the
 -- bottom of a small screen and hid the Install button. Its main window only, by the product name in the title it opens
 -- with ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS": its "%1 Installer" in the language it starts in):

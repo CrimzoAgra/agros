@@ -5,8 +5,10 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 line=$(grep -m1 'class = "^(librewolf|' "$here/.config/caelestia/user/apps.lua") || fail "the browsers' rule not found in apps.lua"
-grep -q 'opaque = true, tag = "+dots_opaque"' <<<"$(grep -A1 -F "$line" "$here/.config/caelestia/user/apps.lua")" ||
-    fail "the browsers' rule doesn't make them opaque (with window peek's tag)"
+grep -q 'opaque = true, force_rgbx = true, tag = "+dots_opaque"' <<<"$(grep -A1 -F "$line" "$here/.config/caelestia/user/apps.lua")" ||
+    fail "the browsers' rule doesn't make them opaque, their own alpha ignored (with window peek's tag)"
+grep -qx 'hl.window_rule({ match = { class = "^\[Tt\]hunar\$" }, force_rgbx = true })' "$here/.config/caelestia/user/apps.lua" ||
+    fail "Thunar's own alpha not ignored (the wallpaper through it)"
 re=$(sed -E 's/.*class = "([^"]*)".*/\1/; s/\\\\/\\/g' <<<"$line")
 for c in librewolf io.gitlab.librewolf-community firefox firefox-esr org.mozilla.firefox zen app.zen_browser.zen chromium \
     Chromium-browser org.chromium.Chromium google-chrome com.google.Chrome brave-browser com.brave.Browser vivaldi-stable \
