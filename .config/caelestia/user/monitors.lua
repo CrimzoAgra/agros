@@ -235,7 +235,8 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     gamma22 = gamma22 or s.hdr == "on" and s.gamma ~= "srgb" and not set_off[m.name]
 end
 hl.config({ render = { cm_sdr_eotf = gamma22 and "gamma22force" or "default" } })
-local steep = {}  -- (the HDR screens with a gamma steeper than 2.2: name to its exponent over 2.2 and its white; below)
+local steep = {}  -- (the HDR screens whose SDR picture the shader below takes on: name to its gamma exponent over 2.2,
+-- its colour wideness, its white)
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- (no description: by its name, never a desc: rule with none, which would match every screen)
     local s = mine[id(m)] or {}
@@ -271,8 +272,12 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     end
     local brightness = within(s.brightness, 80, 1000, 250)
     local saturation = within(s.saturation, 50, 200, 100) / 100
-    local steeper = hdr and not set_off[m.name] and tonumber(s.gamma)
-    if steeper and steeper > 2.2 and steeper <= 3 then steep[m.name] = { k = steeper / 2.2, white = brightness } end
+    local steeper = tonumber(s.gamma)
+    steeper = steeper and steeper > 2.2 and steeper <= 3 and steeper or 2.2
+    local wide = within(s.wideness, 0, 100, 0) / 100
+    if hdr and not set_off[m.name] and (steeper > 2.2 or wide > 0) then
+        steep[m.name] = { k = steeper / 2.2, wide = wide, white = brightness }
+    end
     -- What the screen can really show, as the Settings app's calibration found it (.peak, its peak, and .floor,
     -- the darkest it shows, in nits; 0: not calibrated, its EDID's): Hyprland tells games and HDR video these, maps HDR
     -- past them, and sends them on to the screen. Whenever set: HDR by itself (a fullscreen game's) uses them too
@@ -313,18 +318,24 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     end
 end
 
--- A gamma steeper than 2.2 in HDR (.gamma "2.4" to "2.6"): the desktop's SDR picture with denser mid-tones and colours.
--- A screen whose HDR mode shows the signal's lower levels too bright (the MSI MAG 274QPF X30MV's) left every colour
--- with a whitish veil at 2.2 that no saturation took off. Hyprland decodes SDR as 2.2 or sRGB only, so a screen
--- shader (decoration.screen_shader, run last, on the picture already in the screen's signal) takes it on from 2.2:
--- below the desktop's white, each channel (in sRGB's primaries, as the apps drew it) to the power gamma / 2.2; above
--- it, HDR highlights, as they are. Not while a window started in HDR (tagged hdr: game-hdr's games) is shown on that
--- screen, which brings its own calibration. Set as windows open, close, get that tag and workspaces change;
--- dots.hdr_gamma(true) sets it again (hdr-pattern, after the calibration's own shader).
--- shortcut: HDR video in a window (mpv, a browser) below the desktop's white gets the curve too; upgrade when Hyprland
--- decodes SDR with a gamma of one's choosing
+-- The desktop's SDR picture in HDR taken on from Hyprland's, by a screen shader (decoration.screen_shader, run last, on the
+-- picture already in the screen's signal), on the HDR screens that ask for it:
+-- - a gamma steeper than 2.2 (.gamma "2.4" to "2.6"): denser mid-tones and colours. A screen whose HDR mode shows the
+--   signal's lower levels too bright left every colour with a whitish veil at 2.2 that no saturation took off, and
+--   Hyprland decodes SDR as 2.2 or sRGB only. Each channel (in sRGB's primaries, as the apps drew it) to the power
+--   gamma / 2.2.
+-- - colour wideness (.wideness, %): sRGB's colours stretched toward the screen's own primaries (its EDID's), each
+--   keeping its hue, as the screen's SDR mode shows them (vivid; accurate sRGB looks tame beside HDR games), KDE's
+--   colour intensity, gamescope's sdr-gamut-wideness. The apps' sRGB read as if made for primaries that far between
+--   sRGB's and the screen's.
+-- Only below the desktop's white (a pixel past it is HDR, a highlight: as it is), and not while a window started in
+-- HDR (tagged hdr: game-hdr's games) is shown on that screen, which brings its own calibration. Set as windows open,
+-- close, get that tag and workspaces change; dots.hdr_gamma(true) sets it again (hdr-pattern, after the calibration's
+-- own shader).
+-- shortcut: HDR video in a window (mpv, a browser) below the desktop's white gets it too; upgrade when Hyprland decodes
+-- SDR with a gamma and gamut of one's choosing
 local SHADER = [[#version 300 es
-// AgrOS's gamma for the desktop in HDR (monitors.lua): written at each change, not to be edited
+// AgrOS's SDR picture for the desktop in HDR (monitors.lua): written at each change, not to be edited
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;
@@ -334,21 +345,96 @@ const float M1 = 0.1593017578125, M2 = 78.84375, C1 = 0.8359375, C2 = 18.8515625
 void main() {
     vec4 c = texture(tex, v_texcoord);
     float k = 1.0, w = 0.0;
+    mat3 m = mat3(1.0);
 @SCREENS@    if (w > 0.0) {
         vec3 p = pow(clamp(c.rgb, 0.0, 1.0), vec3(1.0 / M2));
         vec3 n = pow(max(p - C1, 0.0) / (C2 - C3 * p), vec3(1.0 / M1)) * 10000.0;  // (PQ to nits, BT.2020)
         vec3 s = vec3(dot(n, vec3(1.6605, -0.5876, -0.0728)), dot(n, vec3(-0.1246, 1.1329, -0.0083)),
                       dot(n, vec3(-0.0182, -0.1006, 1.1187)));  // (BT.709)
-        vec3 r = clamp(s / w, -1.0, 1.0);
-        s = mix(sign(r) * pow(abs(r), vec3(k)) * w, s, step(w, abs(s)));
-        n = vec3(dot(s, vec3(0.6274, 0.3293, 0.0433)), dot(s, vec3(0.0691, 0.9195, 0.0114)),
-                 dot(s, vec3(0.0164, 0.0880, 0.8956)));
-        vec3 y = pow(clamp(max(n, 0.0) / 10000.0, 0.0, 1.0), vec3(M1));
-        c.rgb = pow((C1 + C2 * y) / (1.0 + C3 * y), vec3(M2));
+        // (SDR: no channel much past the desktop's white; a saturated colour overshoots it a little)
+        if (max(max(abs(s.r), abs(s.g)), abs(s.b)) <= 1.25 * w) {
+            vec3 r = s / w;
+            n = m * (sign(r) * pow(abs(r), vec3(k)) * w);  // (the screen's matrix: sRGB, widened, to BT.2020)
+            vec3 y = pow(clamp(max(n, 0.0) / 10000.0, 0.0, 1.0), vec3(M1));
+            c.rgb = pow((C1 + C2 * y) / (1.0 + C3 * y), vec3(M2));
+        }
     }
     fragColor = c;
 }
 ]]
+-- 3x3 matrices (rows) for the screens' colour matrix: an RGB's to XYZ from its primaries' xy (white D65), and the
+-- inverse
+local function inv3(a)
+    local d = a[1][1] * (a[2][2] * a[3][3] - a[2][3] * a[3][2]) - a[1][2] * (a[2][1] * a[3][3] - a[2][3] * a[3][1]) +
+        a[1][3] * (a[2][1] * a[3][2] - a[2][2] * a[3][1])
+    local r = {}
+    for i = 1, 3 do
+        r[i] = {}
+        for j = 1, 3 do
+            local m = {}
+            for x = 1, 3 do
+                if x ~= j then
+                    local row = {}
+                    for y = 1, 3 do if y ~= i then row[#row + 1] = a[x][y] end end
+                    m[#m + 1] = row
+                end
+            end
+            r[i][j] = ((i + j) % 2 == 0 and 1 or -1) * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) / d
+        end
+    end
+    return r
+end
+local function mul3(a, b)
+    local r = {}
+    for i = 1, 3 do
+        r[i] = {}
+        for j = 1, 3 do r[i][j] = a[i][1] * b[1][j] + a[i][2] * b[2][j] + a[i][3] * b[3][j] end
+    end
+    return r
+end
+local function to_xyz(pr)  -- (pr: { {x, y} red, green, blue })
+    local p = {}
+    for i = 1, 3 do p[i] = {} end
+    for c = 1, 3 do
+        local x, y = pr[c][1], pr[c][2]
+        p[1][c], p[2][c], p[3][c] = x / y, 1, (1 - x - y) / y
+    end
+    local w = inv3(p)
+    local wx, wy = 0.3127, 0.3290
+    local white = { wx / wy, 1, (1 - wx - wy) / wy }
+    for c = 1, 3 do
+        local k = w[c][1] * white[1] + w[c][2] * white[2] + w[c][3] * white[3]
+        for r = 1, 3 do p[r][c] = p[r][c] * k end
+    end
+    return p
+end
+local SRGB = { { 0.64, 0.33 }, { 0.30, 0.60 }, { 0.15, 0.06 } }
+local BT2020 = { { 0.708, 0.292 }, { 0.170, 0.797 }, { 0.131, 0.046 } }
+-- A screen's own primaries, from its EDID's colour characteristics (bytes 25-34; SYSFS: another /sys, the tests')
+local function edid_primaries(name)
+    local p = io.popen("cat " .. (os.getenv("SYSFS") or "/sys") .. "/class/drm/card*-" .. name .. "/edid 2>/dev/null")
+    local b = p and p:read("a") or ""
+    if p then p:close() end
+    if #b < 35 then return nil end
+    local lo1, lo2 = b:byte(26), b:byte(27)
+    local function v(i, lo, shift) return (b:byte(i) * 4 + (lo >> shift) % 4) / 1024 end
+    local pr = { { v(28, lo1, 6), v(29, lo1, 4) }, { v(30, lo1, 2), v(31, lo1, 0) }, { v(32, lo2, 6), v(33, lo2, 4) } }
+    for _, c in ipairs(pr) do if c[2] <= 0 then return nil end end
+    return pr
+end
+-- sRGB's primaries moved that far toward the screen's, to BT.2020: as GLSL's mat3 (by columns)
+local function wide_matrix(name, wide)
+    local own = wide > 0 and edid_primaries(name)
+    local pr = {}
+    for c = 1, 3 do
+        pr[c] = { SRGB[c][1] + (own and (own[c][1] - SRGB[c][1]) * wide or 0),
+                  SRGB[c][2] + (own and (own[c][2] - SRGB[c][2]) * wide or 0) }
+    end
+    local m = mul3(inv3(to_xyz(BT2020)), to_xyz(pr))
+    local cols = {}
+    for c = 1, 3 do cols[c] = string.format("%.6f, %.6f, %.6f", m[1][c], m[2][c], m[3][c]) end
+    return "mat3(" .. table.concat(cols, ", ") .. ")"
+end
 local shader_now  -- (the shader this load set last: nil, none yet)
 local function hdr_shown(m, closing)
     local ws, sp = m.active_workspace, m.active_special_workspace
@@ -367,7 +453,9 @@ function dots.hdr_gamma(again, closing)
     for _, m in ipairs(hl.get_monitors() or {}) do
         local c = steep[m.name]
         if c and m.id and not hdr_shown(m, closing) then
-            screens[#screens + 1] = string.format("    if (wl_output == %d) { k = %.6f; w = %.1f; }\n", m.id, c.k, c.white)
+            c.matrix = c.matrix or wide_matrix(m.name, c.wide)
+            screens[#screens + 1] = string.format("    if (wl_output == %d) { k = %.6f; w = %.1f; m = %s; }\n", m.id, c.k,
+                c.white, c.matrix)
         end
     end
     local text = #screens > 0 and SHADER:gsub("@SCREENS@", function() return table.concat(screens) end) or ""

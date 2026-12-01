@@ -81,7 +81,7 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.DP-5.scale"] = "1.25", ["screens.DP-5.enabled"] = false, ["screens.Other One.hdr"] = "on", ["screens.Other One.brightness"] = "300",
                ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = "0.05",
                ["screens.Other One.peak"] = os.getenv("WHITE"), ["screens.Other One.floor"] = os.getenv("FLOOR"),
-               ["screens.Other One.gamma"] = os.getenv("GAMMA"),
+               ["screens.Other One.gamma"] = os.getenv("GAMMA"), ["screens.Other One.wideness"] = os.getenv("WIDE"),
                ["screens.Fast One.hdr"] = "", ["screens.Fast One.peak"] = os.getenv("FAST_WHITE") }
 local list = { { name = "DP-1", id = 0, description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
@@ -133,9 +133,25 @@ grep -qx "shader " <<<"$out" || fail "a gamma shader set with the HDR screen's g
 out=$(GAMMA=2.5 settings)
 sh=$(sed -n 's/^shader //p' <<<"$out")
 grep -qx "eotf gamma22force" <<<"$out" && [[ $sh == "$t"/agros-hdr-gamma-*.frag ]] &&
-    grep -qxF '    if (wl_output == 1) { k = 1.136364; w = 300.0; }' "$sh" && [[ $(grep -c 'wl_output ==' "$sh") == 1 ]] ||
+    grep -qxF '    if (wl_output == 1) { k = 1.136364; w = 300.0; m = mat3(0.627404, 0.069097, 0.016391, 0.329283, 0.919540, 0.088013, 0.043313, 0.011362, 0.895595); }' "$sh" &&
+    [[ $(grep -c 'wl_output ==' "$sh") == 1 ]] ||
     fail "gamma 2.5 not a screen shader on the HDR screen alone: $out $(cat "$sh" 2>/dev/null)"
 [[ $(HDRWIN=1 GAMMA=2.5 settings | sed -n 's/^shader //p') == "" ]] || fail "the gamma shader over a game started in HDR"
+# (colour wideness: sRGB's primaries moved that far toward the screen's own, its EDID's (here BT.2020's own red, green
+# and blue, so 100% is BT.2020 itself: no conversion left), gamma as it was; neither set: no shader)
+edid() { mkdir -p "$t/sys/class/drm/card0-DP-3"; python3 -c '
+import sys
+b = bytearray(128)
+def put(i, lo_byte, shift, v):
+    n = round(v * 1024); b[i] = n >> 2; b[lo_byte] |= (n & 3) << shift
+for i, lo, sh, v in ((27, 25, 6, .708), (28, 25, 4, .292), (29, 25, 2, .170), (30, 25, 0, .797),
+                     (31, 26, 6, .131), (32, 26, 4, .046), (33, 26, 2, .3127), (34, 26, 0, .3290)):
+    put(i, lo, sh, v)
+sys.stdout.buffer.write(bytes(b))' >"$t/sys/class/drm/card0-DP-3/edid"; }
+edid
+sh=$(SYSFS=$t/sys WIDE=100 settings | sed -n 's/^shader //p')
+grep -qF 'k = 1.000000; w = 300.0; m = mat3(1.00' "$sh" || fail "100% colour wideness not the screen's own primaries: $(grep wl_output "$sh" 2>/dev/null)"
+[[ $(SYSFS=$t/sys settings | sed -n 's/^shader //p') == "" ]] || fail "a shader with neither a steeper gamma nor colour wideness"
 out=$(settings)
 # (what the screen can show, calibrated: its peak and its darkest to Hyprland, whole nits for the peak; not calibrated,
 # none: its EDID's. On a screen whose HDR is Automatic too: a game's HDR uses them)

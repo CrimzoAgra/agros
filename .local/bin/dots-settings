@@ -746,6 +746,13 @@ def screens_groups():
                                 " and colours, for a screen whose HDR leaves them whitish.",
                  "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}] + [
                      {"value": g, "label": g} for g in ("2.4", "2.5", "2.6")]},
+                {"key": f"screens.{d}.wideness", "label": "Colour range in HDR", "type": "choice", "default": "",
+                 "apply": "hypr",
+                 "description": "How far the desktop's colours reach toward everything this screen can show, with HDR"
+                                " always on, each keeping its hue. 0%: exactly as the apps made them (sRGB), which"
+                                " looks tame beside HDR games. 100%: as wide as the screen's own SDR mode shows them.",
+                 "options": [{"value": "", "label": "0%"}] + [
+                     {"value": str(n), "label": f"{n}%"} for n in (25, 50, 75, 100)]},
                 {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
                  "apply": "hypr",
                  "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"
