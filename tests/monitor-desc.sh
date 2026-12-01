@@ -72,7 +72,7 @@ mkdir -p "$t/sys/class/drm/card0-Virtual-1"; printf '1594x884\n4096x2160\n' >"$t
 # (the fastest rate here, also over a mode the screen doesn't have); the main screen at 0x0 and the others to its right;
 # never every screen off. EXTRA: more screens: one off but listed (with all), one the host file places, one with no
 # description (its settings by its name)
-settings() { cd "$here" && HOME=$t EXTRA=${1:-} lua -e '
+settings() { cd "$here" && HOME=$t XDG_RUNTIME_DIR=$t EXTRA=${1:-} lua -e '
 package.path = os.getenv("HOME") .. "/.config/caelestia/?.lua;" .. package.path
 local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] = false, ["screens.main"] = "Other One",
                ["screens.Other One.enabled"] = false, ["screens.Other One.mode"] = 7,
@@ -83,17 +83,23 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.Other One.peak"] = os.getenv("WHITE"), ["screens.Other One.floor"] = os.getenv("FLOOR"),
                ["screens.Other One.gamma"] = os.getenv("GAMMA"),
                ["screens.Fast One.hdr"] = "", ["screens.Fast One.peak"] = os.getenv("FAST_WHITE") }
-local list = { { name = "DP-1", description = "Fast One", available_modes = {
+local list = { { name = "DP-1", id = 0, description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
                    { width = 1920, height = 1080, refresh_rate = 143.98 } } },
-               { name = "DP-3", description = "Other One", available_modes = {} } }
+               { name = "DP-3", id = 1, description = "Other One", available_modes = {}, active_workspace = { id = 4 } } }
 if os.getenv("EXTRA") ~= "" then
     list[#list + 1] = { name = "DP-4", description = "Off One", enabled = false, available_modes = {
                           { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true } } }
     list[#list + 1] = { name = "DP-2", description = "Named One", available_modes = {} }
     list[#list + 1] = { name = "DP-5", description = "", available_modes = {} }
 end
-hl = { on = function() end, config = function(c) if c.render then io.write("eotf ", tostring(c.render.cm_sdr_eotf), "\n") end end, get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
+hl = { on = function() end, config = function(c)
+           if c.render then io.write("eotf ", tostring(c.render.cm_sdr_eotf), "\n") end
+           if c.decoration then io.write("shader ", c.decoration.screen_shader, "\n") end
+       end,
+       -- (HDRWIN: a game started in HDR shown on the HDR screen)
+       get_windows = function() return os.getenv("HDRWIN") and { { address = "0x1", workspace = { id = 4 }, tags = { "game", "hdr" } } } or {} end,
+       get_monitors = function(o)  -- (Hyprland 0.57: a screen that is off listed only with { all = true })
            local r = {}
            for _, m in ipairs(list) do if o and o.all or m.enabled ~= false then r[#r + 1] = m end end
            return r
@@ -121,6 +127,15 @@ grep -qx "eotf gamma22force" <<<"$out" && grep -qx "sdr desc:Fast One gamma22 0"
     fail "the desktop's SDR picture in HDR not decoded as gamma 2.2, or the SDR screen not following: $(grep -E '^(eotf|sdr) ' <<<"$out")"
 out=$(GAMMA=srgb settings)
 grep -qx "eotf default" <<<"$out" && ! grep -q "^sdr " <<<"$out" || fail "gamma 2.2 forced with the HDR screen's gamma set to sRGB: $(grep -E '^(eotf|sdr) ' <<<"$out")"
+grep -qx "shader " <<<"$out" || fail "a gamma shader set with the HDR screen's gamma set to sRGB: $(grep '^shader' <<<"$out")"
+# (a gamma steeper than 2.2: decoded as 2.2, a screen shader taking it on from there, for that screen alone (its id)
+# below its white; none while a window started in HDR is shown on it)
+out=$(GAMMA=2.5 settings)
+sh=$(sed -n 's/^shader //p' <<<"$out")
+grep -qx "eotf gamma22force" <<<"$out" && [[ $sh == "$t"/agros-hdr-gamma-*.frag ]] &&
+    grep -qxF '    if (wl_output == 1) { k = 1.136364; w = 300.0; }' "$sh" && [[ $(grep -c 'wl_output ==' "$sh") == 1 ]] ||
+    fail "gamma 2.5 not a screen shader on the HDR screen alone: $out $(cat "$sh" 2>/dev/null)"
+[[ $(HDRWIN=1 GAMMA=2.5 settings | sed -n 's/^shader //p') == "" ]] || fail "the gamma shader over a game started in HDR"
 out=$(settings)
 # (what the screen can show, calibrated: its peak and its darkest to Hyprland, whole nits for the peak; not calibrated,
 # none: its EDID's. On a screen whose HDR is Automatic too: a game's HDR uses them)

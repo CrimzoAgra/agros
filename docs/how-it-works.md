@@ -298,6 +298,11 @@ Windows, Sound & network), each with a button to its whole page.
     exact PQ signal values by `~/.local/bin/hdr-pattern`: a screen shader (`decoration.screen_shader`), which Hyprland
     runs last, on the picture already in the screen's signal, and sends on untouched; the shell's window only draws
     the logo's shape for it to go by. (An SDR window couldn't: Hyprland scales a logo and its ground together.)
+    `.gamma` 2.4 to 2.6 (a screen whose HDR mode shows the signal's lower levels too bright, leaving colours
+    whitish): Hyprland decodes SDR as 2.2 or sRGB only, so `user/monitors.lua` decodes it as 2.2 and writes a screen
+    shader of its own (`$XDG_RUNTIME_DIR/agros-hdr-gamma-*.frag`, `dots.hdr_gamma`) taking each channel below the
+    desktop's white on to that gamma, for those screens alone, and not while a window started in HDR (tagged `hdr`)
+    is shown on one; hdr-pattern's `hide` gives it back after a calibration.
   - a `get` / `set` shell command (the window mode, the wallpaper and colour scheme through the `caelestia` command,
     the keyboard layout through `localectl`); `options_cmd` lists a choice's options from a command (fonts, schemes,
     wallpapers, the screens)
@@ -1724,6 +1729,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `screens_changed()` | `user/workspaces.lua` | itself, after the reload a screen change makes (windows back to a returning screen) |
 | `monitor(rule)` | `user/monitors.lua` | host files |
 | `lid(closed, output)` | `user/monitors.lua` | itself (at load, and the lid switch: at once, no reload); `output` only to try it on a screen that isn't a laptop panel |
+| `hdr_gamma(again, closing)` | `user/monitors.lua` | itself (window and workspace events), hdr-pattern (`again`: its calibration shader off, the desktop's gamma shader back) |
 | `spotify_silent_set(on)`, `spotify_hide(address)`, `spotify_show()` | `user/apps.lua` | spotify-tray, tray-keeper, caelestia-restart |
 | `minimise_launcher(address)`, `open_retry(address)` | `user/apps.lua`, `user/windows.lua` | themselves, a moment after a window opens (a sleep in its own process: a config reload would drop a timer) |
 | `close_wine_tray(address)`, `splash_release(pid)`, `games_out_of_fullscreen()` | `user/apps.lua`, `user/windows.lua` | themselves, the same way: Wine's stray tray window closed half a second after it opens, a game's windows held behind its splash shown after 30 s at most, the games over their screen out of fullscreen noted a second after a config load |

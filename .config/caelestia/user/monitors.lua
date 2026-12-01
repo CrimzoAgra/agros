@@ -235,6 +235,7 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     gamma22 = gamma22 or s.hdr == "on" and s.gamma ~= "srgb" and not set_off[m.name]
 end
 hl.config({ render = { cm_sdr_eotf = gamma22 and "gamma22force" or "default" } })
+local steep = {}  -- (the HDR screens with a gamma steeper than 2.2: name to its exponent over 2.2 and its white; below)
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- (no description: by its name, never a desc: rule with none, which would match every screen)
     local s = mine[id(m)] or {}
@@ -270,6 +271,8 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     end
     local brightness = within(s.brightness, 80, 1000, 250)
     local saturation = within(s.saturation, 50, 200, 100) / 100
+    local steeper = hdr and not set_off[m.name] and tonumber(s.gamma)
+    if steeper and steeper > 2.2 and steeper <= 3 then steep[m.name] = { k = steeper / 2.2, white = brightness } end
     -- What the screen can really show, as the Settings app's calibration found it (.peak, its peak, and .floor,
     -- the darkest it shows, in nits; 0: not calibrated, its EDID's): Hyprland tells games and HDR video these, maps HDR
     -- past them, and sends them on to the screen. Whenever set: HDR by itself (a fullscreen game's) uses them too
@@ -309,6 +312,85 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
         kept[m.name] = applied.disabled and not set_off[m.name] or nil
     end
 end
+
+-- A gamma steeper than 2.2 in HDR (.gamma "2.4" to "2.6"): the desktop's SDR picture with denser mid-tones and colours.
+-- A screen whose HDR mode shows the signal's lower levels too bright (the MSI MAG 274QPF X30MV's) left every colour
+-- with a whitish veil at 2.2 that no saturation took off. Hyprland decodes SDR as 2.2 or sRGB only, so a screen
+-- shader (decoration.screen_shader, run last, on the picture already in the screen's signal) takes it on from 2.2:
+-- below the desktop's white, each channel (in sRGB's primaries, as the apps drew it) to the power gamma / 2.2; above
+-- it, HDR highlights, as they are. Not while a window started in HDR (tagged hdr: game-hdr's games) is shown on that
+-- screen, which brings its own calibration. Set as windows open, close, get that tag and workspaces change;
+-- dots.hdr_gamma(true) sets it again (hdr-pattern, after the calibration's own shader).
+-- shortcut: HDR video in a window (mpv, a browser) below the desktop's white gets the curve too; upgrade when Hyprland
+-- decodes SDR with a gamma of one's choosing
+local SHADER = [[#version 300 es
+// AgrOS's gamma for the desktop in HDR (monitors.lua): written at each change, not to be edited
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+uniform int wl_output;
+layout(location = 0) out vec4 fragColor;
+const float M1 = 0.1593017578125, M2 = 78.84375, C1 = 0.8359375, C2 = 18.8515625, C3 = 18.6875;
+void main() {
+    vec4 c = texture(tex, v_texcoord);
+    float k = 1.0, w = 0.0;
+@SCREENS@    if (w > 0.0) {
+        vec3 p = pow(clamp(c.rgb, 0.0, 1.0), vec3(1.0 / M2));
+        vec3 n = pow(max(p - C1, 0.0) / (C2 - C3 * p), vec3(1.0 / M1)) * 10000.0;  // (PQ to nits, BT.2020)
+        vec3 s = vec3(dot(n, vec3(1.6605, -0.5876, -0.0728)), dot(n, vec3(-0.1246, 1.1329, -0.0083)),
+                      dot(n, vec3(-0.0182, -0.1006, 1.1187)));  // (BT.709)
+        vec3 r = clamp(s / w, -1.0, 1.0);
+        s = mix(sign(r) * pow(abs(r), vec3(k)) * w, s, step(w, abs(s)));
+        n = vec3(dot(s, vec3(0.6274, 0.3293, 0.0433)), dot(s, vec3(0.0691, 0.9195, 0.0114)),
+                 dot(s, vec3(0.0164, 0.0880, 0.8956)));
+        vec3 y = pow(clamp(max(n, 0.0) / 10000.0, 0.0, 1.0), vec3(M1));
+        c.rgb = pow((C1 + C2 * y) / (1.0 + C3 * y), vec3(M2));
+    }
+    fragColor = c;
+}
+]]
+local shader_now  -- (the shader this load set last: nil, none yet)
+local function hdr_shown(m, closing)
+    local ws, sp = m.active_workspace, m.active_special_workspace
+    for _, w in ipairs(hl.get_windows and hl.get_windows({ mapped = true }) or {}) do
+        local here = w.workspace and (ws and w.workspace.id == ws.id or sp and w.workspace.id == sp.id)
+        if here and w.address ~= closing then
+            for _, tag in ipairs(type(w.tags) == "table" and w.tags or {}) do
+                if tag == "hdr" or tag == "hdr*" then return true end
+            end
+        end
+    end
+    return false
+end
+function dots.hdr_gamma(again, closing)
+    local screens = {}
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local c = steep[m.name]
+        if c and m.id and not hdr_shown(m, closing) then
+            screens[#screens + 1] = string.format("    if (wl_output == %d) { k = %.6f; w = %.1f; }\n", m.id, c.k, c.white)
+        end
+    end
+    local text = #screens > 0 and SHADER:gsub("@SCREENS@", function() return table.concat(screens) end) or ""
+    if text == shader_now and not again then return end
+    shader_now = text
+    local path = ""
+    if text ~= "" then
+        -- (named by its content: Hyprland reads the file again only when the path it's given changes)
+        local sum = 5381
+        for i = 1, #text do sum = (sum * 33 + text:byte(i)) % 4294967296 end
+        path = string.format("%s/agros-hdr-gamma-%08x.frag", os.getenv("XDG_RUNTIME_DIR") or "/tmp", sum)
+        local f = io.open(path, "w")
+        if not f then return end
+        f:write(text)
+        f:close()
+    end
+    hl.config({ decoration = { screen_shader = path } })
+end
+dots.hdr_gamma(true)
+for _, event in ipairs({ "window.open", "window.update_rules", "window.move_to_workspace", "workspace.active" }) do
+    hl.on(event, function() dots.hdr_gamma() end)
+end
+hl.on("window.close", function(win) dots.hdr_gamma(false, win and win.address) end)
 
 -- The lid opened or closed (and every load with it closed): each screen whose turn changed set as screens_off says.
 -- Last in this file, so neither the host file's rule for the panel nor the refresh rate one above turns it back on at

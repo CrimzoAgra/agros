@@ -741,9 +741,11 @@ def screens_groups():
                            " as in a game: with HDR on Always, the logo on black, moved until it's barely seen. The"
                            " desktop's own black is always true black."),
                 {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
-                 "description": "How the desktop's dark tones are shown with HDR always on. 2.2, as most screens show"
-                                " SDR: deeper shadows. sRGB: lighter ones.",
-                 "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}]},
+                 "description": "How the desktop's dark tones and colours are shown with HDR always on. 2.2, as most"
+                                " screens show SDR: deeper shadows. sRGB: lighter ones. 2.4 to 2.6: denser mid-tones"
+                                " and colours, for a screen whose HDR leaves them whitish.",
+                 "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}] + [
+                     {"value": g, "label": g} for g in ("2.4", "2.5", "2.6")]},
                 {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
                  "apply": "hypr",
                  "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"

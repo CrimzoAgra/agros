@@ -47,4 +47,6 @@ run show DP-9 white 1000 400 200 2>/dev/null && fail "a pattern on a screen that
 run hide
 grep -qF 'screen_shader = ""' "$t/calls" || fail "hide didn't take the shader off: $(cat "$t/calls")"
 compgen -G "$XDG_RUNTIME_DIR/agros-hdr-pattern-*" >/dev/null && fail "hide left a shader file"
+# (and the desktop's own shader asked back: a gamma steeper than 2.2, monitors.lua's)
+[[ $(tail -1 "$t/calls") == *"dots.hdr_gamma(true)"* ]] || fail "hide didn't give the desktop its own shader back: $(tail -1 "$t/calls")"
 echo "ok hdr-pattern"

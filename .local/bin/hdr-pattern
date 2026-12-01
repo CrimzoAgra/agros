@@ -10,7 +10,8 @@
         screen shader (decoration.screen_shader): Hyprland runs it last, on the picture already in the screen's
         signal, and sends its result on untouched. Only on a screen in HDR (its SDR picture has no such levels).
   hdr-pattern hide
-        The shader taken off again (a config reload does it too: AgrOS's config sets none).
+        The shader taken off again, the desktop's own back (a gamma steeper than 2.2 in HDR: monitors.lua's; a config
+        reload does it too).
 """
 import glob
 import json
@@ -90,6 +91,8 @@ def show(screen: str, kind: str, nits: float, width: float, height: float) -> No
 
 def hide() -> None:
     set_shader("")
+    # (the desktop's own, a gamma steeper than 2.2 in HDR, back: monitors.lua's)
+    hyprctl("eval", "if dots and dots.hdr_gamma then dots.hdr_gamma(true) end")
     for p in glob.glob(f"{RUN}/{NAME}-*.frag"):
         os.remove(p)
 
