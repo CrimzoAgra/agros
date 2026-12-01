@@ -58,4 +58,28 @@ rm "$v/settings.json"
 printf '{\n    // mine\n    "update.mode": "none"\n}\n' >"$v/settings.json"; cp "$v/settings.json" "$t/vs.orig"
 run dark
 cmp -s "$v/settings.json" "$t/vs.orig" || fail "VSCodium's settings with comments rewritten: $(cat "$v/settings.json")"
+# LibreWolf: AMOLED on, each profile's userChrome.css/userContent.css given the black block and user.js the pref that
+# loads them, beside yours; again, nothing doubled; off, the block taken out and yours left; an end mark edited away,
+# the file left alone
+p=$t/home/.config/librewolf/librewolf/abc.default-release
+mkdir -p "$p/chrome"
+: >"$p/prefs.js"
+printf '/* mine */\n#nav-bar { padding: 1px; }' >"$p/chrome/userChrome.css"
+echo 'user_pref("mine", 1);' >"$p/user.js"
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run dark
+run dark
+grep -q '^#nav-bar { padding: 1px; }$' "$p/chrome/userChrome.css" && [[ $(grep -c -- '--toolbar-background-color: #000 !important' "$p/chrome/userChrome.css") == 1 ]] ||
+    fail "LibreWolf's userChrome.css not black beside yours (once): $(cat "$p/chrome/userChrome.css")"
+grep -q -- '--newtab-background-color: #000 !important' "$p/chrome/userContent.css" || fail "LibreWolf's new tab page not black"
+grep -qx 'user_pref("mine", 1);' "$p/user.js" && [[ $(grep -c 'legacyUserProfileCustomizations.stylesheets", true' "$p/user.js") == 1 ]] ||
+    fail "LibreWolf's user.js without the stylesheets pref (once), or yours lost: $(cat "$p/user.js")"
+run light
+[[ $(cat "$p/chrome/userChrome.css") == $'/* mine */\n#nav-bar { padding: 1px; }' && $(cat "$p/user.js") == 'user_pref("mine", 1);' &&
+    ! -s $p/chrome/userContent.css ]] ||
+    fail "AMOLED off, LibreWolf's black not taken out (or yours lost): $(cat "$p/chrome/userChrome.css" "$p/user.js")"
+run dark
+sed -i '/amoled-apps: end/d' "$p/chrome/userChrome.css"; cp "$p/chrome/userChrome.css" "$t/uc.orig"
+run light
+cmp -s "$p/chrome/userChrome.css" "$t/uc.orig" || fail "LibreWolf's userChrome.css with its end mark gone rewritten"
 echo "ok amoled-apps"

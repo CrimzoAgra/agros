@@ -6,6 +6,7 @@ theme.postHook, with the scheme in SCHEME_MODE and SCHEME_COLOURS), so also as t
 apps themed again with the shell's AMOLED colours (the overlay's amoled, Colours.qml): its backgrounds black, the
 surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming stays"""
 import colorsys
+import glob
 import json
 import os
 import shutil
@@ -88,15 +89,80 @@ def vscodium(on):
         settings["workbench.colorCustomizations"] = colours
     else:
         settings.pop("workbench.colorCustomizations", None)
-    # (through a link to it, as to a dotfiles copy, which a rename over the link would leave behind; its mode kept)
-    for path, data in ((os.path.realpath(VSCODIUM), settings), (VSCODIUM_OWN, want)):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(f"{path}.new", "w") as f:
-            json.dump(data, f, indent=4)
-            f.write("\n")
-        if os.path.exists(path):
-            shutil.copymode(path, f"{path}.new")
-        os.replace(f"{path}.new", path)
+    write(VSCODIUM, json.dumps(settings, indent=4) + "\n")
+    write(VSCODIUM_OWN, json.dumps(want, indent=4) + "\n")
+
+
+def write(path, text):
+    """Swapped in whole, through a link to it (as to a dotfiles copy, which a rename over the link would leave behind),
+    its mode kept"""
+    path = os.path.realpath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(f"{path}.new", "w") as f:
+        f.write(text)
+    if os.path.exists(path):
+        shutil.copymode(path, f"{path}.new")
+    os.replace(f"{path}.new", path)
+
+
+# LibreWolf: your theme's backgrounds black (the tab strip, toolbars, address bar, menus, sidebar, new tab page), its
+# accents and text kept. In each profile's chrome/userChrome.css and userContent.css, and its user.js turning those on:
+# only a block between these marks, taken out with AMOLED off (yours around it kept). Seen from LibreWolf's next start
+LIBREWOLF = ("~/.config/librewolf/librewolf", "~/.librewolf")
+MARK, END = "/* amoled-apps: AMOLED black (Settings' look.amoled), taken out with it off */", "/* amoled-apps: end */"
+LIBREWOLF_CHROME = """:root {
+  --lwt-accent-color: #000 !important;
+  --lwt-accent-color-inactive: #000 !important;
+  --lwt-header-image: none !important;
+  --lwt-additional-images: none !important;
+  --toolbox-background-color: #000 !important;
+  --toolbox-background-color-inactive: #000 !important;
+  --toolbar-background-color: #000 !important;
+  --tab-background-color-selected: #1c1c1f !important;
+  --toolbar-field-background-color: #0e0e10 !important;
+  --toolbar-field-background-color-focus: #0e0e10 !important;
+  --panel-background-color: #0e0e10 !important;
+  --sidebar-background-color: #000 !important;
+  --tabpanel-background-color: #000 !important;
+  --newtab-background-color: #000 !important;
+  --newtab-background-color-secondary: #0e0e10 !important;
+}"""
+LIBREWOLF_CONTENT = """@-moz-document url-prefix("about:newtab"), url-prefix("about:home") {
+  :root {
+    --newtab-background-color: #000 !important;
+    --newtab-background-color-secondary: #0e0e10 !important;
+  }
+}"""
+LIBREWOLF_PREF = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+
+
+def marked(path, block):
+    """The file with amoled-apps' block (None: without it), written only if that changes it"""
+    try:
+        with open(path) as f:
+            text = f.read()
+    except FileNotFoundError:
+        text = ""
+    own = text
+    start = text.find(MARK)
+    if start >= 0:
+        end = text.find(END, start)
+        if end < 0:
+            return  # (its end mark gone, edited by hand: what's after the start may be yours, left as it is)
+        own = text[:start] + text[end + len(END):].lstrip("\n")
+    if block:
+        own += ("\n" if own and not own.endswith("\n") else "") + f"{MARK}\n{block}\n{END}\n"
+    if own != text:
+        write(path, own)
+
+
+def librewolf(on):
+    for root in LIBREWOLF:
+        for prefs in glob.glob(f"{glob.escape(os.path.expanduser(root))}/*/prefs.js"):
+            profile = os.path.dirname(prefs)
+            marked(f"{profile}/chrome/userChrome.css", LIBREWOLF_CHROME if on else None)
+            marked(f"{profile}/chrome/userContent.css", LIBREWOLF_CONTENT if on else None)
+            marked(f"{profile}/user.js", LIBREWOLF_PREF if on else None)
 
 
 def main():
@@ -107,6 +173,7 @@ def main():
     mode = os.environ.get("SCHEME_MODE")
     on = mode == "dark" and isinstance(colours, dict) and amoled_on()
     vscodium(on)
+    librewolf(on)
     if not on:
         return
     from caelestia.utils import theme
