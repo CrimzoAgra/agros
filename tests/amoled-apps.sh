@@ -86,7 +86,7 @@ cmp -s "$p/chrome/userChrome.css" "$t/uc.orig" || fail "LibreWolf's userChrome.c
 q=$t/home/.config/librewolf/librewolf/new.default
 mkdir -p "$q" "$t/home/.local/state/caelestia"
 : >"$q/prefs.js"
-lw() { echo "{\"mode\": \"$1\"}" >"$t/home/.local/state/caelestia/scheme.json"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config XDG_STATE_HOME= "$here/.local/bin/amoled-apps" --librewolf; }
+lw() { echo "{\"mode\": \"$1\"}" >"$t/home/.local/state/caelestia/scheme.json"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config XDG_STATE_HOME='' "$here/.local/bin/amoled-apps" --librewolf; }
 lw dark
 grep -q -- '--toolbar-background-color: #000' "$q/chrome/userChrome.css" 2>/dev/null || fail "--librewolf in dark mode: the new profile not black"
 lw light
