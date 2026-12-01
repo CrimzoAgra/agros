@@ -9,7 +9,9 @@ set -euo pipefail
 mkdir -p "$t/bin" "$XDG_RUNTIME_DIR"
 cat >"$t/bin/hyprctl" <<EOF
 #!/bin/sh
-if [ "\$1" = -j ]; then
+if [ "\$1 \$2" = "-j layers" ]; then
+    echo "\${LAYERS:-{\}}"
+elif [ "\$1" = -j ]; then
     echo '[{"id":0,"name":"HDMI-A-1","scale":1,"colorManagementPreset":"srgb","sdrMaxLuminance":80,"sdrBrightness":1},
            {"id":1,"name":"DP-1","scale":1.25,"colorManagementPreset":"hdr","sdrMaxLuminance":200,"sdrBrightness":1}]'
 else
@@ -43,6 +45,13 @@ run show DP-1 black 300 400 200
 run show HDMI-A-1 white 1000 400 200 2>/dev/null && fail "a pattern on a screen that isn't in HDR"
 run show DP-9 white 1000 400 200 2>/dev/null && fail "a pattern on a screen that isn't there"
 [[ ! -s $t/calls ]] || fail "a shader set for a screen it's refused on: $(cat "$t/calls")"
+# A hide while the calibration's window is there (a calibration opened since: the last one's late hide): nothing taken
+# off, after a second for a closing window to go
+run show DP-1 black 0.01 400 200
+: >"$t/calls"
+LAYERS='{"DP-1": {"levels": {"3": [{"namespace": "caelestia-hdr-calibrate"}]}}}' run hide
+[[ ! -s $t/calls ]] && compgen -G "$XDG_RUNTIME_DIR/agros-hdr-pattern-*.frag" >/dev/null ||
+    fail "a late hide took an open calibration's pattern off: $(cat "$t/calls")"
 # hide: none set, the files gone
 run hide
 grep -qF 'screen_shader = ""' "$t/calls" || fail "hide didn't take the shader off: $(cat "$t/calls")"

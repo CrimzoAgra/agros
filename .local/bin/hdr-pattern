@@ -13,11 +13,13 @@
         The shader taken off again, the desktop's own back (a gamma steeper than 2.2 in HDR: monitors.lua's; a config
         reload does it too).
 """
+import fcntl
 import glob
 import json
 import os
 import subprocess
 import sys
+import time
 
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 NAME = "agros-hdr-pattern"
@@ -60,6 +62,26 @@ def set_shader(path: str) -> None:
         sys.exit(f"hdr-pattern: Hyprland didn't take the shader: {out}")
 
 
+def locked():
+    """show and hide one at a time: a hide between a show's writing its file and setting it deleted the file Hyprland
+    was then given ("Failed to check screen shader path", no pattern)"""
+    f = open(f"{RUN}/{NAME}.lock", "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def calibrating() -> bool:
+    """The Settings app's calibration window is on screen (its layer, caelestia-hdr-calibrate)"""
+    def found(o) -> bool:
+        if isinstance(o, dict):
+            return o.get("namespace") == "caelestia-hdr-calibrate" or any(found(v) for v in o.values())
+        return isinstance(o, list) and any(found(v) for v in o)
+    try:
+        return found(json.loads(hyprctl("-j", "layers")))
+    except (ValueError, subprocess.SubprocessError):
+        return False
+
+
 def show(screen: str, kind: str, nits: float, width: float, height: float) -> None:
     try:
         monitor = next(m for m in json.loads(hyprctl("-j", "monitors")) if m.get("name") == screen)
@@ -74,7 +96,12 @@ def show(screen: str, kind: str, nits: float, width: float, height: float) -> No
         "low": 0.15 * white, "high": 0.6 * white,
         "ground": 1.0 if kind == "white" else 0.0, "level": pq(nits),
     }
-    # (under another name each time: Hyprland reads a shader again when its setting changes)
+    with locked():
+        put(text)
+
+
+def put(text: str) -> None:
+    """The pattern's shader set: under another name each time (Hyprland reads a shader again when its setting changes)"""
     old = glob.glob(f"{RUN}/{NAME}-*.frag")
     path = f"{RUN}/{NAME}-{'b' if any(p.endswith('-a.frag') for p in old) else 'a'}.frag"
     with open(path, "w") as f:
@@ -90,6 +117,20 @@ def show(screen: str, kind: str, nits: float, width: float, height: float) -> No
 
 
 def hide() -> None:
+    # A calibration's window closing: gone within a moment. Still there after a second, it's the next one, opened since:
+    # this hide is the last one's, late (the Settings app hides again once a level on its way is done), and would take
+    # that one's pattern off
+    for _ in range(10):
+        if not calibrating():
+            break
+        time.sleep(0.1)
+    else:
+        return
+    with locked():
+        take_off()
+
+
+def take_off() -> None:
     set_shader("")
     # (the desktop's own, a gamma steeper than 2.2 in HDR, back: monitors.lua's)
     hyprctl("eval", "if dots and dots.hdr_gamma then dots.hdr_gamma(true) end")
