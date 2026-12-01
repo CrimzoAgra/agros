@@ -1,5 +1,5 @@
 diff --git a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
-index e57f77b..da8f1fe 100644
+index e57f77b..780aba1 100644
 --- a/hyprbars/barDeco.cpp
 +++ b/hyprbars/barDeco.cpp
 @@ -26,2 +26,4 @@
@@ -343,17 +343,28 @@ index e57f77b..da8f1fe 100644
 +        // Upstream's #717 on main only, there before glClearStencil: set again here it's harmless)
 +        glStencilMask(0xFF);
          glClear(GL_STENCIL_BUFFER_BIT);
-@@ -602,3 +789,4 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
+@@ -561,2 +748,8 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
+ 
++    // A fully opaque bar drawn whole: the window cut out of its lower part (which runs on under the window to fill its
++    // rounded corners) is only for a see-through bar or a window fading, and the window (drawn over it:
++    // DECORATION_LAYER_UNDER) covers the rest. On a rotated screen that cutout left the whole bar undrawn
++    if (color.a >= 1.F)
++        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
++
+     if (SHOULDBLUR)
+@@ -602,3 +795,4 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
          const auto scaledBarPadding  = BARPADDING * pMonitor->m_scale;
 -        const auto xOffset           = ALIGN == "left" ? std::round(scaledBarPadding + (BUTTONSRIGHT ? 0 : scaledButtonsSize)) :
 +        // Left of the title, the same gap as above it (bar_padding is also the gap right of the buttons, which may be 0)
 +        const auto xOffset           = ALIGN == "left" ? std::round(scaledBarPadding + (BARBUF.y - m_pTextTex->m_size.y) / 2.0 + (BUTTONSRIGHT ? 0 : scaledButtonsSize)) :
                                                           std::round(((BARBUF.x - scaledBorderSize) / 2.0 - m_pTextTex->m_size.x / 2.0));
-@@ -715,12 +903,12 @@ void CHyprBar::damageOnButtonHover() {
+@@ -715,12 +909,12 @@ void CHyprBar::damageOnButtonHover() {
  
 -    for (auto& b : g_pGlobalState->buttons) {
 -        const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
 -        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
+-
+-        bool       hover = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + b.size);
 +    // Which buttons the cursor is over, as the bitfield the renderers read; redraw when it changes
 +    unsigned int state = 0;
 +    for (size_t i = 0; i < g_pGlobalState->buttons.size(); ++i) {
@@ -362,8 +373,6 @@ index e57f77b..da8f1fe 100644
 +        const double hitH       = std::min<double>(b.size, BARBUF.y); // the same box as the click and the drawing
 +        Vector2D     currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - b.size - offset : offset), (BARBUF.y - hitH) / 2.0}.floor();
  
--        bool       hover = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + b.size);
--
 -        if (hover != m_bButtonHovered) {
 -            m_bButtonHovered = hover;
 -            damageEntire();
@@ -371,7 +380,7 @@ index e57f77b..da8f1fe 100644
 +        if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + hitH))
 +            state |= 1 << i;
  
-@@ -728,2 +916,7 @@ void CHyprBar::damageOnButtonHover() {
+@@ -728,2 +922,7 @@ void CHyprBar::damageOnButtonHover() {
      }
 +
 +    if (state != m_iButtonHoverState) {

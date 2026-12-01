@@ -413,20 +413,22 @@ for plugin in 0 1; do
 done
 # The title bars in the windows' background (surface: black with AMOLED), as solid as the windows (AgrOS's opacity,
 # hypr-vars.lua, over Caelestia's), kept from 0 to 1 (a hand edit's 1.5 or text gave a colour Hyprland can't read, or
-# an error that stopped titlebars.lua) and at most 99.6%: the plugin's fully solid path drew nothing on SDR screens
-grep -qx 'bar_color rgba(000000fe)' <<<"$out" || fail "the title bars not the windows' background at 99.6%: $(grep bar_color <<<"$out")"
+# an error that stopped titlebars.lua)
+grep -qx 'bar_color rgba(000000ff)' <<<"$out" || fail "the title bars not the windows' background, solid: $(grep bar_color <<<"$out")"
 vars=$t/home/.config/caelestia/hypr-vars.lua
 grep -q 'windowOpacity = [^,]*,' "$vars" || fail "test setup: hypr-vars.lua's windowOpacity not found"
 cp "$vars" "$t/variables.orig"
-for o in '1.5:fe' '-0.5:00' '"a lot":fe' '0.5:7f'; do
+for o in '1.5:ff' '-0.5:00' '"a lot":ff' '0.5:7f'; do
     sed -i "s/windowOpacity = [^,]*,/windowOpacity = ${o%:*},/" "$vars"
     out=$(run_config "$good" 1) || fail "the config failed to load with a window opacity of ${o%:*}: $(tail -4 <<<"$out")"
     grep -qx "bar_color rgba(000000${o##*:})" <<<"$out" ||
         fail "the title bars' colour with a window opacity of ${o%:*}: $(grep bar_color <<<"$out")"
 done
 cp "$t/variables.orig" "$vars"
-grep -qE '^ +bar_blur += true,' "$here/.config/caelestia/user/titlebars.lua" ||
-    fail "the title bars' blur off: their 99.6% colour then took the path that drew nothing on SDR screens"
+grep -qE '^ +bar_blur += false,' "$here/.config/caelestia/user/titlebars.lua" ||
+    fail "the title bars blurred behind: solid, as the windows"
+grep -q 'if (color.a >= 1.F)' "$here/.local/share/hyprbars/hyprbars.patch" ||
+    fail "hyprbars' patch doesn't draw a solid bar whole: on a rotated screen the plugin's cutout left it undrawn"
 # Every window this config makes opaque tagged dots_opaque too: window peek fades it back to whole, not see-through
 # (then a jump to whole once its tag is off)
 bad=$(grep -h "opaque = true" "$here"/.config/caelestia/user/*.lua | grep -v "dots_opaque" | grep "window_rule" || true)
