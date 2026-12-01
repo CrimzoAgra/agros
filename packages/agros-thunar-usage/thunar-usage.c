@@ -261,7 +261,6 @@ static void attach(GtkWidget *window) {
     gtk_widget_set_size_request(area, 200, (int)(2 * h + 4 * GAP + 2 * TICK + BAR_H + 1));
     gtk_widget_set_valign(area, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_start(area, 12);
-    gtk_widget_set_margin_end(area, 12);
     GList *own = gtk_container_get_children(GTK_CONTAINER(statusbar));
     for (GList *l = own; l; l = l->next) {
         gboolean expand, fill;

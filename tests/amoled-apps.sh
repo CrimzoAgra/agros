@@ -100,7 +100,7 @@ echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
 run dark
 run dark
 [[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #000000;' "$g/thunar.css" &&
-    grep -q '^.thunar.background' "$g/thunar.css" && grep -q 'padding: 8px 33px 0 16px;' "$g/thunar.css" && grep -q 'padding-bottom: 4px;' "$g/thunar.css" ||
+    grep -q '^.thunar.background' "$g/thunar.css" && grep -q 'padding: 8px 6px 0 16px;' "$g/thunar.css" && grep -q 'padding-bottom: 4px;' "$g/thunar.css" ||
     fail "Thunar's bar over the trash not black (once, beside Caelestia's), or its buttons on the edge, or the status bar padded: $(cat "$g/thunar.css")"
 run light
 [[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #1a1b20;' "$g/thunar.css" ||
