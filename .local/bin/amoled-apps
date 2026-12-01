@@ -180,9 +180,11 @@ def thunar_infobar(colours):
         return
     c = {k: "#" + str(colours.get(k, d)) for k, d in
          (("surfaceContainerLow", "1b1b21"), ("onSurface", "e4e1e9"), ("primary", "bdc4ee"))}
+    # (its buttons off the window's edge: the theme left Empty Trash against it)
     block = f""".thunar infobar > revealer > box {{
     background-color: {c["surfaceContainerLow"]};
     border-top: 1px solid alpha({c["onSurface"]}, 0.1);
+    padding: 8px 16px;
 }}
 .thunar infobar button {{
     background: alpha({c["primary"]}, 0.15);

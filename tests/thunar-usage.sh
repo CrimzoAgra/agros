@@ -26,4 +26,15 @@ for p in sys.argv[2:]:
     /a/png /a.png/j /a/k.png.txt)
 want=$'/a/b.png 1\n/a/B.JPG 1\n/a/c.jpeg 1\n/a/d.webp 1\n/a/e.tif 1\n/a/f.tiff 1\n/a/g.gif 1\n/a/h.svg 0\n/a/i.bmp 0\n/a/png 0\n/a.png/j 0\n/a/k.png.txt 0'
 [[ $r == "$want" ]] || fail "Set as wallpaper offered for the wrong files: $r"
+# The usage bar's sizes beside it: used of the whole, then free (the free as the whole less the used)
+r=$(LC_ALL=C python3 -I -c '
+import ctypes, sys
+f = ctypes.CDLL(sys.argv[1]).agros_usage_text
+f.argtypes, f.restype = [ctypes.c_uint64, ctypes.c_uint64], ctypes.c_char_p
+print(f(120 * 10**9, 500 * 10**9).decode())
+' "$t/agros-thunar-usage.so")
+# (GLib's size: a no-break space before the unit)
+[[ $r == $'120.0\u00a0GB used of 500.0\u00a0GB \u00b7 380.0\u00a0GB free' ]] || fail "the usage bar's sizes: $r"
+grep -q 'g_file_has_uri_scheme(loc, "trash")' "$here/packages/agros-thunar-usage/thunar-usage.c" ||
+    fail "no usage bar in the trash (the home drive's)"
 echo "ok thunar-usage"
