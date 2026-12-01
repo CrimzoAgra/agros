@@ -408,12 +408,12 @@ for plugin in 0 1; do
     done
     # ...by rules made once, at the first peek (after the config's, LibreWolf's opaque one too), that win over opaque ones
     ! grep -q "^peek rule made as the config loads" <<<"$out" || fail "window peek's rules made as the config loads"
-    p "peek rules dots-peek:dots-peek:0 override:false,dots-peek-back:dots-peek-back:1 override:false,dots-peek-back-see:dots-peek-back-see:0.996 override:false,dots-peek-back-see-full:dots-peek-back-see:1 override:false"
+    p "peek rules dots-peek:dots-peek:0 override:false,dots-peek-back:dots-peek-back:1 override:false,dots-peek-back-see:dots-peek-back-see:1 override:false,dots-peek-back-see-full:dots-peek-back-see:1 override:false"
     p "peek rules after another peek 4"
 done
 # The title bars' colour from the window opacity (AgrOS's, hypr-vars.lua, over Caelestia's), kept from 0 to 1: a hand
 # edit's 1.5 or text gave a colour Hyprland can't read, or an error that stopped titlebars.lua
-grep -qx 'bar_color rgba(1f1f25fd)' <<<"$out" || fail "the title bars' colour not from the window opacity: $(grep bar_color <<<"$out")"
+grep -qx 'bar_color rgba(1f1f25ff)' <<<"$out" || fail "the title bars' colour not from the window opacity: $(grep bar_color <<<"$out")"
 vars=$t/home/.config/caelestia/hypr-vars.lua
 grep -q 'windowOpacity = [^,]*,' "$vars" || fail "test setup: hypr-vars.lua's windowOpacity not found"
 cp "$vars" "$t/variables.orig"
@@ -444,10 +444,13 @@ pat = re.search(r'initial_title = "([^"]*)"', line).group(1).replace("\\\\", "\\
 ok = all(re.fullmatch(pat, t) for t in ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS", "Программа установки AgrOS", "AgrOS"))
 sys.exit(0 if ok and not re.fullmatch(pat, "Error") else 1)
 PY
-# Every window alike: 99.6% opaque (hypr-vars.lua's windowOpacity, over Caelestia's 95%), no app made opaque on its own
+# Every window alike: solid (hypr-vars.lua's windowOpacity, over Caelestia's 95%) with no blur behind (apps.lua), no
+# app made opaque on its own
 # but the live ISO's installer splash and the browsers (apps.lua, tests/browser-opaque.sh; Caelestia's own opaque tag
 # for its apps aside)
-grep -qx '    windowOpacity = 0.996,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not 99.6% opaque alike (hypr-vars.lua)"
+grep -qx '    windowOpacity = 1,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not solid alike (hypr-vars.lua)"
+grep -qx 'hl.window_rule({ match = { class = ".\*" }, no_blur = true })' "$here/.config/caelestia/user/apps.lua" ||
+    fail "windows still blurred behind (apps.lua)"
 [[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 2 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" &&
     grep -q 'opaque = true' <<<"$(grep -A1 'class = "^(librewolf|' "$here/.config/caelestia/user/apps.lua")" ||
     fail "an app made opaque on its own (apps.lua): $(grep -n 'opaque = true' "$here/.config/caelestia/user/apps.lua")"

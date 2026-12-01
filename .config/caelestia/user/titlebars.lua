@@ -55,7 +55,7 @@ end
 hl.config({ plugin = { hyprbars = {
     bar_height                 = height,
     bar_color                  = "rgba(" .. scheme.surfaceContainer .. alpha .. ")",
-    bar_blur                   = true,
+    bar_blur                   = false,  -- (solid, as the windows: hypr-vars.lua)
     ["col.text"]               = "rgb(" .. scheme.onSurface .. ")",
     -- Icons are drawn in the same font as the title: Rubik has no Material Symbols codepoints, so they fall through
     bar_text_font              = "Rubik, Material Symbols Rounded",

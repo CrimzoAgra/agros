@@ -184,12 +184,12 @@ def main():
     config = theme.get_config()
     hooked = {k: v for k, v in config.get("theme", {}).items() if k != "postHook"}
     theme.get_config = lambda: {**config, "theme": hooked}
-    # The terminal's background black, nearly opaque (99.6%, the last step before solid): foot's own see-through (Caelestia's foot.ini, alpha 0.78)
-    # let the blurred wallpaper through the black. As URxvt's rgba (foot takes it), for the open terminals and new ones
-    # (fish prints Caelestia's sequences.txt as it starts). shortcut: AMOLED turned off leaves open terminals at 99.6%
-    # (only an alpha given changes it), new ones at foot's own again
+    # The terminal's background black and solid, as every window (hypr-vars.lua): foot's own see-through (Caelestia's
+    # foot.ini, alpha 0.78) let the wallpaper through the black. As URxvt's rgba (foot takes it), for the open terminals
+    # and new ones (fish prints Caelestia's sequences.txt as it starts). shortcut: AMOLED turned off leaves open
+    # terminals solid (only an alpha given changes it), new ones at foot's own 0.78 again, unblurred
     sequences = theme.gen_sequences
-    theme.gen_sequences = lambda c: sequences(c).replace("\x1b]11;rgb:00/00/00\x1b\\", "\x1b]11;rgba:00/00/00/fe\x1b\\")
+    theme.gen_sequences = lambda c: sequences(c).replace("\x1b]11;rgb:00/00/00\x1b\\", "\x1b]11;rgba:00/00/00/ff\x1b\\")
     theme.apply_colours(blackened(colours), mode)
 
 
