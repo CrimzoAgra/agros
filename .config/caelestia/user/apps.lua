@@ -17,22 +17,13 @@ hl.window_rule({ match = { class = "steam", title = "notificationtoasts_.*" }, t
 -- float and opaque Caelestia gives Quickshell windows (org.quickshell, its rules.lua). Set as such, not as its "float"
 -- and "opaque" tags: a tag only takes effect from rules made before Caelestia's rule for it, which come before this file
 hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = true, tag = "+dots_opaque" })
--- (it tagged dots_opaque too: window peek, user/windows.lua, fades it back to whole, as it is. The apps AgrOS opens
--- files in were made opaque this way, at Caelestia's 95%: every window is solid now, hypr-vars.lua)
--- Browsers and video apps (Nuvio: a Compose app, its class from its launcher entry's StartupWMClass) whole (from when
--- the rest were 99.6%; kept for window peek's tag): the wallpaper showed through their videos and pictures, and
--- a video had everything under it blurred again at each frame. Only the page's background see-through isn't possible:
--- Firefox (LibreWolf) tells Hyprland its whole window is opaque whatever its settings, and Chromium's are no better.
--- By class, the Flatpaks' too, and Chromium's under XWayland (capitalised there)
-hl.window_rule({ match = { class = "^(librewolf|io\\.gitlab\\.librewolf-community|firefox(-esr|-developer-edition|-nightly)?|org\\.mozilla\\.firefox|zen(-beta|-twilight)?|app\\.zen_browser\\.zen|floorp|waterfox|mullvadbrowser|[Cc]hromium|[Cc]hromium-browser|org\\.chromium\\.Chromium|[Gg]oogle-chrome(-beta|-unstable)?|com\\.google\\.Chrome|[Bb]rave-browser(-beta|-nightly)?|com\\.brave\\.Browser|[Vv]ivaldi-stable|[Mm]icrosoft-edge(-beta|-dev)?|[Oo]pera|[Hh]elium|com-nuvio-app-MainKt|com\\.nuvio\\.media\\.desktop)$" },
-                 opaque = true, force_rgbx = true, tag = "+dots_opaque" })
--- No blur behind any window (all solid, hypr-vars.lua's windowOpacity): only the shell's panels, the switcher, Fuzzel
--- and the widgets keep theirs
-hl.window_rule({ match = { class = ".*" }, no_blur = true })
--- ...and their pixels' own see-through ignored (force_rgbx: opaque above only sets the window's opacity) for the
--- browsers above and Thunar: Firefox's and GTK windows carry an alpha the blur used to hide, and without it the
--- wallpaper showed through them. Not on every window: an app's own rounded menus and shadows could show black corners
-hl.window_rule({ match = { class = "^[Tt]hunar$" }, force_rgbx = true })
+-- (it tagged dots_opaque too: window peek, user/windows.lua, fades it back to whole, as it is)
+-- Every window alike, solid (hypr-vars.lua's windowOpacity) and black (AMOLED): no blur behind any (only the shell's
+-- panels, the switcher, Fuzzel and the widgets keep theirs), and the window's own see-through pixels ignored
+-- (force_rgbx): GTK apps and Firefox carry an alpha the blur used to hide, and without it the wallpaper showed through.
+-- shortcut: an app whose own menus have rounded corners or shadows (X11's) may show them black; a rule after this one
+-- giving that app force_rgbx = false if one does
+hl.window_rule({ match = { class = ".*" }, no_blur = true, force_rgbx = true })
 -- The installer (the live USB's): sized to the screen, in the middle; at its own size its summary page ran past the
 -- bottom of a small screen and hid the Install button. Its main window only, by the product name in the title it opens
 -- with ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS": its "%1 Installer" in the language it starts in):

@@ -444,16 +444,15 @@ pat = re.search(r'initial_title = "([^"]*)"', line).group(1).replace("\\\\", "\\
 ok = all(re.fullmatch(pat, t) for t in ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS", "Программа установки AgrOS", "AgrOS"))
 sys.exit(0 if ok and not re.fullmatch(pat, "Error") else 1)
 PY
-# Every window alike: solid (hypr-vars.lua's windowOpacity, over Caelestia's 95%) with no blur behind (apps.lua), no
-# app made opaque on its own
-# but the live ISO's installer splash and the browsers (apps.lua, tests/browser-opaque.sh; Caelestia's own opaque tag
-# for its apps aside)
+# Every window alike: solid (hypr-vars.lua's windowOpacity, over Caelestia's 95%), with no blur behind and its own
+# see-through pixels ignored (apps.lua), no app styled on its own but the live ISO's installer splash (Caelestia's own
+# opaque tag for its apps aside)
 grep -qx '    windowOpacity = 1,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not solid alike (hypr-vars.lua)"
-grep -qx 'hl.window_rule({ match = { class = ".\*" }, no_blur = true })' "$here/.config/caelestia/user/apps.lua" ||
-    fail "windows still blurred behind (apps.lua)"
-[[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 2 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" &&
-    grep -q 'opaque = true' <<<"$(grep -A1 'class = "^(librewolf|' "$here/.config/caelestia/user/apps.lua")" ||
-    fail "an app made opaque on its own (apps.lua): $(grep -n 'opaque = true' "$here/.config/caelestia/user/apps.lua")"
+grep -qx 'hl.window_rule({ match = { class = ".\*" }, no_blur = true, force_rgbx = true })' "$here/.config/caelestia/user/apps.lua" ||
+    fail "windows still blurred behind, or their own alpha shown (apps.lua)"
+[[ $(grep -c 'opaque = true' "$here/.config/caelestia/user/apps.lua") == 1 ]] && grep -q 'agros-install.*opaque = true' "$here/.config/caelestia/user/apps.lua" &&
+    [[ $(grep -c 'force_rgbx = true' "$here/.config/caelestia/user/apps.lua") == 1 ]] ||
+    fail "an app styled on its own (apps.lua): $(grep -nE 'opaque = true|force_rgbx' "$here/.config/caelestia/user/apps.lua")"
 # ...and every one called from outside the config (scripts, the shell's overlay, the hyprbars patch, the switcher and
 # widgets) or through hyprctl by the config itself (a sleep in its own process, a title bar button's command) is in
 # that table
