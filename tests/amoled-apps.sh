@@ -82,4 +82,13 @@ run dark
 sed -i '/amoled-apps: end/d' "$p/chrome/userChrome.css"; cp "$p/chrome/userChrome.css" "$t/uc.orig"
 run light
 cmp -s "$p/chrome/userChrome.css" "$t/uc.orig" || fail "LibreWolf's userChrome.css with its end mark gone rewritten"
+# --librewolf (agros-welcome, a new profile): LibreWolf's part alone, by the mode Caelestia's scheme is in now
+q=$t/home/.config/librewolf/librewolf/new.default
+mkdir -p "$q" "$t/home/.local/state/caelestia"
+: >"$q/prefs.js"
+lw() { echo "{\"mode\": \"$1\"}" >"$t/home/.local/state/caelestia/scheme.json"; HOME=$t/home XDG_STATE_HOME= "$here/.local/bin/amoled-apps" --librewolf; }
+lw dark
+grep -q -- '--toolbar-background-color: #000' "$q/chrome/userChrome.css" 2>/dev/null || fail "--librewolf in dark mode: the new profile not black"
+lw light
+! grep -q -- '--toolbar-background-color' "$q/chrome/userChrome.css" || fail "--librewolf in light mode: the profile left black"
 echo "ok amoled-apps"

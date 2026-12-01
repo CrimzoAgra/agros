@@ -17,7 +17,10 @@ chmod +x "$sb"/*
 run() { HOME=$h PATH=$sb:$PATH bash -c 'source "$1"; librewolf_setup' _ "$here/.local/bin/agros-welcome" >/dev/null 2>&1; }
 applied() { grep -c '^user_pref("agros.test"' "$prof/prefs.js"; }
 
+mkdir -p "$h/.local/state/caelestia" && echo '{"mode": "dark"}' >"$h/.local/state/caelestia/scheme.json"
 run && fail "offline, the LibreWolf step counted as done: its theme never tried again"
+grep -q -- '--toolbar-background-color: #000' "$prof/chrome/userChrome.css" 2>/dev/null ||
+    fail "a new profile not made AMOLED black (dark scheme, AMOLED unset)"
 [[ $(applied) == 1 ]] || fail "LibreWolf's settings not applied once"
 run && fail "offline a second login in a row, the LibreWolf step counted as done"
 [[ $(applied) == 1 ]] || fail "LibreWolf's settings applied again on the retry"

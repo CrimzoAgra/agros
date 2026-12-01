@@ -266,9 +266,11 @@ librewolf_setup() {
     if [[ ! -e $prof/.dotfiles-imported ]]; then
         grep '^user_pref' "$settings" >>"$prof/prefs.js"
         # The new tab's background: the picture, under the id settings.js names it by
-        local wallpaper="$HOME/.local/share/firefox/newtab-wallpaper.jpg" id
+        local wallpaper="$HOME/.local/share/firefox/newtab-wallpaper.png" id
         id=$(grep -oP 'customWallpaper\.uuid", "\K[^"]+' "$settings") || true
         [[ -f $wallpaper && -n $id ]] && mkdir -p "$prof/wallpaper/library" && cp "$wallpaper" "$prof/wallpaper/library/$id"
+        # ...and AMOLED black over its theme, as each theming gives the profiles there are (amoled-apps)
+        "$helpers/amoled-apps" --librewolf || echo "!! LibreWolf's AMOLED black not applied: it comes with the next theme change"
         touch "$prof/.dotfiles-imported"
         echo "LibreWolf settings applied."
     fi

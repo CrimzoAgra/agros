@@ -1129,7 +1129,8 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/share/firefox/`**: the LibreWolf settings Firefox Sync doesn't carry (`settings.js`: privacy, new tab,
   theme, toolbar layout, sidebar; add a `user_pref` line to keep another; its values refreshed from your profile by
   `dotfiles-sync`), the Lagoon theme with the Linux system theme off (a new profile gets Lagoon installed from
-  addons.mozilla.org by `agros-welcome`), and the new tab's background picture (`newtab-wallpaper.jpg`). Your bookmarks
+  addons.mozilla.org by `agros-welcome`; its backgrounds made black over it by `amoled-apps` while AMOLED is on), and the
+  new tab's background picture (`newtab-wallpaper.png`: the fox and stars over black waves). Your bookmarks
   aren't here: they travel in your LibreWolf profile on the pen drive (`agros-personal`).
   `.local/bin/firefox-bookmarks-export` writes them to a `bookmarks.html` LibreWolf can import, by hand; its `--profile`
   finds the LibreWolf profile's folder for `agros-welcome`, `agros-personal` and `dotfiles-sync`

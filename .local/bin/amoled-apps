@@ -4,12 +4,16 @@ Spotify, btop, fuzzel, Zed...), not only the shell. Run by Caelestia's command a
 theme.postHook, with the scheme in SCHEME_MODE and SCHEME_COLOURS), so also as the Settings app turns AMOLED on or off
 (it sets the mode again). In dark mode with look.amoled on (~/.config/dots/settings.json; on unless it says off), the
 apps themed again with the shell's AMOLED colours (the overlay's amoled, Colours.qml): its backgrounds black, the
-surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming stays"""
+surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming stays
+
+  amoled-apps --librewolf   LibreWolf's part alone, by the scheme Caelestia has now (agros-welcome, for a profile made
+                            after the last theming)"""
 import colorsys
 import glob
 import json
 import os
 import shutil
+import sys
 import types
 from pathlib import Path
 
@@ -165,7 +169,19 @@ def librewolf(on):
             marked(f"{profile}/user.js", LIBREWOLF_PREF if on else None)
 
 
+def scheme_mode():
+    """The mode Caelestia's scheme is in now (its state file, as its command keeps it)"""
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    try:
+        with open(f"{state}/caelestia/scheme.json") as f:
+            return json.load(f).get("mode")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def main():
+    if sys.argv[1:] == ["--librewolf"]:
+        return librewolf(scheme_mode() == "dark" and amoled_on())
     try:
         colours = json.loads(os.environ["SCHEME_COLOURS"])
     except (KeyError, ValueError):
