@@ -24,6 +24,10 @@ hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = t
 -- shortcut: an app whose own menus have rounded corners or shadows (X11's) may show them black; a rule after this one
 -- giving that app force_rgbx = false if one does
 hl.window_rule({ match = { class = ".*" }, no_blur = true, force_rgbx = true })
+-- HDR in a window (a video, a game) brighter than the screen can show (its peak, as calibrated, or its EDID's): its
+-- highlights rolled off above a knee and the rest left as it is ("limited"), not Hyprland's default curve, which
+-- compresses every level (a picture mastered to 10,000 nits had its white, 203 nits, shown at about 109)
+hl.window_rule({ match = { class = ".*" }, tonemap = "limited" })
 -- The installer (the live USB's): sized to the screen, in the middle; at its own size its summary page ran past the
 -- bottom of a small screen and hid the Install button. Its main window only, by the product name in the title it opens
 -- with ("AgrOS Installer", "Instalador AgrOS", "Instalador de AgrOS": its "%1 Installer" in the language it starts in):
