@@ -31,7 +31,20 @@ You may run on an AgrOS/Linux machine or on Windows; everything you edit runs on
 | `ci/`, `.github/workflows/` | Repo build, signing, mirror, weekly status |
 | `tests/` | One test per script/feature, `tests/run.sh` runs them (Linux only) |
 | `manual/`, `docs/` | User manual; developer docs |
-| `.agent/` | These agent aids: the repo map script, `config.md`, `local.md` |
+| `.agent/` | These agent aids: the repo map script, `config.md`, `local.md`; your task notes in `notes/` |
+
+## Long tasks: keep notes (your context gets summarised)
+
+Long sessions are compressed: older turns become a short summary and details are lost (a decision, a file already
+checked, an approach that failed). Notes in a file survive that.
+
+- For any task of more than a few steps, first create `.agent/notes/<task>.md` (short kebab-case name; not in git):
+  the goal and the files involved.
+- After each step, add to it: what you did, what you decided and why, what failed and why, what's next. A few lines,
+  not a diary.
+- When you see a summary of earlier turns, or aren't sure what you already did, re-read the notes before going on.
+  Trust them over your memory of the conversation.
+- Leave the file when the task is done (the owner may read it); a new task gets a new file.
 
 ## Rules (hard; the owner rejects work that breaks them)
 
