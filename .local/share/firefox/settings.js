@@ -30,3 +30,5 @@ user_pref("browser.uiCustomization.state", "{\"placements\":{\"widget-overflow-f
 user_pref("sidebar.main.tools", "opentabs,bookmarks,aichat,history,syncedtabs,passwords");
 user_pref("sidebar.visibility", "hide-on-close");
 user_pref("privacy.resistFingerprinting", false);
+user_pref("privacy.fingerprintingProtection", false);
+user_pref("privacy.baselineFingerprintingProtection", false);
