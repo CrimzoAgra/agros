@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Write .agent/REPO_MAP.md: every tracked file with a one-line description taken from the file itself
+(its header comment, PKGBUILD pkgdesc, unit Description=, desktop Comment=, Markdown title), plus an index of
+docs/how-it-works.md's sections with line numbers, for coding agents (AGENTS.md). Run after each pull:
+python3 .agent/repo-map.py. The map itself isn't kept in git (.gitignore): it would be stale after every commit."""
+import os
+import re
+import subprocess
+from collections import defaultdict
+
+ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                      cwd=os.path.dirname(os.path.abspath(__file__)), check=True).stdout.strip()
+OUT = os.path.join(ROOT, ".agent", "REPO_MAP.md")
+BINARY = {".png", ".svg", ".webp", ".jpg", ".ttf", ".otf", ".woff", ".woff2", ".gif", ".ico", ".mp4", ".asc"}
+SKIP = re.compile(r"(shellcheck|vim:|-\*-|SPDX|Copyright|Maintainer|pipefail-ok|^[#/\-\s]*$|^=+$)", re.I)
+MAXLEN = 160
+
+
+def files():
+    out = subprocess.run(["git", "ls-files"], capture_output=True, text=True, cwd=ROOT, check=True).stdout
+    return [f for f in out.splitlines() if not f.startswith(".agent/") and os.path.basename(f) != "AGENTS.md"]
+
+
+def clip(s):
+    s = re.sub(r"\s+", " ", s).strip().rstrip(":")
+    return s if len(s) <= MAXLEN else s[: MAXLEN - 1].rsplit(" ", 1)[0] + "…"
+
+
+def comment_desc(lines, marks):
+    """First meaningful comment block (up to 2 lines) near the top of the file."""
+    got = []
+    for i, line in enumerate(lines[:40]):
+        s = line.strip()
+        if i == 0 and s.startswith("#!"):
+            continue
+        mark = next((m for m in marks if s.startswith(m)), None)
+        if mark is None:
+            if got:
+                break
+            # allow a few code lines (set -e, imports) before the header comment
+            if s and i > 6:
+                break
+            continue
+        text = s[len(mark):].strip()
+        if SKIP.search(text) and not got:
+            continue
+        got.append(text)
+        if len(got) == 2 or len(" ".join(got)) > 110:
+            break
+    return clip(" ".join(got)) if got else ""
+
+
+def describe(path):
+    full = os.path.join(ROOT, path)
+    name = os.path.basename(path)
+    ext = os.path.splitext(name)[1].lower()
+    if ext in BINARY:
+        return None
+    try:
+        with open(full, encoding="utf-8", errors="replace") as fh:
+            text = fh.read(20000)
+    except OSError:
+        return ""
+    lines = text.splitlines()
+    if name == "PKGBUILD":
+        m = re.search(r"^pkgdesc=(['\"])(.*?)\1", text, re.M)
+        if m:
+            return clip(m.group(2))
+    if ext in {".service", ".timer", ".target", ".path", ".socket"} or name.endswith(".hook"):
+        m = re.search(r"^Description\s*=\s*(.+)$", text, re.M)
+        c = comment_desc(lines, ["#"])
+        if c:
+            return c
+        if m:
+            return clip(m.group(1))
+    if ext == ".desktop":
+        m = re.search(r"^Comment\s*=\s*(.+)$", text, re.M) or re.search(r"^Name\s*=\s*(.+)$", text, re.M)
+        if m:
+            return clip(m.group(1))
+    if ext == ".md":
+        m = re.search(r"^#\s+(.+)$", text, re.M)
+        if m:
+            return clip(m.group(1))
+    if ext == ".py" or (lines and lines[0].startswith("#!") and "python" in lines[0]):
+        m = re.search(r'^\s*(?:"""|\'\'\')\s*(.*?)(?:"""|\'\'\')?$\n?(.*?)$', text, re.M)
+        c = comment_desc(lines, ["#"])
+        if c:
+            return c
+        if m:
+            first, second = m.group(1).strip(), m.group(2).strip()
+            return clip(first if len(first) > 110 or not second or second.startswith(("-", '"""')) else f"{first} {second}")
+    if ext in {".qml", ".js", ".c", ".h", ".cpp", ".frag", ".vert"}:
+        return comment_desc(lines, ["//", "/*", "*"])
+    if ext == ".lua":
+        return comment_desc(lines, ["--"])
+    return comment_desc(lines, ["#", "--", "//"])
+
+
+def docs_index():
+    path = os.path.join(ROOT, "docs", "how-it-works.md")
+    out = []
+    with open(path, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            m = re.match(r"^(#{2,3}) (.+)$", line)
+            if m:
+                out.append(f"{'  ' if len(m.group(1)) == 3 else ''}- L{n}: {m.group(2).strip()}")
+        total = n
+    return out, total
+
+
+def main():
+    groups = defaultdict(list)
+    binaries = defaultdict(int)
+    for f in files():
+        d = describe(f)
+        top = os.path.dirname(f) or "."
+        if d is None:
+            binaries[top] += 1
+            continue
+        groups[top].append((os.path.basename(f), d))
+    described = sum(1 for g in groups.values() for _, d in g if d)
+    total = sum(len(g) for g in groups.values())
+    idx, doc_lines = docs_index()
+    head = subprocess.run(["git", "log", "-1", "--format=%h %cs"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    w = [
+        "# AgrOS repo map",
+        "",
+        f"Generated by `python .agent/repo-map.py` at commit {head}. {total} text files, {described} with a description "
+        "taken from the file itself (`-` = none: open the file or grep docs/how-it-works.md for its name).",
+        "Search this file (grep) for a word before opening code. Regenerate after pulling.",
+        "",
+        f"## docs/how-it-works.md sections ({doc_lines} lines, ~77K tokens: never read it whole; read one section by its line range)",
+        "",
+        *idx,
+        "",
+        "## Files",
+    ]
+    for top in sorted(groups):
+        w += ["", f"### {top}/", ""]
+        for name, d in sorted(groups[top]):
+            w.append(f"- `{name}` {d or '-'}")
+        if binaries.get(top):
+            w.append(f"- ({binaries[top]} binary/image files)")
+    for top in sorted(set(binaries) - set(groups)):
+        w += ["", f"### {top}/", "", f"- ({binaries[top]} binary/image files)"]
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(w) + "\n")
+    size = os.path.getsize(OUT)
+    print(f"{OUT}: {total} files, {described} described, {size} bytes (~{size // 4} tokens)")
+
+
+if __name__ == "__main__":
+    main()
