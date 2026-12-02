@@ -143,3 +143,20 @@ local function vm_keys(win)
 end
 hl.on("window.active", vm_keys)
 vm_keys(hl.get_active_window())  -- (VMware already focused when the config loads: no event comes)
+
+-- Super pressed: the screen under the pointer focused first, so what Super opens (Caelestia's launcher, on its release;
+-- every shell panel goes to the focused screen) opens there. A shell panel that took the keyboard (the launcher) gives
+-- it back as it closes to the last window, on whichever screen, the pointer left where it was: the next Super opened
+-- the launcher on the other screen. Not over a fullscreen window (a game keeps its screen)
+hl.bind("SUPER_L", function()
+    local p, active = hl.get_cursor_pos(), hl.get_active_window()
+    if not p or active and (active.fullscreen or 0) ~= 0 then return end
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local w, h = m.width / m.scale, m.height / m.scale
+        if (m.transform or 0) % 2 == 1 then w, h = h, w end
+        if p.x >= m.x and p.x < m.x + w and p.y >= m.y and p.y < m.y + h then
+            if not m.focused then hl.dispatch(hl.dsp.focus({ monitor = m.name })) end
+            return
+        end
+    end
+end, { ignore_mods = true, non_consuming = true })
