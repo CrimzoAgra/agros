@@ -242,6 +242,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 | `.config/uwsm/env.d/` | `~/.local/bin` on the desktop's PATH (uwsm replaces environment.d's PATH with the login's); Qt's harmless Wayland text-input warnings silenced; `nvidia-vaapi.sh`: hardware video decoding in LibreWolf on the NVIDIA card, only when that card drives a screen; as its trade-off it sets `MOZ_DISABLE_RDD_SANDBOX=1`, so web video is decoded outside LibreWolf's RDD sandbox (the sandbox blocks the NVIDIA driver) |
 | `.config/systemd/user/` | User services: game-focus, tray-keeper, the update check, lutris-library, and `service-failed@` (a notification when game-focus or tray-keeper keeps crashing) |
 | `.local/share/applications/` | Launcher entries (and fixed copies of a package's own, e.g. HP Scan's with an icon that exists) |
+| `AGENTS.md`, `packages/AGENTS.md`, `tests/AGENTS.md`, `.agent/` | Guides for coding agents: AgrOS's rules, where things are, how to check a change (`.agent/config.md` and `local.md` for `.config/` and `.local/`, which can't hold one: they ship to users' homes). `.agent/repo-map.py` writes `.agent/REPO_MAP.md`, every file with its header's first line (not kept in git: made after each pull) |
 
 ## Settings
 
