@@ -169,13 +169,7 @@ ShellRoot {
     // line; looked for again every minute (a screen moved to another card), every 10 s while there's none
     Process {
         running: true
-        command: ["sh", "-c", [
-            "if [ -d /sys/module/nvidia ]; then while :; do on=$(\"$1\" --id); if [ -n \"$on\" ]; then timeout 60 nvidia-smi --id=\"$on\" --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits -l 2; [ $? = 124 ] && continue; fi; echo off; sleep 10; done; fi",
-            "while :; do d=; for s in /sys/class/drm/card*-*/status; do [ \"$(cat \"$s\" 2>/dev/null)\" = connected ] || continue; n=${s%/status}; n=${n##*/}; c=/sys/class/drm/${n%%-*}/device; [ -r \"$c/gpu_busy_percent\" ] && { d=$c; break; }; done",
-            "  if [ -z \"$d\" ]; then echo off; sleep 10; continue; fi",
-            "  t=; for l in \"$d\"/hwmon/hwmon*/temp*_label; do [ \"$(cat \"$l\" 2>/dev/null)\" = edge ] && { t=${l%_label}_input; break; }; done",
-            "  i=0; while [ $i -lt 30 ]; do u=$(cat \"$d/gpu_busy_percent\" 2>/dev/null) || break; h=$(cat \"$t\" 2>/dev/null); echo \"$u, ${h:+$((h / 1000))}\"; sleep 2; i=$((i + 1)); done",
-            "done"].join("\n"), "sh", `${root.home}/.local/bin/nvidia-screen`]
+        command: ["sh", "-c", "if [ -d /sys/module/nvidia ]; then while :; do on=$(\"$1\" --id); if [ -n \"$on\" ]; then timeout 60 nvidia-smi --id=\"$on\" --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits -l 2; [ $? = 124 ] && continue; fi; echo off; sleep 10; done; fi\nwhile :; do d=; for s in /sys/class/drm/card*-*/status; do [ \"$(cat \"$s\" 2>/dev/null)\" = connected ] || continue; n=${s%/status}; n=${n##*/}; c=/sys/class/drm/${n%%-*}/device; [ -r \"$c/gpu_busy_percent\" ] && { d=$c; break; }; done\n  if [ -z \"$d\" ]; then echo off; sleep 10; continue; fi\n  t=; for l in \"$d\"/hwmon/hwmon*/temp*_label; do [ \"$(cat \"$l\" 2>/dev/null)\" = edge ] && { t=${l%_label}_input; break; }; done\n  n=; while [ ${#n} -lt 30 ]; do u=$(cat \"$d/gpu_busy_percent\" 2>/dev/null) || break; h=$(cat \"$t\" 2>/dev/null); echo \"$u, ${h%???}\"; sleep 2; n=x$n; done\ndone", "sh", `${root.home}/.local/bin/nvidia-screen`]
         stdout: SplitParser {
             onRead: line => {
                 if (line.trim() === "off") {
