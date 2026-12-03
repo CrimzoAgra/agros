@@ -642,6 +642,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     `weather_shared` in the overlay) writes what it fetched to `~/.cache/caelestia/agros-weather.json`, shown here while
     it's under 75 minutes old and for the same setting (each fetched its own at its own times, and side by side they
     disagreed); without it (that change off, Caelestia not fetching, the place just changed) the widget fetches its own
+  - A place Open-Meteo can't find (misspelt) is asked for again each minute, its forecast emptied
+    (`weather_geocode_retry`): Caelestia's asked again at once, in a loop, for as long as the shell ran
   - A dimmed skeleton until the first forecast or player arrives; kept updating while windows cover them, so they're
     current whenever the desktop shows
   - Started by `widgets-start` once Caelestia has loaded; `user/desktop.lua` blurs behind the panels

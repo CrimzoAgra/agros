@@ -692,6 +692,23 @@ f=$dst/services/Weather.qml wq=$here/.config/quickshell/widgets/shell.qml
     grep -qF 'path: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/agros-weather.json`' "$wq" &&
     grep -q 'if (useShared())' <<<"$(grep -A1 '^    function fetchWeather(): void {$' "$wq")"; } ||
     fail "the dashboard's forecast not the desktop widget's"
+# ...and a place Open-Meteo can't find (misspelt) asked for once, then again by that retry each minute
+# (weather_geocode_retry): Caelestia's asked again at once, in a loop, for as long as the shell ran; its forecast emptied
+if command -v node >/dev/null; then
+    fn=$(sed -n '/^    function fetchCoordsFromCity(cityName: string): void {$/,/^    }$/p' "$f" | sed 's/(cityName: string): void {/(cityName) {/')
+    [[ -n $fn ]] || fail "Caelestia's weather has no fetchCoordsFromCity"
+    seq=$(node -e "let n = 0, loc = '1,2', city = '', cc = { tempC: 20 }, forecast = [1], hourlyForecast = [1];
+const Qt = { locale: () => ({ name: 'en_GB' }) };
+const Requests = { get: (url, cb) => { if (++n < 20) cb(JSON.stringify({})); } }; // (no results; 20: a loop, stopped)
+const fixCityName = c => c;
+function reload() { fetchCoordsFromCity('Lisbonn'); } // (as Caelestia's, with a place name set)
+$fn
+fetchCoordsFromCity('Lisbonn');
+console.log(n, JSON.stringify(loc), cc, forecast.length, hourlyForecast.length);")
+    [[ $seq == '1 "" null 0 0' ]] || fail "a place not found asked for again at once: $seq (want: 1 \"\" null 0 0)"
+else
+    skipped "no node: a weather place not found not run"
+fi
 if command -v node >/dev/null; then
     fn=$(sed -n '/^    function useShared(): bool {$/,/^    }$/p' "$wq" | sed 's/(): bool {/() {/')
     co=$(sed -n '/^    function isCoords(loc: string): bool {$/,/^    }$/p' "$wq" | sed 's/(loc: string): bool {/(loc) {/')

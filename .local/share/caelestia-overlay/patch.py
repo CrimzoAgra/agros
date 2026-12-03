@@ -3790,6 +3790,26 @@ def weather_shared():
 """)}
 
 
+def weather_geocode_retry():
+    # A weather place typed that Open-Meteo can't find (misspelt): asked again each minute (weather_shared's retry), not
+    # at once in a loop. Caelestia's reload() after no results asked for the same name again straight away, one request
+    # after another for as long as the shell ran. Its forecast emptied too ("No weather"), not the last place's left showing
+    rel = "services/Weather.qml"
+    return {rel: swap(read(rel), """            } else {
+                loc = "";
+                reload();
+            }
+""", """            } else {
+                // caelestia-overlay (weather_geocode_retry): not found; asked again in a minute (reload() asked at once,
+                // in a loop), the last place's forecast not left showing
+                loc = "";
+                cc = null;
+                forecast = [];
+                hourlyForecast = [];
+            }
+""", "a place not found")}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3883,6 +3903,7 @@ FEATURES = (
     ("no temperature sensor (a VM): a dash for the CPU's and GPU's, not 0 degrees", no_sensor_temp),
     ("the network popout's Open settings button (Wi-Fi and Ethernet)", network_settings),
     ("one forecast for the dashboard and the desktop weather widget, refreshed every half hour", weather_shared),
+    ("a weather place that isn't found asked for again each minute, not in a loop", weather_geocode_retry),
 )
 
 
@@ -3917,8 +3938,8 @@ def turned_off():
 NEEDS = {"bar_side": ("split_windows",), "utilities_still": ("split_windows",), "lock_tidy": ("lock_intro",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
-# (the changes made over the four windows' files: off with them)
-NEEDS |= {"panel_keys": ("split_windows",)}
+# (changes built on one of mine: off with it; the four windows' files, the weather's minute retry)
+NEEDS |= {"panel_keys": ("split_windows",), "weather_geocode_retry": ("weather_shared",)}
 # ...and features that need every one of a list: off when any of them is off or skipped
 NEEDS_ALL = {"split_windows": tuple(f.__name__ for f in SPLIT_NEEDS), "tray_over_dock": ("tray_click", "bar_menu")}
 
