@@ -3,6 +3,7 @@
 # Run after changing a script, and after Caelestia, Lutris or Hyprland updates (the overlays and patch must still fit)
 # Several at once (one per CPU; AGROS_TEST_JOBS=1: one at a time). One that fails among the others runs again alone:
 # only a failure there counts (two tests at once sharing something, /tmp or the user manager, isn't the code's fault)
+# Each one done when its script ends: what it left running in its session killed then, not waited for
 # The slowest tests' times said at the end, on stderr (CI's log): the suite takes as long as its slowest one at least
 # (AGROS_SLOWEST of them, 10; 0: none)
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,16 +15,23 @@ if ((!${#tests[@]})); then
 fi
 # one <test>: its line, "ok <test>" or "FAIL <test>: <why>"
 one() {
-    local t=$1 out f last raw='' start=$EPOCHREALTIME
+    local t=$1 out f last raw='' start=$EPOCHREALTIME rc=0 sid
     case $t in
-        boot-video-mode) out=$(python3 "$here/../system/boot-video-mode" --test 2>&1 </dev/null) && out="ok boot-video-mode" ;;
+        boot-video-mode) out=$(python3 "$here/../system/boot-video-mode" --test 2>&1 </dev/null) && out="ok boot-video-mode" || rc=$? ;;
         # (no test can wait on the terminal: no stdin, and in a session of its own, without it, as sudo asks there)
         # (and none runs on forever: stopped at its time limit, AGROS_TEST_TIMEOUT seconds, with what it started in its
-        # session, timeout's process group (one left holding the output kept this waiting too). A hang otherwise ran CI's
-        # job until GitHub stopped it hours later, with no word of which test)
-        *) out=$(setsid -w timeout -k 10 "$limit" "$here/$t.sh" 2>&1 </dev/null) ;;
-    esac || {
-        local rc=$?
+        # session, timeout's process group. A hang otherwise ran CI's job until GitHub stopped it hours later, with no
+        # word of which test)
+        # (its output in a file, read once it ends, and what it left running in its session killed then: a pipe waited
+        # for every process holding it, a stand-in's "sleep 30" outliving its bash 30 s for nothing, in several tests)
+        *) setsid -w bash -c 'echo "$$" >"$1"; exec timeout -k 10 "$2" "$3"' _ "$ONE_LOGS/$t.sid" "$limit" "$here/$t.sh" \
+               >"$ONE_LOGS/$t.out" 2>&1 </dev/null || rc=$?
+           sid=$(cat "$ONE_LOGS/$t.sid" 2>/dev/null)
+           [[ ! $sid =~ ^[1-9][0-9]*$ ]] || pkill -KILL -s "$sid" 2>/dev/null
+           out=$(cat "$ONE_LOGS/$t.out")
+           rm -f "$ONE_LOGS/$t.out" "$ONE_LOGS/$t.sid" ;;
+    esac
+    ((rc == 0)) || {
         raw=$out
         f=$(grep -m1 "^FAIL: " <<<"$out") || f=${out##*$'\n'}
         ((rc != 124 && rc != 137)) || f="stopped at its time limit (${limit}s; its last line: ${f:-none})"

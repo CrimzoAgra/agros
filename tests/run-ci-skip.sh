@@ -85,4 +85,14 @@ done
 AGROS_TEST_JOBS=3 bash "$t/tests/run.sh" slow >/dev/null 2>"$t/err"
 AGROS_SLOWEST=0 AGROS_TEST_JOBS=3 bash "$t/tests/run.sh" plain slow >/dev/null 2>>"$t/err"
 ! grep -q 'slowest' "$t/err" || fail "times said for one test alone, or with AGROS_SLOWEST=0: $(cat "$t/err")"
+# A test that leaves something running that holds its output (a stand-in's "sleep 30" outliving its bash): done when
+# the test ends, not 30 s later, and what it left killed
+printf '#!/bin/sh\nsleep 30 &\necho $! >%q/left\necho "ok left"\n' "$t" >"$t/tests/left.sh" && chmod +x "$t/tests/left.sh"
+for j in 1 3; do
+    s=$SECONDS
+    out=$(AGROS_TEST_JOBS=$j bash "$t/tests/run.sh" left plain 2>/dev/null) && [[ $out == $'ok left\nok plain' ]] ||
+        fail "a test that left something running not passed ($j at once): $out"
+    ((SECONDS - s < 15)) || fail "run.sh waited for what a test left running ($j at once): $((SECONDS - s)) s"
+    ! kill -0 "$(cat "$t/left")" 2>/dev/null || fail "what a test left running not killed ($j at once)"
+done
 echo "ok run-ci-skip"
