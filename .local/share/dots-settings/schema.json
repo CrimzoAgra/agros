@@ -1061,13 +1061,6 @@
               "default": true
             },
             {
-              "key": "games.background_cpu",
-              "label": "Slow down hidden games",
-              "description": "A game minimised or on a workspace no screen shows is held to half a CPU core, so it stops taking the whole graphics card and the desktop stays smooth.",
-              "type": "bool",
-              "default": true
-            },
-            {
               "key": "games.audio_focus",
               "label": "Game sound only while focused",
               "description": "A game is muted while you're in another window or workspace, and unmuted when you go back.",

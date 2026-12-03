@@ -7,10 +7,6 @@
   process of the game has (Proton's helpers too), so audio from a child process is caught as well. A game's stream
   that starts out muted counts as muted by this: WirePlumber remembers each app's mute and puts it back, so a game
   closed while muted here started muted, and stayed silent.
-- Background: a game none of whose windows shows (minimised by Alt+Tab, on a workspace no screen shows) is held to
-  half a CPU core (its systemd scope's CPUQuota: Steam starts each game in a scope of its own), the cap lifted as it
-  shows again. Hidden, it still drew every frame it could, taking the whole graphics card (Overwatch: 98%, with
-  Hyprland's high-priority context), and the desktop stuttered beside it; held, it draws a few, and the card is free.
 - Workspace (tiling mode only): a game that goes fullscreen next to other windows moves to the first free workspace,
   and you with it. In floating mode it stays: Alt+Tab minimises it (user/windows.lua).
 - Attention: when a game flags itself urgent (what flashes its taskbar button orange on Windows:
@@ -54,8 +50,6 @@ alerts: dict[str, int] = {}  # game window address -> id of its notification sti
 placed: set[str] = set()  # fullscreen game windows already given a workspace of their own (or alone on one)
 waiting: dict[str, float] = {}  # game windows that asked for attention while focused: until when leaving them alerts
 left: dict[str, float] = {}  # window address -> when it last lost focus
-capped: set[str] = set()  # game scopes (systemd user units) this holds to BACKGROUND_CPU
-BACKGROUND_CPU = "50%"
 update_lock = threading.Lock()
 
 
@@ -597,43 +591,6 @@ def game_closed(address: str) -> None:
                 later(LEFTOVER_WAIT, end_leftovers, game)
 
 
-@logged
-def game_scope(pid: int) -> str:
-    """The game's own systemd scope (Steam's app-steam-app<id>-<n>.scope), or "". shortcut: games Steam didn't start
-    (Lutris, tagged ones) share a scope with other apps or have none: left alone; give them scopes of their own first"""
-    try:
-        with open(f"/proc/{pid}/cgroup") as f:
-            m = re.search(r"/(app-steam-app\d+-\d+\.scope)$", f.read().strip(), re.M)
-    except OSError:
-        return ""
-    return m.group(1) if m else ""
-
-
-def cap(scope: str, on: bool) -> None:
-    subprocess.run(["systemctl", "--user", "set-property", "--runtime", scope, f"CPUQuota={BACKGROUND_CPU if on else ''}"],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (capped.add if on else capped.discard)(scope)
-
-
-def hold_hidden(clients: list, monitors: list) -> None:
-    """Each game's scope held to BACKGROUND_CPU while none of its windows shows, freed as one does"""
-    monitors = [m for m in monitors if isinstance(m, dict)] if isinstance(monitors, list) else []
-    shown = {m.get("activeWorkspace", {}).get("id") for m in monitors} | \
-        {m.get("specialWorkspace", {}).get("id") for m in monitors if m.get("specialWorkspace", {}).get("id")}
-    want: dict[str, bool] = {}
-    for c in clients:
-        scope = game_scope(c["pid"]) if game_id(c) else ""
-        if scope:
-            want[scope] = want.get(scope, True) and c.get("workspace", {}).get("id") not in shown
-    on = setting("games.background_cpu")
-    for scope, hidden in want.items():
-        if (hidden and on) != (scope in capped):
-            cap(scope, hidden and on)
-    # (its windows gone: freed, in case it still runs)
-    for scope in capped - set(want):
-        cap(scope, False)
-
-
 def update() -> bool:
     """Mutes the streams of games that aren't focused, unmutes the focused one's. True if a game is running."""
     with update_lock:  # from Hyprland's events and from new sound streams (watch_audio)
@@ -648,11 +605,6 @@ def _update() -> bool:
         return False
     games = {game_id(c) for c in clients} - {""}
     remember_games(clients)
-    if games or capped:
-        try:
-            hold_hidden(clients, json.loads(hypr("monitors", "-j") or "[]"))
-        except json.JSONDecodeError:
-            pass
     if games and setting("games.free_workspace"):
         place_games(clients, active.get("address", ""))
     placed.intersection_update(c["address"] for c in clients)
@@ -723,8 +675,6 @@ def _update() -> bool:
 def unmute_all(*_) -> None:
     for idx in list(muted):  # the audio thread may be changing it
         subprocess.run(["pactl", "set-sink-input-mute", str(idx), "0"])
-    for scope in list(capped):
-        cap(scope, False)
     sys.exit(0)
 
 
