@@ -548,7 +548,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - Settings (Caelestia's, Nexus) > Language & region: the weather location picker (the desktop widget's, one
     setting for both) and the system clock: time, NTP, date and time by hand, time zone (`timedatectl`, through polkit;
     `nexus-weather-block.qml`, `nexus-time-block.qml`)
-  - Other: brightness only on built-in screens; the dashboard's calendar and weather in the system language
+  - Other: brightness only on built-in screens; a CPU or GPU temperature with no sensor (a VM) "—", not 0°C
+    (`no_sensor_temp`); the dashboard's calendar and weather in the system language
     (`LANG`; Caelestia's own locale dates, PR #2213, follow `LC_TIME` for a language it has no translation for, so this
     stays); no volume
     pop-up when the shell starts or the sound device changes; a critical battery, and the session menu's Hibernate

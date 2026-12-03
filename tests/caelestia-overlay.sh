@@ -661,6 +661,17 @@ for (const [on, active, o, l, u, settled] of [[false, false, 1, 0, 1, true], [tr
 console.log(r.join(' '));")
     [[ $widths == "400 448 448 400 0 312" ]] || fail "the column's utilities panel's width: $widths (want: 400 448 448 400 0 312)"
 fi
+# A temperature with no sensor (a VM: Caelestia's services give 0) shows "—", not 0°C: the dashboard's CPU and GPU cards,
+# the lock screen's CPU
+for f in "$dst/modules/dashboard/performance/HeroCard.qml" "$dst/modules/lock/Resources.qml"; do
+    e=$(sed -n 's/^ *text: \(.*Units\.formatSensorTemp(.*\)$/\1/p' "$f" | sed 's| // caelestia-overlay.*||')
+    [[ -n $e ]] || { fail "no temperature text in $f"; continue; }
+    command -v node >/dev/null || { skipped "no node: $f's temperature not run"; continue; }
+    seq=$(node -e "const Units = { formatSensorTemp: t => t + '°C' }; const r = [];
+for (const t of [0, 47]) { const root = { temperature: t }, Cpu = { temperature: t }; r.push($e); }
+console.log(r.join(' '));")
+    [[ $seq == "— 47°C" ]] || fail "a temperature with no sensor in $f: $seq (want: — 47°C)"
+done
 
 # The bar on the right (Settings: bar.side): the split windows' layout mirrored (drawers/: barEdge), the border's zones
 # swapped, the bar's content and its popouts against its inner edge, the wallpaper's frame and the clock's and the

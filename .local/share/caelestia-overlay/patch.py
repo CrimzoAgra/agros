@@ -3721,6 +3721,18 @@ def panel_keys():
     return {d: t, p: w}
 
 
+def no_sensor_temp():
+    # A CPU or GPU temperature with no sensor to read it from (a VM): "—", not 0°C (Caelestia's services give 0 then), in
+    # the dashboard's Performance tab and on the lock screen
+    out = {}
+    for rel, value, pad in (("modules/dashboard/performance/HeroCard.qml", "root.temperature", 16),
+                            ("modules/lock/Resources.qml", "Cpu.temperature", 20)):
+        out[rel] = swap(read(rel), f"{' ' * pad}text: Units.formatSensorTemp({value})\n",
+                        f"{' ' * pad}text: {value} > 0 ? Units.formatSensorTemp({value}) : \"—\" // caelestia-overlay: no sensor, not 0°C\n",
+                        f"{rel}'s temperature")
+    return out
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3811,6 +3823,7 @@ FEATURES = (
     ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
     ("a bottom bar's utilities panel, shut, still while the sidebar slides (less GPU)", utilities_still),
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
+    ("no temperature sensor (a VM): a dash for the CPU's and GPU's, not 0 degrees", no_sensor_temp),
 )
 
 
