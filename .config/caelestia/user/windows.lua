@@ -242,12 +242,9 @@ function dots.focus_window(address, switcher)
     if not win then return end
     local active = hl.get_active_window()
     -- Fullscreen proper (2; 1 is maximised), and only when the pick is on its screen (one on another screen doesn't
-    -- cover it). A game in exclusive fullscreen (apps.lua) too, wherever the pick is, as on Windows: it left fullscreen
-    -- as the switcher took the keyboard, and stayed where it was, its screen dark, the pointer over it handing it the
-    -- focus straight back
-    local exclusive = active and (dots.exclusive_fullscreen or {})[active.address] and dots.covers_screen and dots.covers_screen(active)
-    if switcher and active and active.address ~= win.address and (exclusive or (active.fullscreen or 0) >= 2
-        and active.monitor and win.monitor and active.monitor.id == win.monitor.id) then
+    -- cover it)
+    if switcher and active and active.address ~= win.address and (active.fullscreen or 0) >= 2
+        and active.monitor and win.monitor and active.monitor.id == win.monitor.id then
         dots.window_fades(false)
         dots.minimise_window(active)
         hl.exec_cmd("sh -c 'sleep 0.5; exec hyprctl eval \"dots.window_fades(true)\"'")
@@ -394,18 +391,6 @@ dots.bind("maximise", function() dots.maximise_window() end)
 -- An app's own maximise makes Hyprland maximise a floating window edge to edge, over the gaps: undo that and do the
 -- above. The app is told it isn't maximised, so its button stays "maximise" and the next click puts it back
 hl.on("window.fullscreen", function(win)
-    -- A game that opened fullscreen stayed tiled (on_open leaves fullscreen windows be): floating mode floats it once it
-    -- leaves fullscreen, as on_open would have (else it tiled, and so did every window opened next to it). Its floating
-    -- box is the whole screen: Hyprland takes a fullscreen window out of fullscreen for an instant to move it (Alt+Tab
-    -- minimising it, bringing it back), and the game drew a frame at a smaller floating size, shown with black bars
-    if win and win.fullscreen == 0 and dots.is_game and dots.is_game(win) and window_mode() == "floating"
-        and win.workspace and (win.workspace.id or 0) > 0 then
-        if not win.floating then hl.dispatch(hl.dsp.window.float({ action = "on", window = win })) end
-        local m = win.monitor or hl.get_active_monitor()
-        local w, h = screen_size(m)
-        place(win, { x = m.x, y = m.y, w = w, h = h })
-        return
-    end
     if not (win and win.floating and win.fullscreen == 1) then return end
     if dots.is_game and dots.is_game(win) then return end  -- a game keeps Hyprland's edge-to-edge (on_open's reason)
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = win }))
@@ -422,8 +407,7 @@ local game_drags = {}  -- (fullscreen games being dragged, by address: fullscree
 function dots.window_drag_start(address, kind)
     local win = by_address(address)
     if not win then return end
-    -- A fullscreen game (or one as big as its screen: Hyprland takes it out of fullscreen to drag it, and the handler
-    -- above floats it at the screen's size)
+    -- A fullscreen game (or one as big as its screen: Hyprland takes it out of fullscreen to drag it)
     if kind == "move" and dots.is_game and dots.is_game(win) then
         local m = win.monitor or hl.get_active_monitor()
         local w, h = m and screen_size(m)
@@ -1074,7 +1058,6 @@ local function covers_screen(w)
     local mw, mh = screen_size(m)
     return w.size.x >= mw - 1 and w.size.y >= mh - 1
 end
-dots.covers_screen = covers_screen
 function dots.game_under(win)
     -- (not a pinned one, picture in picture: it's meant to stay over the game)
     if not (win and win.workspace and (win.workspace.id or 0) >= 1) or win.pinned or not dots.is_game then return nil end
@@ -1108,26 +1091,23 @@ end
 hl.on("window.open", function(win) off_game(win, true) end)
 hl.on("window.active", function(win) off_game(win) end)
 
--- A game Hyprland took out of fullscreen as another window took the focus (on_focus_under_fullscreen): fullscreen again
--- as you go back to it (a click, Alt+Tab, the dock) while it still covers its screen. The game doesn't ask again
--- itself: it stayed a window over the whole screen with Caelestia's bar and borders drawn over it (Overwatch). One made
--- smaller (windowed in the game's own settings) stays as it is; a store launcher's windows aren't a game's
+-- A game taken out of fullscreen while it didn't have the focus: fullscreen again as you go back to it (hover, a click,
+-- Alt+Tab, the dock) while it still covers its screen (or was left maximised). Hyprland takes it out as another window
+-- on its workspace gets the focus (Caelestia's on_focus_under_fullscreen 2), and a game in exclusive fullscreen drops
+-- it as it loses the focus: neither asks for it again, and it stayed a window under the bar. One the game leaves
+-- itself while you're in it (its own settings: windowed, borderless, another resolution) is left as it is
 local out_of_fullscreen = {}
 -- (gone with its window: Hyprland gives a closed window's address to a new one, which would be made fullscreen)
 hl.on("window.close", function(win) if win then out_of_fullscreen[win.address] = nil end end)
--- (out of it to maximised too: a game under Wine's Wayland driver came back from Alt+Tab maximised, inside the bar and
--- the border, and one maximised doesn't cover its screen)
 local function back_to_fullscreen(win)
     local full = win.fullscreen or 0
     if not (full < 2 and win.workspace and (win.workspace.id or 0) > 0 and (full == 1 or covers_screen(win))) then return false end
     hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = win }))
     return true
 end
--- (one put back leaving it again by itself, still focused: Overwatch in exclusive fullscreen did, 3 to 25 ms after,
--- not yet active to itself, and stayed a window under the bar. Put back a moment later, at most 3 times, only for a
--- drop in the 150 ms after: one later while focused is the Super menu taking the keyboard (0.35 s and more after you
--- went back to the game), and putting the game back in fullscreen closed it. Such a drop also shows the game is in
--- exclusive fullscreen (apps.lua: crossing.lua holds the pointer in it), before you ever left it for the other screen)
+-- (one in exclusive fullscreen also drops it again 3 to 25 ms after it gets the focus back, not yet active to itself
+-- (Overwatch): a drop in the 150 ms after the focus came is put back too, a moment later, at most 3 times. Not one
+-- later: the Super menu taking the keyboard, 0.35 s and more after, and fullscreen again closed it)
 local settling = {}
 local function settle(address, left)
     local s = { left = left }
@@ -1139,29 +1119,26 @@ end
 hl.on("window.close", function(win) if win then settling[win.address] = nil end end)
 hl.on("window.fullscreen", function(win)
     if not (win and dots.is_game and dots.is_game(win)) then return end
-    -- (fullscreen again, Hyprland's own 0 and back as it moves it: nothing to put back. Left set, the next focus took
-    -- the put-back branch below, found it fullscreen, and never watched for the game's own drop after it)
+    -- (fullscreen again, Hyprland's own 0 and back as it moves it: nothing to put back)
     if (win.fullscreen or 0) >= 2 then out_of_fullscreen[win.address] = nil; return end
-    out_of_fullscreen[win.address] = true
     -- (dragged with Super: Hyprland's own drop, the drag's end puts it back where it lands)
     if game_drags[win.address] then return end
-    local s, active = settling[win.address], hl.get_active_window()
-    if not (s and s.left > 0 and active and active.address == win.address and hl.timer) then return end
-    settling[win.address] = nil
-    -- (exclusive only if it's still out of fullscreen then, on its own workspace: Hyprland itself takes a fullscreen
-    -- window out of it and back as it moves it, minimised by Alt+Tab or brought back, and a borderless game was taken
-    -- for one in exclusive fullscreen)
-    hl.timer(function()
-        local w, now = by_address(win.address), hl.get_active_window()
-        if w and out_of_fullscreen[w.address] and now and now.address == w.address and back_to_fullscreen(w) then
-            out_of_fullscreen[w.address] = nil
-            if dots.mark_exclusive then dots.mark_exclusive(w) end
-            settle(w.address, s.left - 1)
-        end
-    end, { timeout = 200, type = "oneshot" })
+    local address, s = win.address, settling[win.address]
+    if s and s.left > 0 and hl.timer then
+        settling[address] = nil
+        return hl.timer(function()
+            local w, now = by_address(address), hl.get_active_window()
+            if w and now and now.address == address and back_to_fullscreen(w) then settle(address, s.left - 1) end
+        end, { timeout = 200, type = "oneshot" })
+    end
+    -- (whose drop, a moment later: Hyprland drops it before it moves the focus. The focus gone: Hyprland's, or the
+    -- game's on losing it; still on the game: its own)
+    local function decide()
+        local w, now = by_address(address), hl.get_active_window()
+        if w and (w.fullscreen or 0) < 2 and not (now and now.address == address) then out_of_fullscreen[address] = true end
+    end
+    if hl.timer then hl.timer(decide, { timeout = 100, type = "oneshot" }) else decide() end
 end)
--- (watched too when it's focused still fullscreen: brought back from minimised, Hyprland had kept it so, and the game
--- dropped it 20 ms later all the same)
 hl.on("window.active", function(win)
     if not win then return end
     if out_of_fullscreen[win.address] then
@@ -1189,32 +1166,6 @@ hl.on("window.active", function(win)
         end
     end
 end)
--- A game in exclusive fullscreen (apps.lua) focused (Alt+Tab, the dock) with the pointer on another screen: the pointer
--- to its middle, as such a game on Windows takes it. Floating mode has no warps (no_warps), and the pointer moving on
--- there handed the focus straight back to the window under it (follow_mouse): the game, unfocused, a window under the
--- shell. Not a borderless one: it's fine without the focus, the pointer left where you put it
-hl.on("window.active", function(win)
-    if not (win and (dots.exclusive_fullscreen or {})[win.address]) then return end
-    local w = by_address(win.address) or win
-    local m, p = w.monitor, hl.get_cursor_pos()
-    if not (p and m and m.x and w.at and w.size and w.workspace and (w.workspace.id or 0) > 0) then return end
-    if not ((w.fullscreen or 0) >= 2 or covers_screen(w)) then return end
-    local mw, mh = screen_size(m)
-    if p.x >= m.x and p.x < m.x + mw and p.y >= m.y and p.y < m.y + mh then return end
-    hl.dispatch(hl.dsp.cursor.move({ x = w.at.x + w.size.x / 2, y = w.at.y + w.size.y / 2 }))
-end)
--- (and at a config load, the games over their screen out of fullscreen by then: a moment after, once apps.lua, loaded
--- after this file, has given dots.is_game)
-function dots.games_out_of_fullscreen()
-    for _, w in ipairs(hl.get_windows() or {}) do
-        if (w.fullscreen or 0) == 0 and dots.is_game and dots.is_game(w) and covers_screen(w) then
-            out_of_fullscreen[w.address] = true
-        end
-    end
-end
-if not dots.verifying then
-    hl.exec_cmd("sh -c 'sleep 1; exec hyprctl eval \"dots.games_out_of_fullscreen()\"'")
-end
 function dots.open_retry(address) on_open(by_address(address), true) end
 
 -- Window peek (the shell's WindowPeek.qml, resting on a preview in the dock or the workspace picker): only the windows

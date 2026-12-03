@@ -4,8 +4,7 @@
 -- other screen (past its end), the pointer stays on its own, held at the edge, not thrown onto the other's nearest
 -- corner. A screen with no size in its EDID (a VM's, a projector): the edges matched end to end instead (top corner to
 -- top corner, bottom to bottom). Out of a
--- fullscreen game too (not one in exclusive fullscreen, apps.lua: it stops drawing without the focus, and Windows keeps
--- the pointer in it), its pointer pushed into the edge, the focus taken to the other screen with it (the game keeps
+-- fullscreen game too, its pointer pushed into the edge, the focus taken to the other screen with it (the game keeps
 -- the pointer in its window while it has it); one it holds still for aiming doesn't move, and one it puts back in the
 -- middle after each move (older games) jumps a quarter of the screen and more at once: left alone. Nothing with one
 -- screen. Hyprland has no pointer-motion event: its position read every 8 ms here, in Hyprland itself (no IPC), nothing
@@ -53,9 +52,6 @@ local function gap() return math.max(dots.screen_gap or 0, dots.screen_seam or 0
 local function across(b, k, line)
     local d = (entering(b, k) - line) * k.dir
     return d >= -1 and d <= gap() + 1
-end
-local function box_named(name)
-    for _, b in ipairs(boxes) do if b.name == name then return b end end
 end
 local function box_at(p)
     for _, b in ipairs(boxes) do
@@ -180,14 +176,6 @@ local function tick()
     last = { x = p.x, y = p.y }
     if not out then return end
     local w = hl.get_active_window()
-    -- (a game in exclusive fullscreen keeps it, as on Windows: losing the focus it stops drawing; apps.lua. Out of
-    -- fullscreen for a moment too, still over its whole screen: it drops it as it gets the focus back)
-    -- (measured against the game's own screen, not the one the pointer is on)
-    local gb = w and w.monitor and box_named(w.monitor.name) or was
-    if w and (dots.exclusive_fullscreen or {})[w.address] and w.size and gb
-        and ((w.fullscreen or 0) ~= 0 or w.size.x >= gb.w - 1 and w.size.y >= gb.h - 1) then
-        return
-    end
     -- (games only: an ordinary fullscreen window, a video, keeps the keyboard as the pointer goes, as anywhere else)
     if w and (w.fullscreen or 0) >= 2 and dots.is_game and dots.is_game(w) then
         if jump > 1 then return end

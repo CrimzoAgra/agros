@@ -735,7 +735,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - A Steam game shows in the dock under its own name and icon (Steam's shortcut for it), as in the switchers
   - Super+M minimises: the window stays in the dock, dimmed; clicking it, Alt+Tab or Super+Alt+M brings it back.
     Alt+Tab away from a fullscreen window (a game) minimises it, as on Windows; it comes back fullscreen. So does
-    an app opened or focused over a game covering its screen (from the Super menu, the dock, the bar)
+    an app opened or focused over a game covering its screen (from the Super menu, the dock, the bar).
+    A game taken out of fullscreen while you were elsewhere (Hyprland does it for a window on its workspace, a game in
+    exclusive fullscreen does it itself) is fullscreen again as you go back to it, by hover, a click or Alt+Tab; one
+    you make windowed or borderless in its own settings is left as it is (`user/windows.lua`)
   - Super+Alt+F, the title bar button, a double-click on the title bar or an app's own button maximises inside the
     same gaps as tiled windows; dragging a maximised window by its title bar (the plugin's, or the app's own: GTK
     header bars, LibreWolf's tabs, VSCodium's) un-maximises it round the pointer and the drag goes on; resizing it
@@ -1762,7 +1765,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `hdr_gamma(again, closing)` | `user/monitors.lua` | itself (window and workspace events), hdr-pattern (`again`: its calibration shader off, the desktop's gamma shader back) |
 | `spotify_silent_set(on)`, `spotify_hide(address)`, `spotify_show()` | `user/apps.lua` | spotify-tray, tray-keeper, caelestia-restart |
 | `minimise_launcher(address)`, `open_retry(address)` | `user/apps.lua`, `user/windows.lua` | themselves, a moment after a window opens (a sleep in its own process: a config reload would drop a timer) |
-| `close_wine_tray(address)`, `splash_release(pid)`, `games_out_of_fullscreen()` | `user/apps.lua`, `user/windows.lua` | themselves, the same way: Wine's stray tray window closed half a second after it opens, a game's windows held behind its splash shown after 30 s at most, the games over their screen out of fullscreen noted a second after a config load |
+| `close_wine_tray(address)`, `splash_release(pid)` | `user/apps.lua` | themselves, the same way: Wine's stray tray window closed half a second after it opens, a game's windows held behind its splash shown after 30 s at most |
 
 ## Keeping it in sync
 

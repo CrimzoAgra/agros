@@ -170,10 +170,10 @@ hl = {
             end
         elseif name == "window.tag" then
             -- (tags added, "+name", or taken off, "-name", as Hyprland's tag dispatcher: window peek's and snapping's; the
-            -- maximised tag only recorded, as the drag tests set it themselves; exclusive fullscreen's)
+            -- maximised tag only recorded, as the drag tests set it themselves)
             local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
             local sign, tag = tostring(a.tag):match("^([+-])(.+)$")
-            if w and tag and (tag:match("^dots%-peek") or tag:match("^snap") or tag == "exclusive_fs") then
+            if w and tag and (tag:match("^dots%-peek") or tag:match("^snap")) then
                 if tag:match("^dots%-peek") then PEEK_TAGS[#PEEK_TAGS + 1] = w.address .. sign .. tag end
                 w.tags = w.tags or {}
                 for k = #w.tags, 1, -1 do if w.tags[k] == tag then table.remove(w.tags, k) end end
@@ -885,16 +885,15 @@ do
     check("a minimised game brought back: stays back", game.workspace.name, "1")
     sent, WINDOWS = {}, {}
 end
--- A game Hyprland took out of fullscreen (another window focused) is fullscreen again as you go back to it, while it
--- still covers the screen; not one made smaller in its own settings, nor a game that never left fullscreen. Also one
--- found out of fullscreen at a config load (dots.games_out_of_fullscreen)
-local function back_to(size, left, scan)
+-- A game taken out of fullscreen while it didn't have the focus is fullscreen again as you go back to it, while it
+-- still covers the screen; not one made smaller in its own settings, nor a game that never left fullscreen
+local elsewhere = { address = "0xelsewhere", class = "foot", workspace = ws(11), fullscreen = 0, tags = {} }
+local function back_to(size, left)
     game.size, game.workspace, game.address = size or { x = 1920, y = 1080 }, ws(1), "0xg" .. tostring(math.random(1e6))
-    WINDOWS, sent = { game }, {}
+    WINDOWS, sent, ACTIVE = { game }, {}, elsewhere
     game.fullscreen = 0
     if left then fire("window.fullscreen", game) end
-    if scan then dots.games_out_of_fullscreen() end
-    sent = {}
+    sent, ACTIVE = {}, nil
     fire("window.active", game)
     local full = false
     for _, d in ipairs(sent) do
@@ -907,14 +906,36 @@ end
 check("a game out of fullscreen, gone back to: fullscreen again", back_to(nil, true), true)
 check("a game made smaller: stays a window", back_to({ x = 1280, y = 720 }, true), false)
 check("a game that never left fullscreen: nothing", back_to(nil, false), false)
-check("found out of fullscreen at a config load: fullscreen again", back_to(nil, false, true), true)
+-- ...whose drop it was, a moment after it: Hyprland's (the game still focused as it drops it, the other window a
+-- moment later) put back as you go back to it; the game's own while you stay in it (windowed or borderless in its
+-- settings, another resolution) left as it is, also once you've been elsewhere and come back
+local function whose_drop(focus_after)
+    local beside = elsewhere
+    game.size, game.workspace, game.address, game.fullscreen = { x = 1920, y = 1080 }, ws(1), "0xwhose" .. tostring(math.random(1e6)), 0
+    WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, beside }, game, true, {}, {}
+    fire("window.fullscreen", game)
+    ACTIVE = focus_after == "beside" and beside or game
+    local q = HELD_TIMERS
+    HELD_TIMERS, TIMER_SETS = {}, {}
+    for _, fn in ipairs(q) do fn() end
+    ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = beside, false, {}, {}
+    fire("window.active", beside)
+    sent, ACTIVE = {}, game
+    fire("window.active", game)
+    local full = false
+    for _, d in ipairs(sent) do if d[1] == "window.fullscreen" and (d[2] or {}).action == "set" then full = true end end
+    sent, WINDOWS, ACTIVE = {}, {}, nil
+    return full
+end
+check("Hyprland's drop as another window gets the focus: fullscreen again as you go back", whose_drop("beside"), true)
+check("the game's own drop while you're in it (its settings): left a window", whose_drop("game"), false)
 -- ...and one that left fullscreen for maximised (inside the bar and border: it doesn't cover the screen)
 game.fullscreen = 1
 local function back_maximised()
     game.size, game.workspace, game.address = { x = 1890, y = 1030 }, ws(1), "0xmax"
-    WINDOWS, sent = { game }, {}
+    WINDOWS, sent, ACTIVE = { game }, {}, elsewhere
     fire("window.fullscreen", game)
-    sent = {}
+    sent, ACTIVE = {}, nil
     fire("window.active", game)
     local full = false
     for _, d in ipairs(sent) do if d[1] == "window.fullscreen" and (d[2] or {}).action == "set" then full = true end end
@@ -923,7 +944,7 @@ local function back_maximised()
 end
 check("a game out of fullscreen to maximised, gone back to: fullscreen again", back_maximised(), true)
 -- ...and put back again (a moment later, at most 3 times) when it drops it by itself right after (150 ms), still
--- focused: exclusive fullscreen, not yet active to itself, and known as such. Not a drop later (the Super menu taking
+-- focused: exclusive fullscreen, not yet active to itself. Not a drop later (the Super menu taking
 -- the keyboard: fullscreen again closed it), nor once another window has the focus
 local other_win = { address = "0xow", class = "foot", workspace = ws(11), fullscreen = 0, tags = {} }
 -- (the held timers of this timeout run, the others kept)
@@ -937,8 +958,9 @@ end
 -- (already: focused still fullscreen, as Hyprland keeps a game minimised in fullscreen)
 local function drops_after(focused, times, late, already)
     game.size, game.workspace, game.address, game.fullscreen = { x = 1920, y = 1080 }, ws(1), "0xdrop" .. tostring(math.random(1e6)), already and 2 or 0
-    WINDOWS, ACTIVE, sent, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other_win }, game, {}, true, {}, {}
-    if not already then fire("window.fullscreen", game) end
+    WINDOWS, ACTIVE, sent, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other_win }, other_win, {}, true, {}, {}
+    if not already then fire("window.fullscreen", game); run_held(100) end
+    ACTIVE = game
     fire("window.active", game)
     ACTIVE, game.fullscreen = focused, 0
     local n = 0
@@ -949,18 +971,17 @@ local function drops_after(focused, times, late, already)
         run_held(200)
         for _, d in ipairs(sent) do if d[1] == "window.fullscreen" and (d[2] or {}).action == "set" then n = n + 1 end end
     end
-    local exclusive = dots.exclusive_fullscreen[game.address] == true
     sent, WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = {}, {}, nil, false, {}, {}
-    return n .. (exclusive and " exclusive" or "")
+    return n
 end
-check("a game put back, dropping it again by itself, focused: put back again", drops_after(game, 1), "1 exclusive")
-check("...dropping it 5 times: put back 3 times", drops_after(game, 5), "3 exclusive")
-check("...dropping it 150 ms and more after (the Super menu): left", drops_after(game, 1, true), "0")
-check("a game focused still fullscreen, dropping it by itself right after: put back", drops_after(game, 1, false, true), "1 exclusive")
-check("...dropping it 150 ms and more after (the Super menu): left", drops_after(game, 1, true, true), "0")
-check("...dropping it as another window is focused: left", drops_after(other_win, 1), "0 exclusive")
+check("a game put back, dropping it again by itself, focused: put back again", drops_after(game, 1), 1)
+check("...dropping it 5 times: put back 3 times", drops_after(game, 5), 3)
+check("...dropping it 150 ms and more after (the Super menu): left", drops_after(game, 1, true), 0)
+check("a game focused still fullscreen, dropping it by itself right after: put back", drops_after(game, 1, false, true), 1)
+check("...dropping it 150 ms and more after (the Super menu): left", drops_after(game, 1, true, true), 0)
+check("...dropping it as another window is focused: left", drops_after(other_win, 1), 0)
 -- ...nor one Hyprland itself took out of fullscreen and back as it moved it (minimised, brought back): no longer out of
--- fullscreen a moment later, so left, and not taken for exclusive (a borderless game was)
+-- fullscreen a moment later, so left
 local function moved_by_hyprland()
     game.size, game.workspace, game.address, game.fullscreen = { x = 1920, y = 1080 }, ws(1), "0xmoved" .. tostring(math.random(1e6)), 2
     WINDOWS, ACTIVE, sent, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game }, game, {}, true, {}, {}
@@ -973,11 +994,10 @@ local function moved_by_hyprland()
     run_held(200)
     local n = 0
     for _, d in ipairs(sent) do if d[1] == "window.fullscreen" and (d[2] or {}).action == "set" then n = n + 1 end end
-    local exclusive = dots.exclusive_fullscreen[game.address] == true
     sent, WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS, game.fullscreen = {}, {}, nil, false, {}, {}, 0
-    return n .. (exclusive and " exclusive" or "")
+    return n
 end
-check("a game moved by Hyprland right after focus (minimised): left, not exclusive", moved_by_hyprland(), "0")
+check("a game moved by Hyprland right after focus (minimised): left", moved_by_hyprland(), 0)
 -- ...and after Hyprland's own 0 and back (a move), a game focused at 2 is still watched for its own drop
 local function after_flip()
     game.size, game.workspace, game.address, game.fullscreen = { x = 1920, y = 1080 }, ws(1), "0xafter" .. tostring(math.random(1e6)), 0
@@ -997,8 +1017,6 @@ local function after_flip()
     return n
 end
 check("after Hyprland's own 0 and back, focused at 2 and dropping right after: put back", after_flip(), 1)
--- A game in exclusive fullscreen over its screen focused with the pointer on another screen: the pointer to its middle;
--- not when it's on the game's screen already, nor for a game in a window, nor a borderless one
 -- A fullscreen game focused: the other windows on its workspace lowered behind it (Hyprland kept one focused there
 -- for a moment over it: the browser over a borderless game back from Alt+Tab); not a pinned one, nor one elsewhere,
 -- nor any while the game isn't fullscreen
@@ -1019,28 +1037,11 @@ local function lowered_on_focus(full)
 end
 check("a fullscreen game focused: the window beside it lowered, not a pinned one or one elsewhere", lowered_on_focus(2), "0xbrowser")
 check("...not fullscreen: none", lowered_on_focus(0), "")
-local function pointer_on_focus(x, size, full, borderless)
-    game.size, game.workspace, game.fullscreen = size or { x = 1920, y = 1080 }, ws(1), full or 2
-    game.address = borderless and "0xborderless" or "0xptr"
-    dots.exclusive_fullscreen["0xptr"] = true
-    WINDOWS, sent = { game }, {}
-    local was = hl.get_cursor_pos
-    hl.get_cursor_pos = function() return { x = x, y = 300 } end
-    fire("window.active", game)
-    hl.get_cursor_pos = was
-    local to = "stays"
-    for _, d in ipairs(sent) do if d[1] == "cursor.move" then to = d[2].x .. "," .. d[2].y end end
-    sent, WINDOWS, game.fullscreen = {}, {}, 0
-    return to
-end
-check("a game focused, the pointer on the other screen: to the game's middle", pointer_on_focus(2500), "960.0,540.0")
-check("...the pointer on its screen already: stays", pointer_on_focus(500), "stays")
-check("...a game in a window: stays", pointer_on_focus(2500, { x = 1280, y = 720 }, 0), "stays")
-check("...a borderless game (never left fullscreen): stays", pointer_on_focus(2500, nil, 2, true), "stays")
 -- ...but not once it closed: a new window given its address isn't made fullscreen
-game.address, WINDOWS = "0xreused", { game }
+game.address, WINDOWS, ACTIVE = "0xreused", { game }, elsewhere
 game.fullscreen = 0
 fire("window.fullscreen", game)
+ACTIVE = nil
 fire("window.close", game)
 sent = {}
 fire("window.active", game)
@@ -1062,72 +1063,6 @@ end
 check("a game going fullscreen: focused", focused_on_fullscreen(), true)
 check("the same game fullscreen again: not focused again", focused_on_fullscreen(), false)
 WINDOWS = {}
--- A game leaving fullscreen while another window has the focus: in exclusive fullscreen (crossing.lua keeps the
--- pointer in it); one leaving it while focused (its own settings), or minimised to a hidden workspace, isn't
-local other = { address = "0xother", class = "foot", workspace = ws(11), fullscreen = 0, tags = {} }
-local function exclusive_after(focused, workspace)
-    game.address, game.workspace, game.fullscreen = "0xex" .. tostring(math.random(1e6)), workspace or ws(1), 0
-    WINDOWS, ACTIVE = { game, other }, focused
-    fire("window.fullscreen", game)
-    local got = dots.exclusive_fullscreen[game.address] == true
-    WINDOWS, ACTIVE = {}, nil
-    return got
-end
-check("a game leaving fullscreen as another window is focused: exclusive", exclusive_after(other), true)
-local function tagged() for _, t in ipairs(game.tags) do if t == "exclusive_fs" then return true end end return false end
-check("...tagged for the shell and its frame (exclusive_fs)", tagged(), true)
-game.tags = { "game*" }
-check("a game leaving fullscreen while focused: not exclusive", exclusive_after(game), false)
-check("...not tagged", tagged(), false)
-check("a game minimised to a hidden workspace: not exclusive", exclusive_after(other, { id = -98, name = "special:minimised-1" }), false)
-local function run_all() local q = HELD_TIMERS; HELD_TIMERS, TIMER_SETS = {}, {}; for _, fn in ipairs(q) do fn() end end
--- ...not for Hyprland's own 0 and back as it moves an unfocused game (a borderless one: a workspace cleared, a screen
--- turned off), back at 2 before the moment it's looked at again
-game.address, game.workspace, game.fullscreen, game.tags = "0xflip", ws(1), 0, { "game*" }
-WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other }, other, true, {}, {}
-fire("window.fullscreen", game)
-game.fullscreen = 2
-fire("window.fullscreen", game)
-run_all()
-check("an unfocused game Hyprland took out of fullscreen and back as it moved it: not exclusive", dots.exclusive_fullscreen[game.address] == true, false)
-WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS, game.fullscreen = {}, nil, false, {}, {}, 0
--- ...unmarked after it switched to borderless even when it's focused again at once (hover focus, the pointer over it):
--- no drop since it lost the focus; an exclusive one drops, and stays marked
-local function refocused(drops)
-    exclusive_after(other)
-    game.fullscreen = 2
-    WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other }, other, true, {}, {}
-    fire("window.active", other)
-    if drops then game.fullscreen = 0; fire("window.fullscreen", game); game.fullscreen = 2 end
-    ACTIVE = game
-    fire("window.active", game)
-    run_all()
-    local got = dots.exclusive_fullscreen[game.address] == true
-    WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS, game.fullscreen = {}, nil, false, {}, {}, 0
-    return got
-end
-check("switched to borderless, focused again at once: unmarked", refocused(false), false)
-check("...an exclusive one dropping as it lost the focus: stays marked", refocused(true), true)
--- ...nor as it's brought back from minimised: Hyprland focuses another window there first, the game still out of
--- fullscreen, then it's put back and may not drop again
-exclusive_after(other)
-game.fullscreen = 0
-WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = { game, other }, other, true, {}, {}
-fire("window.active", other)
-game.fullscreen, ACTIVE = 2, game
-fire("window.active", game)
-run_all()
-check("an exclusive game brought back from minimised, another window focused first: stays marked", dots.exclusive_fullscreen[game.address] == true, true)
-WINDOWS, ACTIVE, HOLD_TIMERS, HELD_TIMERS, TIMER_SETS, game.fullscreen = {}, nil, false, {}, {}, 0
--- Alt+Tab from an exclusive game (out of fullscreen already, the switcher took the keyboard): minimised, the pick on
--- the other screen too
-exclusive_after(other)
-game.fullscreen, game.size, game.monitor = 0, { x = 1920, y = 1080 }, SCREENS[1]
-other.monitor = SCREENS[2]
-WINDOWS, ACTIVE = { game, other }, game
-dots.focus_window(other.address, true)
-check("Alt+Tab from an exclusive game to the other screen: the game minimised", game.workspace.name, "special:minimised-1")
-WINDOWS, ACTIVE, game.workspace, other.monitor = {}, nil, ws(1), nil
 -- A pinned window (picture in picture) focused over a game: the game not minimised for it
 local pip = { address = "0xpip2", class = "mpv", workspace = ws(1), fullscreen = 0, floating = true, pinned = true, tags = {} }
 game.address, game.fullscreen = "0xunder", 2
@@ -1145,23 +1080,6 @@ WINDOWS, ACTIVE = { game, app }, app
 fire("window.active", app)
 check("a minimised app brought back over a fullscreen game: the game minimised", game.workspace.name, "special:minimised-1")
 WINDOWS, ACTIVE, game.workspace = {}, nil, ws(1)
--- ...unmarked once it stays fullscreen without the focus (switched to borderless in its settings); not while it drops
--- it as an exclusive one does
-local function unmarked_after(full)
-    game.address, game.workspace, game.fullscreen, game.tags = "0xswitch", ws(1), 0, { "game*" }
-    WINDOWS, ACTIVE = { game, other }, other
-    fire("window.fullscreen", game)
-    game.fullscreen, game.workspace = full, ws(-98, "special:minimised-1")
-    fire("window.active", other)
-    local got = dots.exclusive_fullscreen[game.address] == true
-    WINDOWS, ACTIVE, game.fullscreen, game.workspace = {}, nil, 0, ws(1)
-    return (got and "exclusive" or "not") .. " " .. (tagged() and "tagged" or "untagged")
-end
-check("an exclusive game switched to borderless (fullscreen without the focus): unmarked", unmarked_after(2), "not untagged")
-check("...still dropping fullscreen without the focus: stays marked", unmarked_after(0), "exclusive tagged")
-game.tags = { "game*" }
-local beside = { address = "0xbeside", class = "foot", workspace = ws(1), fullscreen = 0, tags = {} }
-check("a game Hyprland took out of fullscreen for a window on its workspace (borderless too): not exclusive", exclusive_after(beside), false)
 -- A notification's click: the app's most recently used window, not one never focused (Hyprland's focus_history_id -1:
 -- a launcher minimised as it opened), which came first
 local function app_win(address, history)
@@ -1665,13 +1583,6 @@ for _, fn in ipairs(handlers["window.open"] or {}) do fn(menu) end
 check("an X11 menu: left where it is", result().x, nil)
 hl.dispatch = hdispatch
 for _, e in ipairs(config_errors) do error("config error " .. e, 0) end
--- (last, as it loads the config again) An exclusive game's mark kept through a config load, from its window's tag
-WINDOWS = { { address = "0xkept", class = "steam_app_1", workspace = ws(1), fullscreen = 2, tags = { "game*", "exclusive_fs" } } }
-for name in pairs(package.loaded) do
-    if name == "hypr-user" or name:match("^user%.") then package.loaded[name] = nil end
-end
-require("hypr-user")
-check("a config load: an exclusive game's mark kept from its tag", dots.exclusive_fullscreen["0xkept"] == true, true)
 L
 out=$(cd "$t" && HOME=$t/home PLUGIN=1 XDG_RUNTIME_DIR=$t/run HYPRLAND_INSTANCE_SIGNATURE=test PROTON_ENABLE_HDR=1 lua drag.lua stub.lua 2>&1)     || fail "window drags: $out"
 # The title bar's buttons and double click act on their own window, as the patched plugin names it: one gone by the
