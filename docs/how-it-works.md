@@ -238,7 +238,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 | `.local/share/caelestia-overlay/` | My changes to Caelestia's own code, patched in by `caelestia-overlay` |
 | `.local/share/caelestia-greeter/` | The login screen |
 | `.local/bin/` | Scripts (on user services' `PATH` through `.config/environment.d/10-local-bin.conf`, on the desktop's through `.config/uwsm/env.d/local-bin.sh`) |
-| `.config/environment.d/` | `~/.local/bin` on user services' PATH; compiled game shaders kept for good (`shader-cache.conf`: the NVIDIA driver trims its cache otherwise) |
+| `.config/environment.d/` | `~/.local/bin` on user services' PATH; compiled game shaders kept for good (`shader-cache.conf`: the NVIDIA driver trims its cache otherwise, and Mesa keeps 1 GB only) |
 | `.config/uwsm/env.d/` | `~/.local/bin` on the desktop's PATH (uwsm replaces environment.d's PATH with the login's); Qt's harmless Wayland text-input warnings silenced; `nvidia-vaapi.sh`: hardware video decoding in LibreWolf on the NVIDIA card, only when that card drives a screen; as its trade-off it sets `MOZ_DISABLE_RDD_SANDBOX=1`, so web video is decoded outside LibreWolf's RDD sandbox (the sandbox blocks the NVIDIA driver) |
 | `.config/systemd/user/` | User services: game-focus, tray-keeper, the update check, lutris-library, and `service-failed@` (a notification when game-focus or tray-keeper keeps crashing) |
 | `.local/share/applications/` | Launcher entries (and fixed copies of a package's own, e.g. HP Scan's with an icon that exists) |
@@ -847,7 +847,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 ## Games
 
 - **`.config/environment.d/shader-cache.conf`**: keeps compiled game shaders (the NVIDIA driver would otherwise trim
-  its cache, and games stutter again)
+  its cache, and games stutter again; Mesa's, AMD's and Intel's, given 10 GB in place of its 1 GB, which Overwatch
+  alone fills)
   - Steam's games keep theirs in the driver's own folder (`~/.cache/nvidia`) however Steam was started: Lutris no
     longer points the Steam it starts at a folder of its own (lutris-overlay's `steam_shader_cache`), where they were
     compiled again apart (a long black screen at a game's start). `agros-links` moves the ones already there in, once
