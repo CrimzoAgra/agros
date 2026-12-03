@@ -70,14 +70,23 @@ def load(name):
 
 def library():
     """What an open Lutris shows of the library (its games and their categories), to tell whether this run changed it.
-    Not a category with no games: Lutris deletes those as its sidebar updates (a refresh does), so the empty .hidden
-    each run makes again counted as a change, its refresh deleted it, and that write started the next run: one every
-    22 s, ~0.7 s of CPU each, for as long as Lutris was open"""
+    Not a category with no games: Lutris deletes those as its sidebar updates (a refresh does), so an empty .hidden
+    made again counted as a change, its refresh deleted it, and that write started the next run: one every 22 s,
+    ~0.7 s of CPU each, for as long as Lutris was open"""
     with sqlite3.connect(settings.DB_PATH, timeout=10) as c:
         return [c.execute(f"SELECT * FROM {table} {where} ORDER BY 1, 2").fetchall()
                 for table, where in (("games", ""),
                                      ("categories", "WHERE id IN (SELECT category_id FROM games_categories)"),
                                      ("games_categories", ""))]
+
+
+def hidden_category(db, make=False):
+    """Lutris's Hidden category's id (None: there's none). Made only for a game going into it: an empty one Lutris
+    deletes as its sidebar updates, and that write ran this again for nothing"""
+    if make:
+        db.execute("INSERT OR IGNORE INTO categories (name) VALUES ('.hidden')")
+    row = db.execute("SELECT id FROM categories WHERE name = '.hidden'").fetchone()
+    return row[0] if row else None
 
 
 before = library()
@@ -222,12 +231,14 @@ with db:
 addons = [(appid,) for appid, details in db.execute("SELECT appid, details FROM service_games WHERE service = 'egs'")
           if epic_addon(details)]
 with db:
-    db.execute("INSERT OR IGNORE INTO categories (name) VALUES ('.hidden')")
-    (hidden_category,) = db.execute("SELECT id FROM categories WHERE name = '.hidden'").fetchone()
-    db.executemany("INSERT INTO games_categories (game_id, category_id) SELECT id, ? FROM games WHERE service = 'egs' "
-                   "AND service_id = ? AND installed = 0 AND id NOT IN "
-                   "(SELECT game_id FROM games_categories WHERE category_id = ?)",
-                   [(hidden_category, a, hidden_category) for (a,) in addons])
+    category = hidden_category(db)
+    todo = [i for (a,) in addons for (i,) in db.execute(
+        "SELECT id FROM games WHERE service = 'egs' AND service_id = ? AND installed = 0 AND id NOT IN "
+        "(SELECT game_id FROM games_categories WHERE category_id = ?)", (a, category if category is not None else -1))]
+    if todo:
+        category = hidden_category(db, make=True)
+        db.executemany("INSERT INTO games_categories (game_id, category_id) VALUES (?, ?)",
+                       [(i, category) for i in todo])
 
 
 def epic_manifests(prefix):
@@ -339,8 +350,7 @@ try:
 except (OSError, ValueError):
     mine = set()
 with db:
-    db.execute("INSERT OR IGNORE INTO categories (name) VALUES ('.hidden')")
-    (category,) = db.execute("SELECT id FROM categories WHERE name = '.hidden'").fetchone()
+    category = hidden_category(db)
     hidden = {i for (i,) in db.execute("SELECT game_id FROM games_categories WHERE category_id = ?", (category,))}
     mine &= {i for (i,) in db.execute("SELECT id FROM games")}
     # One this script hid that is now the one to show (installed from the Hidden view or its store keeps its id and
@@ -351,6 +361,8 @@ with db:
     hidden -= set(unhide)
     mine -= set(unhide)
     hide = sorted(set(hide) - hidden - mine)
+    if hide:
+        category = hidden_category(db, make=True)
     db.executemany("INSERT INTO games_categories (game_id, category_id) VALUES (?, ?)", [(i, category) for i in hide])
 os.makedirs(os.path.dirname(mine_file), exist_ok=True)
 with open(mine_file + ".tmp", "w", encoding="utf-8") as f:
@@ -547,7 +559,7 @@ def menu_entries():
                 continue
             if name:
                 apps.add(name.casefold())
-    (hidden_id,) = db.execute("SELECT id FROM categories WHERE name = '.hidden'").fetchone()
+    hidden_id = hidden_category(db)
     installed = {i: (slug, name) for i, slug, name in db.execute(
         "SELECT id, slug, name FROM games WHERE installed = 1 AND slug IS NOT NULL AND name IS NOT NULL AND id NOT IN "
         "(SELECT game_id FROM games_categories WHERE category_id = ?)", (hidden_id,))}

@@ -43,6 +43,15 @@ python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("D
     "$T/.local/share/lutris/pga.db"
 run   # Lutris's clean-up seen
 [[ $(refreshes) == 2 ]] || fail "a run after Lutris dropped the empty categories refreshed Lutris again"
+# ...and with nothing to hide, no Hidden category made at all (Lutris's clean-up of an empty one wrote the database,
+# which started another run); one made once a copy goes into it (the same game on a second store)
+hidden() { python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); r = c.execute("SELECT id FROM categories WHERE name = ?", (".hidden",)).fetchone(); print(c.execute("SELECT COUNT(*) FROM games_categories WHERE category_id = ?", (r[0],)).fetchone()[0] if r else "none")' \
+    "$T/.local/share/lutris/pga.db"; }
+[[ $(hidden) == none ]] || fail "an empty Hidden category made ($(hidden) games in it)"
+python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("INSERT INTO service_games (service, appid, name, slug) VALUES (?, ?, ?, ?)", ("steam", "2", "Game", "game")); c.commit()' \
+    "$T/.local/share/lutris/pga.db"
+run   # the same game on Steam: the GOG copy hidden
+[[ $(hidden) == 1 ]] || fail "a second copy of a game not hidden (Hidden: $(hidden))"
 echo "ok lutris-library-refresh"
 S
 dbus-run-session -- bash "$t/test"
