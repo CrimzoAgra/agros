@@ -457,7 +457,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - Nothing redrawn while a panel just sits open: a text field's cursor stops blinking 10 s after the last key,
       click or focus, solid till the next (`cursor_blink_rest`: each blink redrew the open Super menu's window ~13
       times, and the shell's other windows once), and the dashboard's gauges jump changes under 5 points
-      (`gauges_settle`: each reading glided into the next, the open dashboard never still)
+      (`gauges_settle`: each reading glided into the next, the open dashboard never still). Nor a window with nothing
+      in it changing: a bottom bar's utilities panel, shut in the left border's column, takes at once the width it ends
+      up at while the notification sidebar slides (`utilities_still`: Caelestia's width for it follows the sidebar's,
+      and the whole column was redrawn every frame of the sidebar's every opening and closing, ~50 to 80 frames, for a
+      shape above the screen, only its blob's faint edge along the top showing it; settled, the same width)
     - A window's icon found by one lookup for the bar, the dock and Alt+Tab (`.config/quickshell/common/WindowApps.qml`:
       Quickshell's, else `.local/bin/app-for-window`: the class's last part, a Flatpak's id, the window's program)
     - Right-clicking the empty bar between the workspaces and the tray (not on the dock) opens a menu (`BarMenu.qml`)

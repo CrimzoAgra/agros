@@ -604,6 +604,30 @@ f=$dst/components/controls/TextFieldBase.qml
 for f in dash/Resources.qml performance/HeroCard.qml performance/MemoryCard.qml performance/StorageCard.qml; do
     grep -q 'targetProperty.object as CircularProgress).clampedVal) < 0.05 ? 0 :' "$dst/modules/dashboard/$f" || fail "the gauges of $f glide every change"
 done
+# ...and what redrew a window with nothing in it changing: a bottom bar's utilities panel, shut in the left border's
+# column, set at once to the width Caelestia's ends up at while the notification sidebar slides on the screen's other
+# side (Caelestia's width, beside the sidebar, follows its slide: the whole column redrawn every frame of it); settled,
+# Caelestia's width; open, Caelestia's
+f=$dst/modules/drawers/PanelsLeft.qml
+width=$(sed -n 's/^                implicitWidth: \(offsetScale < 1 ? .*\)$/\1/p' "$f")
+caelestia=$(sed -n 's/^    implicitWidth: \(.*sidebarLerp.*\)$/\1/p' "$dst/modules/utilities/Wrapper.qml")
+{ [[ -n $width && -n $caelestia ]] && grep -qx 'import Caelestia.Config' "$f"; } || fail "the column's shut utilities panel follows the sidebar's slide: $(grep -n 'implicitWidth' "$f")"
+if ! command -v node >/dev/null; then
+    skipped "no node: the column's utilities panel's width not run"
+elif [[ -n $width && -n $caelestia ]]; then
+    # each: the sidebar's state, it active, its offsetScale, the panel's sidebarLerp and offsetScale; settled or not
+    widths=$(node -e "const Tokens = { sizes: { utilities: { width: 400 } } }, screenState = {}, sidebar = { width: 448 };
+let horizontalStretch = 1, sidebarLerp, offsetScale;
+const r = [];
+for (const [on, active, o, l, u, settled] of [[false, false, 1, 0, 1, true], [true, true, 0.5, 0.5, 1, false], [true, true, 0, 1, 1, true],
+        [false, false, 0.5, 0.5, 1, false], [true, false, 1, 1, 1, true], [true, true, 0.5, 0.5, 0.5, false]]) {
+    screenState.sidebar = on; sidebar.shouldBeActive = active; sidebar.offsetScale = o; sidebarLerp = l; offsetScale = u;
+    const ours = $width, theirs = $caelestia;
+    r.push(ours + (settled && ours !== theirs ? '(Caelestia: ' + theirs + ')' : ''));
+}
+console.log(r.join(' '));")
+    [[ $widths == "400 448 448 400 0 312" ]] || fail "the column's utilities panel's width: $widths (want: 400 448 448 400 0 312)"
+fi
 
 # The bar on the right (Settings: bar.side): the split windows' layout mirrored (drawers/: barEdge), the border's zones
 # swapped, the bar's content and its popouts against its inner edge, the wallpaper's frame and the clock's and the

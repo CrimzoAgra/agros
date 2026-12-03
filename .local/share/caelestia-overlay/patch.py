@@ -3607,6 +3607,49 @@ def wallpaper_current():
     return {item: w, select: t, category: c}
 
 
+def utilities_still():
+    # A bottom bar's utilities panel, in the left border's column (split_windows' PanelsLeft.qml), shut: its width set
+    # at once to where Caelestia's ends up, not following the notification sidebar's slide on the screen's other side
+    # (Caelestia's width for it, beside the sidebar, follows the sidebar's). Its background's every step redrew that
+    # whole column, 50 to 80 frames each time the sidebar opened or closed, for a shape above the screen: only its blob's
+    # faint edge, along the screen's top, showed the slide. Settled, the same width as Caelestia's; open, Caelestia's
+    rel = "modules/drawers/PanelsLeft.qml"
+    wrapper = read("modules/utilities/Wrapper.qml")
+    # (one line; Caelestia's main, as of 2026-11-29, a block that also eases it from its own width when it opens, the
+    # same shut: made one line here)
+    one = ("sidebar.width * (1 - sidebar.offsetScale) * horizontalStretch * sidebarLerp"
+           " + Tokens.sizes.utilities.width * (1 - sidebarLerp)")
+    block = """    implicitWidth: {
+        const a = sidebar.width * (1 - sidebar.offsetScale) * horizontalStretch;
+        const b = Tokens.sizes.utilities.width;
+        const t = Math.min(sidebarLerp, Math.max(0, utilLerp));
+        return a * t + b * (1 - t);
+    }
+"""
+    if f"    implicitWidth: {one}\n" in wrapper:
+        width = one
+    elif block in wrapper and "    property real utilLerp: showUtils ? 0 : 1\n" in wrapper:
+        width = "(() => { " + " ".join(line.strip() for line in block.splitlines()[1:-1]) + " })()"
+    else:
+        raise LookupError("the utilities panel's width")
+    # (where it ends up: sidebarLerp 1 with the sidebar's state on, 0 off; the sidebar's offsetScale 0 when it's active)
+    for what, text in (("the panel's state beside the sidebar", "        when: root.screenState.sidebar\n"),
+                       ("the panel's lerp beside the sidebar", "            root.sidebarLerp: 1\n")):
+        if text not in wrapper:
+            raise LookupError(what)
+    if "    property real offsetScale: shouldBeActive ? 0 : 1\n" not in read("modules/sidebar/Wrapper.qml"):
+        raise LookupError("the sidebar's slide")
+    s = swap(read(rel), "import Quickshell\n", "import Quickshell\nimport Caelestia.Config\n", "the column's imports")
+    s = swap(s, """                horizontalStretch: 1
+                fromTop: true
+""", f"""                horizontalStretch: 1
+                fromTop: true
+                // caelestia-overlay (utilities_still): shut, where its width ends up, not the sidebar's slide on the other side
+                implicitWidth: offsetScale < 1 ? {width} : screenState.sidebar ? (sidebar.shouldBeActive ? sidebar.width * horizontalStretch : 0) : Tokens.sizes.utilities.width
+""", "the column's utilities panel")
+    return {rel: s}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3695,6 +3738,7 @@ FEATURES = (
     ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
     ("settings: titled Settings, Search while searching", nexus_title),
     ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
+    ("a bottom bar's utilities panel, shut, still while the sidebar slides (less GPU)", utilities_still),
 )
 
 
@@ -3726,7 +3770,7 @@ def turned_off():
 # Features that build on another's version of a file (or, the utilities sidebar, on its trigger's geometry; the sidebar's
 # shape on the utilities panel's height, known while closed only with sidebar_notifs_only) and don't fit without it: off when that one is off or skipped. Several: it needs one of them (window peek: the dock's or the
 # workspace preview's popout, the previews it works on), off when all are
-NEEDS = {"bar_side": ("split_windows",), "lock_tidy": ("lock_intro",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
+NEEDS = {"bar_side": ("split_windows",), "utilities_still": ("split_windows",), "lock_tidy": ("lock_intro",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
 # ...and features that need every one of a list: off when any of them is off or skipped
