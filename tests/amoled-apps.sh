@@ -16,8 +16,12 @@ def get_config():
     return {"theme": {"postHook": "~/.local/bin/amoled-apps", "enableGtk": False}, "record": {}}
 def gen_sequences(colours):
     return f"\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:{colours['surface'][0:2]}/{colours['surface'][2:4]}/{colours['surface'][4:6]}\x1b\\"
+def sync_papirus_colors(hex_color):  # (the folder icons: sudo -n papirus-folders, from apply_gtk)
+    with open(os.environ["OUT"] + ".folders", "a") as f:
+        f.write(hex_color + "\n")
 def apply_colours(colours, mode):
     fcntl.flock(0, fcntl.LOCK_EX | fcntl.LOCK_NB)  # (would fail here, as the calling run holds it)
+    sync_papirus_colors(colours["primary"])
     with open(os.environ["OUT"], "w") as f:
         json.dump({"colours": colours, "mode": mode, "config": get_config(), "terms": gen_sequences(colours)}, f)
 P
@@ -30,6 +34,9 @@ got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLo
     fail "the apps' colours not the shell's AMOLED ones, or the hook run again / its settings lost: $got"
 [[ $(jq -r .terms "$t/out") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
     fail "the terminal's background not solid black: $(jq .terms "$t/out")"
+# (the folder icons' colour, papirus-folders through sudo, left to the run that called this: its primary colour the
+# same, and a second papirus-folders ran at each scheme change)
+[[ ! -e $t/out.folders ]] || fail "the folder icons recoloured again: $(cat "$t/out.folders")"
 echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
 run dark
 [[ ! -e $t/out ]] || fail "AMOLED off: the apps themed black anyway"

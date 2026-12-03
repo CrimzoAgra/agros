@@ -251,6 +251,9 @@ def main():
     config = theme.get_config()
     hooked = {k: v for k, v in config.get("theme", {}).items() if k != "postHook"}
     theme.get_config = lambda: {**config, "theme": hooked}
+    # The folder icons' colour (sudo -n papirus-folders, from the primary colour, which black leaves as it was) set by
+    # the run that called this already: not again, a second papirus-folders for each scheme change
+    theme.sync_papirus_colors = lambda *_: None
     # The terminal's background black and solid, as every window (hypr-vars.lua): foot's own see-through (Caelestia's
     # foot.ini, alpha 0.78) let the wallpaper through the black. As URxvt's rgba (foot takes it), for the open terminals
     # and new ones (fish prints Caelestia's sequences.txt as it starts). shortcut: AMOLED turned off leaves open

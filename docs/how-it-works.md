@@ -452,7 +452,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       Caelestia's default dark for a moment)
       The apps Caelestia themes (GTK and Qt apps, the terminal, Discord, Spotify, btop, fuzzel, Zed...) the same:
       `.local/bin/amoled-apps`, Caelestia's command's `theme.postHook` (`cli.json`), themes them again with those colours
-      after each theming, and so as AMOLED is turned on or off (the mode set again)
+      after each theming, and so as AMOLED is turned on or off (the mode set again); the folder icons' colour
+      (`sudo -n papirus-folders`, from the primary colour, which black keeps) left to the first theming, not set twice
     - Nothing redrawn while a panel just sits open: a text field's cursor stops blinking 10 s after the last key,
       click or focus, solid till the next (`cursor_blink_rest`: each blink redrew the open Super menu's window ~13
       times, and the shell's other windows once), and the dashboard's gauges jump changes under 5 points
