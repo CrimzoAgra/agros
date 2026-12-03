@@ -119,15 +119,48 @@ db = idx(rs, "ci/repo-db.sh")
 if len(held) != 1 or "build-repo.sh out/x86_64 --hold-new" not in rs[held[0]].get("run", "") or \
         rs[held[0]].get("env", {}).get("AGROS_HELD") != "/tmp/held/held" or not th or not db or not th[0] < held[0] < db[0]:
     bad.append("the release doesn't hold what a new install fails with (after the tests' hold, before the database, said in the held list)")
-# (what the agros job holds of AgrOS's own, built with AVX-512: in the held list the report says, not in its log alone)
+# (what the agros job holds of AgrOS's own, built with AVX-512: in the held list the report says, not in its log alone;
+# added by the release, after the repo job's list is in, before it's handed on)
 ab = [s for s in jobs["agros"]["steps"] if "ci/build-repo.sh out/x86_64" in s.get("run", "")]
 f = ab[0].get("env", {}).get("AGROS_HELD") if ab else None
 out = jobs["agros"].get("outputs", {}).get("held", "")
 src = [s for s in jobs["agros"]["steps"] if f and f in s.get("run", "") and s.get("id") and out == "${{ steps.%s.outputs.held }}" % s["id"]]
-rb = [s for s in jobs["repo"]["steps"] if "ci/build-repo.sh out/x86_64" in s.get("run", "")]
-if not f or not src or not rb or "${{ needs.agros.outputs.held }}" not in rb[0].get("env", {}).values() or \
-        ">>/tmp/held/held" not in rb[0]["run"].split("ci/build-repo.sh out/x86_64", 1)[1]:
-    bad.append("what the agros job holds of AgrOS's own isn't in the held list (AGROS_HELD, its held output, the repo job's list)")
+hb = [i for i, s in enumerate(rs) if s.get("with", {}).get("name") == "held-build"]
+oh = [i for i, s in enumerate(rs) if "${{ needs.agros.outputs.held }}" in s.get("env", {}).values() and ">>/tmp/held/held" in s.get("run", "")]
+hu = [i for i, s in enumerate(rs) if s.get("with", {}).get("name") == "held" and "upload-artifact" in s.get("uses", "")]
+if not f or not src or len(oh) != 1 or not hb or not hu or not hb[0] < oh[0] < hu[0]:
+    bad.append("what the agros job holds of AgrOS's own isn't in the held list (AGROS_HELD, its held output, the release's list)")
+# The AUR packages' maintainers read in a job of their own (aur), the repo job waiting for it alone, not for the agros
+# job's build (2 minutes): its outputs what the repo job holds and the release publishes. AgrOS's own packages, the
+# agros job's artifact, put beside the repo job's in each job that takes the repo, before its database is made (the
+# release: before own-check.sh checks them against the agros job's sums)
+au = jobs.get("aur", {})
+if needs("repo") != ["aur"] or "ci/aur-maintainers.sh" not in json.dumps(au) or \
+        any("aur-maintainers" in json.dumps(st) for st in jobs["agros"]["steps"]):
+    bad.append("the repo job doesn't wait for the aur job alone (ci/aur-maintainers.sh there, not in the agros job)")
+if [st for st in jobs["repo"]["steps"] if st.get("with", {}).get("name") == "agros"]:
+    bad.append("the repo job waits for the agros job's packages")
+rb = [st for st in jobs["repo"]["steps"] if "ci/build-repo.sh out/x86_64" in st.get("run", "")]
+if not rb or rb[0].get("env", {}).get("AGROS_AUR_HELD") != "${{ needs.aur.outputs.held }}" or \
+        "${{ needs.aur.outputs.state }}" not in [st.get("env", {}).get("STATE") for st in rs] or \
+        au.get("outputs", {}) != {"state": "${{ steps.aur.outputs.state }}", "held": "${{ steps.aur.outputs.held }}"} or \
+        "aur" not in needs("release") or "needs.aur.result == 'success'" not in str(jobs["release"].get("if", "")):
+    bad.append("the aur job's outputs not what the repo job holds and the release publishes")
+for jn in ("install", "install_held", "release"):
+    st = jobs[jn]["steps"]
+    un = idx(st, "ci/artifact.sh unpack /tmp/built-tar/built.tar out")
+    dl = [i for i, x in enumerate(st) if x.get("with", {}) == {"name": "agros", "path": "out/x86_64"}]
+    first = (idx(st, "ci/own-check.sh") if jn == "release" else []) + idx(st, "ci/repo-db.sh") + idx(st, "--hold-new")
+    if "agros" not in needs(jn) or not un or len(dl) != 1 or not first or not un[0] < dl[0] < min(first):
+        bad.append(f"the {jn} job doesn't put the agros job's packages beside the repo job's before reading them")
+ts = jobs["test"]["steps"]
+tr = [x.get("run", "") for x in ts if x.get("id") == "tests"]
+tr = tr[0] if tr else ""
+tdl = [i for i, x in enumerate(ts) if x.get("with", {}).get("name") == "agros"]
+tst = [i for i, x in enumerate(ts) if x.get("id") == "tests"]
+if not tdl or not tst or tdl[0] > tst[0] or not all(w in tr for w in ("cp /tmp/agros-own/agros-* /tmp/built/x86_64/", "ci/repo-db.sh /tmp/built/x86_64", "test-passes")) or \
+        not tr.index("ci/artifact.sh unpack") < tr.index("cp /tmp/agros-own/") < tr.index("ci/repo-db.sh /tmp/built/x86_64") < tr.index("test-passes"):
+    bad.append("the test job doesn't test the agros job's packages with the repo job's (in the database it tests)")
 rp = jobs["report"]
 if not {"install", "install_held"} <= set(needs("report")) or \
         rp["steps"][-1].get("env", {}).get("INSTALL") != "${{ %s }}" % (pick % ("note", "note")):

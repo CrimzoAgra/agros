@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Who can change the build files of each AUR package [agros] carries (aur/packages.txt, and quickshell-git), and which
-# of them CI holds for now (CI's agros job, before any build: no AUR build script has run there, and what it finds goes
-# on as that job's outputs, which no other job can change):
+# of them CI holds for now (CI's aur job, a job of its own: no AUR build script runs there, and what it finds goes on
+# as that job's outputs, which no other job can change):
 #   ci/aur-maintainers.sh <site> <state> <held>
 # CI builds these unreviewed and AgrOS's key signs them for every machine, so one whose AUR maintainers changed (an
 # orphan adopted, a co-maintainer added: one can push its build files too) isn't built from theirs at once: its last

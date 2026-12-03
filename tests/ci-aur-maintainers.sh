@@ -5,8 +5,8 @@
 # further change starts the wait again, a change undone ends it. One the AUR no longer has: held for good (back with
 # the same maintainers: taken again; with others: a change). The AUR not answering: the record as it was, those held
 # still held. The record read back only with a good signature by AgrOS's key; Pages failing (not a 404) stops it.
-# And CI wired so: the agros job (no AUR code) works it out as its outputs, the repo job holds those, the release
-# publishes the record from the agros job's output. curl a stand-in: the site in $t/site, the AUR's answer from $t/aur
+# And CI wired so: the aur job (no AUR code) works it out as its outputs, the repo job holds those, the release
+# publishes the record from the aur job's output. curl a stand-in: the site in $t/site, the AUR's answer from $t/aur
 # ("<name> <base> <maintainers>" each, as CI writes them)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -107,25 +107,25 @@ run 2027-01-05 && fail "a record without its signature taken"
 CODE=503 run 2027-01-05 && fail "Pages failing read as nothing published"
 grep -q "couldn't be read (HTTP 503)" "$t/log" || fail "Pages failing not said: $(cat "$t/log")"
 
-# CI's wiring: the agros job works it out (no AUR code there) as its outputs, from this repo's site; the repo job's
+# CI's wiring: the aur job works it out (no AUR code there) as its outputs, from this repo's site; the repo job's
 # build holds what it says; the release publishes its record, and the sign job signs it
 python3 - "$here/.github/workflows/ci.yml" <<'PY' || fail "CI's wiring: see above"
 import sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
 bad = []
-steps = {s.get("id"): s for s in jobs["agros"]["steps"] if s.get("id")}
+steps = {s.get("id"): s for s in jobs["aur"]["steps"] if s.get("id")}
 run = steps.get("aur", {}).get("run", "")
 if "ci/aur-maintainers.sh" not in run or "github.io" not in run:
-    bad.append("the agros job doesn't work out what to hold from this repo's site (step id aur)")
-outs = jobs["agros"].get("outputs", {})
-if "steps.aur.outputs.state" not in str(outs.get("aur_state")) or "steps.aur.outputs.held" not in str(outs.get("aur_held")):
-    bad.append(f"the agros job doesn't hand them on as its outputs: {outs}")
+    bad.append("the aur job doesn't work out what to hold from this repo's site (step id aur)")
+outs = jobs["aur"].get("outputs", {})
+if "steps.aur.outputs.state" not in str(outs.get("state")) or "steps.aur.outputs.held" not in str(outs.get("held")):
+    bad.append(f"the aur job doesn't hand them on as its outputs: {outs}")
 build = [s for s in jobs["repo"]["steps"] if "ci/build-repo.sh" in s.get("run", "")]
-if not build or "needs.agros.outputs.aur_held" not in str(build[0].get("env", {}).get("AGROS_AUR_HELD")):
+if not build or "needs.aur.outputs.held" not in str(build[0].get("env", {}).get("AGROS_AUR_HELD")):
     bad.append("the repo job's build not told what to hold (AGROS_AUR_HELD)")
 rel = [s for s in jobs["release"]["steps"] if "agros-aur-maintainers" in s.get("run", "")]
-if not rel or "needs.agros.outputs.aur_state" not in str(rel[0].get("env", {})):
-    bad.append("the release doesn't publish the record from the agros job's output")
+if not rel or "needs.aur.outputs.state" not in str(rel[0].get("env", {})):
+    bad.append("the release doesn't publish the record from the aur job's output")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)

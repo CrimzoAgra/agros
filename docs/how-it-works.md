@@ -1801,12 +1801,14 @@ On `main` CI builds the repo first, then tests what it built, then puts out what
 breaks something holds back that one piece, never the rest (`.github/workflows/ci.yml`):
 
 - **AgrOS's own packages apart from the AUR's.** The `agros` job builds `packages/*` alone (no AUR code there, no
-  privileges) and hands the `repo` job the packages and, as a job output, their checksums; the release signs an
-  `agros-*` package only when it's that job's, byte for byte (`ci/own-check.sh`, by file name and by `.PKGINFO`): an
-  AUR build script, which runs as root in `repo`, can't slip one in to be signed with AgrOS's key. The other packages
-  are checked too: each name one CI meant to build (`aur/packages.txt`, quickshell-git, cachyos-calamares, or already
-  in the published, signature-checked `agros.db`: a new AUR dependency is refused until it's listed there), one file
-  per name, no `replaces`, and nothing in pacman's own settings or keyrings
+  privileges), beside the `repo` job (which waits only for the `aur` job's short look at the AUR, below), and hands the
+  jobs that take the repo the packages (put beside the `repo` job's, the database made again with them) and, as a job
+  output, their checksums; the release signs an `agros-*` package only when it's that job's, byte for byte
+  (`ci/own-check.sh`, by file name and by `.PKGINFO`): an AUR build script, which runs as root in `repo`, can't slip one
+  in to be signed with AgrOS's key. The other packages are checked too: each name one CI meant to build
+  (`aur/packages.txt`, quickshell-git, cachyos-calamares, or already in the published, signature-checked `agros.db`: a
+  new AUR dependency is refused until it's listed there), one file per name, no `replaces`, and nothing in pacman's own
+  settings or keyrings
 - **No package read as code.** pacman's `repo-add` reads each package's `.PKGINFO` line by line with bash's `declare`:
   a line whose key is `x[$(command)]` runs that command, and `pkgname=x` (no spaces), which pacman itself ignores, is
   read too, the last one winning, so a package passing as one name could be listed under another. An AUR build
@@ -1855,20 +1857,20 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   compiler warnings (theirs, not AgrOS's); AgrOS's own packages keep them.
 - **An AUR package whose maintainers changed** (an orphan adopted, a co-maintainer added: either can push its build
   files, which CI builds unreviewed and AgrOS's key signs for every machine): held by CI itself, no one asked
-  (`ci/aur-maintainers.sh`, in the `agros` job, where no AUR code runs). Its last build stays, as published, for 14
-  days from the day CI first saw the change (time for the AUR's people and the package's other users to catch a bad
-  one), its build files never fetched (`build-repo.sh`: git told to fetch them from nowhere, the kept one installed for
-  what needs it, `keep_held`); then the new maintainers are taken and it's built again. A further change starts the
-  wait again, one undone ends it. One the AUR no longer has (deleted, or renamed: its name free for anyone to take)
-  keeps its last build for good, and the Friday status asks for a look. CI keeps its own record, no list by hand:
-  `agros-aur-maintainers`, published beside the database and signed with it, read back by the next run with its
-  signature checked (only a 404, nothing published yet, starts it afresh: everyone taken as they are; a package added
-  to `aur/packages.txt` is taken as it is too, adding it was its review), with the last day the AUR answered (the AUR
-  down: the record as it was, those held still held). Not in the held issue (nothing went wrong); the Friday status
-  lists each one, until when. Machines read that record too (`auto-update` fetches it at each boot, its signature
-  checked): a rebuild of one of these for a new Qt or Python, at the boot (`auto-update-aur`) or in `update-apps`, goes
-  ahead only while its AUR maintainers are the ones CI last built it under and no change waits; otherwise the new
-  runtime waits, as for any rebuild that can't be done.
+  (`ci/aur-maintainers.sh`, in the `aur` job of its own, where no AUR code runs, its outputs the `repo` job's). Its last
+  build stays, as published, for 14 days from the day CI first saw the change (time for the AUR's people and the
+  package's other users to catch a bad one), its build files never fetched (`build-repo.sh`: git told to fetch them from
+  nowhere, the kept one installed for what needs it, `keep_held`); then the new maintainers are taken and it's built
+  again. A further change starts the wait again, one undone ends it. One the AUR no longer has (deleted, or renamed: its
+  name free for anyone to take) keeps its last build for good, and the Friday status asks for a look. CI keeps its own
+  record, no list by hand: `agros-aur-maintainers`, published beside the database and signed with it, read back by the
+  next run with its signature checked (only a 404, nothing published yet, starts it afresh: everyone taken as they are;
+  a package added to `aur/packages.txt` is taken as it is too, adding it was its review), with the last day the AUR
+  answered (the AUR down: the record as it was, those held still held). Not in the held issue (nothing went wrong); the
+  Friday status lists each one, until when. Machines read that record too (`auto-update` fetches it at each boot, its
+  signature checked): a rebuild of one of these for a new Qt or Python, at the boot (`auto-update-aur`) or in
+  `update-apps`, goes ahead only while its AUR maintainers are the ones CI last built it under and no change waits;
+  otherwise the new runtime waits, as for any rebuild that can't be done.
 - **On CachyOS's packages** (the agros, repo and test jobs' first step): CachyOS's x86-64-v3 repos above `[cachyos]`
   and Arch's, as the installer sets up a machine whose CPU has them (most). `[agros]`'s AUR builds are built against
   them and the tests run on them: CachyOS rebuilds Arch's packages a day or more later, Qt among them, whose private

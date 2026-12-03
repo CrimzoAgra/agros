@@ -37,7 +37,7 @@ bad = []
 for name, job in jobs.items():
     if name != "sign" and "AGROS_GPG_KEY" in json.dumps(job):
         bad.append(f"the signing key in the {name} job")
-for name in ("agros", "repo", "test", "install", "install_held", "release"):
+for name in ("agros", "aur", "repo", "test", "install", "install_held", "release"):
     if "secrets." in json.dumps(jobs[name]):
         bad.append(f"a secret in the {name} job (it runs AUR build scripts, what was built, or repo-add)")
 sg = jobs.get("sign")
@@ -90,6 +90,10 @@ if len(build) != 1 or str(build[0].get("env", {}).get("AGROS_SKIP_AUR")) != "1":
 if "privileged" in json.dumps(ag.get("container", {})) or \
         any(w in s.get("run", "") + json.dumps(s.get("env", {})) for s in ag["steps"] for w in ("paru", "AGROS_SKIP_OWN")):
     bad.append("the agros job privileged, or running AUR builds")
+# (the aur job: the AUR's maintainers read, no AUR code run, nothing privileged)
+au = json.dumps(jobs.get("aur", {}))
+if any(w in au for w in ("paru", "makepkg", "build-repo.sh", "privileged", "download-artifact")):
+    bad.append("the aur job runs AUR builds, privileged, or reads another job's files")
 rb = [s for s in jobs["repo"]["steps"] if "build-repo.sh" in s.get("run", "")]
 if len(rb) != 1 or str(rb[0].get("env", {}).get("AGROS_SKIP_OWN")) != "1":
     bad.append("the repo job builds AgrOS's own packages beside the AUR's (AGROS_SKIP_OWN)")

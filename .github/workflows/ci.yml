@@ -234,6 +234,11 @@ jobs:
         with:
           name: built
           path: /tmp/built-tar
+      - uses: actions/download-artifact@v8
+        if: needs.repo.result == 'success'
+        with:
+          name: agros
+          path: /tmp/agros-own
       - name: Tests, as a normal user
         id: tests
         shell: bash
@@ -249,6 +254,9 @@ jobs:
           # (the repo job's repo, one tar: ci/artifact.sh)
           [ ! -e /tmp/built-tar/built.tar ] || ci/artifact.sh unpack /tmp/built-tar/built.tar /tmp/built
           if [ -d /tmp/built/x86_64 ]; then
+            # (AgrOS's own packages, the agros job's, beside the repo job's, the database made again with them)
+            cp /tmp/agros-own/agros-* /tmp/built/x86_64/
+            ci/repo-db.sh /tmp/built/x86_64
             # (what this run built; the day Arch last passed the tests, published beside the repo. ?t=: the current
             # one, not a copy Pages' CDN keeps up to 10 minutes after a deploy)
             site=https://crimzoagra.github.io/agros/x86_64
@@ -294,8 +302,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     outputs:
       sums: ${{ steps.sums.outputs.sums }}
-      aur_state: ${{ steps.aur.outputs.state }}
-      aur_held: ${{ steps.aur.outputs.held }}
       # (one of its own held back, the published one kept: built with AVX-512, build-repo.sh's portable. For the held
       # issue: the repo job adds it to its held list)
       held: ${{ steps.sums.outputs.held }}
@@ -310,19 +316,6 @@ jobs:
         with:
           fetch-depth: 0  # (the packages' versions count the commits)
           persist-credentials: false
-      # The AUR packages [agros] carries whose AUR maintainers changed (held 14 days, then taken) or that the AUR no
-      # longer has (held): ci/aur-maintainers.sh, here, where no AUR build script runs, its record (CI's own, read
-      # back from this repo's site, its signature checked) and what to hold this job's outputs: the repo job holds
-      # those, the release publishes the record for the sign job to sign
-      - name: The AUR packages' maintainers (which to hold)
-        id: aur
-        shell: bash
-        env:
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          pacman -S --needed --noconfirm jq >/dev/null
-          ci/aur-maintainers.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64" /tmp/aur-state /tmp/aur-held
-          { echo 'state<<EOF'; cat /tmp/aur-state; echo EOF; echo 'held<<EOF'; cat /tmp/aur-held; echo EOF; } >>"$GITHUB_OUTPUT"
       - name: Build AgrOS's own packages
         env:
           AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
@@ -343,12 +336,40 @@ jobs:
           name: agros
           path: out/x86_64/agros-*
 
+  aur:
+    # The AUR packages [agros] carries whose AUR maintainers changed (held 14 days, then taken) or that the AUR no
+    # longer has (held): ci/aur-maintainers.sh, in a job of its own where no AUR build script runs, on the runner itself
+    # (curl, gpg and jq are there: no container, so the repo job starts 2 minutes sooner than after the agros job's
+    # build). Its record (CI's own, read back from this repo's site, its signature checked) and what to hold are this
+    # job's outputs, which no other job can change: the repo job holds those, the release publishes the record for the
+    # sign job to sign. Unsigned, with no secret
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    outputs:
+      state: ${{ steps.aur.outputs.state }}
+      held: ${{ steps.aur.outputs.held }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The AUR packages' maintainers (which to hold)
+        id: aur
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          command -v jq >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq jq >/dev/null; }
+          ci/aur-maintainers.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64" /tmp/aur-state /tmp/aur-held
+          { echo 'state<<EOF'; cat /tmp/aur-state; echo EOF; echo 'held<<EOF'; cat /tmp/aur-held; echo EOF; } >>"$GITHUB_OUTPUT"
+
   repo:
     # The [agros] pacman repo: built on every push to main and daily (what doesn't build: the published one kept,
-    # build-repo.sh), then tested and published by the jobs below. AgrOS's own packages from the agros job. Unsigned,
-    # with no secret: it runs AUR build scripts (only AgrOS's public key, ci/agros.asc, to check the published files it
-    # keeps)
-    needs: agros
+    # build-repo.sh), then tested and published by the jobs below. AgrOS's own packages not here: the agros job builds
+    # them beside this, and the jobs below take them from it (its artifact, checked against its sums by the release),
+    # what it held (its held output) added to the held list by the release. Unsigned, with no secret: it runs AUR build
+    # scripts (only AgrOS's public key, ci/agros.asc, to check the published files it keeps)
+    needs: aur
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 150
@@ -363,24 +384,17 @@ jobs:
           fetch-depth: 0  # (the packages' versions count the commits)
           # (no token left in .git/config for the AUR build scripts to read)
           persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: agros
-          path: out/x86_64
       - name: Build the repo
         env:
           # (a repo variable can point it elsewhere: the old repo's copy while this one's site is new)
           AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_HELD: /tmp/held/held
           AGROS_SKIP_OWN: 1
-          AGROS_AUR_HELD: ${{ needs.agros.outputs.aur_held }}
-          # (what the agros job held of AgrOS's own, in the same list)
-          OWN_HELD: ${{ needs.agros.outputs.held }}
+          AGROS_AUR_HELD: ${{ needs.aur.outputs.held }}
         run: |
           git config --global --add safe.directory '*'
           mkdir -p /tmp/held && : >/tmp/held/held
           ci/build-repo.sh out/x86_64
-          printf '%s\n' "$OWN_HELD" | sed '/^$/d' >>/tmp/held/held
       # (one tar: upload-artifact refuses a ":" in a file's name, which a package with an epoch has. ci/artifact.sh)
       - name: The repo as one file
         run: ci/artifact.sh pack out /tmp/built.tar
@@ -401,10 +415,11 @@ jobs:
     # sign job signs what this leaves
     # (the install test as the install job ran it, beside the tests, when they all passed; once they held something back,
     # install_held's, with their hold. Each named: one skipped is no pass)
-    needs: [agros, repo, test, install, install_held]
+    needs: [agros, aur, repo, test, install, install_held]
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
-      needs.agros.result == 'success' && needs.repo.result == 'success' && needs.test.result == 'success' &&
+      needs.agros.result == 'success' && needs.aur.result == 'success' && needs.repo.result == 'success' &&
+      needs.test.result == 'success' &&
       needs.install.result == 'success' && (needs.test.outputs.result == 'ok' || needs.install_held.result == 'success') }}
     outputs:
       newer: ${{ steps.newer.outputs.newer }}
@@ -440,6 +455,18 @@ jobs:
       # (plain files and folders alone: ci/artifact.sh)
       - name: The repo job's repo
         run: ci/artifact.sh unpack /tmp/built-tar/built.tar out
+      # (AgrOS's own packages, the agros job's, beside the repo job's: own-check.sh checks them against that job's
+      # sums below; the install jobs take them the same way)
+      - &own-download
+        uses: actions/download-artifact@v8
+        with:
+          name: agros
+          path: out/x86_64
+      # (what the agros job held of AgrOS's own, built with AVX-512: in the held list the report says)
+      - name: What the agros job held
+        env:
+          OWN_HELD: ${{ needs.agros.outputs.held }}
+        run: printf '%s\n' "$OWN_HELD" | sed '/^$/d' >>/tmp/held/held
       # AgrOS's own packages as the agros job built them, none changed or added by the repo job's AUR build scripts; the
       # rest only ones this run builds, none replacing another package or shipping pacman's keyrings; every one's
       # .PKGINFO as makepkg writes it. First: nothing before it reads a package
@@ -516,12 +543,12 @@ jobs:
           cat /tmp/approved-before - <<<"$now" | grep -E '^[a-z0-9@._+-]+ [A-Za-z0-9.:_+~]+$' |
             awk '!seen[$0]++' | tac | awk '++n[$1] <= 20' | tac >out/x86_64/agros-approved
           cat out/x86_64/agros-approved
-      # Who can change each AUR package's build files, and the changes waiting (ci/aur-maintainers.sh: the agros job's
+      # Who can change each AUR package's build files, and the changes waiting (ci/aur-maintainers.sh: the aur job's
       # output, never a file the repo job's AUR build scripts could have left here), published for the next run to read
       # back and for the weekly status (signed by the sign job)
       - name: The AUR packages' maintainers
         env:
-          STATE: ${{ needs.agros.outputs.aur_state }}
+          STATE: ${{ needs.aur.outputs.state }}
         run: printf '%s\n' "$STATE" | sed '/^$/d' >out/x86_64/agros-aur-maintainers
       # The database, from the packages as they now are (the repo job's own never goes out): each one's .PKGINFO checked
       # again before repo-add reads it (those a hold brought back too), and the database read back against them
@@ -606,6 +633,7 @@ jobs:
       - &install-unpack
         name: The repo job's repo
         run: ci/artifact.sh unpack /tmp/built-tar/built.tar out
+      - *own-download
       - &install-db
         name: The database
         run: ci/repo-db.sh out/x86_64
@@ -644,6 +672,7 @@ jobs:
       - *install-checkout
       - *install-download
       - *install-unpack
+      - *own-download
       - *hold
       - *install-db
       - *install-run
@@ -744,7 +773,7 @@ jobs:
   report:
     # One issue for what this run held back or didn't put out (ci/report.sh), closed once a run puts all out (Pages'
     # deploy too: a release signed but never deployed closed the issue as all out)
-    needs: [lint, agros, repo, test, install, install_held, release, sign, publish]
+    needs: [lint, agros, aur, repo, test, install, install_held, release, sign, publish]
     # (not for a run a newer push cancelled: its "nothing published" would open an issue the newer run then closes)
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
@@ -773,7 +802,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.test.outputs.result }}
-          BUILD: ${{ needs.agros.result == 'success' && needs.repo.result || needs.agros.result }}
+          BUILD: ${{ needs.agros.result != 'success' && needs.agros.result || needs.aur.result != 'success' && needs.aur.result || needs.repo.result }}
           RELEASE: ${{ needs.install.result != 'success' && needs.install.result || needs.test.outputs.result != 'ok' && needs.install_held.result != 'success' && needs.install_held.result || needs.release.result != 'success' && needs.release.result || needs.sign.result != 'success' && needs.sign.result || needs.publish.result }}
           # (what a new install fails with that holding couldn't help, or the install test not run: ci/install-test.sh)
           INSTALL: ${{ needs.test.outputs.result == 'ok' && needs.install.outputs.note || needs.install_held.outputs.note }}
@@ -877,7 +906,7 @@ jobs:
     # it lasts; closed by itself once a run has none. The ISO's start failing (everything went out: the held issue
     # closed as all out) and the report job's own failure were otherwise said only by Friday's status. (!cancelled(): a
     # run a newer push cancelled says nothing)
-    needs: [lint, agros, repo, test, install, install_held, release, sign, publish, pin, report, iso]
+    needs: [lint, agros, aur, repo, test, install, install_held, release, sign, publish, pin, report, iso]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -892,7 +921,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
           # (what the held issue says when the report job went through: what failed there, nothing went out)
-          COVERED: lint agros repo test install install_held release sign publish
+          COVERED: lint agros aur repo test install install_held release sign publish
           NEWER: ${{ needs.release.outputs.newer }}
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

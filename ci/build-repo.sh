@@ -8,9 +8,9 @@
 #   ci/build-repo.sh <out dir> --hold-new   this run's new AUR builds there swapped for the published ones (below)
 # Environment: AGROS_HELD (a file: the packages that didn't build, their published ones kept, "<name>: <why>" each),
 # AGROS_SKIP_AUR=1 (only AgrOS's own packages: no AUR ones, no Calamares; CI's agros job), AGROS_SKIP_OWN=1 (all but
-# AgrOS's own, which are in <out dir> already: CI's repo job, given the agros job's), AGROS_AUR_HELD (the AUR packages
-# to hold, unbuilt: ci/aur-maintainers.sh), AGROS_PUBLISHED (the published repo's URL: a package already there under
-# the same version is kept as published, its signature checked against AgrOS's public key, ci/agros.asc, but for a
+# AgrOS's own: CI's repo job, the agros job's put beside its repo by the jobs after it), AGROS_AUR_HELD (the AUR
+# packages to hold, unbuilt: ci/aur-maintainers.sh), AGROS_PUBLISHED (the published repo's URL: a package already there
+# under the same version is kept as published, its signature checked against AgrOS's public key, ci/agros.asc, but for a
 # compiled one built against other libraries (rebuilt and published); the build fails when the published copy can't be
 # read or verified, or when one of AgrOS's own packages changed with its version not raised)
 set -euo pipefail
