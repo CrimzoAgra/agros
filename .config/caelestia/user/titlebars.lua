@@ -15,8 +15,8 @@ if dots.setting("windows.titlebars") == false then
 end
 
 -- In Caelestia's style: its colour scheme (follows the wallpaper: a scheme change reloads this), Rubik text and
--- Material Symbols Rounded icons like the shell, the windows' see-through blur, and the border wrapped round bar
--- and window as one shape (the bar's corners already follow the window rounding)
+-- Material Symbols Rounded icons like the shell, solid as the windows, and the border wrapped round bar and window
+-- as one shape (the bar's corners already follow the window rounding)
 -- Caelestia's colours and settings modules: fixed dark colours if an update renames them, not this whole file failing
 local function module(name)
     local ok, m = pcall(require, name)
