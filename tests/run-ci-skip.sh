@@ -93,6 +93,8 @@ for j in 1 3; do
     out=$(AGROS_TEST_JOBS=$j bash "$t/tests/run.sh" left plain 2>/dev/null) && [[ $out == $'ok left\nok plain' ]] ||
         fail "a test that left something running not passed ($j at once): $out"
     ((SECONDS - s < 15)) || fail "run.sh waited for what a test left running ($j at once): $((SECONDS - s)) s"
-    ! kill -0 "$(cat "$t/left")" 2>/dev/null || fail "what a test left running not killed ($j at once)"
+    # (a zombie counts as gone: in CI's container nothing reaps what was orphaned, and kill -0 still finds it)
+    state=$(sed 's/.*) //' "/proc/$(cat "$t/left")/stat" 2>/dev/null)
+    [[ ${state:-Z} == Z* ]] || fail "what a test left running not killed ($j at once): ${state%% *}"
 done
 echo "ok run-ci-skip"
