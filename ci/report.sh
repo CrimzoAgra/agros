@@ -52,18 +52,12 @@ esac
 # (tested, but not put out)
 [[ ${BUILD:-}/${RESULT:-} != success/@(ok|hold-agros|hold-upstream) || ${RELEASE:-} == success ]] ||
     state="the release didn't go through (${RELEASE:-not run}): nothing published"
-# again <command>...: tried up to three times (GitHub's API drops a call now and then). One that still fails fails the
-# report job, so the run shows it and the Friday status says CI's last run failed; the next run tries again. (Never
-# read as no issue open: that opened a second one beside it, or left one open with the run saying all went out)
-again() {
-    local i
-    for i in 1 2 3; do
-        "$@" && return 0
-        ((i == 3)) || sleep "${AGROS_RETRY_WAIT:-20}"
-    done
-    echo "::error::gh ${2:-} ${3:-} failed three times: CI's held issue not brought up to date" >&2
-    return 1
-}
+# (again: GitHub's API tried three times, then the report job fails, never read as no issue open: that opened a second
+# one beside it, or left one open with the run saying all went out. told: the owner mentioned. ci/told.sh)
+# shellcheck disable=SC2034  # (told.sh's again says it)
+issue="CI's held issue"
+# shellcheck source=told.sh
+. "$(dirname "$0")/told.sh"
 # (every open one: a second one, from a create GitHub made but answered as failed, closed beside the first)
 open=$(again gh issue list --label held --state open --json number -q '.[].number') || exit 1
 read -r first others <<<"$(paste -sd' ' <<<"$open")"
@@ -101,18 +95,11 @@ elif [[ $state == ok ]]; then
 fi
 # Nothing out (main red): the owner mentioned as it starts, and again once a day at most while it lasts (when last, a
 # comment in the body, unseen: the body is written again each run, so one there says the last run put nothing out too)
-now=$(date -u -d "${AGROS_NOW:-now}" +%s)
 view='' told='' tell=''
 # (the open one's title and body, read once; not read: its title taken as new, said in a comment, the owner told)
 [[ -z $first ]] || view=$(gh issue view "$first" --json title,body -q '.title + "\n" + .body' 2>/dev/null) || view=
 was=${view%%$'\n'*}
-if [[ $state == *": nothing "*published ]]; then
-    told=$(sed -n 's/.*<!-- agros-told:\([0-9]*\) -->.*/\1/p' <<<"$view" | tail -n1)
-    owner=${OWNER:-${GITHUB_REPOSITORY_OWNER:-}}
-    if [[ -n $owner ]] && { [[ -z $told ]] || ((now - told >= 86400)); }; then tell="@$owner " told=$now; fi
-else
-    told=
-fi
+[[ $state != *": nothing "*published ]] || told "$view"
 body=$(mktemp)
 {
     echo "$tell**$state**"
