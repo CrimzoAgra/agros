@@ -299,6 +299,39 @@ d=$dst/modules/drawers
     grep -q 'hasFullscreen ? fsTransitionProg < 1 || showsOverFullscreen' "$d/PartWindow.qml" &&
     grep -q 'function move(x: real, y: real): void' "$d/Controller.qml" && grep -q 'controller.move(controller.mx(event.x), event.y)' "$d/Interactions.qml"; } ||
     fail "the shell isn't in its four windows: $(ls "$d")"
+# ...the keyboard to the panel that takes it (panel_keys): only the window holding it takes the keyboard on demand,
+# and the focus grab starts on that window alone (Hyprland gave the keyboard to whichever window was under the pointer,
+# else any: the power menu's Esc, opened from the bar, went to the bar's window; after Super+K and a click on the
+# dashboard, Esc and typing went to the notifications'); Super+N's notifications hold the grab while opened by their
+# key; Esc in that window closes every panel
+{ [[ $(grep -c '^            wantsKeyboard: scope.keyboardWin === \(left\|right\|top\|bottom\) ' "$d/Drawers.qml") == 4 ]] &&
+    grep -q 'windows: scope.keyboardOnly && scope.keyboardWin ? \[scope.keyboardWin\] : \[left, right, top, bottom\]' "$d/Drawers.qml" &&
+    grep -q 'if (scope.sidebarByKey)' <<<"$(sed -n '/^        HyprlandFocusGrab {$/,/^        }$/p' "$d/Drawers.qml")" &&
+    grep -q 'readonly property bool takesKeyboard: keyboardWin !== null' "$d/Drawers.qml" &&
+    grep -q '^            sequence: "Escape"$' "$d/PartWindow.qml" && grep -q '^            enabled: root.wantsKeyboard$' "$d/PartWindow.qml"; } ||
+    fail "the panels' keyboard not given to their own window: $(grep -n 'wantsKeyboard\|windows:' "$d/Drawers.qml")"
+if command -v node >/dev/null; then
+    kw=$(sed -n 's/^ *readonly property PartWindow keyboardWin: \(.*\)$/\1/p' "$d/Drawers.qml")
+    esc=$(sed -n '/^        Shortcut {$/,/^        }$/p' "$d/PartWindow.qml" | sed -n '/onActivated: {/,/^            }$/p' | sed '1d;$d')
+    seq=$(node -e "const left = 'left', right = 'right', top = 'top', bottom = 'bottom';
+const kw = (screenState, barBottom, barTop, sidebarByKey) => $kw;
+const r = [];
+r.push(kw({ session: true, launcher: false }, true, false, false));   // the power menu: its own window
+r.push(kw({ session: false, launcher: true }, true, false, true));    // Super+K over a bottom bar: the launcher's
+r.push(kw({ session: false, launcher: true }, false, false, false));  // the launcher with the bar elsewhere
+r.push(kw({ session: false, launcher: false }, false, false, true));  // Super+N
+r.push(kw({ session: false, launcher: false }, false, true, true));   // Super+N, a top bar: its left column's
+r.push(kw({ session: false, launcher: false }, true, false, false));  // nothing (the sidebar hovered)
+const root = { screenState: { launcher: true, session: true, sidebar: true, dashboard: true, utilities: true, osd: true } };
+(() => {
+$esc
+})();
+r.push(Object.values(root.screenState).some(v => v));
+console.log(r.map(String).join(' '));")
+    [[ $seq == "right left bottom right top null false" ]] || fail "the panels' keyboard window and Esc: $seq (want: right left bottom right top null false)"
+else
+    skipped "no node: the panels' keyboard window not run"
+fi
 # ...a bottom bar's window as tall as the launcher at its fullest from the start (grown as it first opened and as its
 # list filled, the bar jolted); the launcher out of a bottom bar, and the dashboard out of a top one, shown from its
 # edge, not slid in behind it

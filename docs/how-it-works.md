@@ -507,6 +507,13 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - The keyboard back to your window as it (or the power menu) closes: open, they take it (typing, the arrows, Esc),
       and Hyprland, the window still its active one, didn't give it back (typing went nowhere until Alt+Tab): the
       active window focused again a moment after (`Drawers.qml`'s `keyboardBack`)
+    - The keyboard to the panel that takes it (`panel_keys`): the Super menu, the power menu (Esc, the arrows, Enter)
+      and the notifications opened with Super+N (Esc). Hyprland's focus grab gave it to whichever of the shell's four
+      windows was under the pointer, else any, and the pointer crossing a window that took it on demand had that one
+      take it: the power menu opened from the bar's button had the bar's window take it, and Super+K then a click on a
+      dashboard tab left typing and Esc going to the notifications' window. Only the window holding the panel takes it
+      now, the grab started on that window alone (the others added a moment later). Esc there closes every panel
+      open, Super+K's four too, hovered or not
     - Opens over fullscreen games and videos too (`general.showOverFullscreen` in `shell.json`; notifications and
       toasts stay off fullscreen windows), with the whole shell (bar, border) while it's open, hidden again as it
       closes; so do the other panels, from their keys (dashboard, power menu, sidebar, utilities, Super+K) or from the
@@ -522,8 +529,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       divider, as tall as its notifications, at most half the screen, a shadow at its bottom while it scrolls:
       `sidebar_fit`); Super+N (the letter) opens it alone, and Super+K (Caelestia's
       "show all": the launcher, dashboard, volume slider and bottom-right panel, Caelestia's utilities: quick settings)
-      opens it too, merged with the bottom-right panel. The launcher closing (Esc) closes them all unless hovered
-      (Caelestia's left the bottom-right panel open)
+      opens it too, merged with the bottom-right panel. Esc closes them all; the launcher closing otherwise (an app
+      opened) closes them unless hovered (Caelestia's left the bottom-right panel open)
       (a Caelestia with its own shortcut mode for the sidebar, as main has, keeps it: its choice of which opening counts
       as by the key is replaced, as its own counts the top edge's, and as on v2.5.0 the pointer on the sidebar puts it
       back under hover control and the launcher closing closes it unless hovered)

@@ -3648,6 +3648,77 @@ def utilities_still():
                 implicitWidth: offsetScale < 1 ? {width} : screenState.sidebar ? (sidebar.shouldBeActive ? sidebar.width * horizontalStretch : 0) : Tokens.sizes.utilities.width
 """, "the column's utilities panel")
     return {rel: s}
+def panel_keys():
+    # The keyboard to the panel that takes it, in the four windows: the power menu (Esc, the arrows, Enter), the Super
+    # menu, and the notifications opened by their key (Super+N); Esc closes every panel open. Hyprland's focus grab gave
+    # the keyboard to whichever of the screen's four windows was under the pointer, else any of them (its surfaces in a
+    # hash map), and the pointer crossing another window that took the keyboard on demand gave it that one: the power
+    # menu opened from the bar's button had the bar's window take it (Esc did nothing), and Super+K then a click on a
+    # dashboard tab left Esc and typing going to the notifications' window, three panels open until a click outside. Now
+    # only the window holding the panel takes the keyboard on demand, and the grab starts (or narrows) on that window
+    # alone, the others added once Hyprland has given it the keyboard (a grab's window that has it keeps it). Super+N's
+    # notifications hold the grab too while opened by their key (hovered, they're the pointer's again). Needs the four
+    # windows (split_windows)
+    d = "modules/drawers/Drawers.qml"
+    t = read(d)
+    for old, win in (("scope.barBottom && (scope.screenState.launcher || scope.screenState.session)", "left"),
+                     ("scope.screenState.launcher || scope.screenState.session", "right"),
+                     ("!scope.barBottom && (scope.screenState.launcher || scope.screenState.session)", "bottom")):
+        t = swap(t, f"            wantsKeyboard: {old}\n", f"            wantsKeyboard: scope.keyboardWin === {win} // caelestia-overlay: panel_keys\n",
+                 f"the {win} window's keyboard")
+    t = swap(t, '            part: "top"\n', '            part: "top"\n            wantsKeyboard: scope.keyboardWin === top // caelestia-overlay: panel_keys\n',
+             "the top window's keyboard")
+    t = swap(t, "                if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled))\n                    return true;\n",
+             "                if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled))\n                    return true;\n"
+             "                if (scope.sidebarByKey)\n                    return true; // caelestia-overlay (panel_keys): Super+N's, for Esc\n",
+             "the focus grab's panels")
+    t = swap(t, "            windows: [left, right, top, bottom]\n",
+             "            // caelestia-overlay (panel_keys): the keyboard's window alone at first, Hyprland giving it the keyboard\n"
+             "            windows: scope.keyboardOnly && scope.keyboardWin ? [scope.keyboardWin] : [left, right, top, bottom]\n",
+             "the focus grab's windows")
+    t = swap(t, "        readonly property bool takesKeyboard: screenState.launcher || screenState.session\n", """\
+        // caelestia-overlay (panel_keys): the window whose panel takes the keyboard: the power menu's, the Super menu's,
+        // the notifications' opened by their key (Super+N; hovered, they're the pointer's again)
+        readonly property bool sidebarByKey: screenState.sidebar && ctl.sidebarShortcutActive && (config?.sidebar.enabled ?? false)
+        readonly property PartWindow keyboardWin: screenState.session ? right : screenState.launcher ? (barBottom ? left : bottom) : sidebarByKey ? (barTop ? top : right) : null
+        // (the focus grab on that window alone for a moment as it changes: Hyprland gives the keyboard to the grab's
+        // window under the pointer, else any)
+        property bool keyboardOnly
+        onKeyboardWinChanged: if (keyboardWin) {
+            keyboardOnly = true;
+            keyboardSettle.restart();
+        }
+
+        Timer {
+            id: keyboardSettle
+
+            interval: 150
+            onTriggered: scope.keyboardOnly = false
+        }
+
+        readonly property bool takesKeyboard: keyboardWin !== null
+""", "the keyboard's window")
+    p = "modules/drawers/PartWindow.qml"
+    w = swap(read(p), "        controller: root.controller\n", """\
+        controller: root.controller
+
+        // caelestia-overlay (panel_keys): Esc, in the window holding the keyboard, closes every panel open (Super+K's
+        // four too, hovered or not: the Super menu's own Esc left the hovered ones open)
+        Shortcut {
+            sequence: "Escape"
+            enabled: root.wantsKeyboard
+            onActivated: {
+                const s = root.screenState;
+                s.session = false;
+                s.sidebar = false;
+                s.dashboard = false;
+                s.utilities = false;
+                s.osd = false;
+                s.launcher = false; // (last: the keyboard not handed to the others on the way)
+            }
+        }
+""", "the windows' Esc")
+    return {d: t, p: w}
 
 
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
@@ -3739,6 +3810,7 @@ FEATURES = (
     ("settings: titled Settings, Search while searching", nexus_title),
     ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
     ("a bottom bar's utilities panel, shut, still while the sidebar slides (less GPU)", utilities_still),
+    ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
 )
 
 
@@ -3773,6 +3845,8 @@ def turned_off():
 NEEDS = {"bar_side": ("split_windows",), "utilities_still": ("split_windows",), "lock_tidy": ("lock_intro",), "nexus_snappy": ("nexus_pages",), "settings_open_at": ("nexus_pages",), "nexus_history": ("nexus_snappy",), "sidebar_shape": ("sidebar_notifs_only",), "settings_button": ("updates_button",), "sidebar_from_top": ("sidebar_shape",), "sidebar_fit": ("sidebar_from_top",),
          "sidebar_with_utilities": ("sidebar_from_top",),
          "window_peek": ("dock", "workspace_preview")}
+# (the changes made over the four windows' files: off with them)
+NEEDS |= {"panel_keys": ("split_windows",)}
 # ...and features that need every one of a list: off when any of them is off or skipped
 NEEDS_ALL = {"split_windows": tuple(f.__name__ for f in SPLIT_NEEDS), "tray_over_dock": ("tray_click", "bar_menu")}
 
