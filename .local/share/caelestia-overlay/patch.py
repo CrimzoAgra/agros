@@ -3756,6 +3756,42 @@ def ethernet_settings():
 """)}
 
 
+def weather_shared():
+    # One forecast for the dashboard (and lock screen) and the desktop weather widget (widgets/shell.qml): each fetched
+    # its own, Caelestia's hourly and the widget's half-hourly, so side by side they disagreed ("14° Partly cloudy" on the
+    # desktop, "13°C Overcast" on the dashboard). Caelestia's weather service now fetches every half hour (again each
+    # minute while it has none: a login before the network was up left it empty for an hour) and writes what it got to
+    # ~/.cache/caelestia/agros-weather.json, which the widget shows (its own fetch only with no such file, fresh and for
+    # the same setting)
+    rel = "services/Weather.qml"
+    t = swap(read(rel), "            hourlyForecast = hourlyList;\n", """\
+            hourlyForecast = hourlyList;
+            // caelestia-overlay (weather_shared): the desktop widget shows the same
+            sharedFile.setText(JSON.stringify({ setting: GlobalConfig.services.weatherLocation, city: root.city, fetched: Date.now(), data: json }));
+""", "the forecast's arrival")
+    t = swap(t, "        interval: 3600000 // 1 hour\n", "        interval: 1800000 // caelestia-overlay (weather_shared): half an hour, as the desktop widget's was\n",
+             "the forecast's refresh")
+    return {rel: append_block(t, """
+    // caelestia-overlay (weather_shared): no forecast yet (the network not up at login, a server that didn't answer):
+    // tried again every minute, not left empty for an hour
+    Timer {
+        interval: 60000
+        running: !root.cc
+        repeat: true
+        onTriggered: root.loc ? root.fetchWeatherData() : root.reload()
+    }
+
+    // caelestia-overlay (weather_shared): what was fetched, for the desktop weather widget
+    FileView {
+        id: sharedFile
+
+        path: `${Paths.cache}/agros-weather.json`
+        printErrors: false
+    }
+}
+""")}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3848,6 +3884,7 @@ FEATURES = (
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
     ("no temperature sensor (a VM): a dash for the CPU's and GPU's, not 0 degrees", no_sensor_temp),
     ("the Ethernet popout's Open settings button", ethernet_settings),
+    ("one forecast for the dashboard and the desktop weather widget, refreshed every half hour", weather_shared),
 )
 
 

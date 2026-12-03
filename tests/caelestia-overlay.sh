@@ -679,6 +679,41 @@ b=$(sed -n '/^    IconTextButton {$/,/^    }$/p' "$f")
     grep -q 'onClicked: root.popouts.detachRequested("network")' <<<"$b" &&
     grep -qF 'network: "wifi"' "$dst/modules/bar/popouts/Wrapper.qml" && grep -q 'icon: "wifi",' "$dst/modules/nexus/PageRegistry.qml"; } ||
     fail "the Ethernet popout has no Open settings for Settings' Network page"
+# One forecast for the dashboard and the desktop weather widget (weather_shared): each fetched its own at its own times
+# and they disagreed. Caelestia's fetches every half hour (each minute while it has none) and writes it where the widget
+# reads it; the widget shows it when it's fresh and for the same setting, else fetches its own
+f=$dst/services/Weather.qml wq=$here/.config/quickshell/widgets/shell.qml
+# shellcheck disable=SC2016  # (QML's own ${...}, matched as written)
+{ grep -q 'sharedFile.setText(JSON.stringify({ setting: GlobalConfig.services.weatherLocation, city: root.city, fetched: Date.now(), data: json }));' <<<"$(grep -A3 'hourlyForecast = hourlyList;' "$f")" &&
+    grep -q '^        path: `${Paths.cache}/agros-weather.json`$' "$f" && grep -q 'interval: 1800000 ' "$f" &&
+    grep -q 'running: !root.cc' "$f" &&
+    grep -qF 'cache: `${Quickshell.env("XDG_CACHE_HOME") || `${home}/.cache`}/caelestia`' "$dst/utils/Paths.qml" &&
+    grep -qF 'path: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/agros-weather.json`' "$wq" &&
+    grep -q 'if (useShared())' <<<"$(grep -A1 '^    function fetchWeather(): void {$' "$wq")"; } ||
+    fail "the dashboard's forecast not the desktop widget's"
+if command -v node >/dev/null; then
+    fn=$(sed -n '/^    function useShared(): bool {$/,/^    }$/p' "$wq" | sed 's/(): bool {/() {/')
+    co=$(sed -n '/^    function isCoords(loc: string): bool {$/,/^    }$/p' "$wq" | sed 's/(loc: string): bool {/(loc) {/')
+    seq=$(node -e "let file = '';
+const sharedForecast = { text: () => file };
+$co
+const root = { places: { ready: true, name: 'Lisboa' }, location: '38.7,-9.1', fetchId: 0, city: '', weather: null, isCoords };
+$fn
+const data = { current: { temperature_2m: 13.4, weather_code: 3 }, daily: {} };
+const r = [];
+r.push(useShared());                                                                    // no file
+file = JSON.stringify({ setting: '38.7,-9.1', city: 'X', fetched: Date.now() - 60000, data });
+r.push(useShared(), root.weather?.current?.weather_code, root.city);                    // fresh: shown, by the place's name
+root.weather = null;
+file = JSON.stringify({ setting: '38.7,-9.1', fetched: Date.now() - 80 * 60000, data }); r.push(useShared()); // stale
+file = JSON.stringify({ setting: 'Porto', fetched: Date.now(), data }); r.push(useShared());                   // another place
+root.location = ''; file = JSON.stringify({ setting: ' ', city: 'Braga', fetched: Date.now(), data });
+r.push(useShared(), root.city);                                                         // automatic: Caelestia's city
+console.log(r.join(' '));")
+    [[ $seq == "false true 3 Lisboa false false true Braga" ]] || fail "the widget's use of Caelestia's forecast: $seq (want: false true 3 Lisboa false false true Braga)"
+else
+    skipped "no node: the widget's use of Caelestia's forecast not run"
+fi
 
 # The bar on the right (Settings: bar.side): the split windows' layout mirrored (drawers/: barEdge), the border's zones
 # swapped, the bar's content and its popouts against its inner edge, the wallpaper's frame and the clock's and the

@@ -260,11 +260,49 @@ ShellRoot {
         });
     }
 
+    // Caelestia's forecast, the dashboard's (caelestia-overlay's weather_shared writes it each time Caelestia fetches
+    // one): shown here too, so the two agree (each fetched its own, at its own times: "14° Partly cloudy" here, "13°C
+    // Overcast" on the dashboard). This widget's own fetch only without it: no such file (that change off), one older
+    // than 75 minutes (Caelestia not fetching), or one for another setting (the place just changed, Caelestia's on its
+    // way)
+    FileView {
+        id: sharedForecast
+
+        path: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/agros-weather.json`
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.useShared()
+    }
+
+    function useShared(): bool {
+        let s;
+        try {
+            s = JSON.parse(sharedForecast.text());
+        } catch (e) {
+            return false;
+        }
+        if (!root.places?.ready || !s?.data?.current || !s.data.daily || String(s.setting ?? "").trim() !== root.location || !(Date.now() - s.fetched < 75 * 60000))
+            return false;
+        ++root.fetchId; // (a fetch of this widget's own on its way dropped)
+        const loc = root.location;
+        root.city = !loc ? s.city || "" : root.isCoords(loc) ? root.places.name : loc;
+        root.weather = s.data;
+        return true;
+    }
+
+    function isCoords(loc: string): bool {
+        const coords = loc.split(",").map(s => parseFloat(s));
+        return coords.length === 2 && coords.every(n => !isNaN(n));
+    }
+
     function fetchWeather(): void {
+        if (useShared())
+            return;
         const id = ++root.fetchId;
         const loc = root.location;
         const coords = loc.split(",").map(s => parseFloat(s));
-        if (coords.length === 2 && coords.every(n => !isNaN(n))) {
+        if (isCoords(loc)) {
             // (a place picked from the suggestions: by the name it had there)
             fetchForecast(id, root.places.name, coords[0], coords[1]);
         } else if (loc) {
@@ -307,13 +345,14 @@ ShellRoot {
         return "rainy";
     }
 
+    // (Caelestia's words for each code, its weather service's getWeatherCondition: the dashboard's, in English)
     function weatherText(code: int): string {
-        return ({ 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
+        return ({ 0: "Clear", 1: "Clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog",
                   51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
-                  61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
-                  71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow", 80: "Showers", 81: "Showers",
-                  82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm",
-                  96: "Thunderstorm", 99: "Thunderstorm" })[code] ?? "—";
+                  61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Light rain", 67: "Heavy rain",
+                  71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow", 80: "Light rain", 81: "Rain",
+                  82: "Heavy rain", 85: "Light snow showers", 86: "Heavy snow showers", 95: "Thunderstorm",
+                  96: "Thunderstorm with hail", 99: "Thunderstorm with hail" })[code] ?? "—";
     }
 
     // At login the network or the VPN may not be up yet: fetch again on each network change (NetworkManager's

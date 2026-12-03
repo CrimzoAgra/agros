@@ -638,6 +638,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     Settings > Language & region (one picker for both, `.config/quickshell/common/PlacePicker.qml`); it's
     this machine's own, so an update keeps yours and `dotfiles-sync` doesn't copy it into the repo; media shows the same
     player as Caelestia's dashboard
+  - The forecast is Caelestia's, the dashboard's: its weather service (every half hour, each minute while it has none:
+    `weather_shared` in the overlay) writes what it fetched to `~/.cache/caelestia/agros-weather.json`, shown here while
+    it's under 75 minutes old and for the same setting (each fetched its own at its own times, and side by side they
+    disagreed); without it (that change off, Caelestia not fetching, the place just changed) the widget fetches its own
   - A dimmed skeleton until the first forecast or player arrives; kept updating while windows cover them, so they're
     current whenever the desktop shows
   - Started by `widgets-start` once Caelestia has loaded; `user/desktop.lua` blurs behind the panels
