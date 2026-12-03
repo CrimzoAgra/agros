@@ -95,6 +95,9 @@ S
 chmod +x "$t/bin/"* "$t/repo/tests/run.sh"
 # (the daily run's, not the push's CI itself runs this test in)
 export GITHUB_EVENT_NAME=schedule
+# (no next commit of Caelestia's dots but the one below: CI's test step has its own DOTS_NEXT, and with it each run
+# here tried that commit on CI's real /tmp/dots and GitHub, 2.5 times as long)
+export DOTS_NEXT=
 # go <BROKEN> [<day>]: the result line, what ran (a line per pass, or trial: the tests it ran)
 go() {
     rm -f "$t/ran" "$t/out" "$t/flaky-seen" "$t/failed-once" "$t/syncs"; : >"$t/mirrorlist"; : >"$t/installed"
@@ -109,6 +112,7 @@ go() {
 # holds: the hold= lines of the last go
 holds() { sed -n '/^hold<<EOF$/,/^EOF$/p' "$t/out" | sed '1d;$d'; }
 [[ $(go "") == "result=ok | all" ]] || fail "all passing: not ok: $(go "")"
+! grep -q "Caelestia's dots' next commit" "$t/report" || fail "a next commit of Caelestia's dots tried, none given: $(cat "$t/report")"
 # (no stale database signature left for the unsigned built repo: pacman refused its new database with the old .sig)
 go "" >/dev/null
 [[ ! -e $t/sync/agros.db.sig && ! -e $t/sync/agros.files.sig && -e $t/sync/core.db ]] ||
