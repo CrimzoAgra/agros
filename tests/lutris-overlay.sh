@@ -184,6 +184,9 @@ settings; run >/dev/null
 grep -q '"library-refresh"' "$t/cache/lutris-overlay/lutris/gui/application.py" || fail "the library-refresh action isn't in the build"
 grep -q '".hidden", "Launchers"' "$t/cache/lutris-overlay/lutris/gui/widgets/status_icon.py" && grep -q 'tray.refresh_menu' "$t/cache/lutris-overlay/lutris/gui/application.py" ||
     fail "the tray menu still leaves games out (tray_games)"
+# ...and with no games in it (store launchers only), no separator over Show Lutris at its top
+grep -qx '            menu.append(Gtk.SeparatorMenuItem())' <<<"$(grep -A1 -x '        if installed_games:  # lutris-overlay: tray_games' "$t/cache/lutris-overlay/lutris/gui/widgets/status_icon.py")" ||
+    fail "the tray menu with no games starts with a separator"
 HOME=$t python3 -I - "$t/cache/lutris-overlay" "$t" <<'P' || fail "the patched Lutris doesn't find Flathub's Steam in .local/share/Steam"
 import os, sys
 sys.path.insert(0, sys.argv[1])

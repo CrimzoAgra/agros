@@ -190,6 +190,13 @@ def tray_games():
 """)
     edit(rel, """        number_of_games_in_menu = 10
         for game in installed_games[:number_of_games_in_menu]:""", """        for game in installed_games:  # lutris-overlay: tray_games (all of them)""")
+    # (no games, store launchers only: Lutris's separator under them opened the menu, an empty line over Show Lutris)
+    edit(rel, """            menu.append(self._make_menu_item_for_game(game))
+        menu.append(Gtk.SeparatorMenuItem())
+""", """            menu.append(self._make_menu_item_for_game(game))
+        if installed_games:  # lutris-overlay: tray_games
+            menu.append(Gtk.SeparatorMenuItem())
+""")
     edit(rel, """categories.get_game_ids_for_categories([".hidden"])""",
          """categories.get_game_ids_for_categories([".hidden", "Launchers"])  # lutris-overlay: tray_games""")
     app = "gui/application.py"
