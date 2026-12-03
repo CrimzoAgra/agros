@@ -160,7 +160,7 @@ hl.on("window.close", function(win) game_edges(win and win.address) end)
 local soft
 local function game_cursor()
     local w = hl.get_active_window()
-    local want = low_latency and w ~= nil and is_game(w)
+    local want = low_latency and w ~= nil and is_game(w) and w.xwayland  -- (only a torn game: below)
     if want == soft then return end
     soft = want
     hl.config({ cursor = { no_hardware_cursors = soft and 1 or 2 } })
@@ -249,6 +249,10 @@ end)
 -- (Caelestia's "immediate" for the game tag, which needs tearing allowed; with the game's V-Sync off), the pointer drawn
 -- into the picture meanwhile (game_edges, above)
 if low_latency then hl.config({ general = { allow_tearing = true } }) end
+-- ...but not a game on Wine's own Wayland driver (game-hdr's HDR games: not XWayland): torn, it froze on one frame the
+-- moment the focus went to the other screen, and came back from it at a low frame rate until Alt+Tab (Overwatch, on AMD
+-- as on NVIDIA). V-Synced by Hyprland there, as any window
+hl.window_rule({ match = { tag = "game", xwayland = false }, immediate = false })
 -- Game audio only while the game is focused, a notification when a game wants attention (like Windows' orange
 -- flash), fullscreen games on a free workspace (~/.local/bin/game-focus)
 hl.on("hyprland.start", function() hl.exec_cmd("systemctl --user start game-focus") end)  -- a service: restarted if it crashes

@@ -76,7 +76,9 @@ for k, m in ipairs(SCREENS) do m.active_workspace = ws((k - 1) * 10 + 1) end
 WINDOWS = {
     { address = "0x1", class = "foot", title = "foot", floating = false, fullscreen = 0, pid = 1, tags = {},
       workspace = ws(1), monitor = SCREENS[1], at = { x = 0, y = 0 }, size = { x = 900, y = 500 }, focus_history_id = 1 },
+    -- (GAME_WAYLAND: on Wine's own Wayland driver, not XWayland)
     { address = "0x2", class = "steam_app_1", title = "Game", floating = true, fullscreen = 2, pid = 1, tags = { "game*" },
+      xwayland = os.getenv("GAME_WAYLAND") == nil,
       workspace = ws(2), monitor = SCREENS[1], at = { x = 0, y = 0 }, size = { x = 1920, y = 1080 }, focus_history_id = 0 },
     { address = "0x3", class = "thunar", title = "Files", floating = true, fullscreen = 0, pid = 1, tags = { "maximised" },
       workspace = { name = "special:minimised-11", special = true }, monitor = SCREENS[2], at = { x = 10, y = 10 },
@@ -355,6 +357,12 @@ grep -qx 'no_hardware_cursors 1' <<<"$(GAME_FOCUSED=1 run_config '' 0)" || fail 
 grep -qx 'no_hardware_cursors 2' <<<"$(GAME_FOCUSED=1 run_config 'return { ["games.low_latency"] = false }' 0)" ||
     fail "the cursor layer taken away with lower input lag off"
 grep -qx 'no_hardware_cursors 2' <<<"$(run_config '' 0)" || fail "the pointer drawn into the picture with another window focused"
+# ...and a game on Wine's own Wayland driver never torn (it froze as the focus left for the other screen, and came back
+# at a low frame rate): V-Synced by Hyprland, the cursor layer kept
+grep -qx 'no_hardware_cursors 2' <<<"$(GAME_WAYLAND=1 GAME_FOCUSED=1 run_config '' 0)" ||
+    fail "the pointer drawn into the picture for a Wayland game, which isn't torn"
+grep -qx 'hl.window_rule({ match = { tag = "game", xwayland = false }, immediate = false })' "$here/.config/caelestia/user/apps.lua" ||
+    fail "a game on Wine's Wayland driver torn (apps.lua)"
 # ...and on NVIDIA (its nvidia_drm module loaded) no tearing at all (its driver froze games that tear): the cursor
 # layer kept, tearing not allowed
 mkdir -p "$t/sys-nvidia/module/nvidia_drm" "$t/sys-none"; echo live >"$t/sys-nvidia/module/nvidia_drm/initstate"
