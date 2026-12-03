@@ -83,12 +83,49 @@ else
 fi
 EOF
 chmod +x "$t/bin/wlr-randr"
-PATH=$t/bin:$PATH python3 "$t/g/best-mode" >/dev/null
+BEST_MODE_WATCH=0 PATH=$t/bin:$PATH python3 "$t/g/best-mode" >/dev/null
 [[ $(cat "$t/randr") == "--output DP-1 --transform normal --pos 0,280 --scale 1" ]] ||
     fail "best-mode's layout: $(cat "$t/randr")"
 sed -i 's/"Other"/"Small"/' "$t/bin/wlr-randr"
 : >"$t/randr"
-PATH=$t/bin:$PATH python3 "$t/g/best-mode" >/dev/null
+BEST_MODE_WATCH=0 PATH=$t/bin:$PATH python3 "$t/g/best-mode" >/dev/null
 [[ $(cat "$t/randr") == "--output DP-1 --transform normal --pos 0,280 --scale 1 --output HDMI-A-1 --transform 270 --pos 2624,0 --scale 1.25" ]] ||
     fail "best-mode's layout, both screens: $(cat "$t/randr")"
+# A screen that comes up late (amdgpu's HDMI link, after the login screen has started): set up as it comes, by the
+# watch left in the background, which stops once every screen of the desktop's is there and set. A wlr-randr that keeps
+# what it's told: the second screen there only from its third look
+cat >"$t/bin/wlr-randr" <<EOF
+#!/usr/bin/env python3
+import json, os, sys
+st = "$t/randr-state.json"
+s = json.load(open(st)) if os.path.exists(st) else {"looks": 0, "out": {}}
+if sys.argv[1:] == ["--json"]:
+    s["looks"] += 1
+    o = []
+    for name, model, w, h in (("DP-1", "Big", 2560, 1440), ("HDMI-A-1", "Small", 1920, 1080)):
+        if name == "HDMI-A-1" and s["looks"] < 3:
+            continue
+        c = s["out"].get(name, {})
+        o.append({"name": name, "model": model, "transform": c.get("transform", "normal"),
+                  "position": {"x": c.get("x", 0), "y": c.get("y", 0)},
+                  "modes": [{"width": w, "height": h, "refresh": 60.0, "preferred": True, "current": True}]})
+    print(json.dumps(o))
+else:
+    with open("$t/randr", "a") as f: f.write(" ".join(sys.argv[1:]) + "\n")
+    a, cur = sys.argv[1:], None
+    for i, x in enumerate(a):
+        if x == "--output": cur = s["out"].setdefault(a[i + 1], {})
+        elif x == "--transform": cur["transform"] = a[i + 1]
+        elif x == "--pos": cur["x"], cur["y"] = map(int, a[i + 1].split(","))
+json.dump(s, open(st, "w"))
+EOF
+chmod +x "$t/bin/wlr-randr"
+: >"$t/randr"; rm -f "$t/randr-state.json"
+BEST_MODE_WATCH=5 PATH=$t/bin:$PATH python3 "$t/g/best-mode" >/dev/null
+[[ $(cat "$t/randr") == "--output DP-1 --transform normal --pos 0,280 --scale 1" ]] ||
+    fail "best-mode's first layout (the late screen not there yet): $(cat "$t/randr")"
+for _ in $(seq 40); do grep -q 'HDMI-A-1 --transform 270' "$t/randr" && break; sleep 0.1; done
+sleep 1
+[[ $(grep -c 'HDMI-A-1 --transform 270 --pos 2624,0' "$t/randr") == 1 ]] ||
+    fail "a screen that came up late not laid out once, as the desktop has it: $(cat "$t/randr")"
 echo "ok greeter-theme"

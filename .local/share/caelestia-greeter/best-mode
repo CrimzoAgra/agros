@@ -4,7 +4,9 @@ none, then its best refresh rate there (the same as the desktop and the kernel c
 60 Hz makes some monitors (e.g. Samsung over HDMI) overscan and cut the edges. Then the screens laid out as on the
 desktop (theme.json's screens, make-theme.sh's: each one turned, scaled and placed as there), not cage's own way (none
 turned, side by side in its order): the login card on a screen standing on its side the right way up, and the pointer
-going from one to the other where they meet on the desk."""
+going from one to the other where they meet on the desk. A screen that comes up late (an HDMI link on amdgpu: half a
+second to two after cage starts, sometimes dropping once and back, which brings back cage's 60 Hz unturned) is set up
+too, as it comes: watched for 15 s (BEST_MODE_WATCH), in the background, the login screen started meanwhile."""
 import json
 import os
 import subprocess
@@ -13,56 +15,75 @@ import time
 
 from screenmode import best
 
-
-def outputs() -> list:
-    try:
-        return json.loads(subprocess.run(["wlr-randr", "--json"], check=False, capture_output=True, text=True).stdout or "[]")
-    except (OSError, ValueError):
-        return []
-
-
-# cage starts this right away, sometimes before it has set up the screens: wait for them (up to 3 s)
-found = []
-for _ in range(30):
-    found = [o for o in outputs() if o.get("enabled", True) and o.get("modes")]
-    if found:
-        break
-    time.sleep(0.1)
-if not found:
-    print("best-mode: no screens found")
-for o in found:
-    # The screen's own resolution when it names one (its native one; a VM window's size), then its best refresh rate
-    pref = [(m["width"], m["height"]) for m in o["modes"] if m.get("preferred")]
-    m = best([(m["width"], m["height"], m["refresh"], m) for m in o["modes"]], pref)[3]
-    mode = f'{m["width"]}x{m["height"]}@{m["refresh"]:.6f}Hz'
-    if m.get("current"):
-        print(f"best-mode: {o['name']} already at {mode}")
-        continue
-    r = subprocess.run(["wlr-randr", "--output", o["name"], "--mode", mode], check=False, capture_output=True, text=True)
-    print(f"best-mode: {o['name']} -> {mode}" + (f" failed: {r.stderr.strip()}" if r.returncode else ""))
-
 # Wayland's turns, as Hyprland numbers them (0-7), by wlr-randr's names
 TURNS = ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
 
 
+def outputs() -> list:
+    """The screens on, with modes"""
+    try:
+        out = json.loads(subprocess.run(["wlr-randr", "--json"], check=False, capture_output=True, text=True).stdout or "[]")
+    except (OSError, ValueError):
+        return []
+    return [o for o in out if isinstance(o, dict) and o.get("enabled", True) and o.get("modes")]
+
+
+def best_mode(o: dict) -> dict:
+    """The mode a screen is set to: its own resolution when it names one (its native one; a VM window's size), then
+    its best refresh rate"""
+    pref = [(m["width"], m["height"]) for m in o["modes"] if m.get("preferred")]
+    return best([(m["width"], m["height"], m["refresh"], m) for m in o["modes"]], pref)[3]
+
+
+def desk(o: dict, screens):
+    """Where the desktop has this screen (theme.json's), as (turn, x, y, scale); None when it isn't the desktop's one
+    (by connector and model: another monitor on that connector since is left as cage has it)"""
+    s = next((s for s in screens or [] if isinstance(s, dict) and s.get("name") == o.get("name")
+              and s.get("model") == o.get("model")), None)
+    try:
+        return (TURNS[int(s.get("transform", 0))], int(s["x"]), int(s["y"]), float(s.get("scale", 1))) if s else None
+    except (KeyError, ValueError, TypeError, IndexError):
+        return None
+
+
 def layout(found: list, screens) -> list:
-    """The wlr-randr arguments that lay out the screens found as the desktop has them (screens: theme.json's), all in
-    one call (one change, never two screens over each other on the way); [] when there's nothing to do. A screen is the
-    desktop's one by connector and model (another monitor on that connector since: left as cage has it)"""
+    """The wlr-randr arguments that lay out the screens found as the desktop has them, all in one call (one change,
+    never two screens over each other on the way); [] when there's nothing to do"""
     args = []
     for o in found:
-        s = next((s for s in screens or [] if isinstance(s, dict) and s.get("name") == o.get("name")
-                  and s.get("model") == o.get("model")), None)
-        if not s:
+        d = desk(o, screens)
+        if not d:
             continue
-        try:
-            turn, x, y, scale = TURNS[int(s.get("transform", 0))], int(s["x"]), int(s["y"]), float(s.get("scale", 1))
-        except (KeyError, ValueError, TypeError, IndexError):
-            continue
+        turn, x, y, scale = d
         args += ["--output", o["name"], "--transform", turn, "--pos", f"{x},{y}"]
         if scale > 0:
             args += ["--scale", f"{scale:g}"]
     return args
+
+
+def settled(o: dict, screens) -> bool:
+    """This screen at its best mode and, if it's the desktop's, turned and placed as there"""
+    if not best_mode(o).get("current"):
+        return False
+    d = desk(o, screens)
+    pos = o.get("position") or {}
+    return not d or (o.get("transform", "normal") == d[0] and pos.get("x") == d[1] and pos.get("y") == d[2])
+
+
+def set_up(found: list, screens) -> None:
+    """Each screen to its best mode, then all laid out as the desktop"""
+    for o in found:
+        m = best_mode(o)
+        mode = f'{m["width"]}x{m["height"]}@{m["refresh"]:.6f}Hz'
+        if m.get("current"):
+            print(f"best-mode: {o['name']} already at {mode}")
+            continue
+        r = subprocess.run(["wlr-randr", "--output", o["name"], "--mode", mode], check=False, capture_output=True, text=True)
+        print(f"best-mode: {o['name']} -> {mode}" + (f" failed: {r.stderr.strip()}" if r.returncode else ""))
+    args = layout(outputs() or found, screens)
+    if args:
+        r = subprocess.run(["wlr-randr", *args], check=False, capture_output=True, text=True)
+        print("best-mode: laid out as the desktop: " + " ".join(args) + (f" failed: {r.stderr.strip()}" if r.returncode else ""))
 
 
 def screens_of(theme: str):
@@ -73,8 +94,32 @@ def screens_of(theme: str):
         return None
 
 
-if found:
-    args = layout(outputs() or found, screens_of(os.path.join(os.path.dirname(os.path.realpath(sys.argv[0])), "theme", "theme.json")))
-    if args:
-        r = subprocess.run(["wlr-randr", *args], check=False, capture_output=True, text=True)
-        print("best-mode: laid out as the desktop: " + " ".join(args) + (f" failed: {r.stderr.strip()}" if r.returncode else ""))
+if __name__ == "__main__":
+    screens = screens_of(os.path.join(os.path.dirname(os.path.realpath(sys.argv[0])), "theme", "theme.json"))
+    # cage starts this right away, sometimes before it has set up the screens: wait for one (up to 3 s)
+    found = []
+    for _ in range(30):
+        found = outputs()
+        if found:
+            break
+        time.sleep(0.1)
+    if not found:
+        print("best-mode: no screens found")
+    else:
+        set_up(found, screens)
+    sys.stdout.flush()
+    # The rest in the background (the login screen starts now): every screen of the desktop's, and any other, set up as
+    # it comes or comes back unset (cage's own mode and turn), till all the desktop's are there and set, or 15 s
+    names = {s.get("name") for s in screens or [] if isinstance(s, dict)}
+    if os.fork() == 0:
+        end = time.monotonic() + float(os.environ.get("BEST_MODE_WATCH", "15"))
+        while time.monotonic() < end:
+            now = outputs()
+            loose = [o for o in now if not settled(o, screens)]
+            if loose:
+                set_up(now, screens)
+                sys.stdout.flush()
+            elif names <= {o.get("name") for o in now}:
+                break
+            time.sleep(0.25)
+        os._exit(0)
