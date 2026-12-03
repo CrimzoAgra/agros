@@ -489,6 +489,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       standard menu (Wine apps: the Epic launcher) opens the app's own (`.local/bin/tray-menu`)
     - A "safe triangle" for bar popouts: moving towards an open popout doesn't switch to the buttons on the way
     - Bluetooth pairing from the Bluetooth popout
+    - Open settings in the Ethernet popout too, as in the sound and Bluetooth ones: Settings' Network page
+      (`ethernet_settings`)
     - A Scroll Lock icon (`ScrollLock.qml`, `LockStatus.qml`); Caps/Num Lock icons re-read the keyboard after login
       and on keymap changes (no Caps Lock shown on at boot; Caelestia's own fix, PR #1899, only covers remapped Caps
       keys, so this stays); the Caps and Num Lock binds Caelestia makes for them at every shell start made once, each

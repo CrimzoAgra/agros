@@ -672,6 +672,13 @@ for (const t of [0, 47]) { const root = { temperature: t }, Cpu = { temperature:
 console.log(r.join(' '));")
     [[ $seq == "— 47°C" ]] || fail "a temperature with no sensor in $f: $seq (want: — 47°C)"
 done
+# The Ethernet popout has Open settings, as the sound and Bluetooth ones: Settings at the Network page
+f=$dst/modules/bar/popouts/Network.qml
+b=$(sed -n '/^    IconTextButton {$/,/^    }$/p' "$f")
+{ grep -q 'visible: root.view === "ethernet"' <<<"$b" && grep -q 'text: Tr.tr("Open settings")' <<<"$b" &&
+    grep -q 'onClicked: root.popouts.detachRequested("network")' <<<"$b" &&
+    grep -qF 'network: "wifi"' "$dst/modules/bar/popouts/Wrapper.qml" && grep -q 'icon: "wifi",' "$dst/modules/nexus/PageRegistry.qml"; } ||
+    fail "the Ethernet popout has no Open settings for Settings' Network page"
 
 # The bar on the right (Settings: bar.side): the split windows' layout mirrored (drawers/: barEdge), the border's zones
 # swapped, the bar's content and its popouts against its inner edge, the wallpaper's frame and the clock's and the

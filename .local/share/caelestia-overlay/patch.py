@@ -3733,6 +3733,29 @@ def no_sensor_temp():
     return out
 
 
+def ethernet_settings():
+    # The Ethernet popout's "Open settings", as the sound and Bluetooth ones have: Settings' Network page (the network
+    # popout's detached mode, Nexus at that page)
+    rel = "modules/bar/popouts/Network.qml"
+    return {rel: insert(read(rel), "    Connections {\n        function onActiveChanged(): void {\n", """\
+    // caelestia-overlay (ethernet_settings): Open settings, as the sound and Bluetooth popouts have
+    IconTextButton {
+        visible: root.view === "ethernet"
+        Layout.preferredHeight: visible ? implicitHeight : 0
+        Layout.fillWidth: true
+        Layout.topMargin: visible ? Tokens.spacing.medium : 0
+        inactiveColour: Colours.palette.m3primaryContainer
+        inactiveOnColour: Colours.palette.m3onPrimaryContainer
+        verticalPadding: Tokens.padding.extraSmall
+        text: Tr.tr("Open settings")
+        icon: "settings"
+
+        onClicked: root.popouts.detachRequested("network")
+    }
+
+""")}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3824,6 +3847,7 @@ FEATURES = (
     ("a bottom bar's utilities panel, shut, still while the sidebar slides (less GPU)", utilities_still),
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
     ("no temperature sensor (a VM): a dash for the CPU's and GPU's, not 0 degrees", no_sensor_temp),
+    ("the Ethernet popout's Open settings button", ethernet_settings),
 )
 
 
