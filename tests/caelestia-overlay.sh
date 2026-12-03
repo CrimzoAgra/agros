@@ -109,6 +109,21 @@ console.log(r.join(' '));" 2>&1)
 else
     skipped "no node: the local wallpaper's mark not run"
 fi
+# The nav list's search keeps every page the search's results are on: a setting found by its key alone ("gaps": the
+# Windows gaps on Wallpaper & style, labelled "Gap between windows") keeps its page there too
+if command -v node >/dev/null; then
+    fn=$(sed -n '/^    function matches(nav: var, text: string): bool {$/,/^    }$/p' "$dst/services/AgrosSettings.qml" | sed 's/(nav: var, text: string): bool {/(nav, text) {/')
+    found=$(node -e "const pages = [{ id: 'look', groups: [{ title: 'Windows', settings: [{ key: 'caelestia-vars.windowGapsIn', label: 'Gap between windows', description: 'Pixels between tiled windows.' }] }] }];
+function page(id) { return pages.find(p => p.id === id) ?? null; }
+$fn
+const nav = { label: 'Wallpaper & style', description: 'Wallpaper, colours', agros: ['look'] };
+console.log([matches(nav, 'gaps'), matches(nav, 'tiled'), matches(nav, 'xyz'), matches(nav, '')].join(' '));" 2>&1)
+    [[ $found == "true true false true" ]] || fail "the nav list's search: $found"
+    grep -q 'has(s.label) || has(s.description) || has(s.key)' "$dst/modules/nexus/common/AgrosSearch.qml" ||
+        fail "the search's results no longer found by key: the nav list's search to match"
+else
+    skipped "no node: the nav list's search not run"
+fi
 # The bar's reserved space changing (Hyprland has no event for it): maximised and snapped windows fitted again
 grep -q 'onExclusiveZoneChanged: Quickshell.execDetached(\["hyprctl", "eval", "dots.refit_placed_soon()"\])' "$dst/modules/drawers/Exclusions.qml" ||
     fail "the bar's space changing doesn't refit windows: $(grep -A3 'anchors.left: true' "$dst/modules/drawers/Exclusions.qml")"

@@ -263,7 +263,8 @@ Windows, Sound & network), each with a button to its whole page.
 - Nexus's own parts the overlay corrects: its window titled "Settings — <page>", as the launcher and the manual call
   it, and "Settings — Search" while the search's results show (`nexus_title`); on Wallpaper & style, the wallpaper set
   ringed and its name in the scheme's primary colour, as is the featured one when set, or the folder holding it among
-  the local ones (`wallpaper_current`)
+  the local ones (`wallpaper_current`). The page list's search keeps each page a result is on, a setting found by its
+  key ("gaps") too, as the results find them (`AgrosSettings.matches`, `AgrosSearch.qml`)
 - **`.local/share/dots-settings/schema.json`**: every setting, its kind, default, and how a change applies (reload
   Hyprland...). A new setting is added here, then read where it's used; a new kind of setting is added to
   `dots-settings` and `AgrosRow.qml` once, for every page

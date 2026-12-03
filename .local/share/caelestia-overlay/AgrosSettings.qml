@@ -142,11 +142,12 @@ Singleton {
     }
 
     // Whether Nexus's nav search finds a page (PageRegistry's): what's typed in its name, what it's about, or one of
-    // AgrOS's settings on it (its agros: dots-settings's pages shown there)
+    // AgrOS's settings on it (its agros: dots-settings's pages shown there), by what the search's results find it by
+    // (AgrosSearch.qml: its key too, "gaps" for the Windows gaps, so the page its result is on stays in the list)
     function matches(nav: var, text: string): bool {
         const q = text.trim().toLowerCase();
         const has = t => String(t ?? "").toLowerCase().includes(q);
-        return !q || has(nav.label) || has(nav.description) || (nav.agros ?? []).some(id => (page(id)?.groups ?? []).some(g => (g.settings ?? []).some(s => has(s.label) || has(s.description))));
+        return !q || has(nav.label) || has(nav.description) || (nav.agros ?? []).some(id => (page(id)?.groups ?? []).some(g => (g.settings ?? []).some(s => has(s.label) || has(s.description) || has(s.key))));
     }
 
     function reload(): void {
