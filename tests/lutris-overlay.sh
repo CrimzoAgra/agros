@@ -363,10 +363,12 @@ waitfor "$checked" || fail "the library not marked checked after lutris-covers g
 touch -d '+1 min' "$t/xdg/lutris/pga.db"; covers 0; XDG_DATA_HOME=$t/xdg run >/dev/null
 waitfor "$t/covers-ran" || fail "a library under XDG_DATA_HOME wasn't looked at"
 # One at a time: a start while lutris-covers still runs (a first run over a big library takes minutes) starts no other
-printf '#!/bin/sh\necho . >>%s/covers-runs\nsleep 2\nexit 1\n' "$t" >"$t/.local/bin/lutris-covers"
+# (it runs until let go, not for a set time: on a busy CI runner the second start came after a 2 s one had ended)
+printf '#!/bin/sh\necho . >>%s/covers-runs\nwhile [ ! -e %s/covers-go ]; do sleep 0.1; done\nexit 1\n' "$t" "$t" >"$t/.local/bin/lutris-covers"
 touch -d '+2 min' "$t/.local/share/lutris/pga.db"
-run >/dev/null; run >/dev/null; sleep 3
+run >/dev/null; run >/dev/null; waitfor "$t/covers-runs"; sleep 1
 [[ $(wc -l <"$t/covers-runs") == 1 ]] || fail "lutris-covers run $(wc -l <"$t/covers-runs") times at once"
+touch "$t/covers-go"; timeout 10 flock "$checked.lock" true
 # Its key added since the last look (a restore brought it back): looked at again, the library unchanged
 touch -d '-10 min' "$t/.local/share/lutris/pga.db"; touch -d '-5 min' "$checked"
 echo key >"$t/.config/dots/steamgriddb.key"; covers 0; run >/dev/null
