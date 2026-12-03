@@ -3557,6 +3557,18 @@ def lock_keys_once():
     return {rel: s}
 
 
+def nexus_title():
+    # Nexus's window titled as the launcher and the manual call it, Settings, and while the search shows its results
+    # (nexus_pages: in the page's place), "Search", not the page it was on before
+    rel = "modules/nexus/WindowFactory.qml"
+    page = "PageRegistry.pages[nexus.nState.currentPageIdx].label"
+    searching = "property string searchText" in read("modules/nexus/NexusState.qml")
+    shown = f'(nexus.nState.searchText.trim().length >= 2 ? Tr.tr("Search") : {page})' if searching else page
+    s = swap(read(rel), f'            title: Tr.tr("Nexus — %1").arg({page})\n',
+             f'            title: Tr.tr("Settings — %1").arg({shown}) // caelestia-overlay: nexus_title\n', "Nexus's title")
+    return {rel: s}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3643,6 +3655,7 @@ FEATURES = (
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
     ("going to sleep: locked first, media paused, the screens black at once, typing on the lock after waking", lock_sleep),
     ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
+    ("settings: titled Settings, Search while searching", nexus_title),
 )
 
 

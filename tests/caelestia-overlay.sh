@@ -82,6 +82,10 @@ table.sort(binds); print(table.concat(binds, " "))')
 else
     skipped "no lua: Caps and Num Lock's binds not run"
 fi
+# The settings window titled Settings (as the launcher and the manual call it), and Search while the search's results
+# show (two letters or more typed), not the page it was on
+grep -qF 'title: Tr.tr("Settings — %1").arg((nexus.nState.searchText.trim().length >= 2 ? Tr.tr("Search") : PageRegistry.pages[nexus.nState.currentPageIdx].label))' \
+    "$dst/modules/nexus/WindowFactory.qml" || fail "the settings window's title: $(grep -F 'title:' "$dst/modules/nexus/WindowFactory.qml")"
 # The bar's reserved space changing (Hyprland has no event for it): maximised and snapped windows fitted again
 grep -q 'onExclusiveZoneChanged: Quickshell.execDetached(\["hyprctl", "eval", "dots.refit_placed_soon()"\])' "$dst/modules/drawers/Exclusions.qml" ||
     fail "the bar's space changing doesn't refit windows: $(grep -A3 'anchors.left: true' "$dst/modules/drawers/Exclusions.qml")"

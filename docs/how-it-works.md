@@ -260,6 +260,8 @@ Windows, Sound & network), each with a button to its whole page.
   shortcuts as chips (+ records one, over the whole window: `AgrosKeyCapture.qml`), pictures. Changes are saved at
   once and applied together a moment after the last one; one that restarts the shell (a Features switch) waits until
   the window is closed (`AgrosSettings.qml`)
+- Nexus's own parts the overlay corrects: its window titled "Settings — <page>", as the launcher and the manual call
+  it, and "Settings — Search" while the search's results show (`nexus_title`)
 - **`.local/share/dots-settings/schema.json`**: every setting, its kind, default, and how a change applies (reload
   Hyprland...). A new setting is added here, then read where it's used; a new kind of setting is added to
   `dots-settings` and `AgrosRow.qml` once, for every page
