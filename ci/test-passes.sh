@@ -30,6 +30,7 @@ built=${1:?usage: test-passes.sh <built repo URL> <published repo URL> [<last go
 report=${AGROS_TEST_REPORT:-/dev/null} out=${GITHUB_OUTPUT:-/dev/stdout}
 here=$(cd "$(dirname "$0")/.." && pwd)
 sync=${PACMAN_SYNC:-/var/lib/pacman/sync}
+unset tree  # (run_tests': never in the tests' environment, one inherited neither)
 : >"$report"
 keep=$(mktemp -d)
 trap 'rm -rf "$keep"' EXIT
@@ -44,7 +45,10 @@ agros_at() {
 v3_off() { sed -i -e '/^\[cachyos-\(core-\|extra-\)\?v3\]$/,/^Include/d' -e 's/^Architecture = x86_64 x86_64_v3$/Architecture = auto/' "$conf"; }
 # run_tests [<test>...]: those (none: every test), as the ci user: the names that failed, in $failed, their lines in
 # $log, run.sh's status in $rc (run here, not in <(...): a background job starts with Ctrl+C ignored, no trap can undo
-# that, and dotfiles-sync-edge tests one)
+# that, and dotfiles-sync-edge tests one). From $tree's tests when set (dots_next's copy): a plain variable, never
+# "tree=... run_tests", which puts it in the tests' environment: ci-test-passes's own test-passes.sh then ran this
+# whole suite in place of its stand-in, itself in it again, to the time limit (the daily run of 2026-12-03: 20 minutes,
+# and Caelestia's dots' next commit read as failing it, the pin never moved)
 run_tests() {
     rc=0
     log=$(runuser -u ci -- env DOTS_BUILD_TESTS=1 "${tree:-$here}/tests/run.sh" "$@") || rc=$?
@@ -282,7 +286,9 @@ dots_next() {
     if [[ -n $tried ]] && install -Dm644 "$dots/hypr/variables.lua" "$vars"; then
         [[ ! -e $keep/dots ]] || chown -R --reference="$keep/dots" "$dots" 2>/dev/null || true
         [[ ! -e $keep/variables.lua ]] || chown --reference="$keep/variables.lua" "$vars" 2>/dev/null || true
-        tree=$copy run_tests
+        tree=$copy
+        run_tests
+        tree=
         while read -r n why; do failing+=("${n%:}"); done < <(sed -n 's/^FAIL //p' <<<"$log")
         if ((${#failing[@]} == 0 && rc == 0)); then
             echo "    (Caelestia's dots' next commit, ${next:0:7}: every test passes with it, the pin moves on)" >>"$report"

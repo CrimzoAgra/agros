@@ -61,6 +61,7 @@ sed "s|@T@|$t|g" >"$t/repo/tests/run.sh" <<'S'
 #!/bin/bash
 echo "${*:-all}" >>@T@/ran
 trap -p INT >>@T@/int
+[[ -z ${tree+x} ]] || echo "$tree" >>@T@/tree-seen
 [[ " $BROKEN " != *" crash "* ]] || exit 3
 agros=$(sed -n "s/^Server = //p" @T@/pacman.conf) arch=$(cat @T@/mirrorlist)
 agros=${agros##*/}
@@ -239,4 +240,7 @@ DOTS_NEXT=
 unset TMPDIR
 # (not in a background job, which starts with Ctrl+C ignored: dotfiles-sync-edge's Ctrl+C then never reached the sync)
 [[ ! -s $t/int ]] || fail "the tests ran with Ctrl+C ignored: $(sort -u "$t/int")"
+# (the copy they ran from never in the tests' environment: this test's own test-passes.sh, in CI, then ran the whole
+# suite in place of its stand-in, itself in it again, to the time limit)
+[[ ! -e $t/tree-seen ]] || fail "the tests ran with \$tree in their environment: $(sort -u "$t/tree-seen")"
 echo "ok ci-test-passes"
