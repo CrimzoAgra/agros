@@ -529,6 +529,9 @@ local function note_screens()
             lines[#lines + 1] = string.format("%d %d %d\n", m.width, m.height, m.transform or 0)
         end
     end
+    -- (none listed, as at Hyprland's start before the screens are in: the last layout kept, not an empty one the
+    -- shutdown splash would draw every screen unturned by)
+    if #lines == 0 then return end
     local text, dir = table.concat(lines), (os.getenv("HOME") or "") .. "/.local/state/agros"
     local old = io.open(dir .. "/screens")
     if old then

@@ -6,8 +6,11 @@
 # --remove (agros-boot's removal): CachyOS's splash back, and out of the boot images if it was the one in use.
 # --no-initramfs (with any): the boot images not made here (agros-boot's install scripts: mkinitcpio's own pacman hook
 # makes them once, after the transaction, as agros-boot ships a file in usr/lib/initcpio)
-# On an AMD GPU, CachyOS's own plain splash (cachyos), as its installer sets there: the boot animation breaks on amdgpu
-# (CachyOS's calamares, plymouthcfg's plymouth_theme_amdgpu); the faster one, set before, is moved off
+# On an AMD GPU without Plymouth on simpledrm, CachyOS's own plain splash (cachyos), as its installer set there until its
+# November 2026 release: the boot animation hung on amdgpu, a race with its early KMS (CachyOS's calamares, plymouthcfg's
+# plymouth_theme_amdgpu); the faster one, set before, is moved off. With simpledrm (UseSimpledrm=1, CachyOS's fix since,
+# as its installer sets now) the animation works there: a splash this moved to the plain one is moved back, once (a
+# plain one chosen later kept)
 # (AGROS_ROOT: another root, the tests' throwaway one)
 set -euo pipefail
 r=${AGROS_ROOT:-}
@@ -25,6 +28,9 @@ amd_gpu() {
     if command -v chwd >/dev/null; then chwd --check amd >/dev/null 2>&1; return; fi
     grep -qsx 0x1002 "$r"/sys/class/drm/card*/device/vendor
 }
+# Plymouth drawing on simpledrm, not the GPU's driver (plymouthd.conf's UseSimpledrm=1)
+simpledrm() { grep -qsx 'UseSimpledrm=1' "$r/etc/plymouth/plymouthd.conf"; }
+back=$r/var/lib/agros/splash-amd-back
 if [[ $mode == --remove ]]; then
     if [[ $(plymouth-set-default-theme 2>/dev/null) == cachyos-bootanimation-fast ]]; then
         plymouth-set-default-theme cachyos-bootanimation 2>/dev/null || plymouth-set-default-theme -r
@@ -34,7 +40,11 @@ if [[ $mode == --remove ]]; then
     rm -rf "$dst"
     exit "${rc:-0}"
 fi
-if amd_gpu; then
+moved=''
+if amd_gpu && simpledrm && [[ ! -e $back ]]; then
+    [[ $(plymouth-set-default-theme 2>/dev/null) == cachyos ]] && moved=1
+    mkdir -p "${back%/*}" && : >"$back"
+elif amd_gpu && ! simpledrm; then
     [[ $(plymouth-set-default-theme 2>/dev/null) == cachyos-bootanimation-fast ]] || exit 0
     plymouth-set-default-theme cachyos || { echo "No CachyOS splash for AMD GPUs (cachyos): splash left as it is"; exit 0; }
     initramfs
@@ -59,8 +69,12 @@ sed -e 's/^Name=cachyos-bootanimation$/Name=cachyos-bootanimation-fast/' \
 # kernel update built into the boot images)
 mv -f "$dst/cachyos-bootanimation-fast.plymouth.new" "$dst/cachyos-bootanimation-fast.plymouth"
 case $mode in
-    --update) [[ $(cat "$dst/cachyos-bootanimation-fast.plymouth") != "$old" &&
-        $(plymouth-set-default-theme 2>/dev/null) == cachyos-bootanimation-fast ]] || exit 0 ;;
+    --update) if [[ -n $moved ]]; then
+        plymouth-set-default-theme cachyos-bootanimation-fast
+    else
+        [[ $(cat "$dst/cachyos-bootanimation-fast.plymouth") != "$old" &&
+            $(plymouth-set-default-theme 2>/dev/null) == cachyos-bootanimation-fast ]] || exit 0
+    fi ;;
     *) plymouth-set-default-theme cachyos-bootanimation-fast ;;
 esac
 initramfs

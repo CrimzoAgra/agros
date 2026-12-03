@@ -163,7 +163,20 @@ echo cachyos-bootanimation >"$t/theme"
 rm "$t/bin/chwd"; mkdir -p "$r/sys/class/drm/card1/device" && echo 0x1002 >"$r/sys/class/drm/card1/device/vendor"
 echo cachyos >"$t/theme"
 "$b/splash-theme" --no-initramfs >/dev/null && [[ $(cat "$t/theme") == cachyos ]] || fail "AMD in sysfs: theme $(cat "$t/theme")"
-rm -r "$r/sys/class"
+# ...but with Plymouth on simpledrm (UseSimpledrm=1, CachyOS's fix for amdgpu since): the faster splash on AMD too. One
+# moved to the plain splash before is moved back at the next update, once (a plain one chosen after that kept); the
+# faster one left in place
+mkdir -p "$r/etc/plymouth" && printf '[Daemon]\nUseSimpledrm=1\nTheme=cachyos\n' >"$r/etc/plymouth/plymouthd.conf"
+echo cachyos >"$t/theme"; rm -f "$t/calls" "$r/var/lib/agros/splash-amd-back"
+"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast && $(calls) == "mkinitcpio -P" ]] ||
+    fail "AMD with simpledrm: the faster splash not back: theme $(cat "$t/theme"), calls $(calls)"
+echo cachyos >"$t/theme"; rm -f "$t/calls"
+"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos && -z $(calls) ]] ||
+    fail "AMD with simpledrm: a plain splash chosen after the move not kept: theme $(cat "$t/theme")"
+echo cachyos-bootanimation-fast >"$t/theme"
+"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast ]] ||
+    fail "AMD with simpledrm: the faster splash moved off: theme $(cat "$t/theme")"
+rm -r "$r/sys/class" "$r/etc/plymouth"; rm -f "$r/var/lib/agros/splash-amd-back"
 # boot-menu itself on GRUB: only the lines in use set (CachyOS's commented-out #GRUB_THEME= kept as it is, not made a
 # second GRUB_THEME=), the missing ones added, quiet added, GRUB's loading lines out, the menu made, the motherboard's
 # wait taken away; its .agros-orig made
