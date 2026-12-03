@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Caelestia.Config
@@ -41,6 +42,21 @@ ColumnLayout {
     }
     readonly property string appId: target?.entry?.id ?? ""
     readonly property bool favourite: appId !== "" && Strings.testRegexList(GlobalConfig.launcher.favouriteApps, appId)
+    readonly property string runsElsewhere: elsewhere(target, Hypr.toplevels.values, SystemTray.items.values)
+
+    // A pinned app with no window on this workspace (the dock's): where it runs instead, not "not running". Its tray
+    // icon (Lutris started at login lives only there; a hidden Spotify's window too), else a window on another workspace
+    function elsewhere(item: var, wins: var, tray: var): string {
+        const id = item?.entry?.id ?? "";
+        if (!item?.pinned || item?.win || !id)
+            return "";
+        const app = t => (DesktopEntries.byId(t.id) ?? DesktopEntries.heuristicLookup(t.id))?.id ?? "";
+        if (tray.some(t => app(t) === id || (!!t.title && t.title === item.entry.name)))
+            return qsTr("Running in the tray");
+        if (wins.some(w => w.lastIpcObject?.mapped && dock?.keyFor(dock.windowId(w.lastIpcObject)) === id))
+            return qsTr("Open on another workspace");
+        return "";
+    }
 
     function done(): void {
         popouts.hasCurrent = false;
@@ -82,7 +98,7 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true
                 // (not the title again when it's the name above; several windows: how many, their titles are below)
-                text: root.several ? qsTr("%1 windows").arg(root.wins.length) : root.target?.entry ? (root.target?.win?.title || (root.target?.pinned ? qsTr("Pinned, not running") : "")) : ""
+                text: root.several ? qsTr("%1 windows").arg(root.wins.length) : root.target?.entry ? (root.target?.win?.title || root.runsElsewhere || (root.target?.pinned ? qsTr("Pinned, not running") : "")) : ""
                 visible: text !== ""
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.small

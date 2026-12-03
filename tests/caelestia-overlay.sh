@@ -124,6 +124,26 @@ console.log([matches(nav, 'gaps'), matches(nav, 'tiled'), matches(nav, 'xyz'), m
 else
     skipped "no node: the nav list's search not run"
 fi
+# The dock's popout for a pinned app with no window on this workspace: running in its tray (Lutris started at login,
+# by its tray icon's id or its name) or open on another workspace, not "Pinned, not running"
+menu=$dst/modules/bar/popouts/DockMenu.qml
+grep -qF '(root.target?.win?.title || root.runsElsewhere || (root.target?.pinned ? qsTr("Pinned, not running") : ""))' "$menu" ||
+    fail "the dock's popout says a pinned app with no window here isn't running"
+if command -v node >/dev/null; then
+    fn=$(sed -n '/^    function elsewhere(item: var, wins: var, tray: var): string {$/,/^    }$/p' "$menu" | sed 's/(item: var, wins: var, tray: var): string {/(item, wins, tray) {/')
+    where=$(node -e "const qsTr = s => s, dock = { keyFor: id => id, windowId: ipc => ipc.class };
+const DesktopEntries = { byId: id => ['net.lutris.Lutris', 'foot'].includes(id) ? { id } : null, heuristicLookup: () => null };
+$fn
+const lutris = { pinned: true, entry: { id: 'net.lutris.Lutris', name: 'Lutris' }, win: null };
+const foot = { pinned: true, entry: { id: 'foot', name: 'Foot' }, win: null };
+const away = [{ lastIpcObject: { class: 'foot', mapped: true } }];
+console.log([elsewhere(lutris, [], [{ id: 'net.lutris.Lutris', title: '' }]), elsewhere(lutris, [], [{ id: 'lutris', title: 'Lutris' }]),
+    elsewhere(foot, away, []), elsewhere(foot, [], [{ id: 'x', title: '' }]), elsewhere({ ...lutris, win: {} }, [], [{ id: 'net.lutris.Lutris' }]),
+    elsewhere({ ...foot, pinned: false }, away, [])].join('|'));" 2>&1)
+    [[ $where == "Running in the tray|Running in the tray|Open on another workspace|||" ]] || fail "the dock's popout for a pinned app running elsewhere: $where"
+else
+    skipped "no node: the dock's popout for an app running elsewhere not run"
+fi
 # The bar's reserved space changing (Hyprland has no event for it): maximised and snapped windows fitted again
 grep -q 'onExclusiveZoneChanged: Quickshell.execDetached(\["hyprctl", "eval", "dots.refit_placed_soon()"\])' "$dst/modules/drawers/Exclusions.qml" ||
     fail "the bar's space changing doesn't refit windows: $(grep -A3 'anchors.left: true' "$dst/modules/drawers/Exclusions.qml")"

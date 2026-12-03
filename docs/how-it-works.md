@@ -437,11 +437,13 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       `split_windows`). Over a bottom bar the open launcher keeps the bar's popouts shut (they'd run into its shape)
       Panels along the top that would overlap there (a portrait screen) don't stay open together: the one opening
       closes the others (`makeRoom`, `Controller.qml`)
-    - A dock (`Dock.qml`, `DockMenu.qml`): pinned apps and open windows, Force quit; minimised windows dimmed; a
-      click on a window or its preview brings it to the front. Turned off, its place is kept (the workspaces, tray and
-      clock stay put). It sits on the bar's middle whatever is beside it (shorter and scrolling if they crowd it); a new
-      icon grows in, the dock with it, and a closed one shrinks away (not on a workspace switch). Along the top or bottom the open windows are right of the pinned apps. Its
-      switches are on Settings › Panels › Taskbar › Dock (`AgrosBarDock.qml`)
+    - A dock (`Dock.qml`, `DockMenu.qml`): pinned apps and open windows, Force quit; minimised windows dimmed; a click
+      on a window or its preview brings it to the front; a pinned app with none on this workspace is said to be running
+      in its tray, or open on another workspace, when it is (not "Pinned, not running"). Turned off, its place is kept
+      (the workspaces, tray and clock stay put). It sits on the bar's middle whatever is beside it (shorter and
+      scrolling if they crowd it); a new icon grows in, the dock with it, and a closed one shrinks away (not on a
+      workspace switch). Along the top or bottom the open windows are right of the pinned apps. Its switches are on
+      Settings › Panels › Taskbar › Dock (`AgrosBarDock.qml`)
     - The tray, opened, grows from its end over the dock on the bar's own colour, with the dock's padding and more before
       its first icon, its place in the bar the closed tray's: nothing beside it squeezed (`tray_over_dock`)
     - AMOLED black (Light or dark's third choice, on Home's Look card and Settings › Wallpaper & style in place of the
