@@ -97,7 +97,9 @@ A held Hyprland update isn't listed in Settings → Updates; the update log says
 
 **AgrOS's maintainer is told** by email, through GitHub issues that mention them. One issue, labelled `held`, says
 what's held back and why (or, as a heads-up, what of an upstream's next release AgrOS's changes don't fit yet), and
-closes by itself once everything goes out again. Every Friday at 17:00 Lisbon time a
+closes by itself once everything goes out again. A second one, labelled `ci-failed`, says a CI job that failed and that
+the first doesn't speak for (the ISO's build not started, that issue itself not brought up to date), and closes by
+itself too. Every Friday at 17:00 Lisbon time a
 status issue says "Nothing broke this week" or what needs a look: a build failing, something held (and since when), an
 ISO waiting for AgrOS's check of its Hyprland, a CachyOS pull request waiting or the CachyOS sync failing, a daily job
 that stopped running, Arch's newest Hyprland not approved yet, CachyOS's installer changed since AgrOS last checked
