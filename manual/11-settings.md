@@ -6,9 +6,10 @@ Open **Settings** from the app menu. Changes apply straight away. The search box
 page.
 
 - **Home**: the settings most looked for
-- **Look & feel**: **Wallpaper & style** (the wallpaper, colour scheme, light, dark or AMOLED black, fonts, gaps,
-  borders, rounded corners and transparency), **Windows** (floating or tiling, focus on click or hover, cascading new
-  windows, title bars) and **Panels** (the bar, dashboard, sidebar and quick settings, the Super menu, the lock screen)
+- **Look & feel**: **Wallpaper & style** (the wallpaper, with a ring round the one in use, colour scheme, light, dark
+  or AMOLED black, fonts, gaps, borders, rounded corners and transparency), **Windows** (floating or tiling, focus on
+  click or hover, cascading new windows, title bars) and **Panels** (the bar, dashboard, sidebar and quick settings,
+  the Super menu, the lock screen)
 - **Devices**: **Display** (each screen's resolution and refresh rate, scale and position, which one is the main
   screen, HDR, night light, and turning one off), **Audio**, **Mouse & keyboard** (mouse DPI, acceleration and speed,
   natural scrolling, the touchpad, key repeat, and the keyboard layout: it asks for your password, as it's the whole

@@ -3569,6 +3569,44 @@ def nexus_title():
     return {rel: s}
 
 
+def wallpaper_current():
+    # Nexus's wallpapers: the one set marked (a ring in the scheme's primary colour, its name in it too), and the folder
+    # holding it among the local ones; Caelestia marked none
+    item = "modules/nexus/common/WallItem.qml"
+    w = insert(read(item), "    property bool fillLabel: true\n", """    property bool current // caelestia-overlay: wallpaper_current (the wallpaper set)
+""", before=False)
+    # (over the picture's box, in the item, not in it: the picture's own part changes between Caelestia versions)
+    w = insert(w, "    StateLayer {\n", """    // caelestia-overlay: wallpaper_current, a ring round the one set
+    Rectangle {
+        x: imgWrapper.x
+        y: imgWrapper.y
+        width: imgWrapper.width
+        height: imgWrapper.height
+        visible: root.current
+        color: "transparent"
+        radius: imgWrapper.radius
+        border.width: Tokens.padding.small / 2
+        border.color: Colours.palette.m3primary
+    }
+
+""")
+    w = swap(w, "            color: Colours.palette.m3onSurfaceVariant\n",
+             "            color: root.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant // caelestia-overlay: wallpaper_current\n",
+             "wallpaper label colour")
+    select = "modules/nexus/pages/wallandstyle/WallpaperSelect.qml"
+    t = insert(read(select), '            text: Tr.tr("Featured wallpaper")\n',
+               '            current: Wallpapers.actualCurrent === Quickshell.shellPath("assets/wallpaper.webp") // caelestia-overlay: wallpaper_current\n',
+               before=False)
+    t = insert(t, '                    source: String(modelData?.path ?? "")\n', """                    // caelestia-overlay: wallpaper_current, the one set, or the folder holding it
+                    current: !!modelData && (modelData.parentDir === Paths.wallsdir ? Wallpapers.actualCurrent === modelData.path : Wallpapers.actualCurrent.startsWith(modelData.parentDir + "/"))
+""", before=False)
+    category = "modules/nexus/pages/wallandstyle/WallpaperCategory.qml"
+    c = insert(read(category), '                source: String(modelData?.path ?? "")\n',
+               '                current: !!modelData && Wallpapers.actualCurrent === modelData.path // caelestia-overlay: wallpaper_current\n',
+               before=False)
+    return {item: w, select: t, category: c}
+
+
 # What split_windows is made from: the features that change the drawers files, and those files' fingerprint after them
 SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, sidebar_alone, sidebar_fit,
                sidebar_from_top, sidebar_shape, sidebar_with_utilities, snap_preview, tray_click, window_peek)
@@ -3656,6 +3694,7 @@ FEATURES = (
     ("going to sleep: locked first, media paused, the screens black at once, typing on the lock after waking", lock_sleep),
     ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
     ("settings: titled Settings, Search while searching", nexus_title),
+    ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
 )
 
 

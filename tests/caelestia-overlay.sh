@@ -86,6 +86,29 @@ fi
 # show (two letters or more typed), not the page it was on
 grep -qF 'title: Tr.tr("Settings — %1").arg((nexus.nState.searchText.trim().length >= 2 ? Tr.tr("Search") : PageRegistry.pages[nexus.nState.currentPageIdx].label))' \
     "$dst/modules/nexus/WindowFactory.qml" || fail "the settings window's title: $(grep -F 'title:' "$dst/modules/nexus/WindowFactory.qml")"
+# The wallpapers page marks the wallpaper set: a ring and its name in the primary colour on that one, on the featured
+# one, and on the folder holding it among the local ones (each one a category); the folder's page marks it too
+wall=$dst/modules/nexus
+grep -qx '    property bool current // caelestia-overlay: wallpaper_current (the wallpaper set)' "$wall/common/WallItem.qml" &&
+    grep -qx '        visible: root.current' "$wall/common/WallItem.qml" &&
+    grep -q 'current: Wallpapers.actualCurrent === Quickshell.shellPath("assets/wallpaper.webp")' "$wall/pages/wallandstyle/WallpaperSelect.qml" &&
+    grep -q 'current: !!modelData && Wallpapers.actualCurrent === modelData.path' "$wall/pages/wallandstyle/WallpaperCategory.qml" ||
+    fail "the wallpaper set isn't marked on the wallpapers pages"
+if command -v node >/dev/null; then
+    expr=$(sed -n 's/^ *current: \(!!modelData && (modelData.parentDir === Paths.wallsdir.*\)$/\1/p' "$wall/pages/wallandstyle/WallpaperSelect.qml")
+    marks=$(node -e "const Paths = { wallsdir: '/h/Pictures/Wallpapers' }, Wallpapers = { actualCurrent: '/h/Pictures/Wallpapers/cats/b.png' };
+const r = [];
+for (const modelData of [{ parentDir: '/h/Pictures/Wallpapers', path: '/h/Pictures/Wallpapers/a.png' },
+                         { parentDir: '/h/Pictures/Wallpapers/cats', path: '/h/Pictures/Wallpapers/cats/a.png' },
+                         { parentDir: '/h/Pictures/Wallpapers/cat', path: '/h/Pictures/Wallpapers/cat/b.png' }, null])
+    r.push(Boolean($expr));
+Wallpapers.actualCurrent = '/h/Pictures/Wallpapers/a.png';
+r.push(Boolean((modelData => $expr)({ parentDir: '/h/Pictures/Wallpapers', path: '/h/Pictures/Wallpapers/a.png' })));
+console.log(r.join(' '));" 2>&1)
+    [[ $marks == "false true false false true" ]] || fail "the local wallpaper marked: $marks ($expr)"
+else
+    skipped "no node: the local wallpaper's mark not run"
+fi
 # The bar's reserved space changing (Hyprland has no event for it): maximised and snapped windows fitted again
 grep -q 'onExclusiveZoneChanged: Quickshell.execDetached(\["hyprctl", "eval", "dots.refit_placed_soon()"\])' "$dst/modules/drawers/Exclusions.qml" ||
     fail "the bar's space changing doesn't refit windows: $(grep -A3 'anchors.left: true' "$dst/modules/drawers/Exclusions.qml")"
