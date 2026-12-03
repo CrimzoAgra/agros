@@ -79,6 +79,10 @@ grep -q "^proc $t/.*/root/proc -t proc" "$t/mounts" || fail "the root's /proc no
 [[ $(go files) == "caelestia-shell: a new install fails with its new build: caelestia-shell: /usr/bin/qs exists in both 'caelestia-shell' and 'quickshell'" ]] ||
     fail "a file conflict's new build not held: $(go files)"
 [[ $(cat "$t/holds") == caelestia-shell && $(wc -l <"$t/tries") == 2 ]] || fail "not tried again with it held: $(cat "$t/holds" "$t/log")"
+# (no rounds left, the last one holding something: said as still failing, with the rounds run, 1 here, not the next
+# round's number)
+[[ $(AGROS_INSTALL_ROUNDS=1 go files) == "caelestia-shell: "*"|a new install still fails after 1 tries, with caelestia-shell held: "*"|fails=1" ]] ||
+    fail "the rounds running out not said, or miscounted: $(AGROS_INSTALL_ROUNDS=1 go files)"
 # (an install script of [agros]'s failing, pacman going on: held; a hook's failing: not judged)
 [[ $(go script) == "agros-system: a new install fails with its new build: its install script failed" ]] ||
     fail "an install script failing not held: $(go script)"
