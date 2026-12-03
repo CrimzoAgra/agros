@@ -174,4 +174,36 @@ for b in bad:
     print(b)
 sys.exit(1 if bad else 0)
 PY
+# A green push to main, as GitHub runs it: install_held skipped (the tests all passed), every other job able to run
+# (pin too, on a day the dots move). A job whose if: has no status function (!cancelled(), always(), failure()) gets
+# GitHub's success(), false once any job it needs, however far back, was skipped: sign, publish and pin had none, so
+# from 2026-11-30 every green run skipped them and nothing went out for three days
+python3 - "$here"/.github/workflows/ci.yml <<'PY' || fail "ci.yml on a green run: see above"
+import re, sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+skipped = {"install_held"}
+def needs(j):
+    n = jobs[j].get("needs", [])
+    return [n] if isinstance(n, str) else n
+def above(j, seen=None):
+    seen = set() if seen is None else seen
+    for n in needs(j):
+        if n not in seen:
+            seen.add(n)
+            above(n, seen)
+    return seen
+bad = []
+for j in jobs:
+    if j in skipped:
+        continue
+    cond = str(jobs[j].get("if", ""))
+    if re.search(r"\b(always|cancelled|failure)\(\)", cond):
+        continue
+    gone = sorted(above(j) & skipped)
+    if gone:
+        bad.append("%s: skipped on every green run (its if: has no status function, and %s is skipped)" % (j, ", ".join(gone)))
+for b in bad:
+    print(b)
+sys.exit(1 if bad else 0)
+PY
 echo "ok ci-workflows"

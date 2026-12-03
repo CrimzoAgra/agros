@@ -656,7 +656,9 @@ jobs:
     # files, reading no package; once the key is gone, Arch's and CachyOS's install scripts, the install check, Pages'
     # upload
     needs: release
-    if: needs.release.outputs.newer != 'true'
+    # (!cancelled() and the release's success named: GitHub's implicit success() is false whenever install_held, which
+    # the release needs, was skipped, so with it every green run skipped this, tests/ci-workflows.sh)
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.newer != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     container:
@@ -786,6 +788,7 @@ jobs:
 
   publish:
     needs: sign
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -805,7 +808,9 @@ jobs:
   # builds and tests it like any commit)
   pin:
     needs: [test, publish]
-    if: needs.publish.result == 'success' && needs.test.outputs.dots_next != '' && needs.test.outputs.dots == needs.test.outputs.dots_next
+    if: >-
+      ${{ !cancelled() && needs.publish.result == 'success' && needs.test.outputs.dots_next != '' &&
+      needs.test.outputs.dots == needs.test.outputs.dots_next }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
