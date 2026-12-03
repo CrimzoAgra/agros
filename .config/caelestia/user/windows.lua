@@ -237,6 +237,7 @@ end
 -- (the focus hook below)
 -- switcher: picked with Alt+Tab, which minimises a fullscreen window you leave (a game), as on Windows; it comes back
 -- fullscreen from the switcher, the dock or the restore key (Super+Alt+M)
+local restore  -- (below, with minimising)
 function dots.focus_window(address, switcher)
     local win = by_address(address)
     if not win then return end
@@ -249,6 +250,10 @@ function dots.focus_window(address, switcher)
         dots.minimise_window(active)
         hl.exec_cmd("sh -c 'sleep 0.5; exec hyprctl eval \"dots.window_fades(true)\"'")
     end
+    -- A minimised one moved back onto its workspace before anything focuses it: focused where it waited, Hyprland
+    -- opened that hidden workspace over the screen for a moment, every other window minimised there shown with it
+    local min = tonumber((win.workspace and win.workspace.name or ""):match("^special:minimised%-(%d+)$"))
+    if min then return restore(win, min) end
     hl.dispatch(hl.dsp.focus({ window = win }))
     raise(win)  -- this window, not "the active one": that may not be it yet right after the focus
 end
@@ -320,7 +325,7 @@ end
 -- hidden one closing): no app focused over a game (off_game), which minimised a game again as it came back, left on
 -- its hidden workspace shown over the screen with the shell over it (the dock, Super menu open)
 local restoring = false
-local function restore(win, ws)
+function restore(win, ws)
     restoring = true
     local ok, err = pcall(function()
         hl.dispatch(hl.dsp.window.move({ workspace = ws, window = win }))

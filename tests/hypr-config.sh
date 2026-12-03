@@ -814,6 +814,12 @@ check("pinned minimised", steps(), "window.pin:off window.tag:+minimised_pinned 
 pip.pinned, pip.tags = false, { "minimised_pinned" }
 fire("window.active", pip)
 check("pinned restored", steps(), "window.move:1 window.tag:-minimised_pinned window.pin:on window.alter_zorder:nil")
+-- Picked in the dock or a switcher, a minimised window is moved back before anything focuses it: focused where it
+-- waited, Hyprland opened that hidden workspace over the screen for a moment, the others minimised there shown too
+pip.workspace, pip.tags = ws(-98, "special:minimised-1"), {}
+sent = {}; dots.focus_window("0xd")
+check("a minimised window picked: moved back first", sent[1] and sent[1][1], "window.move")
+sent = {}
 -- Maximised, minimised, the screen shrunk while it was away: it comes back filling the screen as it is now
 local mx = { address = "0xm", class = "thunar", title = "m", floating = true, fullscreen = 0, pid = 1, tags = { "maximised" },
              workspace = ws(1), monitor = SCREENS[1], at = { x = 11, y = 83 }, size = { x = 1898, y = 986 }, focus_history_id = 5 }
