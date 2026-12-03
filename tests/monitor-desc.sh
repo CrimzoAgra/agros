@@ -82,6 +82,7 @@ local mine = { ["screens.Fast One.scale"] = "1.5", ["screens.Fast One.enabled"] 
                ["screens.Other One.saturation"] = "120", ["screens.Other One.black"] = "0.05",
                ["screens.Other One.peak"] = os.getenv("WHITE"), ["screens.Other One.floor"] = os.getenv("FLOOR"),
                ["screens.Other One.gamma"] = os.getenv("GAMMA"), ["screens.Other One.wideness"] = os.getenv("WIDE"),
+               ["screens.Other One.tone"] = os.getenv("TONE"),
                ["screens.Fast One.hdr"] = "", ["screens.Fast One.peak"] = os.getenv("FAST_WHITE") }
 local list = { { name = "DP-1", id = 0, description = "Fast One", available_modes = {
                    { width = 1920, height = 1080, refresh_rate = 60.0, preferred = true },
@@ -152,6 +153,14 @@ edid
 sh=$(SYSFS=$t/sys WIDE=100 settings | sed -n 's/^shader //p')
 grep -qF 'k = 1.000000; w = 300.0; m = mat3(1.00' "$sh" || fail "100% colour wideness not the screen's own primaries: $(grep wl_output "$sh" 2>/dev/null)"
 [[ $(SYSFS=$t/sys settings | sed -n 's/^shader //p') == "" ]] || fail "a shader with neither a steeper gamma nor colour wideness"
+# (tone points: from black to white through them, each with its slope (between its two sides'); ones that aren't
+# levels rising: none)
+sh=$(TONE=128:102,204:204 settings | sed -n 's/^shader //p')
+grep -qF 'k = 1.000000; w = 300.0; m = mat3(0.627404, 0.069097, 0.016391, 0.329283, 0.919540, 0.088013, 0.043313, 0.011362, 0.895595); tn = 4; tx[0] = 0.000000; ty[0] = 0.000000; tm[0] = 0.796875; tx[1] = 0.501961; ty[1] = 0.400000; tm[1] = 1.000000; tx[2] = 0.800000; ty[2] = 0.800000; tm[2] = 1.146067; tx[3] = 1.000000; ty[3] = 1.000000; tm[3] = 1.000000; }' "$sh" ||
+    fail "tone points not the shader's: $(grep wl_output "$sh" 2>/dev/null)"
+for bad in 128:102,120:110 128:128,204:100 0:0 128:300 128-102 1:1,2:2,3:3,4:4,5:5,6:6,7:7; do
+    [[ $(TONE=$bad settings | sed -n 's/^shader //p') == "" ]] || fail "tone points taken that aren't levels rising: $bad"
+done
 out=$(settings)
 # (what the screen can show, calibrated: its peak and its darkest to Hyprland, whole nits for the peak; not calibrated,
 # none: its EDID's. On a screen whose HDR is Automatic too: a game's HDR uses them)

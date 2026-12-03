@@ -306,7 +306,9 @@ Windows, Sound & network), each with a button to its whole page.
     the logo's shape for it to go by. (An SDR window couldn't: Hyprland scales a logo and its ground together.)
     `.gamma` 2.4 to 2.6 (a screen whose HDR mode shows the signal's lower levels too bright, leaving colours
     whitish) and `.wideness` (colour range, %: sRGB's colours stretched toward the screen's own primaries, its EDID's,
-    each keeping its hue, as its SDR mode shows them; KDE's colour intensity): Hyprland decodes SDR as 2.2 or sRGB in
+    each keeping its hue, as its SDR mode shows them; KDE's colour intensity) and `.tone` (pairs of grey levels, the
+    one its SDR mode shows as bright as its HDR mode shows the second: a screen whose HDR mode shows the desktop's
+    mid-tones lighter than its SDR mode, given that curve back): Hyprland decodes SDR as 2.2 or sRGB in
     sRGB's primaries only, so `user/monitors.lua` decodes it as 2.2 and writes a screen shader of its own
     (`$XDG_RUNTIME_DIR/agros-hdr-gamma-*.frag`, `dots.hdr_gamma`) taking each pixel below the desktop's white on to
     that gamma and through that screen's widened matrix, for those screens alone, and not while a window started in

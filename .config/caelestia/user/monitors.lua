@@ -80,7 +80,7 @@ end
 -- Screens set in the Settings app (Screens page), by their full description (make, model and serial), or by their
 -- connector's name for a screen with none (a VM's, with no EDID: Virtual-1), as the Settings app and workspaces.lua name
 -- them: screens.<description>.mode ("1920x1080@143.98"), .scale ("1.5"), .position ("1920x0"), .transform ("1": turned
--- 90°), .enabled, .hdr ("on": always), .brightness, .gamma, .saturation (with HDR always), .peak, .floor (what
+-- 90°), .enabled, .hdr ("on": always), .brightness, .gamma, .saturation, .tone (with HDR always), .peak, .floor (what
 -- the screen can show, as calibrated); each one left
 -- empty keeps the rule above (the host file's, the fastest refresh rate). screens.main: that one at 0x0 (the first
 -- screen: workspaces 1-10), the others to its right unless given a position (here, or by the host file). After the
@@ -236,7 +236,29 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
 end
 hl.config({ render = { cm_sdr_eotf = gamma22 and "gamma22force" or "default" } })
 local steep = {}  -- (the HDR screens whose SDR picture the shader below takes on: name to its gamma exponent over 2.2,
--- its colour wideness, its white)
+-- its colour wideness, its white, its tone points)
+-- A screen's .tone ("110:110,177:165,228:217": pairs of levels of 255, the grey its SDR mode shows as bright as its HDR
+-- mode shows the second, each a share of that mode's white: found by eye, a grey matched to fine black and white
+-- lines, whose mean no screen can change) as the shader's points: from black to white through them, each with the
+-- slope a monotone cubic takes there (Fritsch-Carlson: no overshoot between two); nil when it isn't that (up to 6
+-- pairs, each above the one before)
+local function tone_points(text)
+    if type(text) ~= "string" or text == "" or ("," .. text):gsub(",%d+:%d+", "") ~= "" then return nil end
+    local x, y = { 0 }, { 0 }
+    for from, to in text:gmatch("(%d+):(%d+)") do
+        local a, b = tonumber(from) / 255, tonumber(to) / 255
+        if a <= x[#x] or b <= y[#y] or a >= 1 or b >= 1 or #x > 6 then return nil end
+        x[#x + 1], y[#y + 1] = a, b
+    end
+    x[#x + 1], y[#y + 1] = 1, 1
+    local d, out = {}, { string.format(" tn = %d;", #x) }
+    for i = 1, #x - 1 do d[i] = (y[i + 1] - y[i]) / (x[i + 1] - x[i]) end
+    for i = 1, #x do
+        local slope = i == 1 and d[1] or i == #x and d[#d] or 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])
+        out[#out + 1] = string.format(" tx[%d] = %.6f; ty[%d] = %.6f; tm[%d] = %.6f;", i - 1, x[i], i - 1, y[i], i - 1, slope)
+    end
+    return table.concat(out)
+end
 for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     -- (no description: by its name, never a desc: rule with none, which would match every screen)
     local s = mine[id(m)] or {}
@@ -275,8 +297,9 @@ for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
     local steeper = tonumber(s.gamma)
     steeper = steeper and steeper > 2.2 and steeper <= 3 and steeper or 2.2
     local wide = within(s.wideness, 0, 100, 0) / 100
-    if hdr and not set_off[m.name] and (steeper > 2.2 or wide > 0) then
-        steep[m.name] = { k = steeper / 2.2, wide = wide, white = brightness }
+    local tone = tone_points(s.tone)
+    if hdr and not set_off[m.name] and (steeper > 2.2 or wide > 0 or tone) then
+        steep[m.name] = { k = steeper / 2.2, wide = wide, white = brightness, tone = tone or "" }
     end
     -- What the screen can really show, as the Settings app's calibration found it (.peak, its peak, and .floor,
     -- the darkest it shows, in nits; 0: not calibrated, its EDID's): Hyprland tells games and HDR video these, maps HDR
@@ -328,6 +351,9 @@ end
 --   keeping its hue, as the screen's SDR mode shows them (vivid; accurate sRGB looks tame beside HDR games), KDE's
 --   colour intensity, gamescope's sdr-gamut-wideness. The apps' sRGB read as if made for primaries that far between
 --   sRGB's and the screen's.
+-- - its tone points (.tone, above): a screen whose HDR mode shows the desktop's mid-tones lighter than its SDR mode
+--   does (a VA panel, its backlight held high in HDR, so the desktop sits low in the panel's range) given the SDR
+--   mode's curve back. Each channel's level (as the app drew it) moved along the curve through them, before the gamma.
 -- Only below the desktop's white (a pixel past it is HDR, a highlight: as it is), and not while a window started in
 -- HDR (tagged hdr: game-hdr's games) is shown on that screen, which brings its own calibration. Set as windows open,
 -- close, get that tag and workspaces change; dots.hdr_gamma(true) sets it again (hdr-pattern, after the calibration's
@@ -342,6 +368,18 @@ uniform sampler2D tex;
 uniform int wl_output;
 layout(location = 0) out vec4 fragColor;
 const float M1 = 0.1593017578125, M2 = 78.84375, C1 = 0.8359375, C2 = 18.8515625, C3 = 18.6875;
+float tx[8], ty[8], tm[8];  // (the screen's tone points: an app's level, the level shown in its place, the slope there)
+int tn = 0;
+float tone(float e) {  // (the cubic through them; past white, as it is)
+    for (int i = 0; i + 1 < tn; i++) {
+        if (e <= tx[i + 1]) {
+            float h = tx[i + 1] - tx[i], t = (e - tx[i]) / h, t2 = t * t, t3 = t2 * t;
+            return (2.0 * t3 - 3.0 * t2 + 1.0) * ty[i] + (t3 - 2.0 * t2 + t) * h * tm[i] + (3.0 * t2 - 2.0 * t3) * ty[i + 1] +
+                (t3 - t2) * h * tm[i + 1];
+        }
+    }
+    return e;
+}
 void main() {
     vec4 c = texture(tex, v_texcoord);
     float k = 1.0, w = 0.0;
@@ -353,8 +391,12 @@ void main() {
                       dot(n, vec3(-0.0182, -0.1006, 1.1187)));  // (BT.709)
         // (SDR: no channel much past the desktop's white; a saturated colour overshoots it a little)
         if (max(max(abs(s.r), abs(s.g)), abs(s.b)) <= 1.25 * w) {
-            vec3 r = s / w;
-            n = m * (sign(r) * pow(abs(r), vec3(k)) * w);  // (the screen's matrix: sRGB, widened, to BT.2020)
+            vec3 r = s / w, a = abs(r);
+            if (tn > 0) {
+                a = pow(a, vec3(1.0 / 2.2));  // (the app's levels again: Hyprland decoded them as 2.2)
+                a = pow(vec3(tone(a.r), tone(a.g), tone(a.b)), vec3(2.2));
+            }
+            n = m * (sign(r) * pow(a, vec3(k)) * w);  // (the screen's matrix: sRGB, widened, to BT.2020)
             vec3 y = pow(clamp(max(n, 0.0) / 10000.0, 0.0, 1.0), vec3(M1));
             c.rgb = pow((C1 + C2 * y) / (1.0 + C3 * y), vec3(M2));
         }
@@ -454,8 +496,8 @@ function dots.hdr_gamma(again, closing)
         local c = steep[m.name]
         if c and m.id and not hdr_shown(m, closing) then
             c.matrix = c.matrix or wide_matrix(m.name, c.wide)
-            screens[#screens + 1] = string.format("    if (wl_output == %d) { k = %.6f; w = %.1f; m = %s; }\n", m.id, c.k,
-                c.white, c.matrix)
+            screens[#screens + 1] = string.format("    if (wl_output == %d) { k = %.6f; w = %.1f; m = %s;%s }\n", m.id,
+                c.k, c.white, c.matrix, c.tone)
         end
     end
     local text = #screens > 0 and SHADER:gsub("@SCREENS@", function() return table.concat(screens) end) or ""

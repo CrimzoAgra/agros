@@ -753,6 +753,13 @@ def screens_groups():
                                 " looks tame beside HDR games. 100%: as wide as the screen's own SDR mode shows them.",
                  "options": [{"value": "", "label": "0%"}] + [
                      {"value": str(n), "label": f"{n}%"} for n in (25, 50, 75, 100)]},
+                {"key": f"screens.{d}.tone", "label": "Tone match in HDR", "type": "text", "default": "",
+                 "apply": "hypr", "placeholder": "None", "pattern": r"(\d+:\d+(,\d+:\d+){0,5})?",
+                 "format": "up to 6 pairs of levels (1-254), each above the one before, like 177:165,228:217",
+                 "description": "For a screen whose HDR mode shows the desktop's mid-tones lighter than its SDR mode:"
+                                " pairs of grey levels, the one its SDR mode shows as bright as its HDR mode shows the"
+                                " second. Found by eye in each mode: a grey matched to fine black and white lines."
+                                " Measured with the gamma above as it is set; empty: none."},
                 {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
                  "apply": "hypr",
                  "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"
