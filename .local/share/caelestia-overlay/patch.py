@@ -3733,17 +3733,15 @@ def no_sensor_temp():
     return out
 
 
-def ethernet_settings():
-    # The Ethernet popout's "Open settings", as the sound and Bluetooth ones have: Settings' Network page (the network
-    # popout's detached mode, Nexus at that page)
+def network_settings():
+    # The network popout's "Open settings" (Wi-Fi's and Ethernet's), as the sound and Bluetooth ones have: Settings'
+    # Network page (the network popout's detached mode, Nexus at that page)
     rel = "modules/bar/popouts/Network.qml"
     return {rel: insert(read(rel), "    Connections {\n        function onActiveChanged(): void {\n", """\
-    // caelestia-overlay (ethernet_settings): Open settings, as the sound and Bluetooth popouts have
+    // caelestia-overlay (network_settings): Open settings, as the sound and Bluetooth popouts have
     IconTextButton {
-        visible: root.view === "ethernet"
-        Layout.preferredHeight: visible ? implicitHeight : 0
         Layout.fillWidth: true
-        Layout.topMargin: visible ? Tokens.spacing.medium : 0
+        Layout.topMargin: Tokens.spacing.medium
         inactiveColour: Colours.palette.m3primaryContainer
         inactiveOnColour: Colours.palette.m3onPrimaryContainer
         verticalPadding: Tokens.padding.extraSmall
@@ -3883,7 +3881,7 @@ FEATURES = (
     ("a bottom bar's utilities panel, shut, still while the sidebar slides (less GPU)", utilities_still),
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
     ("no temperature sensor (a VM): a dash for the CPU's and GPU's, not 0 degrees", no_sensor_temp),
-    ("the Ethernet popout's Open settings button", ethernet_settings),
+    ("the network popout's Open settings button (Wi-Fi and Ethernet)", network_settings),
     ("one forecast for the dashboard and the desktop weather widget, refreshed every half hour", weather_shared),
 )
 

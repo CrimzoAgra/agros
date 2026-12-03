@@ -672,13 +672,14 @@ for (const t of [0, 47]) { const root = { temperature: t }, Cpu = { temperature:
 console.log(r.join(' '));")
     [[ $seq == "— 47°C" ]] || fail "a temperature with no sensor in $f: $seq (want: — 47°C)"
 done
-# The Ethernet popout has Open settings, as the sound and Bluetooth ones: Settings at the Network page
+# The network popout has Open settings, Wi-Fi's and Ethernet's alike (one button, shown in both views), as the sound and
+# Bluetooth ones: Settings at the Network page
 f=$dst/modules/bar/popouts/Network.qml
 b=$(sed -n '/^    IconTextButton {$/,/^    }$/p' "$f")
-{ grep -q 'visible: root.view === "ethernet"' <<<"$b" && grep -q 'text: Tr.tr("Open settings")' <<<"$b" &&
+{ ! grep -q 'visible:' <<<"$b" && grep -q 'text: Tr.tr("Open settings")' <<<"$b" &&
     grep -q 'onClicked: root.popouts.detachRequested("network")' <<<"$b" &&
     grep -qF 'network: "wifi"' "$dst/modules/bar/popouts/Wrapper.qml" && grep -q 'icon: "wifi",' "$dst/modules/nexus/PageRegistry.qml"; } ||
-    fail "the Ethernet popout has no Open settings for Settings' Network page"
+    fail "the network popout has no Open settings for Settings' Network page, in both views"
 # One forecast for the dashboard and the desktop weather widget (weather_shared): each fetched its own at its own times
 # and they disagreed. Caelestia's fetches every half hour (each minute while it has none) and writes it where the widget
 # reads it; the widget shows it when it's fresh and for the same setting, else fetches its own
