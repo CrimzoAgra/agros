@@ -108,6 +108,12 @@ for j, first in (("agros", "ci/build-repo.sh"), ("repo", "ci/build-repo.sh"), ("
     v3, at = idx(jobs[j]["steps"], "[cachyos-v3]"), idx(jobs[j]["steps"], first)
     if not v3 or not at or v3[0] > at[0]:
         bad.append(f"the {j} job doesn't set CachyOS's v3 repos up before {first}")
+# (the test job's tools installed once CachyOS's repos are set up, from its v3 builds: before, each was downloaded and
+# installed again by that step's -Syyuu, 502 MiB, about 50 s of every run)
+tt = [i for i, x in enumerate(jobs["test"]["steps"]) if "qt6-declarative" in x.get("run", "") and "pacman -S" in x.get("run", "")]
+v3t = idx(jobs["test"]["steps"], "[cachyos-v3]")
+if len(tt) != 1 or not v3t or tt[0] < v3t[0]:
+    bad.append("the test job's tools installed before CachyOS's repos are set up (each one twice)")
 pick = "needs.test.outputs.result == 'ok' && needs.install.outputs.%s || needs.install_held.outputs.%s"
 rif = str(jobs["release"].get("if", ""))
 if not {"install", "install_held"} <= set(needs("release")) or "needs.install.result == 'success'" not in rif or \

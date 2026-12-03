@@ -96,45 +96,6 @@ jobs:
             35-systemd-udev-reload 35-systemd-enqueue-marked dbus-reload 36-systemd-modules-load 70-dkms-install; do
             ln -sf /dev/null "/etc/pacman.d/hooks/$h.hook"
           done
-      - name: Tools the tests use
-        run: |
-          # (only what isn't there: pacman warns about each one asked for that is). Node, qmllint, Hyprland's and
-          # Thunar's headers with a compiler (hyprbars and the Thunar plugin built), mkinitcpio, bubblewrap and passt
-          # (the boot's AUR sandbox and its network, checked for real: the host's loopback out of its reach), uwsm (its
-          # Hyprland unit, agros-vmware's drop-in checked beside it), squashfs-tools (appimage-open reads an AppImage with
-          # it), dash (nvidia-vaapi runs its sh file in a strict POSIX shell too) and desktop-file-utils (desktop-entries
-          # validates the launchers; both only when there, said nowhere): the tests that check against them
-          pkgs=(git jq python python-yaml python-gobject python-xlib python-secretstorage gnupg shellcheck sudo libnotify fish
-            procps-ng util-linux which diffutils pacman-contrib file gtk3 thunar lua lutris nodejs qt6-declarative hyprland
-            base-devel mkinitcpio grub bubblewrap passt xdg-desktop-portal-hyprland uwsm squashfs-tools dash desktop-file-utils)
-          # (a machine id: without one systemd's install hooks warn that /etc isn't set up)
-          systemd-machine-id-setup >/dev/null
-          pacman -Sy
-          pacman -Su --noconfirm --needed $(pacman -T "${pkgs[@]}")
-          # A kernel's modules for nvidia-early, unpacked rather than installed: its install hook builds an initramfs,
-          # which fails in a container
-          pacman -Sw --noconfirm linux >/dev/null
-          bsdtar -xf "$(ls /var/cache/pacman/pkg/linux-[0-9]*.pkg.tar.zst | sort -V | tail -1)" -C / usr/lib/modules
-          git config --system init.defaultBranch main
-          # (Ubuntu's host lets no unprivileged user namespace act as root in it: game-focus-audio makes them)
-          [ ! -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] ||
-            echo 0 >/proc/sys/kernel/apparmor_restrict_unprivileged_userns
-          # (the AUR sandbox's network, pasta: it opens its child's user namespace, which Ubuntu's ptrace and AppArmor
-          # limits refused ("Couldn't open user namespace ... Permission denied"); and /dev/net/tun in it)
-          for k in kernel/yama/ptrace_scope kernel/apparmor_restrict_unprivileged_unconfined; do
-            [ ! -e /proc/sys/$k ] || echo 0 >/proc/sys/$k
-          done
-          # (the runner's AppArmor profile for passt/pasta, Ubuntu's, attaches to the container's pasta by its path and
-          # refuses it here: unloaded on this throwaway runner, said which)
-          a=/sys/kernel/security/apparmor
-          [ -d $a ] || mount -t securityfs securityfs /sys/kernel/security 2>/dev/null || true
-          if [ -r $a/profiles ]; then
-            for n in $(awk '{ print $1 }' $a/profiles | grep -E 'pas(st|ta)' || true); do
-              echo "AppArmor profile $n unloaded (pasta)"; printf '%s' "$n" >$a/.remove || echo "  (couldn't be)"
-            done
-          fi
-          [ -c /dev/net/tun ] || { mkdir -p /dev/net && mknod /dev/net/tun c 10 200; }
-          chmod 666 /dev/net/tun
       - &build-tools
         name: CachyOS's repos above Arch's, as machines have them, and build tools (paru)
         run: |
@@ -176,6 +137,47 @@ jobs:
             pacman -Syyuu --noconfirm && break
             [ "$i" != 5 ] || exit 1; sleep 60
           done
+      # (the tools after CachyOS's repos: from its v3 builds at once, not Arch's first, then each one downloaded and
+      # installed again by the -Syyuu there, 502 MiB and 2 GiB, about 50 s of every run)
+      - name: Tools the tests use
+        run: |
+          # (only what isn't there: pacman warns about each one asked for that is). Node, qmllint, Hyprland's and
+          # Thunar's headers with a compiler (hyprbars and the Thunar plugin built), mkinitcpio, bubblewrap and passt
+          # (the boot's AUR sandbox and its network, checked for real: the host's loopback out of its reach), uwsm (its
+          # Hyprland unit, agros-vmware's drop-in checked beside it), squashfs-tools (appimage-open reads an AppImage with
+          # it), dash (nvidia-vaapi runs its sh file in a strict POSIX shell too) and desktop-file-utils (desktop-entries
+          # validates the launchers; both only when there, said nowhere): the tests that check against them
+          pkgs=(git jq python python-yaml python-gobject python-xlib python-secretstorage gnupg shellcheck sudo libnotify fish
+            procps-ng util-linux which diffutils pacman-contrib file gtk3 thunar lua lutris nodejs qt6-declarative hyprland
+            base-devel mkinitcpio grub bubblewrap passt xdg-desktop-portal-hyprland uwsm squashfs-tools dash desktop-file-utils)
+          # (a machine id: without one systemd's install hooks warn that /etc isn't set up)
+          systemd-machine-id-setup >/dev/null
+          # (the databases as the step above synced them, seconds ago, tried again there)
+          pacman -Su --noconfirm --needed $(pacman -T "${pkgs[@]}")
+          # A kernel's modules for nvidia-early, unpacked rather than installed: its install hook builds an initramfs,
+          # which fails in a container
+          pacman -Sw --noconfirm linux >/dev/null
+          bsdtar -xf "$(ls /var/cache/pacman/pkg/linux-[0-9]*.pkg.tar.zst | sort -V | tail -1)" -C / usr/lib/modules
+          git config --system init.defaultBranch main
+          # (Ubuntu's host lets no unprivileged user namespace act as root in it: game-focus-audio makes them)
+          [ ! -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] ||
+            echo 0 >/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          # (the AUR sandbox's network, pasta: it opens its child's user namespace, which Ubuntu's ptrace and AppArmor
+          # limits refused ("Couldn't open user namespace ... Permission denied"); and /dev/net/tun in it)
+          for k in kernel/yama/ptrace_scope kernel/apparmor_restrict_unprivileged_unconfined; do
+            [ ! -e /proc/sys/$k ] || echo 0 >/proc/sys/$k
+          done
+          # (the runner's AppArmor profile for passt/pasta, Ubuntu's, attaches to the container's pasta by its path and
+          # refuses it here: unloaded on this throwaway runner, said which)
+          a=/sys/kernel/security/apparmor
+          [ -d $a ] || mount -t securityfs securityfs /sys/kernel/security 2>/dev/null || true
+          if [ -r $a/profiles ]; then
+            for n in $(awk '{ print $1 }' $a/profiles | grep -E 'pas(st|ta)' || true); do
+              echo "AppArmor profile $n unloaded (pasta)"; printf '%s' "$n" >$a/.remove || echo "  (couldn't be)"
+            done
+          fi
+          [ -c /dev/net/tun ] || { mkdir -p /dev/net && mknod /dev/net/tun c 10 200; }
+          chmod 666 /dev/net/tun
       # (no token left in .git/config: the checkout is the ci user's, and this job runs what the repo job built)
       - uses: actions/checkout@v7
         with:
