@@ -71,7 +71,8 @@ for j in 1 3; do
         fail "a multi-line failure's rest not on stderr ($j at once): $(cat "$t/err")"
 done
 # The slowest tests' times at the end, on stderr (CI's log), slowest first: what the suite can't be faster than. The
-# results on stdout as they were; one test alone, or AGROS_SLOWEST=0: none said
+# results on stdout as they were; one test alone, or AGROS_SLOWEST=0: none said (the caller's own not taken)
+unset AGROS_SLOWEST
 printf '#!/bin/sh\nsleep 1\necho "ok slow"\n' >"$t/tests/slow.sh" && chmod +x "$t/tests/slow.sh"
 for j in 1 3; do
     out=$(AGROS_TEST_JOBS=$j bash "$t/tests/run.sh" plain slow 2>"$t/err") && [[ $out == $'ok plain\nok slow' ]] ||
