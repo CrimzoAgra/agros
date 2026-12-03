@@ -3,7 +3,8 @@
 # (~/.local/share/hyprbars/hyprbars.patch: the button under the mouse lightens, a restore icon on maximised windows;
 # every move and resize, by the bar, an app's own header or an edge, handed to windows.lua's drag hooks, which
 # un-maximise and snap; resizing from the bar's top and from 15 px outside the border; the seam between snapped windows
-# with its cursor and press; the apps' smallest sizes for Lua, hl.plugin.hyprbars.min_size) for the running Hyprland,
+# with its cursor and press; the apps' smallest sizes for Lua, hl.plugin.hyprbars.min_size; a window's close and open
+# animations for minimising, hl.plugin.hyprbars.animate) for the running Hyprland,
 # into ~/.local/lib/hyprbars/, and swaps it in.
 # (the patch made with `git diff -U1` in a patched hyprland-plugins clone: one line of context, so the same patch applies
 # to this series' tag and to main, whose hyprbars changed around it; tests/hyprbars.sh checks both)

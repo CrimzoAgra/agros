@@ -302,7 +302,18 @@ end
 -- workspace (special:minimised-N for workspace N). The bar dock and the switchers keep showing it on workspace N;
 -- clicking or picking it there, or Super+Alt+M (the last one minimised on this workspace), brings it back
 local minimised = {}  -- addresses, most recent last
-function dots.minimise_window(win)
+-- A window closing's animation, or one opening's, played on a window minimised or brought back (the title bar plugin's
+-- hl.plugin.hyprbars.animate, the hyprbars patch: Hyprland plays them only for windows that do open or close, and one
+-- sent to a hidden workspace just faded); nil without the plugin. Not a game's nor a fullscreen window's (apps.lua: no
+-- animation for those)
+local function animate(win, how)
+    local f = hl.plugin and hl.plugin.hyprbars and hl.plugin.hyprbars.animate
+    if not f or (win.fullscreen or 0) >= 2 or dots.is_game and dots.is_game(win) then return nil end
+    return f(win.address, how)
+end
+-- shown: asked by you (the key, the title bar button, the app's own request), so it goes as a closing window does; one
+-- minimised by anything else (a launcher as it opens, a game left with Alt+Tab) is gone at once
+function dots.minimise_window(win, shown)
     win = win or hl.get_active_window()
     if not (win and win.workspace) or (win.workspace.id or 0) < 1 then return end  -- not already in a special workspace
     -- The list keeps only windows still minimised (restored through the dock, or closed, they'd pile up)
@@ -315,11 +326,23 @@ function dots.minimise_window(win)
     table.insert(minimised, win.address)
     -- A pinned window (picture-in-picture: Caelestia pins it; Super+P) Hyprland keeps out of special workspaces, so
     -- minimising did nothing: unpinned to go, and pinned again as it comes back (the tag "minimised_pinned")
-    if win.pinned then
-        hl.dispatch(hl.dsp.window.pin({ action = "off", window = win }))
-        hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. win.address }))
+    local from = win.workspace.id
+    local function away(w)
+        if w.pinned then
+            hl.dispatch(hl.dsp.window.pin({ action = "off", window = w }))
+            hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. w.address }))
+        end
+        hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. from, follow = false, window = w }))
     end
-    hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
+    -- (the animation first, for as long as it takes; then away, if it's still where it was: not closed, moved or
+    -- minimised by something else meanwhile, and what's drawn of it put back as it was)
+    local ms = shown and animate(win, "out")
+    if not ms then return away(win) end
+    hl.timer(function()
+        local w = by_address(win.address)
+        if w and w.workspace and w.workspace.id == from then away(w) end
+        if w then animate(w, "back") end
+    end, { timeout = math.max(1, math.floor(ms)), type = "oneshot" })
 end
 -- Moved off its hidden workspace, a window coming back hands the focus to another on its workspace for a moment (its
 -- hidden one closing): no app focused over a game (off_game), which minimised a game again as it came back, left on
@@ -330,6 +353,7 @@ function restore(win, ws)
     local ok, err = pcall(function()
         hl.dispatch(hl.dsp.window.move({ workspace = ws, window = win }))
         dots.refit_window(by_address(win.address))
+        animate(by_address(win.address) or win, "in")
         if has_tag(win, "minimised_pinned") then
             hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_pinned", window = "address:" .. win.address }))
             hl.dispatch(hl.dsp.window.pin({ action = "on", window = win }))
@@ -340,13 +364,13 @@ function restore(win, ws)
     restoring = false
     if not ok then error(err, 0) end
 end
-dots.bind("minimise", function() dots.minimise_window() end)
+dots.bind("minimise", function() dots.minimise_window(nil, true) end)
 -- An app's own request: to minimise, or (false) to come back, which isn't one to minimise
 -- (no window: nothing, not the focused one minimise_window would take)
 -- Not a game's: games ask on losing focus (clicking a notification), then stop drawing as if minimised, so
 -- they came back black; Alt+Tab and the minimise key still minimise them, without the game being told
 hl.on("window.minimize", function(win, on)
-    if win and on ~= false and on ~= 0 and not (dots.is_game and dots.is_game(win)) then dots.minimise_window(win) end
+    if win and on ~= false and on ~= 0 and not (dots.is_game and dots.is_game(win)) then dots.minimise_window(win, true) end
 end)
 dots.bind("restore", function()
     local ws, waiting = hl.get_active_workspace(), {}

@@ -820,6 +820,22 @@ pip.workspace, pip.tags = ws(-98, "special:minimised-1"), {}
 sent = {}; dots.focus_window("0xd")
 check("a minimised window picked: moved back first", sent[1] and sent[1][1], "window.move")
 sent = {}
+-- Minimised by you (the key, the button, the app's own request), a window goes as a closing one does and comes back as
+-- an opening one (the title bar plugin's animate): out first, then moved away and what's drawn of it put back; in once
+-- it's back on its workspace. One minimised by anything else is gone at once
+local had, played = hl.plugin.hyprbars, {}
+hl.plugin.hyprbars = { animate = function(_, how) played[#played + 1] = how .. ":" .. (sent[1] and sent[1][1] or "first"); return how == "out" and 300 or nil end }
+pip.workspace, pip.pinned, pip.tags = ws(1), false, {}
+dots.minimise_window(pip, true)
+check("minimised by you: its closing animation, then away", table.concat(played, " ") .. " " .. steps(),
+      "out:first back:window.move window.move:special:minimised-1")
+pip.workspace, played = ws(-98, "special:minimised-1"), {}
+dots.focus_window("0xd")
+check("brought back: its opening animation, once moved", played[1], "in:window.move")
+pip.workspace, played, sent = ws(1), {}, {}
+dots.minimise_window(pip)
+check("minimised by something else: no animation", #played .. " " .. steps(), "0 window.move:special:minimised-1")
+hl.plugin.hyprbars = had
 -- Maximised, minimised, the screen shrunk while it was away: it comes back filling the screen as it is now
 local mx = { address = "0xm", class = "thunar", title = "m", floating = true, fullscreen = 0, pid = 1, tags = { "maximised" },
              workspace = ws(1), monitor = SCREENS[1], at = { x = 11, y = 83 }, size = { x = 1898, y = 986 }, focus_history_id = 5 }

@@ -124,7 +124,7 @@ end
 button(0xe5cd, on_bar("dots.close_window(w)"),
        { hover = "rgb(" .. scheme.error .. ")", hover_fg = "rgb(" .. scheme.onError .. ")", icon_size = 16 })
 button(0xe3c6, on_bar("dots.maximise_window(w)"), { maximised = 0xe3e0 })
-button(0xe15b, on_bar("dots.minimise_window(w)"), { icon_size = 16 })
+button(0xe15b, on_bar("dots.minimise_window(w, true)"), { icon_size = 16 })
 hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
 hl.window_rule({ match = { fullscreen = true }, ["hyprbars:no_bar"] = true })
 hl.window_rule({ match = { class = "^steam_app_\\d+$" }, ["hyprbars:no_bar"] = true })
