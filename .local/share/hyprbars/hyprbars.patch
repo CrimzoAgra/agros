@@ -438,14 +438,14 @@ index 2911644..018a6e7 100644
 +// A move started by the bar itself: past its own 5 px and the config told already (main.cpp's hook not to wait again)
 +inline bool g_barMove = false;
 diff --git a/hyprbars/main.cpp b/hyprbars/main.cpp
-index 3d88b57..f1527d0 100644
+index 3d88b57..0b9f804 100644
 --- a/hyprbars/main.cpp
 +++ b/hyprbars/main.cpp
 @@ -12,2 +12,3 @@
  #include <hyprland/src/event/EventBus.hpp>
 +#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
  #include <hyprland/src/desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
-@@ -16,4 +17,18 @@
+@@ -16,4 +17,20 @@
  #include <hyprland/src/state/MonitorState.hpp>
 +#include <hyprland/src/state/MonitorQuery.hpp>
 +#include <hyprland/src/pointer/PointerManager.hpp>
@@ -460,11 +460,13 @@ index 3d88b57..f1527d0 100644
 +#include <hyprland/src/layout/LayoutManager.hpp>
 +#include <hyprland/src/layout/supplementary/DragController.hpp>
 +#include <hyprland/src/config/shared/animation/AnimationTree.hpp>
++#include <hyprland/src/desktop/state/WindowFadeout.hpp>
++#include <hyprland/src/desktop/state/FadingOutState.hpp>
  
  #include <algorithm>
 +#include <linux/input-event-codes.h>
  
-@@ -32,2 +47,228 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
+@@ -32,2 +49,220 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
  
 +// Every drag of a window, whatever starts it: this bar, the app's own title bar (GTK header bars, Electron's, Qt's: the
 +// app asks Hyprland to move it), its edges, Super+drag. The config's dots.window_drag_start(address, "move"/"resize")
@@ -629,55 +631,47 @@ index 3d88b57..f1527d0 100644
 +    return 0;
 +}
 +
-+// hl.plugin.hyprbars.animate("0x<address>", "out" | "back" | "in"): the animation of a window closing or opening, played
-+// on one that does neither (Hyprland plays them for those alone): windows.lua's minimise and restore. "out": what's
-+// drawn of it goes as a closing window's does (the app told nothing: it keeps its size) and how long that takes comes
-+// back, in ms (nothing when it's already going); "back": what's drawn put back as it was, at once (once Lua has the
-+// window out of sight); "in": as an opening window's
-+static std::vector<std::pair<PHLWINDOWREF, std::pair<Vector2D, Vector2D>>> g_animatedOut;
-+
++// hl.plugin.hyprbars.animate("0x<address>", "out" | "gone" | "in"): the animation of a window closing or opening, for one
++// that does neither (Hyprland plays them for those alone): windows.lua's minimise and restore.
++// "out": a picture of the window as it stands, animated out in its place, as Hyprland makes one for a window that
++// closes (true when it has); the window itself is Lua's to send away right then. Not the window's own drawn position
++// and size: taken down to nothing, Hyprland told the app to take that size, and it came back its smallest.
++// "gone": Hyprland's own fade of a window sent to a hidden workspace (drawn on where it was meanwhile) ended, so the
++// picture alone is seen.
++// "in": as a window that opens
 +int luaAnimate(lua_State* L) {
 +    const char* ADDRESS = lua_tostring(L, 1);
 +    const char* HOW     = lua_tostring(L, 2);
 +    if (!ADDRESS || !HOW)
 +        return 0;
 +    const std::string_view how = HOW;
-+    std::erase_if(g_animatedOut, [](const auto& e) { return e.first.expired(); });
 +    for (auto const& w : Desktop::viewState()->windows()) {
 +        if (std::format("0x{:x}", (uintptr_t)w.get()) != ADDRESS)
 +            continue;
-+        const auto  SAVED = std::ranges::find_if(g_animatedOut, [&w](const auto& e) { return e.first.lock() == w; });
-+        const auto  conf  = [](const char* leaf) { return Config::animationTree()->getAnimationPropertyConfig(leaf); };
-+        const auto& FADE  = w->presentation().alpha(Desktop::View::WINDOW_ALPHA_FADE);
-+        if (how == "out" && SAVED == g_animatedOut.end()) {
-+            g_animatedOut.emplace_back(
-+                PHLWINDOWREF{w}, std::pair{w->position(Desktop::View::IGeometric::GEOMETRIC_GOAL), w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL)});
-+            // (the style is read from the position's: set first, as Hyprland's own close does)
++        if (!w->mapped())
++            return 0;
++        const auto  conf = [](const char* leaf) { return Config::animationTree()->getAnimationPropertyConfig(leaf); };
++        const auto& FADE = w->presentation().alpha(Desktop::View::WINDOW_ALPHA_FADE);
++        if (how == "out") {
++            const auto SNAPSHOT = g_pHyprRenderer->makeSnapshotFB(w);
++            // (the style is read from the position's: set for it, as Hyprland's own close does, and set back)
 +            w->positionAnimation()->setConfig(conf("windowsOut"));
-+            w->sizeAnimation()->setConfig(conf("windowsOut"));
-+            FADE->setConfig(conf("fadeOut"));
-+            const auto CTX = w->presentation().animateOut();
-+            // (the values drawn alone: not CWindow::move and resize, which would have the app resize)
-+            *w->positionAnimation() = CTX.pos.to;
-+            *w->sizeAnimation()     = CTX.size.to;
-+            *FADE                   = CTX.alpha.to;
-+            const auto VALUES = conf("windowsOut")->pValues.lock();
-+            lua_pushnumber(L, VALUES && VALUES->internalEnabled != 0 ? VALUES->internalSpeed * 100.0 : 0.0);
++            const auto FADEOUT = Desktop::CWindowFadeout::create(w, SNAPSHOT, w->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_FADE));
++            w->positionAnimation()->setConfig(conf("windowsMove"));
++            if (!FADEOUT)
++                return 0;
++            Desktop::fadingOutState()->add(FADEOUT);
++            lua_pushboolean(L, true);
 +            return 1;
 +        }
-+        if (how == "back" && SAVED != g_animatedOut.end()) {
-+            w->positionAnimation()->setConfig(conf("windowsMove"));
-+            w->sizeAnimation()->setConfig(conf("windowsMove"));
-+            FADE->setConfig(conf("fadeIn"));
-+            w->positionAnimation()->setValueAndWarp(SAVED->second.first);
-+            w->sizeAnimation()->setValueAndWarp(SAVED->second.second);
-+            FADE->setValueAndWarp(1.F);
-+            g_animatedOut.erase(SAVED);
-+        }
-+        if (how == "in" && SAVED == g_animatedOut.end()) {
++        if (how == "gone")
++            w->presentation().alpha(Desktop::View::WINDOW_ALPHA_MOVE_TO_WORKSPACE)->warp();
++        if (how == "in") {
 +            w->positionAnimation()->setConfig(conf("windowsIn"));
 +            w->sizeAnimation()->setConfig(conf("windowsIn"));
 +            FADE->setConfig(conf("fadeIn"));
++            // (Hyprland's own fade of a window moved onto a shown workspace, over this one, made it come in late)
++            w->presentation().alpha(Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->setValueAndWarp(1.F);
 +            w->presentation().applyAnimateIn();
 +            // (and moved as any window from then on, as Hyprland sets one once it has opened)
 +            const auto MOVED = [](WP<Hyprutils::Animation::CBaseAnimatedVariable> v) {
@@ -693,7 +687,7 @@ index 3d88b57..f1527d0 100644
 +}
 +
  static void onNewWindow(PHLWINDOW window) {
-@@ -133,2 +374,52 @@ int newLuaButton(lua_State* L) {
+@@ -133,2 +368,52 @@ int newLuaButton(lua_State* L) {
  
 +    {
 +        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
@@ -746,7 +740,7 @@ index 3d88b57..f1527d0 100644
 +    }
 +
      g_pGlobalState->buttons.push_back(std::move(button));
-@@ -174,2 +465,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -174,2 +459,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      static auto P3 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW w) { onUpdateWindowRules(w); });
 +    // A screen in HDR switched back on (DPMS on, after the PC wakes) with its HDR signal in that same commit. Aquamarine
 +    // sends a screen's HDR metadata only in a commit marked as changing it (CDRMOutput::commitState: "if (COMMITTED &
@@ -892,12 +886,12 @@ index 3d88b57..f1527d0 100644
 +        break;
 +    }
  
-@@ -220,2 +654,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -220,2 +648,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "add_button", ::newLuaButton);
 +    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "animate", ::luaAnimate);
 +    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "min_size", ::luaMinSize);
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "set_title", ::setLuaTitle);
-@@ -235,3 +671,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -235,3 +665,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
  
 -    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
 +    // "dotfiles" in the version: hyprbars-build tells this build from the AUR one by it

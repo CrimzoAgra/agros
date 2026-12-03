@@ -1758,7 +1758,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `without_warps(fn)` | `user/windows.lua` | `user/workspaces.lua` (Super+N, `clean_workspace`) |
 | `setting(key)` | `hypr-user.lua` | everything the Settings app changes |
 | `hl.plugin.hyprbars.min_size(address)` (the other way round: the plugin's, for Lua) | the hyprbars patch | `user/windows.lua` (a snapped neighbour's smallest size) |
-| `hl.plugin.hyprbars.animate(address, "out"\|"back"\|"in")` (the plugin's, for Lua) | the hyprbars patch | `user/windows.lua` (a window minimised or brought back animated as one closing or opening) |
+| `hl.plugin.hyprbars.animate(address, "out"\|"gone"\|"in")` (the plugin's, for Lua) | the hyprbars patch | `user/windows.lua` (a window minimised or brought back animated as one closing or opening) |
 | `settings(prefix)` | `hypr-user.lua` | the settings whose key starts with it, by key (`user/monitors.lua`: the Display page's) |
 | `bind(name, action, opts)` | `hypr-user.lua` | my shortcuts (keys from the Settings app) |
 | `peek_screen(screen, address...)`, `peek_end()` | `user/windows.lua` | window peek (overlay `WindowPeek.qml`): only those windows on that screen, the others faded out; all back |

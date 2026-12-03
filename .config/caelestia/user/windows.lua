@@ -304,7 +304,8 @@ end
 local minimised = {}  -- addresses, most recent last
 -- A window closing's animation, or one opening's, played on a window minimised or brought back (the title bar plugin's
 -- hl.plugin.hyprbars.animate, the hyprbars patch: Hyprland plays them only for windows that do open or close, and one
--- sent to a hidden workspace just faded); nil without the plugin. Not a game's nor a fullscreen window's (apps.lua: no
+-- sent to a hidden workspace just faded; "out" leaves a picture of it going, "gone" ends Hyprland's fade of the window
+-- under it, "in" as it comes back); nil without the plugin. Not a game's nor a fullscreen window's (apps.lua: no
 -- animation for those)
 local function animate(win, how)
     local f = hl.plugin and hl.plugin.hyprbars and hl.plugin.hyprbars.animate
@@ -326,23 +327,15 @@ function dots.minimise_window(win, shown)
     table.insert(minimised, win.address)
     -- A pinned window (picture-in-picture: Caelestia pins it; Super+P) Hyprland keeps out of special workspaces, so
     -- minimising did nothing: unpinned to go, and pinned again as it comes back (the tag "minimised_pinned")
-    local from = win.workspace.id
-    local function away(w)
-        if w.pinned then
-            hl.dispatch(hl.dsp.window.pin({ action = "off", window = w }))
-            hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. w.address }))
-        end
-        hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. from, follow = false, window = w }))
+    -- (a picture of it left to go as a closing window does; the window itself away at once, and Hyprland's own fade
+    -- of it, drawn on where it was, ended: the picture alone is seen)
+    local pictured = shown and animate(win, "out")
+    if win.pinned then
+        hl.dispatch(hl.dsp.window.pin({ action = "off", window = win }))
+        hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. win.address }))
     end
-    -- (the animation first, for as long as it takes; then away, if it's still where it was: not closed, moved or
-    -- minimised by something else meanwhile, and what's drawn of it put back as it was)
-    local ms = shown and animate(win, "out")
-    if not ms then return away(win) end
-    hl.timer(function()
-        local w = by_address(win.address)
-        if w and w.workspace and w.workspace.id == from then away(w) end
-        if w then animate(w, "back") end
-    end, { timeout = math.max(1, math.floor(ms)), type = "oneshot" })
+    hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
+    if pictured then animate(win, "gone") end
 end
 -- Moved off its hidden workspace, a window coming back hands the focus to another on its workspace for a moment (its
 -- hidden one closing): no app focused over a game (off_game), which minimised a game again as it came back, left on
