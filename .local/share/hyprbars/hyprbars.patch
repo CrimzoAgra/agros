@@ -438,7 +438,7 @@ index 2911644..018a6e7 100644
 +// A move started by the bar itself: past its own 5 px and the config told already (main.cpp's hook not to wait again)
 +inline bool g_barMove = false;
 diff --git a/hyprbars/main.cpp b/hyprbars/main.cpp
-index 3d88b57..0b9f804 100644
+index 3d88b57..f585cbb 100644
 --- a/hyprbars/main.cpp
 +++ b/hyprbars/main.cpp
 @@ -12,2 +12,3 @@
@@ -466,7 +466,7 @@ index 3d88b57..0b9f804 100644
  #include <algorithm>
 +#include <linux/input-event-codes.h>
  
-@@ -32,2 +49,220 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
+@@ -32,2 +49,225 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
  
 +// Every drag of a window, whatever starts it: this bar, the app's own title bar (GTK header bars, Electron's, Qt's: the
 +// app asks Hyprland to move it), its edges, Super+drag. The config's dots.window_drag_start(address, "move"/"resize")
@@ -672,11 +672,16 @@ index 3d88b57..0b9f804 100644
 +            FADE->setConfig(conf("fadeIn"));
 +            // (Hyprland's own fade of a window moved onto a shown workspace, over this one, made it come in late)
 +            w->presentation().alpha(Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->setValueAndWarp(1.F);
++            // (drawn scaled into its growing box, as one that opens: without it Hyprland cuts the picture to the box,
++            // and its right and bottom sides slid in)
++            w->presentation().setAnimatingIn(true);
 +            w->presentation().applyAnimateIn();
 +            // (and moved as any window from then on, as Hyprland sets one once it has opened)
-+            const auto MOVED = [](WP<Hyprutils::Animation::CBaseAnimatedVariable> v) {
++            const auto MOVED = [REF = PHLWINDOWREF{w}](WP<Hyprutils::Animation::CBaseAnimatedVariable> v) {
 +                if (v)
 +                    v->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsMove"));
++                if (const auto W = REF.lock())
++                    W->presentation().setAnimatingIn(false);
 +            };
 +            w->positionAnimation()->setCallbackOnEnd(MOVED);
 +            w->sizeAnimation()->setCallbackOnEnd(MOVED);
@@ -687,7 +692,7 @@ index 3d88b57..0b9f804 100644
 +}
 +
  static void onNewWindow(PHLWINDOW window) {
-@@ -133,2 +368,52 @@ int newLuaButton(lua_State* L) {
+@@ -133,2 +373,52 @@ int newLuaButton(lua_State* L) {
  
 +    {
 +        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
@@ -740,7 +745,7 @@ index 3d88b57..0b9f804 100644
 +    }
 +
      g_pGlobalState->buttons.push_back(std::move(button));
-@@ -174,2 +459,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -174,2 +464,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      static auto P3 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW w) { onUpdateWindowRules(w); });
 +    // A screen in HDR switched back on (DPMS on, after the PC wakes) with its HDR signal in that same commit. Aquamarine
 +    // sends a screen's HDR metadata only in a commit marked as changing it (CDRMOutput::commitState: "if (COMMITTED &
@@ -886,12 +891,12 @@ index 3d88b57..0b9f804 100644
 +        break;
 +    }
  
-@@ -220,2 +648,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -220,2 +653,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "add_button", ::newLuaButton);
 +    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "animate", ::luaAnimate);
 +    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "min_size", ::luaMinSize);
      HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "set_title", ::setLuaTitle);
-@@ -235,3 +665,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+@@ -235,3 +670,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
  
 -    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
 +    // "dotfiles" in the version: hyprbars-build tells this build from the AUR one by it
