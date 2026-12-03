@@ -54,6 +54,15 @@ fun turned(image, a) {
     return image.Crop(-Math.Int((s - image.GetWidth()) / 2), -Math.Int((s - image.GetHeight()) / 2), s, s).Rotate(a);
 }
 
+# A sprite on screen i showing an image turned as that screen is, its middle dy below the middle of the upright
+# picture
+fun place(sprite, image, i, dy) {
+    a = head[i].a;
+    t = turned(image, a);
+    sprite.SetImage(t);
+    sprite.SetPosition(head[i].ox + head[i].w / 2 - dy * Math.Sin(a) - t.GetWidth() / 2, head[i].h / 2 + dy * Math.Cos(a) - t.GetHeight() / 2, 1);
+}
+
 frames = %(frames)d;
 for (f = 0; f < frames; f++) {
     if (f < 10) n = "0" + f; else n = "" + f;
@@ -71,16 +80,18 @@ for (i = 0; Window.GetWidth(i); i++) {
     ox = i * 100000;
     Window.SetX(i, ox);
     Window.SetY(i, 0);
-    # (the upright picture's size, and how far down the title's middle is from its middle)
-    if (Math.Abs(Math.Sin(a)) > 0.5) uh = w; else uh = h;
-    dy = uh * 0.382 - uh / 2;
+    head[i].a = a;
+    head[i].ox = ox;
+    head[i].w = w;
+    head[i].h = h;
+    # (the upright picture's height)
+    if (Math.Abs(Math.Sin(a)) > 0.5) head[i].uh = w; else head[i].uh = h;
     for (f = 0; f < frames; f++) head[i].spinner[f] = turned(spinner[f], a);
     head[i].sprite = Sprite(head[i].spinner[0]);
     s = head[i].spinner[0];
     head[i].sprite.SetPosition(ox + w / 2 - s.GetWidth() / 2, h / 2 - s.GetHeight() / 2, 1);
-    t = turned(title_image, a);
-    head[i].title = Sprite(t);
-    head[i].title.SetPosition(ox + w / 2 - dy * Math.Sin(a) - t.GetWidth() / 2, h / 2 + dy * Math.Cos(a) - t.GetHeight() / 2, 1);
+    head[i].title = Sprite();
+    place(head[i].title, title_image, i, head[i].uh * 0.382 - head[i].uh / 2);
 }
 heads = i;
 
@@ -90,6 +101,25 @@ fun refresh() {
     for (i = 0; i < heads; i++) head[i].sprite.SetImage(head[i].spinner[frame]);
 }
 if (frames > 0) Plymouth.SetRefreshFunction(refresh);
+
+# The update install's progress at shutdown (auto-update --install: plymouth display-message, "Updates are underway
+# (N%%)") just below the spinner on each screen, turned with it, in the font CachyOS's theme shows it in
+# (MessageBelowAnimation): this theme takes that one's place at shutdown, and without these said only its title
+# while updates were installed
+if (frames > 0) spinner_height = spinner[0].GetHeight(); else spinner_height = 0;
+fun show_message(text) {
+    message_image = Image.Text(text, 1, 1, 1, 1, "Inter 12");
+    for (i = 0; i < heads; i++) {
+        if (!head[i].message) head[i].message = Sprite();
+        place(head[i].message, message_image, i, spinner_height / 2 + 16 + message_image.GetHeight() / 2);
+        head[i].message.SetOpacity(1);
+    }
+}
+fun hide_message(text) {
+    for (i = 0; i < heads; i++) if (head[i].message) head[i].message.SetOpacity(0);
+}
+Plymouth.SetDisplayMessageFunction(show_message);
+Plymouth.SetHideMessageFunction(hide_message);
 """
 
 

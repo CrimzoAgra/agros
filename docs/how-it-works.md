@@ -1634,7 +1634,9 @@ brings each change; nothing to run by hand).
   `agros-shutdown-splash.service` (`shutdown-splash`) makes the theme `agros-shutdown` in `/run/plymouth/themes`, a
   Plymouth script drawing CachyOS's spinner and the title on each screen turned as the desktop turns it, and a
   `plymouthd.conf` with it that Plymouth's shutdown units read instead of `/etc`'s (their drop-in). Only while AgrOS's
-  splash is the one set; the boot splash is unchanged
+  splash is the one set; the boot splash is unchanged. It shows the update install's messages ("Updates are underway
+  (N%)") just below the spinner, turned too, as CachyOS's theme does: without them it said only "Shutting Down..." while
+  updates went in
 - **`agros-boot`** also: no "no video" between the login screen and the desktop. `system/boot-video-mode` at every boot
   gives the kernel console each connected screen's best mode as a `video=` boot option, and only
   rebuilds the boot entries when the screens changed (a rebuild that fails, `/boot` full: the options put back, tried

@@ -32,6 +32,20 @@ turns=$(grep -o 'turn\[turns\]\.w = [0-9]*; turn\[turns\]\.h = [0-9]*; turn\[tur
     fail "the screens' turns not the newest file's, as Plymouth angles (transform 3 a quarter right, 2 half): $turns"
 grep -qF 'title_text = "Neustart..."; else title_text = "Wird heruntergefahren...";' "$s" || fail "the titles not in the system's language: $(grep title_text "$s")"
 grep -qx 'frames = 3;' "$s" || fail "CachyOS's spinner frames not counted: $(grep '^frames' "$s")"
+# The update install's progress at shutdown (plymouth display-message) shown just below the spinner on each screen,
+# turned with it, in CachyOS's theme's message font, and hidden again: this theme replaced that one, which shows them,
+# and said only its title while updates went in
+grep -qx 'Plymouth.SetDisplayMessageFunction(show_message);' "$s" && grep -qx 'Plymouth.SetHideMessageFunction(hide_message);' "$s" &&
+    grep -qF 'place(head[i].message, message_image, i, spinner_height / 2 + 16 + message_image.GetHeight() / 2);' "$s" &&
+    grep -qF 'message_image = Image.Text(text, 1, 1, 1, 1, "Inter 12");' "$s" &&
+    grep -qF 'place(head[i].title, title_image, i, head[i].uh * 0.382 - head[i].uh / 2);' "$s" ||
+    fail "the update install's messages not shown on the shutdown splash: $(grep -n 'Message\|place(' "$s")"
+# (every function the script calls is defined before the line that first calls it: Plymouth runs it top to bottom)
+for f in place turned angle_for show_message hide_message; do
+    read -r def use < <(awk -v f="$f" '$0 ~ "^fun " f "[(]" && !d { d = NR }
+        $0 !~ "^fun " && $0 ~ "(^|[^a-z_])" f "[(]" && !u { u = NR } END { print d + 0, u + 0 }' "$s")
+    ((def && (!use || def < use))) || fail "$f used (line $use) before it's defined (line $def)"
+done
 conf=$r/run/agros-shutdown-splash/plymouthd.conf
 [[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"
 # (another user's "screens" a link to /dev/zero, a FIFO, a dangling link: passed over, not read as root till memory ran
