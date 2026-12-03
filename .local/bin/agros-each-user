@@ -46,7 +46,7 @@ stop_run() { pkill -TERM -s "$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null; }  
 clean=(stdbuf -oL tr -d '\000-\010\013-\037\177')
 # (--limit <s>: stopped after that long, its whole session, killed 10 s later if it's still there)
 as() {
-    local u=$1 p='' sig='' rc o e s f n w keep=' ' limit='' outs=(); shift
+    local u=$1 p='' sig='' rc o e s f n keep=' ' limit='' outs=(); shift
     while [[ ${1:-} == --fd || ${1:-} == --limit ]]; do
         if [[ $1 == --fd ]]; then keep+="$2 "; else limit=$2; fi
         shift 2
@@ -106,10 +106,22 @@ as() {
     exec {o}>&- {e}>&-
     # (its output's end: all of it, however long a slow terminal takes to read it, but not for as long as something
     # holds the pipes: 3 s at most when what it left still runs in its session (a notification waiting for the desktop,
-    # kept: not this one's to stop), 60 s at most for one gone to a session of its own)
-    ( sleep 3; pgrep -s "$p" >/dev/null || sleep 57; kill "${outs[@]}" ) 2>/dev/null & w=$!
-    wait "${outs[@]}" 2>/dev/null
-    pkill -P "$w" sleep 2>/dev/null; kill "$w" 2>/dev/null
+    # kept: not this one's to stop), 60 s at most for one gone to a session of its own). Looked at, not waited for:
+    # bash's wait on a reader that had already ended (reaped already, as happens under load) waited instead until another
+    # child of this shell ended, here the 60 s watch, and a run stopped in a second took a minute. By the clock, not by
+    # the turns of the loop (each slower under load)
+    local r ms start=${EPOCHREALTIME/[.,]/} looked=''
+    while :; do
+        for r in "${outs[@]}"; do kill -0 "$r" 2>/dev/null && break; r=; done
+        [[ -n $r ]] || break
+        ms=$(((${EPOCHREALTIME/[.,]/} - start) / 1000))
+        if [[ -z $looked ]] && ((ms >= 3000)); then
+            looked=1
+            pgrep -s "$p" >/dev/null && ms=60000
+        fi
+        ((ms < 60000)) || { kill "${outs[@]}" 2>/dev/null; break; }
+        sleep 0.05
+    done
     [[ -z $sig ]] || kill -s "$sig" "$BASHPID"
     return "$rc"
 }

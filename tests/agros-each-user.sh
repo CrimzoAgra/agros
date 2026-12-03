@@ -48,9 +48,26 @@ echo slow >>"%s/slow"
 exec sleep 37.9
 ' "$t" >"$t/lib/bin/slow-cmd"
 ours slow-cmd "$t/u1" "$t/u2"
-start=$SECONDS
-PATH=$t/bin:$PATH timeout 1 "$here/.local/bin/agros-each-user" slow-cmd && fail "a timed-out run over the users reported success"
-((SECONDS - start < 4)) && [[ $(wc -l <"$t/slow") == 1 ]] || fail "a stopped run over the users went on to the next one: $(cat "$t/slow")"
+# Each stopped by its timeout in a second, and over then: within 10 s, not after the command's 37.9 s, nor after a
+# minute waiting on its output's end. Six at once, twice: under load a reader of its output that had already ended when
+# it was waited for held the run a minute (bash's wait, on a child reaped already), now and then beside the other tests
+stopped() {
+    local start=$SECONDS
+    PATH=$t/bin:$PATH timeout 1 "$here/.local/bin/agros-each-user" slow-cmd && { echo "reported success"; return; }
+    ((SECONDS - start < 10)) || echo "took $((SECONDS - start)) s"
+}
+for _ in 1 2; do
+    : >"$t/slow"; : >"$t/stopped"
+    for _ in 1 2 3 4 5 6; do stopped >>"$t/stopped" 2>/dev/null & done
+    wait
+    [[ ! -s $t/stopped ]] || fail "a run over the users stopped by its timeout: $(sort "$t/stopped" | uniq -c | paste -sd,)"
+    # (at most one each: under load a second can end one before its first user's command has started)
+    (($(wc -l <"$t/slow") <= 6)) || fail "a stopped run over the users went on to the next one: $(wc -l <"$t/slow") commands run for 6"
+done
+: >"$t/slow"
+stopped >"$t/stopped" 2>/dev/null
+[[ ! -s $t/stopped && $(wc -l <"$t/slow") == 1 ]] ||
+    fail "a stopped run over the users went on to the next one: $(cat "$t/stopped") $(wc -l <"$t/slow") commands run"
 gone 'sleep 37\.[69]' || fail "a stopped command, or its child, left running"
 # Only AgrOS's own program: a user's file of their own by that name (or a link elsewhere) not run, said; the others'
 # links run it
