@@ -134,6 +134,15 @@ if not {"install", "install_held"} <= set(needs("report")) or \
     bad.append("the report job doesn't say what a new install fails with (install's, or install_held's)")
 if (pick % ("fails", "fails")) not in str(jobs["iso"].get("if", "")) or "needs.publish.result == 'success'" not in str(jobs["iso"].get("if", "")):
     bad.append("the ISO started though the new install fails, or with nothing published")
+# (the alert job last, after every other one, a job added later too; what it leaves to the held issue, only jobs the
+# report job waits for, never the ISO's or the report job's own)
+al = jobs.get("alert", {})
+cov = set(str(al.get("steps", [{}])[-1].get("env", {}).get("COVERED", "")).split())
+if set(needs("alert")) != set(jobs) - {"alert"} or "!cancelled()" not in str(al.get("if", "")) or \
+        "ci/alert.sh" not in al.get("steps", [{}])[-1].get("run", "") or "toJSON(needs)" not in json.dumps(al):
+    bad.append("no alert job after every other job, running whatever they did (ci/alert.sh, the jobs' results)")
+if not cov or not cov <= set(needs("report")) or cov & {"iso", "report", "alert"}:
+    bad.append(f"the alert job leaves to the held issue what it doesn't say: {sorted(cov)}")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)

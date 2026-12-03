@@ -1936,6 +1936,11 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   closed beside the first. So does a release that went through whose held list or test report the report job couldn't
   download: read as nothing held, it closed the issue as all out. A test report too long for an issue, GitHub's 65536 characters, is cut short, said: the
   run's `report` artifact has it all.)
+- **A job the held issue doesn't speak for** (`ci/alert.sh`, the `alert` job, after every other on main, label
+  `ci-failed`): the ISO's start failing (everything went out, the held issue closed: the `AGROS_ISO_TOKEN` secret
+  expired?), the report job's own failure (then every failed job), a job added later. Said in an issue of its own, the
+  owner mentioned as it starts and then once a day at most while it lasts, as the held issue does (`ci/told.sh`);
+  closed by itself once a run has none.
 - **Every Friday at 17:00 Lisbon time** an issue (`ci/status.sh`, `.github/workflows/status.yml`, label `status`, last
   week's closed once it's made; making it tried three times, then the run fails) says whether anything needs a look: the
   last CI and ISO runs on main (not a pull request's; a failed one with the jobs that failed and its page, CI's iso job

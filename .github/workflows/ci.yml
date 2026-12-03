@@ -870,3 +870,30 @@ jobs:
             [ "$i" = 3 ] || sleep 30
           done
           exit 1
+
+  alert:
+    # Last, after every job: one that failed and that the held issue (the report job) doesn't speak for, said in an
+    # issue of its own (ci/alert.sh, label ci-failed), the owner mentioned as it starts, then once a day at most while
+    # it lasts; closed by itself once a run has none. The ISO's start failing (everything went out: the held issue
+    # closed as all out) and the report job's own failure were otherwise said only by Friday's status. (!cancelled(): a
+    # run a newer push cancelled says nothing)
+    needs: [lint, agros, repo, test, install, install_held, release, sign, publish, pin, report, iso]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Said
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          # (what the held issue says when the report job went through: what failed there, nothing went out)
+          COVERED: lint agros repo test install install_held release sign publish
+          NEWER: ${{ needs.release.outputs.newer }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: ci/alert.sh
