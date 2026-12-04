@@ -17,7 +17,7 @@ replaces=('cachyos-fish-config' 'cachyos-micro-settings')
 makedepends=('git')
 # Caelestia's dots (caelestia-dots/caelestia), pinned, moved on by CI itself (ci/dots-next.sh: its main's newest commit
 # 3 days old, once the daily run's tests all pass with it; one that fails is a heads-up in CI's held issue)
-_dots=01d2df329240be60148d25804690779a078c6378
+_dots=66125ba4c71072fe1a290f40c9656b7917b7a8c9
 source=("caelestia-dots::git+https://github.com/caelestia-dots/caelestia.git#commit=${_dots}")
 sha256sums=('SKIP')
 _root=$(realpath "${startdir}/../..")
