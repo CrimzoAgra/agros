@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 // caelestia-overlay: popout for a hovered dock icon (see modules/bar/components/Dock.qml)
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -127,42 +126,46 @@ ColumnLayout {
             Layout.preferredWidth: size.width
             Layout.preferredHeight: size.height
 
-            ScreencopyView {
-                id: preview
+            // (in an item of its own: a layer's effect is drawn as its item's sibling, and the clipping box takes
+            // one child only: with the effect beside it, the preview stayed black)
+            Item {
+                ScreencopyView {
+                    id: preview
 
-                captureSource: root.shows(previewBox.modelData) ? previewBox.modelData.wayland : null // qmllint disable unresolved-type
-                // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
-                layer.enabled: AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) < 0 // (the veil below needs no layer)
-                layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(previewBox.modelData.lastIpcObject) }
-
-                Rectangle {
                     anchors.fill: parent
-                    color: "black"
-                    opacity: AgrosHdr.dim(previewBox.modelData.lastIpcObject)
-                    visible: opacity > 0
-                }
 
-                // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
-                // showed (and hovering along the dock opened one after another), keeping the GPU busy
-                live: false
+                    captureSource: root.shows(previewBox.modelData) ? previewBox.modelData.wayland : null // qmllint disable unresolved-type
+                    // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                    layer.enabled: AgrosHdr.boost(previewBox.modelData.lastIpcObject) !== null
+                    layer.effect: ShaderEffect {
+                        readonly property real white: AgrosHdr.boost(previewBox.modelData.lastIpcObject)?.white ?? 80
+                        readonly property real saturation: AgrosHdr.boost(previewBox.modelData.lastIpcObject)?.saturation ?? 1
 
-                Timer {
-                    running: preview.visible && !!preview.captureSource
-                    repeat: true
-                    interval: 1000
-                    onTriggered: preview.captureFrame()
-                }
+                        fragmentShader: AgrosHdr.shader
+                    }
 
-                // Fitted to the menu's width (a tall window: as tall as that, at most)
-                constraintSize.width: root.width
-                constraintSize.height: root.width
+                    // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
+                    // showed (and hovering along the dock opened one after another), keeping the GPU busy
+                    live: false
 
-                // A click on the preview does what clicking the dock icon does: that window, to the front
-                StateLayer {
-                    radius: Tokens.rounding.medium
-                    onClicked: {
-                        root.dock?.focusWindow(previewBox.modelData);
-                        root.done();
+                    Timer {
+                        running: preview.visible && !!preview.captureSource
+                        repeat: true
+                        interval: 1000
+                        onTriggered: preview.captureFrame()
+                    }
+
+                    // Fitted to the menu's width (a tall window: as tall as that, at most)
+                    constraintSize.width: root.width
+                    constraintSize.height: root.width
+
+                    // A click on the preview does what clicking the dock icon does: that window, to the front
+                    StateLayer {
+                        radius: Tokens.rounding.medium
+                        onClicked: {
+                            root.dock?.focusWindow(previewBox.modelData);
+                            root.done();
+                        }
                     }
                 }
             }
@@ -206,39 +209,43 @@ ColumnLayout {
 
                     readonly property size size: root.fit(tile.modelData, tile.tileWidth, tile.tileWidth * 0.6)
 
-                    ScreencopyView {
-                        id: tilePreview
+                    // (in an item of its own: a layer's effect is drawn as its item's sibling, and the clipping box takes
+                    // one child only: with the effect beside it, the preview stayed black)
+                    Item {
+                        ScreencopyView {
+                            id: tilePreview
 
-                        captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type
-                        // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
-                        layer.enabled: AgrosHdr.desaturate(tile.modelData.lastIpcObject) < 0 // (the veil below needs no layer)
-                        layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(tile.modelData.lastIpcObject) }
-
-                        Rectangle {
                             anchors.fill: parent
-                            color: "black"
-                            opacity: AgrosHdr.dim(tile.modelData.lastIpcObject)
-                            visible: opacity > 0
-                        }
 
-                        // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
-                        // showed (and hovering along the dock opened one after another), keeping the GPU busy
-                        live: false
+                            captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type
+                            // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                            layer.enabled: AgrosHdr.boost(tile.modelData.lastIpcObject) !== null
+                            layer.effect: ShaderEffect {
+                                readonly property real white: AgrosHdr.boost(tile.modelData.lastIpcObject)?.white ?? 80
+                                readonly property real saturation: AgrosHdr.boost(tile.modelData.lastIpcObject)?.saturation ?? 1
 
-                        Timer {
-                            running: tilePreview.visible && !!tilePreview.captureSource
-                            repeat: true
-                            interval: 1000
-                            onTriggered: tilePreview.captureFrame()
-                        }
-                        constraintSize.width: tile.tileWidth
-                        constraintSize.height: tile.tileWidth * 0.6
+                                fragmentShader: AgrosHdr.shader
+                            }
 
-                        StateLayer {
-                            radius: Tokens.rounding.small
-                            onClicked: {
-                                root.dock?.focusWindow(tile.modelData);
-                                root.done();
+                            // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
+                            // showed (and hovering along the dock opened one after another), keeping the GPU busy
+                            live: false
+
+                            Timer {
+                                running: tilePreview.visible && !!tilePreview.captureSource
+                                repeat: true
+                                interval: 1000
+                                onTriggered: tilePreview.captureFrame()
+                            }
+                            constraintSize.width: tile.tileWidth
+                            constraintSize.height: tile.tileWidth * 0.6
+
+                            StateLayer {
+                                radius: Tokens.rounding.small
+                                onClicked: {
+                                    root.dock?.focusWindow(tile.modelData);
+                                    root.done();
+                                }
                             }
                         }
                     }

@@ -477,9 +477,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       (`dots.peek_screen` in `user/windows.lua`, tags and their rules); nothing is moved or focused (`WindowPeek.qml`).
       Windows on a workspace not being shown: live pictures of them instead (`PeekLayer.qml`)
     - An HDR window's previews (the dock's, the workspace previews', window peek's) as bright as the window: Hyprland's
-      capture is SDR with the window's reference white as SDR white, which the shell then shows at the screen's SDR
-      brightness and saturation (about 25% too bright, too saturated); toned back for windows tagged `hdr` (started in
-      HDR: `user/apps.lua`) on a screen in HDR (`AgrosHdr.qml`)
+      capture is SDR, the window's light over an SDR white of 80 nits with all above 40 rolled off into the top half
+      (its "limited" tone mapping), which the shell then showed at the screen's SDR brightness: a game two to three
+      times too bright, and flat. A shader over the preview (`hdr-preview.frag`, compiled to the `.qsb` the shell
+      loads; `AgrosHdr.qml`) takes the roll-off back and shows the light as it is, up to the desktop's white, for
+      windows tagged `hdr` (started in HDR: `user/apps.lua`) on a screen in HDR. Each preview in an item of its own:
+      a layer's effect is its item's sibling, one child too many for the clipping box
     - The clock's hour and minute digits line up in columns: each digit, drawn as normal, centred in a slot as wide as
       the widest (not Caelestia's per-line stretching, nor the font's same-width digits, whose 1 is drawn wider)
     - Workspaces and the tray arrow light up under the mouse like the power button; clicking the workspace you're

@@ -6,7 +6,6 @@ pragma ComponentBehavior: Bound
 // faded in and out. Takes no input (the drawers' input region is unchanged)
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -65,21 +64,17 @@ Item {
             // behind it: drawn straight, its capture's alpha went through to the screen, a hole through the shell
             layer.enabled: true
             // An HDR window as bright as it is (AgrosHdr)
-            layer.effect: AgrosHdr.desaturate(pic.ipc) < 0 ? hdrEffect : null
+            layer.effect: AgrosHdr.boost(pic.ipc) !== null ? hdrEffect : null
 
             Component {
                 id: hdrEffect
 
-                MultiEffect {
-                    saturation: AgrosHdr.desaturate(pic.ipc)
-                }
-            }
+                ShaderEffect {
+                    readonly property real white: AgrosHdr.boost(pic.ipc)?.white ?? 80
+                    readonly property real saturation: AgrosHdr.boost(pic.ipc)?.saturation ?? 1
 
-            Rectangle {
-                anchors.fill: parent
-                color: "black"
-                opacity: AgrosHdr.dim(pic.ipc)
-                visible: opacity > 0
+                    fragmentShader: AgrosHdr.shader
+                }
             }
         }
     }

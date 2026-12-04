@@ -106,7 +106,10 @@ def append_block(text, block):
 
 
 def own(name):
-    """One of my files in the overlay dir (a whole new component, not a patch)."""
+    """One of my files in the overlay dir (a whole new component, not a patch); a compiled shader (.qsb) as bytes."""
+    if name.endswith(".qsb"):
+        with open(os.path.join(here, name), "rb") as f:
+            return f.read()
     with open(os.path.join(here, name), encoding="utf-8") as f:
         return f.read()
 
@@ -130,6 +133,10 @@ def write(files):
         path = os.path.join(dst, rel)
         if os.path.lexists(path):
             os.remove(path)  # a link to the installed file: replace it, never write through it
+        if isinstance(content, bytes):
+            with open(path, "wb") as f:
+                f.write(content)
+            continue
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
 
@@ -199,6 +206,7 @@ def dock():
         "modules/bar/popouts/Content.qml": content,
     }
     return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml", "services/AgrosHdr.qml",
+                              "services/hdr-preview.frag.qsb",
                               "services/DockPins.qml")
 
 
@@ -2057,16 +2065,17 @@ def window_peek():
                 f"{pad}}}\n")
 
     # (the picture put in the shell by drawers/, split_windows)
-    files = components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml")
+    files = components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml",
+                       "services/hdr-preview.frag.qsb")
     # The previews (each only where its feature put it in: the dock's popout, the workspace preview)
     menu, ws = "modules/bar/popouts/DockMenu.qml", "modules/bar/popouts/WorkspacePreview.qml"
     if not os.path.exists(os.path.join(dst, menu)) and not os.path.exists(os.path.join(dst, ws)):
         raise LookupError("no window previews (the bar dock and workspace previews are off)")
     if os.path.exists(os.path.join(dst, menu)):
-        m = insert(read(menu), "            ScreencopyView {\n                id: preview\n\n", hover(16, "previewBox.modelData") + "\n",
+        m = insert(read(menu), "                ScreencopyView {\n                    id: preview\n\n", hover(20, "previewBox.modelData") + "\n",
                    before=False)
-        m = insert(m, "                        captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type\n",
-                   hover(24, "tile.modelData"), before=False)
+        m = insert(m, "                            captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type\n",
+                   hover(28, "tile.modelData"), before=False)
         files[menu] = m
     if os.path.exists(os.path.join(dst, ws)):
         # (on the preview as a whole: every window of that workspace shown. Over the click area too, which a handler of
@@ -2892,7 +2901,7 @@ def workspace_preview():
 """)
     return {"modules/bar/popouts/PopoutState.qml": state, "modules/bar/popouts/Wrapper.qml": wrapper,
             "modules/bar/popouts/Content.qml": content, "modules/bar/Bar.qml": bar,
-            **components("modules/bar/popouts/WorkspacePreview.qml", "services/AgrosHdr.qml")}
+            **components("modules/bar/popouts/WorkspacePreview.qml", "services/AgrosHdr.qml", "services/hdr-preview.frag.qsb")}
 
 
 def snap_preview():
