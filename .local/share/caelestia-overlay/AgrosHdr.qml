@@ -1,12 +1,12 @@
 pragma Singleton
 
-// caelestia-overlay: an HDR window's previews (the dock's, the workspace previews', window peek's) as bright as the
-// window itself. Hyprland hands a capture over in SDR, the window's light over an SDR white of 80 nits; the shell
-// showed that like the rest of the desktop, white at the screen's SDR brightness: a game's picture many times too
-// bright. Shown as it is by a shader over the preview (HdrPreview.qml, hdr-preview.frag, which says how), for a window
-// tagged hdr (user/apps.lua: started in HDR, game-hdr) on a screen in HDR. shortcut: by the tag, so a game started in
-// HDR but with its own HDR off comes out dark, and HDR video (mpv) isn't done; Hyprland tells no one a window's colour
-// space
+// caelestia-overlay: an HDR window's previews (the dock's, the workspace previews', window peek's) as the window
+// itself looks. Hyprland hands a capture over in SDR, the window's light over an SDR white of 80 nits; the shell
+// showed that like the rest of the desktop, white at the screen's SDR brightness: a game's picture too bright, its
+// darks lifted. Shown with the game's white as the desktop's by a shader over the preview (HdrPreview.qml,
+// hdr-preview.frag, which says how), for a window tagged hdr (user/apps.lua: started in HDR, game-hdr) on a screen in
+// HDR. shortcut: by the tag, so a game started in HDR but with its own HDR off comes out dark, and HDR video (mpv)
+// isn't done; Hyprland tells no one a window's colour space
 
 import QtQuick
 import Quickshell
@@ -43,7 +43,7 @@ Singleton {
     }
 
     // What the shader needs for a window (its lastIpcObject), or null (not HDR, or not on a screen in HDR): the screen's
-    // SDR white (nits) and saturation, and the gamma and tone points the desktop is shown with there (user/monitors.lua's
+    // SDR saturation, and the gamma and tone points the desktop is shown with there (user/monitors.lua's
     // screen shader, on under the same terms as there: HDR always, one of the three set, and no window started in HDR
     // showing on that screen)
     function boost(ipc: var): var {
@@ -54,7 +54,6 @@ Singleton {
         if (mon?.colorManagementPreset !== "hdr")
             return null;
         const out = {
-            white: (mon.sdrMaxLuminance || 80) * (mon.sdrBrightness || 1),
             saturation: mon.sdrSaturation || 1,
             gamma: 2.2,
             points: 0
