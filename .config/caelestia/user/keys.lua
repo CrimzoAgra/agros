@@ -104,13 +104,13 @@ hl.on("input.keyboard.key", function(key, _, pressed)
     check_locks()
 end)
 
--- Ctrl+Shift+Esc: btop, like Task Manager (also in the bar's right-click menu): the one already open, or a new one
--- started as Caelestia's system monitor key starts it (a normal window here: no special workspaces, hypr-vars.lua)
+-- Ctrl+Shift+Esc: Mission Center, like Task Manager (also in the bar's right-click menu): the one already open, or a
+-- new one (a normal window, not Caelestia's system monitor workspace: no special workspaces, hypr-vars.lua)
 function dots.task_manager()
     for _, w in ipairs(hl.get_windows() or {}) do
-        if w.class == "btop" then return dots.focus_window(w.address) end
+        if w.class == "io.missioncenter.MissionCenter" then return dots.focus_window(w.address) end
     end
-    hl.exec_cmd("~/.local/bin/app-launch foot -a btop -T btop fish -C 'exec btop'")
+    hl.exec_cmd("~/.local/bin/app-launch missioncenter")
 end
 dots.bind("task_manager", function() dots.task_manager() end)
 

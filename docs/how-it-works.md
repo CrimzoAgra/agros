@@ -467,7 +467,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - A window's icon found by one lookup for the bar, the dock and Alt+Tab (`.config/quickshell/common/WindowApps.qml`:
       Quickshell's, else `.local/bin/app-for-window`: the class's last part, a Flatpak's id, the window's program)
     - Right-clicking the empty bar between the workspaces and the tray (not on the dock) opens a menu (`BarMenu.qml`)
-      with Task Manager (btop) and the floating/tiling switch; it closes when the mouse moves away along the
+      with Task Manager (Mission Center) and the floating/tiling switch; it closes when the mouse moves away along the
       bar
     - Hovering a workspace shows a live preview of it: its windows where they are, over the wallpaper
       (`WorkspacePreview.qml`)
@@ -828,7 +828,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     notification, and a new build (another hash) is tried as any (not at one crash: a session ended in those seconds
     looks the same)
 - **Keys** (`user/keys.lua`):
-  - Ctrl+Shift+Esc opens btop (Task Manager; the open one if there is); Print selects an area to screenshot, opened
+  - Ctrl+Shift+Esc opens Mission Center (Task Manager; the open one if there is); Print selects an area to screenshot, opened
     in swappy (`.config/swappy/config`): Save puts it in `~/Pictures/Screenshots` (swappy makes the folder), where
     Caelestia's own screenshots go, not swappy's default `~/Desktop`, which nothing shows; Copy puts it on the
     clipboard; either closes swappy (swappy has no copy on save)
@@ -1119,7 +1119,7 @@ helper a package update just brought works before `agros-links` has linked it), 
 
 ## Tray apps and startup
 
-- **`.local/bin/app-launch`**: how the config starts apps (Proton VPN, btop, an app opened from a
+- **`.local/bin/app-launch`**: how the config starts apps (Proton VPN, Mission Center, an app opened from a
   notification): in a unit of its own under uwsm, like apps from the launcher
 - **`.local/bin/tray-keeper`**: a user service (`.config/systemd/user/tray-keeper.service`); when Caelestia restarts it
   brings back tray icons apps don't re-add (Proton VPN), and keeps Spotify hidden
@@ -1192,7 +1192,8 @@ helper a package update just brought works before `agros-links` has linked it), 
   sends VP9; on every machine). No built-in VPN (`browser.ipProtection.enabled`, its "VPN BETA" toolbar button):
   Proton VPN is the VPN; set with `pref`, not `defaultPref`, so it's off at every start in a profile that had it on too.
   No "PDFs just got easier" bar over PDFs. The default browser
-- **`.config/mimeapps.list`**: default apps for file types
+- **`.config/mimeapps.list`**: default apps for file types (pictures in gThumb, videos and music in VLC, text in
+  Text Editor, PDFs in LibreWolf, ArtCraft's apps for more)
 - **`.local/bin/appimage-open`**: opens AppImages (`.local/share/applications/appimage-open.desktop`): installs the app
   in `~/Applications` with a launcher entry, or replaces the old version, and starts it; so an app's own Update button
   updates it, after one click. One on a drive that won't run it (a USB stick's FAT, a noexec mount) is copied there

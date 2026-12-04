@@ -14,7 +14,7 @@ local vars = {
     -- aren't bound, and user/apps.lua cancels the rules sending apps there, so everything uses the normal ones (the
     -- touchpad's swipes to the general one: user/workspaces.lua)
     kbSpecialWs            = "",
-    kbSystemMonitorWs      = "",  -- Ctrl+Shift+Esc opens btop as a normal window instead (user/keys.lua)
+    kbSystemMonitorWs      = "",  -- Ctrl+Shift+Esc opens Mission Center as a normal window instead (user/keys.lua)
     kbMusicWs              = "",
     kbCommunicationWs      = "",
     kbTodoWs               = "",
