@@ -565,11 +565,13 @@ ShellRoot {
             border.color: root.paper
             border.width: 2
 
-            // The canvas clips its own dots, so the tilted panel needs no clip (which would cut it without smoothing)
+            // The canvas clips its own dots, so the tilted panel needs no clip (which would cut it without smoothing).
+            // Inside the outline: over it, the dots coloured it in patches
             Halftone {
                 antialiasing: true
                 anchors.right: parent.right
                 anchors.top: parent.top
+                anchors.margins: 2
                 width: Math.min(parent.width, 180)
                 height: Math.min(parent.height, 130)
                 dot: panel.dots
