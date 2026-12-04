@@ -206,7 +206,7 @@ def dock():
         "modules/bar/popouts/Content.qml": content,
     }
     return files | components("modules/bar/components/Dock.qml", "modules/bar/popouts/DockMenu.qml", "services/AgrosHdr.qml",
-                              "services/hdr-preview.frag.qsb",
+                              "services/HdrPreview.qml", "services/hdr-preview.frag.qsb", "services/DotsSettings.qml",
                               "services/DockPins.qml")
 
 
@@ -2066,7 +2066,7 @@ def window_peek():
 
     # (the picture put in the shell by drawers/, split_windows)
     files = components("services/WindowPeek.qml", "modules/drawers/PeekLayer.qml", "services/AgrosHdr.qml",
-                       "services/hdr-preview.frag.qsb")
+                       "services/HdrPreview.qml", "services/hdr-preview.frag.qsb", "services/DotsSettings.qml")
     # The previews (each only where its feature put it in: the dock's popout, the workspace preview)
     menu, ws = "modules/bar/popouts/DockMenu.qml", "modules/bar/popouts/WorkspacePreview.qml"
     if not os.path.exists(os.path.join(dst, menu)) and not os.path.exists(os.path.join(dst, ws)):
@@ -2901,7 +2901,8 @@ def workspace_preview():
 """)
     return {"modules/bar/popouts/PopoutState.qml": state, "modules/bar/popouts/Wrapper.qml": wrapper,
             "modules/bar/popouts/Content.qml": content, "modules/bar/Bar.qml": bar,
-            **components("modules/bar/popouts/WorkspacePreview.qml", "services/AgrosHdr.qml", "services/hdr-preview.frag.qsb")}
+            **components("modules/bar/popouts/WorkspacePreview.qml", "services/AgrosHdr.qml",
+                         "services/HdrPreview.qml", "services/hdr-preview.frag.qsb", "services/DotsSettings.qml")}
 
 
 def snap_preview():

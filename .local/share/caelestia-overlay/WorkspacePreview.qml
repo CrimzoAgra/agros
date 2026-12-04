@@ -96,11 +96,8 @@ Column {
                         captureSource: win.modelData.wayland // qmllint disable unresolved-type
                         // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
                         layer.enabled: AgrosHdr.boost(win.ipc) !== null
-                        layer.effect: ShaderEffect {
-                            readonly property real white: AgrosHdr.boost(win.ipc)?.white ?? 80
-                            readonly property real saturation: AgrosHdr.boost(win.ipc)?.saturation ?? 1
-
-                            fragmentShader: AgrosHdr.shader
+                        layer.effect: HdrPreview {
+                            hdr: AgrosHdr.boost(win.ipc)
                         }
 
                         // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
