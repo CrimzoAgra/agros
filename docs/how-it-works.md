@@ -476,16 +476,18 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       (the workspace picker's) every window on it. The other windows fade out, their blur with them, and fade back
       (`dots.peek_screen` in `user/windows.lua`, tags and their rules); nothing is moved or focused (`WindowPeek.qml`).
       Windows on a workspace not being shown: live pictures of them instead (`PeekLayer.qml`)
-    - An HDR window's previews (the dock's, the workspace previews', window peek's) as bright as the window: Hyprland's
+    - An HDR window's previews (the dock's, the workspace previews', window peek's) as the window looks: Hyprland's
       capture is SDR, each channel's light from 0.2 to 80 nits in sRGB's curve, what a game shows above 80 cut off
       (a window in PQ: rolled off into the top half instead, its "limited" tone mapping), which the shell then showed
-      like the rest of the desktop, 80 nits at the screen's SDR brightness: a game many times too bright. A shader over
-      the preview (`hdr-preview.frag`, compiled to the `.qsb` the shell loads; `HdrPreview.qml`, `AgrosHdr.qml`) shows
-      the light as it is over the desktop's white: read with sRGB's curve, the cut-off top stretched up to 203 nits
-      (a guess at the game's white: Hyprland doesn't say how a capture was mapped), and written so the desktop's own
-      gamma and tone points (`user/monitors.lua`'s screen shader, which the game shown itself doesn't get) leave it
-      there. For windows tagged `hdr` (started in HDR: `user/apps.lua`) on a screen in HDR. Each preview in an item of
-      its own: a layer's effect is its item's sibling, one child too many for the clipping box
+      like the rest of the desktop, 80 nits at the screen's SDR brightness: a game some 2.5 times too bright, its darks
+      lifted. A shader over the preview (`hdr-preview.frag`, compiled to the `.qsb` the shell loads; `HdrPreview.qml`,
+      `AgrosHdr.qml`) shows the game's white as the desktop's and the rest in step: read with sRGB's curve, the cut-off
+      top stretched up to 203 nits (taken as the game's white: Hyprland doesn't say how a capture was mapped, and what
+      it cut off stays plain white), and written so the desktop's own gamma and tone points (`user/monitors.lua`'s
+      screen shader, which the game shown itself doesn't get) leave it there. The game's light as it is, tried first,
+      left the picture grey and dark: its white is a third of the desktop's. For windows tagged `hdr` (started in HDR:
+      `user/apps.lua`) on a screen in HDR. Each preview in an item of its own: a layer's effect is its item's sibling,
+      one child too many for the clipping box
     - The clock's hour and minute digits line up in columns: each digit, drawn as normal, centred in a slot as wide as
       the widest (not Caelestia's per-line stretching, nor the font's same-width digits, whose 1 is drawn wider)
     - Workspaces and the tray arrow light up under the mouse like the power button; clicking the workspace you're

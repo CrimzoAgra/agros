@@ -1064,7 +1064,7 @@ fi
     fail "AgrosHdr.qml shipped somewhere without its effect, shader and settings (services/HdrPreview.qml, hdr-preview.frag.qsb, DotsSettings.qml)"
 grep -qF 'fragmentShader: Qt.resolvedUrl("hdr-preview.frag.qsb")' "$o/HdrPreview.qml" || fail "HdrPreview.qml doesn't load its shader from beside itself"
 # (the uniforms the shader takes are the effect's properties, by name)
-for u in white saturation gamma points tone; do
+for u in saturation gamma points tone; do
     grep -qE "^    (float|mat4) $u;" "$o/hdr-preview.frag" && grep -qE "readonly property (real|matrix4x4) $u:" "$o/HdrPreview.qml" ||
         fail "hdr-preview.frag's $u isn't HdrPreview.qml's"
 done
