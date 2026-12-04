@@ -82,7 +82,7 @@ fun set_up(i) {
     w = Window.GetWidth(i);
     h = Window.GetHeight(i);
     a = angle_for(w, h);
-    ox = i * 100000;
+    ox = (i + 1) * 100000;
     Window.SetX(i, ox);
     Window.SetY(i, 0);
     global.head[i].a = a;
@@ -107,12 +107,15 @@ fun set_up(i) {
     }
 }
 
-# The screens there now, each new one set up, and one whose size changed again. At every step, not only as Plymouth
-# starts: a screen that comes up after (an HDMI link on amdgpu drops as its mode is set, and is back a second or two
-# later) Plymouth adds at the picture's origin, where it showed the first screen's part of it, unturned and off centre
+# The screens there now, each new one set up, and one whose size changed, or that isn't where it was put, again. At
+# every step, not only as Plymouth starts: a screen that comes up after (an HDMI link on amdgpu drops as its mode is
+# set, and is back a second or two later) Plymouth adds at the picture's origin, and it takes every screen away and
+# adds them all again there when one changes: as many as before, of the same sizes, each showing the origin's part of
+# the picture (so none is put at the origin: one that's there hasn't been set up)
 fun look() {
     for (i = 0; Window.GetWidth(i); i++)
-        if (i >= heads || head[i].w != Window.GetWidth(i) || head[i].h != Window.GetHeight(i)) set_up(i);
+        if (i >= heads || head[i].w != Window.GetWidth(i) || head[i].h != Window.GetHeight(i) || Window.GetX(i) != head[i].ox)
+            set_up(i);
     global.heads = i;
 }
 look();
