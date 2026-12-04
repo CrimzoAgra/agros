@@ -1,7 +1,7 @@
 // Desktop widgets in the style of the wallpaper: Miles' leap of faith from Into the Spider-Verse.
 // Comic panels with hard offset shadows and halftone dots, yellow narration captions, Bangers lettering,
 // and the film's red/cyan misprint that glitches now and then.
-// Colours are picked from the wallpaper (ink navy, sky purple, spire cyan, sign magenta, Miles' red),
+// Colours are picked from the wallpaper (ink navy, spire cyan, sign magenta, Miles' red),
 // not from Caelestia's scheme, so they stay fixed when the scheme changes.
 // Laid out around the falling figure: the two columns sit in the open sky left and right of it, on a 1920x1080
 // stage scaled and centred like the wallpaper, so they stay put around him on any size of screen. On landscape
@@ -27,7 +27,6 @@ ShellRoot {
     readonly property string home: Quickshell.env("HOME")
 
     readonly property color ink: "#0c1124"
-    readonly property color sky: "#514dbd"
     readonly property color cyan: "#3df2ff"
     readonly property color magenta: "#ff3dbb"
     readonly property color red: "#ff2d4a"
@@ -1274,7 +1273,7 @@ ShellRoot {
                         rotation: 1
                         title: root.tingling ? "Sixth sense tingling!" : "Sixth sense"
                         titleBg: root.tingling ? root.red : root.yellow
-                        accent: root.tingling ? root.red : root.sky
+                        accent: root.tingling ? root.red : root.cyan
                         dots: root.magenta
 
                         // Shake while tingling; not behind a fullscreen window (a game runs the GPU that hot, and the
