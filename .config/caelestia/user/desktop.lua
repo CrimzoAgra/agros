@@ -1,7 +1,9 @@
 -- The desktop around Caelestia: widgets, login screen, and what runs once at login
 
--- Desktop widgets (~/.config/quickshell/widgets): blur behind their cards only, not the whole layer
-hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_alpha = 0.2 })
+-- Desktop widgets (~/.config/quickshell/widgets): blur behind their cards only (their faces, 0.9 opaque), not the whole
+-- layer. Nothing under 0.85: the blur is cut off sharp at that opacity, and from 0.2 it showed behind the smoothed
+-- pixels of every edge, brighter than the wallpaper there (its vibrancy): a bright jagged line along them
+hl.layer_rule({ match = { namespace = "desktop-widgets" }, blur = true, ignore_alpha = 0.85 })
 -- No blur xray (Caelestia's decoration:blur:xray stays off): with it, a window's blur behind it was the wallpaper
 -- alone, and Hyprland draws a blur at full strength whatever the opacity (blur:ignore_opacity), so a window opening or
 -- closing, the Alt+Tab switcher, the shell's panels and Fuzzel fading out showed the wallpaper in their shape over the
