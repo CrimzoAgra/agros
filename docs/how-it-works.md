@@ -657,7 +657,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   Quickshell blocks imports from outside a config's folder, and an app doesn't reload when only this file changes
 - **`.local/share/caelestia-greeter/`**: Caelestia-style login screen for greetd (cage + Quickshell)
   - Picks each screen's best mode (`best-mode`, with the rule in `screenmode.py`'s `best()` it shares with
-    `system/boot-video-mode`)
+    `system/boot-video-mode`), and lays them out and turns them as the desktop has them; a screen that comes up late
+    (amdgpu's HDMI link) is set up as it comes, and its blurred wallpaper made again at its new size (the blur kept
+    the first size's picture, squeezed into a part of the turned screen)
   - Once the wallpaper shows, its elements come down onto the screen from in front of it (bigger and out of focus,
     shrinking and sharpening into place): the password bar first, then the rest from the centre outward
   - The wallpaper and colours are copied to it at every login (`greeter-theme-sync`), and each screen's own wallpaper
@@ -1668,7 +1670,9 @@ brings each change; nothing to run by hand).
   `plymouthd.conf` with it that Plymouth's shutdown units read instead of `/etc`'s (their drop-in). Only while AgrOS's
   splash is the one set; the boot splash is unchanged. It shows the update install's messages ("Updates are underway
   (N%)") just below the spinner, turned too, as CachyOS's theme does: without them it said only "Shutting Down..." while
-  updates went in
+  updates went in. The script looks for the screens at every step: one that comes up after Plymouth starts (amdgpu's
+  HDMI link, back a second or two after its mode is set) is set up then, not left showing the first screen's picture
+  unturned
 - **`agros-boot`** also: no "no video" between the login screen and the desktop. `system/boot-video-mode` at every boot
   gives the kernel console each connected screen's best mode as a `video=` boot option, and only
   rebuilds the boot entries when the screens changed (a rebuild that fails, `/boot` full: the options put back, tried
