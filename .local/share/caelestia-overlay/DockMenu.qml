@@ -137,11 +137,8 @@ ColumnLayout {
                     captureSource: root.shows(previewBox.modelData) ? previewBox.modelData.wayland : null // qmllint disable unresolved-type
                     // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
                     layer.enabled: AgrosHdr.boost(previewBox.modelData.lastIpcObject) !== null
-                    layer.effect: ShaderEffect {
-                        readonly property real white: AgrosHdr.boost(previewBox.modelData.lastIpcObject)?.white ?? 80
-                        readonly property real saturation: AgrosHdr.boost(previewBox.modelData.lastIpcObject)?.saturation ?? 1
-
-                        fragmentShader: AgrosHdr.shader
+                    layer.effect: HdrPreview {
+                        hdr: AgrosHdr.boost(previewBox.modelData.lastIpcObject)
                     }
 
                     // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
@@ -220,11 +217,8 @@ ColumnLayout {
                             captureSource: root.shows(tile.modelData) ? tile.modelData.wayland : null // qmllint disable unresolved-type
                             // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
                             layer.enabled: AgrosHdr.boost(tile.modelData.lastIpcObject) !== null
-                            layer.effect: ShaderEffect {
-                                readonly property real white: AgrosHdr.boost(tile.modelData.lastIpcObject)?.white ?? 80
-                                readonly property real saturation: AgrosHdr.boost(tile.modelData.lastIpcObject)?.saturation ?? 1
-
-                                fragmentShader: AgrosHdr.shader
+                            layer.effect: HdrPreview {
+                                hdr: AgrosHdr.boost(tile.modelData.lastIpcObject)
                             }
 
                             // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it

@@ -69,11 +69,8 @@ Item {
             Component {
                 id: hdrEffect
 
-                ShaderEffect {
-                    readonly property real white: AgrosHdr.boost(pic.ipc)?.white ?? 80
-                    readonly property real saturation: AgrosHdr.boost(pic.ipc)?.saturation ?? 1
-
-                    fragmentShader: AgrosHdr.shader
+                HdrPreview {
+                    hdr: AgrosHdr.boost(pic.ipc)
                 }
             }
         }

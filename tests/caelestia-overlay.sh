@@ -1053,13 +1053,19 @@ else
     ahead "Caelestia's main couldn't be fetched: not checked"
 fi
 # The HDR previews' shader: its compiled .qsb is the .frag's (Qt's qsb, where there's one), and goes out with every
-# feature that ships AgrosHdr.qml, which loads it from beside itself
+# feature that ships AgrosHdr.qml, with the effect that loads it from beside itself (HdrPreview.qml) and the settings
+# AgrosHdr reads the screen's gamma and tone points from (DotsSettings.qml)
 o=$here/.local/share/caelestia-overlay
 if [[ -x /usr/lib/qt6/bin/qsb ]]; then
     /usr/lib/qt6/bin/qsb --qt6 -o "$t/hdr-preview.frag.qsb" "$o/hdr-preview.frag" 2>"$t/qsb.err" || fail "the HDR previews' shader doesn't compile: $(cat "$t/qsb.err")"
     cmp -s "$t/hdr-preview.frag.qsb" "$o/hdr-preview.frag.qsb" || fail "hdr-preview.frag.qsb isn't hdr-preview.frag compiled (qsb --qt6 -o hdr-preview.frag.qsb hdr-preview.frag)"
 fi
-[[ $(grep -c '"services/AgrosHdr.qml"' "$o/patch.py") == "$(grep -c '"services/hdr-preview.frag.qsb"' "$o/patch.py")" ]] ||
-    fail "AgrosHdr.qml shipped somewhere without its shader (services/hdr-preview.frag.qsb)"
-grep -qF 'readonly property url shader: Qt.resolvedUrl("hdr-preview.frag.qsb")' "$o/AgrosHdr.qml" || fail "AgrosHdr.qml doesn't load its shader from beside itself"
+[[ $(grep -c '"services/AgrosHdr.qml"' "$o/patch.py") == "$(grep -c '"services/HdrPreview.qml", "services/hdr-preview.frag.qsb", "services/DotsSettings.qml"' "$o/patch.py")" ]] ||
+    fail "AgrosHdr.qml shipped somewhere without its effect, shader and settings (services/HdrPreview.qml, hdr-preview.frag.qsb, DotsSettings.qml)"
+grep -qF 'fragmentShader: Qt.resolvedUrl("hdr-preview.frag.qsb")' "$o/HdrPreview.qml" || fail "HdrPreview.qml doesn't load its shader from beside itself"
+# (the uniforms the shader takes are the effect's properties, by name)
+for u in white saturation gamma points tone; do
+    grep -qE "^    (float|mat4) $u;" "$o/hdr-preview.frag" && grep -qE "readonly property (real|matrix4x4) $u:" "$o/HdrPreview.qml" ||
+        fail "hdr-preview.frag's $u isn't HdrPreview.qml's"
+done
 ok_line caelestia-overlay
