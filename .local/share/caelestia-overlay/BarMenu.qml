@@ -32,7 +32,7 @@ ColumnLayout {
     Action {
         icon: "monitoring"
         label: qsTr("Task Manager")
-        onTriggered: Quickshell.execDetached(["hyprctl", "eval", "dots.task_manager()"]) // as Ctrl+Shift+Esc: btop
+        onTriggered: Quickshell.execDetached(["hyprctl", "eval", "dots.task_manager()"]) // as Ctrl+Shift+Esc: Mission Center
     }
 
     // Every window floats or tiles, and new ones follow (dots.toggle_window_mode in user/windows.lua)

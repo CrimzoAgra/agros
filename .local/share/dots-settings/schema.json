@@ -1213,7 +1213,7 @@
             },
             {
               "key": "keys.task_manager",
-              "label": "Task Manager (btop)",
+              "label": "Task Manager (Mission Center)",
               "type": "keys",
               "default": [
                 "CTRL + SHIFT + Escape"

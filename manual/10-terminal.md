@@ -8,7 +8,6 @@
 |---|---|
 | `fetch` | The AgrOS logo spinning in 3D, with your system's details. Press any key to stop |
 | `fastfetch` | The same details, without the spin |
-| `btop` | Task Manager |
 | `paru -S <name>` | Install an app |
 | `update-apps` | Update everything now |
 | `agros-personal` | Restore your accounts from the pen drive |

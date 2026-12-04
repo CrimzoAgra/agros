@@ -23,7 +23,7 @@ here, dots = sys.argv[1], sys.argv[2]
 
 # program -> its package; "optional:" one that isn't always installed (each place that runs it says why that's fine)
 PROGRAMS = {
-    "btop": "btop", "df": "coreutils", "fish": "fish", "flock": "util-linux", "foot": "foot",
+    "missioncenter": "mission-center", "df": "coreutils", "flock": "util-linux", "foot": "foot",
     "gtk-launch": "gtk3", "head": "coreutils", "hyprctl": "hyprland", "journalctl": "systemd", "nmcli": "networkmanager", "qs": "quickshell-git", "readlink": "coreutils",
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
@@ -209,6 +209,7 @@ shell_json(json.load(open(f"{here}/.config/caelestia/shell.json")), ".config/cae
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from)
 ENTRIES = {"librewolf": "librewolf", "thunar": "thunar", "org.gnome.TextEditor": "gnome-text-editor",
+           "org.gnome.gthumb": "gthumb", "vlc": "vlc",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()
 mime = re.findall(r"=(.*)", open(f"{here}/.config/mimeapps.list").read())
@@ -236,7 +237,8 @@ for name, pkg in sorted(PROGRAMS.items()):
 if dots:
     import tomllib
     # (taken by default, but not on AgrOS, each with why; and a package of a component taken, replaced)
-    NOT_TAKEN = {"firefox": "LibreWolf in its place, its settings AgrOS's own"}
+    NOT_TAKEN = {"firefox": "LibreWolf in its place, its settings AgrOS's own",
+                 "btop": "Mission Center the Task Manager in its place"}
     REPLACED = {"spotify": "Flathub's, agros-welcome's"}
     manifest = tomllib.load(open(f"{dots}/manifest.toml", "rb"))
     settings = open(f"{here}/packages/agros-hyprland-settings/PKGBUILD").read()

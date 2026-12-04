@@ -2097,7 +2097,7 @@ def sidebar_with_utilities():
 
 def bar_menu():
     # Right-clicking the empty bar space between the workspaces and the tray (not on the dock) opens a small menu in its
-    # popout style (BarMenu.qml): Task Manager (btop) and the floating/tiling switch. It stays while the mouse moves near it (hovering the
+    # popout style (BarMenu.qml): Task Manager (Mission Center) and the floating/tiling switch. It stays while the mouse moves near it (hovering the
     # bar would close it, there being nothing under the mouse to show): it closes 60 px up or down the bar, on leaving
     # it, on an action, another click on the bar, or a click outside Caelestia (the focus grab)
     content = insert(read("modules/bar/popouts/Content.qml"), '        Popout {\n            name: "bluetooth"', '''        Popout {

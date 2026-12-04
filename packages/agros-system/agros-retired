@@ -8,3 +8,5 @@ rust
 gtk-layer-shell
 webkit2gtk-4.1
 gst-plugins-good
+# (Task Manager: Mission Center now)
+btop

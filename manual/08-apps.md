@@ -10,7 +10,20 @@ Everything here comes installed, listed next to the Windows app it replaces.
 | **LibreOffice** | Microsoft Office |
 | **Text Editor** | Notepad |
 | **gThumb** (**Thumbnails** in the app list): view your pictures; rotate, crop or resize one and save it | Photos |
-| **mpv**, a video player | Media Player |
+| **VLC**: videos and music open in it | Media Player |
+| **Calculator** | Calculator |
+| **Pinta**: draw, or edit a picture | Paint |
+| **Obsidian**: notes | OneNote |
+| **Clocks**: alarms, a timer, a stopwatch, the time elsewhere | Clock |
+| **Camera** | Camera |
+| **Weather**, **Maps** | Weather, Maps |
+| **LocalSend**: send files to your phone or another PC on the same network | Nearby Sharing |
+| **Mission Center**: what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
+| **Disks**: format, partition or check a drive | Disk Management |
+| **Disk Usage Analyzer**: what's filling the drive | |
+| **Connections**: another computer's screen, by RDP or VNC | Remote Desktop |
+| **Fonts**, **Characters**, **Logs** | Font viewer, Character Map, Event Viewer |
+| **Proton Pass**: your passwords | |
 | **VSCodium**, VS Code's open-source build | VS Code |
 | **Thunar**: the bar at the bottom shows how full the drive is (it changes colour when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
 | **File Roller** + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
