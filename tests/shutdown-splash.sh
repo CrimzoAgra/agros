@@ -41,11 +41,15 @@ grep -qx 'Plymouth.SetDisplayMessageFunction(show_message);' "$s" && grep -qx 'P
     grep -qF 'place(head[i].title, title_image, i, head[i].uh * 0.382 - head[i].uh / 2);' "$s" ||
     fail "the update install's messages not shown on the shutdown splash: $(grep -n 'Message\|place(' "$s")"
 # (every function the script calls is defined before the line that first calls it: Plymouth runs it top to bottom)
-for f in place turned angle_for show_message hide_message; do
+for f in place turned angle_for set_up look refresh show_message hide_message; do
     read -r def use < <(awk -v f="$f" '$0 ~ "^fun " f "[(]" && !d { d = NR }
         $0 !~ "^fun " && $0 ~ "(^|[^a-z_])" f "[(]" && !u { u = NR } END { print d + 0, u + 0 }' "$s")
     ((def && (!use || def < use))) || fail "$f used (line $use) before it's defined (line $def)"
 done
+# (a screen that comes up after Plymouth starts, amdgpu's HDMI: looked for at every step, and set up as the first ones)
+grep -qx 'Plymouth.SetRefreshFunction(refresh);' "$s" && [[ $(sed -n '/^fun refresh()/,/^}/p' "$s" | sed -n 2p) == '    look();' ]] &&
+    grep -qF 'if (i >= heads || head[i].w != Window.GetWidth(i) || head[i].h != Window.GetHeight(i)) set_up(i);' "$s" ||
+    fail "a screen that comes up after Plymouth starts isn't set up: $(grep -n 'look\|set_up' "$s")"
 conf=$r/run/agros-shutdown-splash/plymouthd.conf
 [[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"
 # (another user's "screens" a link to /dev/zero, a FIFO, a dangling link: passed over, not read as root till memory ran

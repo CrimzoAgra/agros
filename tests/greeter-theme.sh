@@ -128,4 +128,10 @@ for _ in $(seq 40); do grep -q 'HDMI-A-1 --transform 270' "$t/randr" && break; s
 sleep 1
 [[ $(grep -c 'HDMI-A-1 --transform 270 --pos 2624,0' "$t/randr") == 1 ]] ||
     fail "a screen that came up late not laid out once, as the desktop has it: $(cat "$t/randr")"
+# A screen's blurred wallpaper made again when its size changes (a late screen is first as cage has it, unturned: the
+# blur kept that size's picture, squeezed into a part of the screen once turned)
+q=$here/.local/share/caelestia-greeter/shell.qml
+grep -qF 'readonly property string size: `${wallArea.width}x${wallArea.height}`' "$q" &&
+    [[ $(grep -A3 'onSizeChanged: {' "$q" | tr -d ' \n') == 'onSizeChanged:{active=false;active=true;}' ]] ||
+    fail "the login screen's wallpaper isn't made again when its screen's size changes"
 echo "ok greeter-theme"

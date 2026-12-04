@@ -340,30 +340,45 @@ ShellRoot {
                 height: r.height
                 clip: true
 
-                Image {
-                    id: wall
+                // Made again when the screen's size changes: a screen that comes up late (an HDMI link on amdgpu) is first as
+                // cage has it, unturned, and the blur kept that first size's picture: on the screen once turned, the
+                // wallpaper squeezed into a part of it
+                Loader {
+                    readonly property string size: `${wallArea.width}x${wallArea.height}`
 
                     anchors.fill: parent
-                    source: wallArea.wallpaper ? `file://${wallArea.wallpaper}` : ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    visible: false
-                    onStatusChanged: if (status === Image.Ready || status === Image.Error) root.startIntro()
-                }
+                    onSizeChanged: {
+                        active = false;
+                        active = true;
+                    }
 
-                MultiEffect {
-                    anchors.fill: parent
-                    source: wall
-                    blurEnabled: true
-                    blur: 1
-                    blurMax: 64
-                    blurMultiplier: 1
-                    opacity: wall.status === Image.Ready ? 1 : 0
+                    sourceComponent: Item {
+                        Image {
+                            id: wall
 
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 600
-                            easing.type: Easing.OutCubic
+                            anchors.fill: parent
+                            source: wallArea.wallpaper ? `file://${wallArea.wallpaper}` : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            visible: false
+                            onStatusChanged: if (status === Image.Ready || status === Image.Error) root.startIntro()
+                        }
+
+                        MultiEffect {
+                            anchors.fill: parent
+                            source: wall
+                            blurEnabled: true
+                            blur: 1
+                            blurMax: 64
+                            blurMultiplier: 1
+                            opacity: wall.status === Image.Ready ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 600
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
                         }
                     }
                 }
