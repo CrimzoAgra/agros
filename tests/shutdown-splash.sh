@@ -46,9 +46,11 @@ for f in place turned angle_for set_up look refresh show_message hide_message; d
         $0 !~ "^fun " && $0 ~ "(^|[^a-z_])" f "[(]" && !u { u = NR } END { print d + 0, u + 0 }' "$s")
     ((def && (!use || def < use))) || fail "$f used (line $use) before it's defined (line $def)"
 done
-# (a screen that comes up after Plymouth starts, amdgpu's HDMI: looked for at every step, and set up as the first ones)
+# (a screen that comes up after Plymouth starts, amdgpu's HDMI: looked for at every step, and set up as the first ones;
+# one Plymouth took away and added again, back at the picture's origin, where none is put: set up again)
 grep -qx 'Plymouth.SetRefreshFunction(refresh);' "$s" && [[ $(sed -n '/^fun refresh()/,/^}/p' "$s" | sed -n 2p) == '    look();' ]] &&
-    grep -qF 'if (i >= heads || head[i].w != Window.GetWidth(i) || head[i].h != Window.GetHeight(i)) set_up(i);' "$s" ||
+    grep -qF 'if (i >= heads || head[i].w != Window.GetWidth(i) || head[i].h != Window.GetHeight(i) || Window.GetX(i) != head[i].ox)' "$s" &&
+    grep -qF 'ox = (i + 1) * 100000;' "$s" ||
     fail "a screen that comes up after Plymouth starts isn't set up: $(grep -n 'look\|set_up' "$s")"
 conf=$r/run/agros-shutdown-splash/plymouthd.conf
 [[ $(cat "$conf") == $'[Daemon]\nTheme=agros-shutdown\nShowDelay=0' ]] || fail "Plymouth's settings not kept with the theme: $(cat "$conf")"

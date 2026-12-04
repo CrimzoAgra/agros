@@ -1671,8 +1671,9 @@ brings each change; nothing to run by hand).
   splash is the one set; the boot splash is unchanged. It shows the update install's messages ("Updates are underway
   (N%)") just below the spinner, turned too, as CachyOS's theme does: without them it said only "Shutting Down..." while
   updates went in. The script looks for the screens at every step: one that comes up after Plymouth starts (amdgpu's
-  HDMI link, back a second or two after its mode is set) is set up then, not left showing the first screen's picture
-  unturned
+  HDMI link, back a second or two after its mode is set) is set up then, and so is one that's no longer where it was
+  put (Plymouth takes every screen away and adds them all again when one changes, each back at the picture's origin),
+  not left showing the first screen's picture unturned
 - **`agros-boot`** also: no "no video" between the login screen and the desktop. `system/boot-video-mode` at every boot
   gives the kernel console each connected screen's best mode as a `video=` boot option, and only
   rebuilds the boot entries when the screens changed (a rebuild that fails, `/boot` full: the options put back, tried
