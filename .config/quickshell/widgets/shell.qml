@@ -1,3 +1,8 @@
+//@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
+// (Above: the lettering's edges smoothed in grey, not per colour stripe of an LCD pixel, Qt's way where the system's
+// fonts are: on these see-through windows that leaves each edge pixel a colour of its own, not the letter's, over
+// whatever is behind. On a screen in HDR those showed as single white pixels along the clock, one at each step of a
+// slant; in a screenshot, as faint lilac and blue ones. A Quickshell setting, read as it starts: before anything else)
 // Desktop widgets in the style of the wallpaper: Miles' leap of faith from Into the Spider-Verse.
 // Comic panels with hard offset shadows and halftone dots, yellow narration captions, Bangers lettering,
 // and the film's red/cyan misprint that glitches now and then.
