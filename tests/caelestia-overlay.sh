@@ -1052,4 +1052,14 @@ if timeout 120 git clone -q --depth 1 https://github.com/caelestia-dots/shell "$
 else
     ahead "Caelestia's main couldn't be fetched: not checked"
 fi
+# The HDR previews' shader: its compiled .qsb is the .frag's (Qt's qsb, where there's one), and goes out with every
+# feature that ships AgrosHdr.qml, which loads it from beside itself
+o=$here/.local/share/caelestia-overlay
+if [[ -x /usr/lib/qt6/bin/qsb ]]; then
+    /usr/lib/qt6/bin/qsb --qt6 -o "$t/hdr-preview.frag.qsb" "$o/hdr-preview.frag" 2>"$t/qsb.err" || fail "the HDR previews' shader doesn't compile: $(cat "$t/qsb.err")"
+    cmp -s "$t/hdr-preview.frag.qsb" "$o/hdr-preview.frag.qsb" || fail "hdr-preview.frag.qsb isn't hdr-preview.frag compiled (qsb --qt6 -o hdr-preview.frag.qsb hdr-preview.frag)"
+fi
+[[ $(grep -c '"services/AgrosHdr.qml"' "$o/patch.py") == "$(grep -c '"services/hdr-preview.frag.qsb"' "$o/patch.py")" ]] ||
+    fail "AgrosHdr.qml shipped somewhere without its shader (services/hdr-preview.frag.qsb)"
+grep -qF 'readonly property url shader: Qt.resolvedUrl("hdr-preview.frag.qsb")' "$o/AgrosHdr.qml" || fail "AgrosHdr.qml doesn't load its shader from beside itself"
 ok_line caelestia-overlay

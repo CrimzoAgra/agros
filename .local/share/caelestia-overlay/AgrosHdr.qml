@@ -1,13 +1,16 @@
 pragma Singleton
 
 // caelestia-overlay: an HDR window's previews (the dock's, the workspace previews', window peek's) as bright as the
-// window itself. Hyprland hands a capture over in SDR, the window's HDR picture tone-mapped into it with its reference
-// white (203 nits) as SDR white; the shell then shows that like the rest of the desktop, white at the screen's SDR
-// brightness (250 nits) and colours at its SDR saturation (120%): about 25% too bright, too saturated. Undone for a
-// window tagged hdr (user/apps.lua: started in HDR, game-hdr) on a screen in HDR: a black veil over it (dim) and less
-// saturation (desaturate), both 0 otherwise. shortcut: by the tag, so a game started in HDR but with its own HDR off is
-// dimmed too, and HDR video (mpv) isn't; Hyprland tells no one a window's colour space
+// window itself. Hyprland hands a capture over in SDR, the window's light over an SDR white of 80 nits, all above 40
+// rolled off into the top half; the shell showed that like the rest of the desktop, white at the screen's SDR brightness:
+// a game's picture two to three times too bright, and flat. Taken back by a shader over the preview (hdr-preview.frag,
+// which says how; its compiled .qsb beside this), for a window tagged hdr (user/apps.lua: started in HDR, game-hdr) on a
+// screen in HDR: its light shown as it is, up to the desktop's white. shortcut: by the tag, so a game started in HDR
+// but with its own HDR off comes out dark, and HDR video (mpv) isn't done; Hyprland tells no one a window's colour
+// space. The desktop's own gamma and tone points (user/monitors.lua's shader) still go over it: mid-tones a little
+// darker than the game's
 
+import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
@@ -25,15 +28,6 @@ Singleton {
         };
     }
 
-    // The veil's opacity: the picture scaled by 203 / white in light, as the capture's encoding (gamma 2.2) holds it
-    function dim(ipc: var): real {
-        const b = boost(ipc);
-        return b && b.white > 203 ? 1 - Math.pow(203 / b.white, 1 / 2.2) : 0;
-    }
-
-    // MultiEffect's saturation (-1 grey to 0 as it is): the screen's boost taken back
-    function desaturate(ipc: var): real {
-        const b = boost(ipc);
-        return b && b.saturation > 1 ? -(1 - 1 / b.saturation) : 0;
-    }
+    // The previews' layer effect's shader (a ShaderEffect with the two as its "white" and "saturation")
+    readonly property url shader: Qt.resolvedUrl("hdr-preview.frag.qsb")
 }

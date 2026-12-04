@@ -4,7 +4,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -85,34 +84,38 @@ Column {
                 radius: Tokens.rounding.small
                 color: Colours.tPalette.m3surfaceContainerHighest
 
-                ScreencopyView {
-                    id: winPreview
-
+                // (in an item of its own: a layer's effect is drawn as its item's sibling, and the clipping box takes
+                // one child only: with the effect beside it, the preview stayed black)
+                Item {
                     anchors.fill: parent
-                    captureSource: win.modelData.wayland // qmllint disable unresolved-type
-                    // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
-                    layer.enabled: AgrosHdr.desaturate(win.ipc) < 0 // (the veil below needs no layer)
-                    layer.effect: MultiEffect { saturation: AgrosHdr.desaturate(win.ipc) }
 
-                    Rectangle {
+                    ScreencopyView {
+                        id: winPreview
+
                         anchors.fill: parent
-                        color: "black"
-                        opacity: AgrosHdr.dim(win.ipc)
-                        visible: opacity > 0
-                    }
+                        captureSource: win.modelData.wayland // qmllint disable unresolved-type
+                        // caelestia-overlay: an HDR window's preview as bright as the window (AgrosHdr)
+                        layer.enabled: AgrosHdr.boost(win.ipc) !== null
+                        layer.effect: ShaderEffect {
+                            readonly property real white: AgrosHdr.boost(win.ipc)?.white ?? 80
+                            readonly property real saturation: AgrosHdr.boost(win.ipc)?.saturation ?? 1
 
-                    // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
-                    // showed (and hovering along the dock opened one after another), keeping the GPU busy
-                    live: false
+                            fragmentShader: AgrosHdr.shader
+                        }
 
-                    Timer {
-                        running: root.visible && !!winPreview.captureSource
-                        repeat: true
-                        interval: 1000
-                        onTriggered: winPreview.captureFrame()
+                        // A snapshot as it shows, then one a second: live, every frame of the window was copied as long as it
+                        // showed (and hovering along the dock opened one after another), keeping the GPU busy
+                        live: false
+
+                        Timer {
+                            running: root.visible && !!winPreview.captureSource
+                            repeat: true
+                            interval: 1000
+                            onTriggered: winPreview.captureFrame()
+                        }
+                        constraintSize.width: win.width
+                        constraintSize.height: win.height
                     }
-                    constraintSize.width: win.width
-                    constraintSize.height: win.height
                 }
             }
         }
