@@ -4,7 +4,8 @@ Spotify, btop, fuzzel, Zed...), not only the shell. Run by Caelestia's command a
 theme.postHook, with the scheme in SCHEME_MODE and SCHEME_COLOURS), so also as the Settings app turns AMOLED on or off
 (it sets the mode again). In dark mode with look.amoled on (~/.config/dots/settings.json; on unless it says off), the
 apps themed again with the shell's AMOLED colours (the overlay's amoled, Colours.qml): its backgrounds black, the
-surfaces on them darkened to match. Otherwise nothing: Caelestia's own theming stays
+surfaces on them darkened to match. Otherwise Caelestia's own theming stays. Either way, two apps Caelestia doesn't
+theme, which its GTK and Qt colours don't reach, get the scheme too: LocalSend (Flutter) and Obsidian (Electron)
 
   amoled-apps --librewolf   LibreWolf's part alone, by the scheme Caelestia has now (agros-welcome, for a profile made
                             after the last theming)"""
@@ -169,6 +170,106 @@ def librewolf(on):
             marked(f"{profile}/user.js", LIBREWOLF_PREF if on else None)
 
 
+# LocalSend (its own colours, Flutter's, which GTK's don't reach): dark or light as the scheme, and AMOLED's black (its
+# OLED colours: black, its own blue) or the scheme's primary colour (its custom colour: the rest made from it, as
+# Caelestia's scheme is). In its settings file, made if it hasn't one yet; a colour you picked in it since is yours, kept
+# (each key set only where it's missing or still as set here). Seen from LocalSend's next start
+LOCALSEND_OWN = os.path.expanduser("~/.local/state/agros/localsend-colours.json")
+
+
+def localsend(colours, mode, on):
+    data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    path = f"{data}/org.localsend.localsend_app/shared_preferences.json"
+    try:
+        with open(path) as f:
+            prefs = json.load(f)
+    except FileNotFoundError:
+        prefs = {}
+    except (OSError, ValueError):
+        return  # (unreadable: left as it is)
+    try:
+        with open(LOCALSEND_OWN) as f:
+            owned = json.load(f)
+    except (OSError, ValueError):
+        owned = {}
+    if not isinstance(prefs, dict) or not isinstance(owned, dict) or not isinstance(colours, dict):
+        return
+    want = {"flutter.ls_theme": "dark" if mode == "dark" else "light", "flutter.ls_color": "oled" if on else "custom"}
+    if not on and colours.get("primary"):
+        # (as text, the colour's ARGB number: its custom colour, read as a string)
+        want["flutter.ls_custom_color"] = str(0xFF000000 | int(str(colours["primary"]), 16))
+    want = {k: v for k, v in want.items() if k not in prefs or prefs[k] == owned.get(k)}
+    if all(prefs.get(k) == v for k, v in want.items()):
+        return
+    write(path, json.dumps(prefs | want) + "\n")
+    write(LOCALSEND_OWN, json.dumps(owned | want) + "\n")
+
+
+# Obsidian (Electron, which GTK's colours don't reach): the scheme's colours as a CSS snippet in each of its vaults
+# (.obsidian/snippets/agros-caelestia.css, AgrOS's alone, written anew at each theming), turned on in the vault's
+# appearance settings once, as it's first written (turned off since, it stays off). Obsidian sees it at once.
+# shortcut: a vault made after the last theming gets it at the next (a scheme or wallpaper change); upgrade if that's
+# missed
+OBSIDIAN_SNIPPET = "agros-caelestia"
+
+
+def obsidian(colours):
+    if not isinstance(colours, dict):
+        return
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    try:
+        with open(f"{config}/obsidian/obsidian.json") as f:
+            vaults = json.load(f).get("vaults", {})
+    except (OSError, ValueError, AttributeError):
+        return  # (no vault yet)
+    c = {k: "#" + str(colours.get(k, d)) for k, d in (
+        ("primary", "bdc4ee"), ("onPrimary", "363e61"), ("onPrimaryContainer", "dee2ff"), ("surface", "121318"),
+        ("surfaceContainerLow", "1a1b21"), ("surfaceContainer", "1e1f25"), ("onSurface", "e4e1e9"),
+        ("onSurfaceVariant", "c6c5d0"), ("outline", "90909a"), ("outlineVariant", "45464f"))}
+    h, l, sat = colorsys.rgb_to_hls(*(int(c["primary"][i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    css = f"""/* AgrOS: Caelestia's colours (amoled-apps writes this anew at each theming: edits here are lost) */
+body.theme-dark, body.theme-light {{
+  --accent-h: {round(h * 360)}; --accent-s: {round(sat * 100)}%; --accent-l: {round(l * 100)}%;
+  --color-accent: {c["primary"]}; --color-accent-1: {c["primary"]}; --color-accent-2: {c["onPrimaryContainer"]};
+  --interactive-accent: {c["primary"]}; --interactive-accent-hover: {c["onPrimaryContainer"]};
+  --text-on-accent: {c["onPrimary"]}; --text-accent: {c["primary"]}; --text-accent-hover: {c["onPrimaryContainer"]};
+  --text-selection: color-mix(in srgb, {c["primary"]} 30%, transparent);
+  --background-primary: {c["surface"]}; --background-primary-alt: {c["surfaceContainerLow"]};
+  --background-secondary: {c["surfaceContainerLow"]}; --background-secondary-alt: {c["surfaceContainer"]};
+  --titlebar-background: {c["surfaceContainerLow"]}; --titlebar-background-focused: {c["surfaceContainerLow"]};
+  --background-modifier-border: {c["outlineVariant"]}; --divider-color: {c["outlineVariant"]};
+  --text-normal: {c["onSurface"]}; --text-muted: {c["onSurfaceVariant"]}; --text-faint: {c["outline"]};
+}}
+"""
+    for vault in (vaults.values() if isinstance(vaults, dict) else ()):
+        root = vault.get("path") if isinstance(vault, dict) else None
+        if not root or not os.path.isdir(f"{root}/.obsidian"):
+            continue
+        snippet = f"{root}/.obsidian/snippets/{OBSIDIAN_SNIPPET}.css"
+        first = not os.path.exists(snippet)
+        try:
+            with open(snippet) as f:
+                same = f.read() == css
+        except OSError:
+            same = False
+        if not same:
+            write(snippet, css)
+        if not first:
+            continue
+        appearance = f"{root}/.obsidian/appearance.json"
+        try:
+            with open(appearance) as f:
+                settings = json.load(f)
+        except FileNotFoundError:
+            settings = {}
+        except (OSError, ValueError):
+            continue
+        on = settings.get("enabledCssSnippets") if isinstance(settings, dict) else None
+        if isinstance(settings, dict) and OBSIDIAN_SNIPPET not in (on if isinstance(on, list) else []):
+            settings["enabledCssSnippets"] = (on if isinstance(on, list) else []) + [OBSIDIAN_SNIPPET]
+            write(appearance, json.dumps(settings, indent=2) + "\n")
+
+
 # Thunar's bar over the trash (Restore, Empty: GTK's info bar), which Caelestia's thunar.css leaves to the GTK theme's
 # grey-blue: the scheme's own colours, as the status bar under it (black with AMOLED). After every theming, which
 # writes the file anew; only where Caelestia themes GTK (its thunar.css there)
@@ -241,6 +342,8 @@ def main():
     on = mode == "dark" and isinstance(colours, dict) and amoled_on()
     vscodium(on)
     librewolf(on)
+    localsend(colours, mode, on)
+    obsidian(blackened(colours) if on else colours)
     if not on:
         return thunar_infobar(colours)
     from caelestia.utils import theme
