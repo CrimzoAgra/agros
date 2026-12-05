@@ -130,21 +130,32 @@ for _, w in ipairs(hl.get_windows() or {}) do tag_hdr(w) end
 -- workspace icons, the dock and the switcher don't show them (as Caelestia does with Steam's untitled windows). A rule,
 -- not a tag set once: one that gets a title later is a window again
 hl.window_rule({ match = { tag = "store_launcher", title = "^$", xwayland = true }, tag = "+xwl_popup" })
--- Edge resizing (windows.lua) off while a game is open: Hyprland grows every floating window on a shown workspace by
--- 16 px for it, and a game, borderless over the whole screen but not fullscreen, then took a click on the next screen
--- beside it, or in a screen corner (its rounded corner: an RTS's camera scroll), as the start of a resize. On again
--- once the last one closes. Counted at every load (it sets this back on), as windows open and close (the closing one
--- still mapped then), and as one is tagged a game later (the tag above, a class rule matching after a class change)
+-- Edge resizing (windows.lua) off while a game is shown in a window: Hyprland grows every floating window on a shown
+-- workspace by 16 px for it, and a game, borderless over the whole screen but not fullscreen, then took a click on the
+-- next screen beside it, or in a screen corner (its rounded corner: an RTS's camera scroll), as the start of a resize.
+-- Not for a game in fullscreen (Hyprland resizes none from its edges, and its band stays on its own screen), minimised
+-- or on a workspace not shown: the other windows' edges work then (they were off whenever a game was open at all, so a
+-- window over a fullscreen game couldn't be resized). Counted at every load (it sets this back on), as windows open and
+-- close (the closing one still mapped then), go fullscreen or minimised, as the focus or a workspace changes (a window
+-- moved or brought back), and as one is tagged a game later (the tag above, a class rule matching after a class change)
 local edges = true
 -- (not on NVIDIA: its driver loses the screen's flips while a game tears, and the game froze on one frame until
 -- something was drawn over it, Overwatch under Wine's Wayland driver for HDR. SYSFS: another /sys, the tests')
 local nvidia = io.open((os.getenv("SYSFS") or "/sys") .. "/module/nvidia_drm/initstate")
 if nvidia then nvidia:close() end
 local low_latency = dots.setting("games.low_latency") ~= false and not nvidia
+local function shown(w)
+    local at = w.workspace and w.workspace.name
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local a, sp = m.active_workspace, m.active_special_workspace
+        if at and (a and a.name == at or sp and sp.name == at) then return true end
+    end
+    return false
+end
 local function game_edges(closing)
     local game = false
     for _, w in ipairs(hl.get_windows({ mapped = true }) or {}) do
-        if w.address ~= closing and dots.is_game(w) then game = true break end
+        if w.address ~= closing and (w.fullscreen or 0) == 0 and shown(w) and dots.is_game(w) then game = true break end
     end
     if edges == not game then return end
     edges = not game
@@ -153,6 +164,9 @@ end
 game_edges()
 hl.on("window.open", function() game_edges() end)
 hl.on("window.close", function(win) game_edges(win and win.address) end)
+for _, event in ipairs({ "window.fullscreen", "window.minimize", "window.active", "workspace.active" }) do
+    hl.on(event, function() game_edges() end)
+end
 -- With lower input lag on (below), the pointer drawn into the picture while a game has the focus: Hyprland allows no
 -- tearing while the graphics card's cursor layer shows a pointer (a game's menus, a strategy game's camera), so the
 -- lag came back there. The cursor layer whenever anything else has it: drawn into the picture, the pointer on another
