@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=21
+pkgver=22
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -64,6 +64,7 @@ depends=(
     localsend                           # Nearby Sharing: files to a phone or another PC on the same network
     mission-center                      # Task Manager (Ctrl+Shift+Esc, the bar's menu), the GPU's use and heat too
     vlc                                 # Media Player: videos and music open in it (mpv stays, for what AgrOS runs it for)
+    vlc-plugin-ffmpeg vlc-plugin-freetype vlc-plugin-ass  # (VLC's split parts: H.264, HEVC, AAC; subtitles)
     proton-pass                         # passwords (Proton's, as the VPN)
     # GNOME's apps, for the everyday things AgrOS had nothing for (Calculator, Disk Management, Clock, Camera...). The apps of its "gnome" group, named one by one (a package can't need a group), and not all of it:
     # not the desktop itself (its shell, login screen, settings and portal), nor the apps that double one above (Files,
