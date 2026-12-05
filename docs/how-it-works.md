@@ -761,8 +761,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - Windows resize by dragging their edges and corners (from the border to 6 px outside it), floating and tiled; an
     edge moves only that edge, a corner both (as far along each edge as Hyprland's corner cursor), and a window with a
     title bar resizes upwards from the bar's top, its top corners there (where the bar meets the app is a side; the
-    plugin's patch). Not while a game is open: the grab area of a borderless game reached the next screen and the
-    screen's corners, so a click there started resizing it
+    plugin's patch). Not while a game is shown in a window: the grab area of a borderless game reached the next screen
+    and the screen's corners, so a click there started resizing it. A game fullscreen, minimised or on a workspace not
+    shown leaves them on
   - Snapping, as on Windows (floating mode; not games or fullscreen windows; needs the title bar plugin's hook): let go
     with the pointer at a screen's top edge, a window is maximised; at its left, right or bottom edge, that half; in a
     corner (the last sixth of an edge), that quarter; on the screen the pointer is on. The edges are inside Caelestia's

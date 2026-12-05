@@ -677,7 +677,7 @@ sleep 1
 touch "$t/sr/game-closed"; wait
 [[ $(cat "$t/sr/ran") == $'reload\nhyprctl eval dots.screens_changed()' ]] ||
     fail "screens_changed not run once the reload waiting for the game was done: $(cat "$t/sr/ran")"
-# Window drags: edges resize (Hyprland's resize_on_border on, off while a game is open), and a maximised window dragged stops being maximised:
+# Window drags: edges resize (Hyprland's resize_on_border on, off while a game is shown in a window), and a maximised window dragged stops being maximised:
 # moved (any title bar, the plugin's hook), shrunk to the standard size round the pointer; resized, only untagged
 cat >"$t/drag.lua" <<'L'
 local home = os.getenv("HOME")
@@ -695,10 +695,11 @@ require("hypr-user")
 local function check(what, got, want)
     if got ~= want then error(what .. ": " .. tostring(got) .. ", not " .. tostring(want), 0) end
 end
--- Edges off while a game is open (its 16 px grab band took clicks on the next screen and in the screen's corners):
--- the stand-in's game 0x2 at the load, closing (still listed then), another opening, a non-game, a window tagged later
+-- Edges off while a game is shown in a window (its 16 px grab band took clicks on the next screen and in the screen's
+-- corners); on with it fullscreen, minimised or on a workspace not shown: the stand-in's game 0x2 at the load
+-- (fullscreen, its workspace not shown), closing (still listed then), opening windowed, a non-game, one tagged later
 local function fire(name, ...) for _, fn in ipairs(handlers[name] or {}) do fn(...) end end
-check("edges with a game open at load", general.resize_on_border, false)
+check("edges with a fullscreen game on a workspace not shown, at load", general.resize_on_border, true)
 -- (and the pointer drawn into the picture while the game has the focus: no tearing, the lower input lag, with the
 -- cursor layer showing one; the cursor layer with anything else focused, as at the load: another screen's pointer, out
 -- of the game, ghosted at that screen's refresh rate)
@@ -717,10 +718,24 @@ local other = { address = "0x7", class = "org.gnome.Calculator", title = "c", fl
                 focus_history_id = 1 }
 WINDOWS[#WINDOWS + 1] = other; fire("window.open", other)
 check("edges with a non-game opened", general.resize_on_border, true)
+game.fullscreen, game.workspace = 0, ws(1)
 WINDOWS[#WINDOWS + 1] = game; fire("window.open", game)
-check("edges with a game opened", general.resize_on_border, false)
+check("edges with a game opened in a window, shown", general.resize_on_border, false)
+game.fullscreen = 2; fire("window.fullscreen", game)
+check("edges with the game fullscreen", general.resize_on_border, true)
+game.fullscreen = 0; fire("window.fullscreen", game)
+check("edges with the game back in a window", general.resize_on_border, false)
+game.workspace = { name = "special:minimised-1", special = true }; fire("window.minimize", game)
+check("edges with the game minimised", general.resize_on_border, true)
+game.workspace = ws(1); fire("window.active", game)
+check("edges with the game brought back", general.resize_on_border, false)
+SCREENS[1].active_workspace = ws(3); fire("workspace.active", ws(3))
+check("edges with the game's workspace not shown", general.resize_on_border, true)
+SCREENS[1].active_workspace = ws(1); fire("workspace.active", ws(1))
+check("edges with its workspace shown again", general.resize_on_border, false)
 fire("window.close", game); table.remove(WINDOWS)
 check("edges after the last game", general.resize_on_border, true)
+game.fullscreen, game.workspace = 2, ws(2)
 other.tags = { "game" }; fire("window.update_rules", other)
 check("edges with a window tagged a game later", general.resize_on_border, false)
 -- What a drag start sends: the tag change, the size and the place
