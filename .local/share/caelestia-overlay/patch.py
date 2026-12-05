@@ -2939,7 +2939,13 @@ def screens_followed():
         return m;
 """, "Hypr.monitorFor")
     rel = "modules/bar/components/workspaces/Workspaces.qml"
-    w = swap(read(rel), 'readonly property bool onSpecial: monitor?.lastIpcObject.specialWorkspace?.name !== ""',
+    w = read(rel)
+    # (Caelestia's main asks its Hypr service's specialWorkspaceFor, which reads no monitor as none open already: left
+    # as it is. Its text matched without the service's name: what the overlay itself uses, tests/caelestia-overlay.sh
+    # checks the installed Caelestia has, and 2.5.0 has no such function)
+    if "readonly property bool onSpecial: !!" in w and ".specialWorkspaceFor(monitor)\n" in w:
+        return {hypr: h}
+    w = swap(w, 'readonly property bool onSpecial: monitor?.lastIpcObject.specialWorkspace?.name !== ""',
              'readonly property bool onSpecial: (monitor?.lastIpcObject.specialWorkspace?.name ?? "") !== ""',
              "the bar's special workspace check")
     return {hypr: h, rel: w}
@@ -3828,9 +3834,12 @@ SPLIT_NEEDS = (bar_menu, bar_space_refit, edge_triggers, launcher_fullscreen, si
 SPLIT = {f.__name__ for f in SPLIT_NEEDS} | {"split_windows"}
 SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactions.qml", "Panels.qml", "Regions.qml")
 # (each Caelestia drawers/ was checked against: 2.5.0's, and main's as of 2026-11-28, its sidebar shortcut mode drawers/
-# has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above)
+# has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above;
+# and main's as of 2026-12-04 (its Hyprland 0.57 update, #2260): ContentWindow finds the screen's special workspace by
+# address, Hypr.specialWorkspaceFor, where PartWindow keeps finding it by name, which 0.57 still gives (the same one))
 SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6e",
-                "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e")
+                "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e",
+                "86132d4a63077e8856c9dbe50deb9ad6cae9ed75f8f5aca656309df7a47c5a83")
 
 
 # The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists
