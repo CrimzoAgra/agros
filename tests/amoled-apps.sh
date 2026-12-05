@@ -113,4 +113,40 @@ run light
 [[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #1a1b20;' "$g/thunar.css" ||
     fail "AMOLED off, Thunar's bar not in the scheme's own colours: $(cat "$g/thunar.css")"
 [[ ! -e $t/home/.config/gtk-4.0/thunar.css ]] || fail "a thunar.css made where Caelestia wrote none"
+# LocalSend (which Caelestia doesn't theme): AMOLED on, dark and its black OLED colours, its settings file made if
+# missing and yours kept beside; off, the scheme's primary as its custom colour (its ARGB number, as text); a colour you
+# picked in it since, kept
+ls=$t/home/.local/share/org.localsend.localsend_app/shared_preferences.json
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run dark
+got=$(jq -c '[.["flutter.ls_theme"], .["flutter.ls_color"]]' "$ls")
+[[ $got == '["dark","oled"]' ]] || fail "AMOLED on, LocalSend not dark and black: $got"
+jq -c '. + {"flutter.ls_alias": "Mine"}' "$ls" >"$t/ls.json" && mv "$t/ls.json" "$ls"
+echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
+run dark
+got=$(jq -c '[.["flutter.ls_alias"], .["flutter.ls_color"], .["flutter.ls_custom_color"]]' "$ls")
+[[ $got == "[\"Mine\",\"custom\",\"$((0xFFB4C5FF))\"]" ]] || fail "AMOLED off, LocalSend not in the scheme's primary (or its settings lost): $got"
+jq -c '. + {"flutter.ls_color": "yaru"}' "$ls" >"$t/ls.json" && mv "$t/ls.json" "$ls"
+run light
+got=$(jq -c '[.["flutter.ls_color"], .["flutter.ls_theme"]]' "$ls")
+[[ $got == '["yaru","light"]' ]] || fail "LocalSend's colour you picked taken over, or not light with the scheme: $got"
+# Obsidian: each vault (its obsidian.json) gets the scheme as a snippet, turned on once beside yours (off since, stays
+# off); AMOLED's black in it; no vault, nothing
+o=$t/home/.config/obsidian n=$t/notes
+mkdir -p "$o" "$n/.obsidian"
+printf '{"vaults":{"a1":{"path":"%s","open":true}}}\n' "$n" >"$o/obsidian.json"
+echo '{"enabledCssSnippets":["mine"],"theme":"obsidian"}' >"$n/.obsidian/appearance.json"
+echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
+run dark
+grep -q -- '--background-primary: #000000;' "$n/.obsidian/snippets/agros-caelestia.css" &&
+    grep -q -- '--color-accent: #b4c5ff;' "$n/.obsidian/snippets/agros-caelestia.css" ||
+    fail "Obsidian's snippet not the scheme's colours with AMOLED's black: $(cat "$n/.obsidian/snippets/agros-caelestia.css")"
+[[ $(jq -c '[.enabledCssSnippets, .theme]' "$n/.obsidian/appearance.json") == '[["mine","agros-caelestia"],"obsidian"]' ]] ||
+    fail "Obsidian's snippet not turned on beside yours: $(cat "$n/.obsidian/appearance.json")"
+echo '{"enabledCssSnippets":["mine"]}' >"$n/.obsidian/appearance.json"
+echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
+run dark
+grep -q -- '--background-primary: #0d0e12;' "$n/.obsidian/snippets/agros-caelestia.css" ||
+    fail "AMOLED off, Obsidian's snippet not the scheme's own colours"
+[[ $(jq -c .enabledCssSnippets "$n/.obsidian/appearance.json") == '["mine"]' ]] || fail "Obsidian's snippet you turned off, turned on again"
 echo "ok amoled-apps"
