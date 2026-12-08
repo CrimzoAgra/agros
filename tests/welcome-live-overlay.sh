@@ -11,7 +11,7 @@ set -euo pipefail
 h=$t/home sb=$t/bin; mkdir -p "$h/.local/bin" "$h/.config/quickshell/caelestia" "$h/.local/state/agros" "$sb"
 touch "$h/.local/state/agros/wallpaper-set"
 # (beside it: the programs it runs are the ones beside itself; the overlay's build stubbed, its --running the real one)
-cp -r "$here/.local/bin/." "$h/.local/bin/"
+cp -R "$here/.local/bin/." "$h/.local/bin/"
 mv "$h/.local/bin/caelestia-overlay" "$h/.local/bin/caelestia-overlay.real"
 printf '#!/bin/sh\n[ "$1" = --running ] && exec "$0.real" --running\necho built >>"%s"\n' "$t/calls" >"$h/.local/bin/caelestia-overlay"
 # (qs list's own format; the file says where the running one is from: the overlay, or Caelestia's own in /etc/xdg)

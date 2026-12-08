@@ -27,7 +27,7 @@ done
 
 # Caelestia's own modules the config reads (its variables and colour scheme), as small as they come
 mkdir -p "$t/home/.config/hypr/scheme" "$t/home/.config/dots" "$t/home/.local/state" "$t/home/.local/bin"
-cp -r "$here/.config/caelestia" "$t/home/.config/"
+cp -R "$here/.config/caelestia" "$t/home/.config/"
 cat >"$t/home/.config/hypr/variables.lua" <<'L'
 return { kbGoToWs = "SUPER", gestureFingers = 3, windowGapsOut = 10, windowBorderSize = 1, windowOpacity = 0.95,
          kbMoveWinToWs = "SUPER + ALT", kbMoveWinToWsSilent = "SUPER + SHIFT", kbGoToWsGroup = "CTRL + SUPER",

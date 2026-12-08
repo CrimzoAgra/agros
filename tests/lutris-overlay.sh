@@ -11,7 +11,7 @@ mkdir -p "$t/.local/share" "$t/bin"
 settings() { mkdir -p "$t/.config/dots"; if (($#)); then echo "{\"lutris.$1\": false}"; else echo "{}"; fi >"$t/.config/dots/settings.json"; }
 settings
 printf '#!/bin/sh\ncat %s/.config/dots/settings.json\n' "$t" >"$t/bin/dots-settings"; chmod +x "$t/bin/dots-settings"
-cp -r "$here/.local/share/lutris-overlay" "$t/.local/share/"
+cp -R "$here/.local/share/lutris-overlay" "$t/.local/share/"
 printf '#!/bin/sh\necho "$*" >>%s/notified\n' "$t" >"$t/bin/notify-send"; chmod +x "$t/bin/notify-send"
 # (its warnings, dots-warn's, in the foreground: said before the checks below look)
 printf '#!/bin/sh\n[ "$1" = -f ] && shift\nexec "$@"\n' >"$t/bin/setsid"; chmod +x "$t/bin/setsid"
@@ -321,7 +321,7 @@ rm -f "$t/notified"; cp "$t/sections.orig" "$t/.local/share/lutris-overlay/secti
 # The start-up checks' call renamed in an update (startup_once's end): the build fails, the rest of the file not taken
 # into the once-only block
 src=$(python3 -Ic 'import sysconfig; print(sysconfig.get_path("purelib"))')/lutris
-cp -r "$src" "$t/src" && sed -i '/^        run_all_checks(/d' "$t/src/gui/application.py"
+cp -R "$src" "$t/src" && sed -i '/^        run_all_checks(/d' "$t/src/gui/application.py"
 mkdir "$t/root" && cp -as "$t/src" "$t/root/lutris"
 out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 -I "$t/.local/share/lutris-overlay/patch.py" "$t/src" "$t/root" 2>&1) &&
     fail "a start-up block with no run_all_checks was patched"

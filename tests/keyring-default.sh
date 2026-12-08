@@ -86,7 +86,7 @@ nort() { ( unset XDG_RUNTIME_DIR; export AGROS_RUN_USER=$t/run TMPDIR=$t/tmp; ch
 mkdir -m700 "$t/run/$uid"
 [[ $(nort) == "$moved" && -f $t/run/$uid/keyring-default.lock ]] || fail "no XDG_RUNTIME_DIR: the lock not in /run/user/<uid>"
 # ...that folder's name taken by a link (another account's, made first): not written through, run all the same
-rm -rf "$t/run/$uid" "$t/tmp/keyring-default-$uid"
+rm -rf "${t:?}/run/$uid" "$t/tmp/keyring-default-$uid"
 ln -s "$t/elsewhere" "$t/tmp/keyring-default-$uid"
 [[ $(nort) == "$moved" ]] || fail "its folder's name taken: not run: $(nort)"
 [[ -z $(ls -A "$t/elsewhere") ]] || fail "the lock written through a link in TMPDIR: $(ls -A "$t/elsewhere")"

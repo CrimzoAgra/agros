@@ -10,10 +10,10 @@ mkdir -p "$r/x86_64"
 for f in a-1-1-any.pkg.tar.zst a-1-1-any.pkg.tar.zst.sig agros.db 'odd name-1-1-any.pkg.tar.zst'; do echo "$f" >"$r/x86_64/$f"; done
 sums=$("$here/ci/sums.sh" "$r") || fail "no sums made"
 [[ $(grep -c . <<<"$sums") == 4 && $sums == *" ./x86_64/odd name-1-1-any.pkg.tar.zst"* ]] || fail "not every file's sum: $sums"
-cp -r "$r" "$t/good"
+cp -R "$r" "$t/good"
 o=$("$here/ci/sums.sh" "$r" "$sums" 2>&1) || fail "the release as the release job made it refused: $o"
 for c in changed added hidden gone link nosums; do
-    rm -rf "$r" && cp -r "$t/good" "$r"
+    rm -rf "$r" && cp -R "$t/good" "$r"
     s=$sums
     case $c in
         changed) echo planted >"$r/x86_64/a-1-1-any.pkg.tar.zst" ;;

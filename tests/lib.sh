@@ -67,7 +67,7 @@ caelestia_dots() {
     [[ -n $sha ]] || return 1
     for d in /tmp/dots "$_test_cache/dots-$sha"; do
         if [[ $(git -C "$d" rev-parse HEAD 2>/dev/null) == "$sha"* ]]; then
-            cp -r "$d" "$t/dots"
+            cp -R "$d" "$t/dots"
             return 0
         fi
     done
@@ -76,5 +76,5 @@ caelestia_dots() {
         rm -rf "${t:?}/dots"
         return 1
     fi
-    { mkdir -p "$_test_cache" && rm -rf "${_test_cache:?}/dots-$sha" && cp -r "$t/dots" "$_test_cache/dots-$sha"; } 2>/dev/null || true
+    { mkdir -p "$_test_cache" && rm -rf "${_test_cache:?}/dots-$sha" && cp -R "$t/dots" "$_test_cache/dots-$sha"; } 2>/dev/null || true
 }

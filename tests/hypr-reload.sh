@@ -49,7 +49,7 @@ mkdir -m700 "$t/run/$uid"
 game "/run/user"
 [[ -e $t/run/$uid/hypr-reload-pending ]] || fail "its lock not in /run/user/<uid>: $(ls -la "$t/run/$uid")"
 closed 1 "/run/user"
-rm -rf "$t/run/$uid" "$t/tmp/hypr-reload-$uid"
+rm -rf "${t:?}/run/$uid" "$t/tmp/hypr-reload-$uid"
 
 # Its folder's name in TMPDIR taken by a link, or by a folder anyone can write in: not used, the reload still done
 ln -s "$t/elsewhere" "$t/tmp/hypr-reload-$uid"

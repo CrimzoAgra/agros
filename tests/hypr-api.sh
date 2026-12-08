@@ -150,13 +150,13 @@ done
 # The whole config, loaded by Hyprland (Caelestia's dots fetched at the pinned commit: offline, not checked)
 if caelestia_dots; then
     mkdir -p "$t/home/.config"
-    cp -r "$t/dots/hypr" "$t/home/.config/hypr"
-    cp -r "$here/.config/." "$t/home/.config/"
+    cp -R "$t/dots/hypr" "$t/home/.config/hypr"
+    cp -R "$here/.config/." "$t/home/.config/"
     mkdir -m700 "$t/run"
     out=$(cd "$t" && HOME=$t/home XDG_RUNTIME_DIR=$t/run DOTS_VERIFY_CONFIG=1 \
         timeout 60 Hyprland --verify-config -c "$t/home/.config/hypr/hyprland.lua" 2>&1) || true
     res=$(sed -n '/^======== Config parsing result:/,$p' <<<"$out" | sed '1d;/^$/d')
-    [[ $res == "config ok" ]] || fail "$(Hyprland --version 2>/dev/null | grep -om1 'Hyprland [0-9.]*') doesn't load AgrOS's config: ${res:-$(tail -5 <<<"$out")}"
+    [[ $res == "config ok" ]] || fail "$(grep -om1 'Hyprland [0-9.]*' < <(Hyprland --version 2>/dev/null)) doesn't load AgrOS's config: ${res:-$(tail -5 <<<"$out")}"
 else
     skipped "Caelestia's dots couldn't be fetched: the whole config's load not checked"
 fi

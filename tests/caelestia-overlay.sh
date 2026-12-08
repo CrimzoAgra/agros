@@ -36,7 +36,7 @@ S
 chmod +x "$t/bin/dots-settings"
 # The broken patches below are on purpose: their warnings mustn't reach your desktop
 printf '#!/bin/sh\nexit 0\n' >"$t/bin/notify-send"; chmod +x "$t/bin/notify-send"
-cp -r "$here/.local/share/caelestia-overlay" "$t/.local/share/"
+cp -R "$here/.local/share/caelestia-overlay" "$t/.local/share/"
 dst=$t/.config/quickshell/caelestia skipped=$t/state/caelestia-overlay-skipped
 
 out=$(run) || fail "overlay failed: $(tail -3 <<<"$out")"
@@ -405,7 +405,7 @@ comps=$(grep -cE '^ {8}Component \{$' <<<"$complist")
 # still opens its pages (Wallpaper & style...) where they went; the shortcut recorder over Nexus, and the shell's restart
 # a change needs held until Nexus closes; dots-settings's other pages folded into Nexus's own, without what Nexus sets
 { grep -q 'AgrosHome {}' <<<"$complist" &&
-    [[ $(awk '/readonly property list<var> pages/,/^    \]/' "$n/PageRegistry.qml" | grep -m1 -oE 'label: [^,]+') == 'label: "Home"' ]] &&
+    [[ $(grep -m1 -oE 'label: [^,]+' < <(awk '/readonly property list<var> pages/,/^    \]/' "$n/PageRegistry.qml")) == 'label: "Home"' ]] &&
     grep -q 'AgrosDisplay {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosUpdates {}' "$n/PageCompRegistry.qml" &&
     grep -q 'pageId: "keys"' "$n/PageCompRegistry.qml" &&
     grep -qF 'PageRegistry.pages.findIndex(p => p.icon === ({ appearance: "palette", network: "wifi", bluetooth: "devices_other", audio: "volume_up" })[root.queuedMode])' "$dst/modules/bar/popouts/Wrapper.qml" &&
@@ -907,7 +907,7 @@ rm -rf "$t/one"
 # An update that fits the anchors but changed around them: never patched over the wrong thing. A section put after the
 # weather's "coming soon" card stays (only the card is swapped, not all up to the Units comment), and a new file of the
 # overlay's that Caelestia now has its own of skips that feature (not written over Caelestia's)
-cp -r "$src" "$t/mut-src"
+cp -R "$src" "$t/mut-src"
 sed -i 's|^        // Units$|        // Forecast\n        SectionHeader {\n            text: "agros-test-section"\n        }\n\n&|' \
     "$t/mut-src/modules/nexus/pages/LanguageAndRegion.qml"
 grep -q agros-test-section "$t/mut-src/modules/nexus/pages/LanguageAndRegion.qml" || fail "test setup: the Units comment not found"
@@ -1004,7 +1004,7 @@ grep -q '^Patched' <<<"$(run)" || fail "after --without-changes, the next build 
 
 # Every patch fitting but leaving QML that doesn't parse (a whole shell that wouldn't start): Caelestia as it comes
 if command -v /usr/lib/qt6/bin/qmllint qmllint6 >/dev/null 2>&1; then
-    cp -r "$here/.local/share/caelestia-overlay/." "$t/.local/share/caelestia-overlay/"
+    cp -R "$here/.local/share/caelestia-overlay/." "$t/.local/share/caelestia-overlay/"
     mv "$t/.local/share/caelestia-overlay/patch.py" "$t/.local/share/caelestia-overlay/real_patch.py"
     cat >"$t/.local/share/caelestia-overlay/patch.py" <<'P'
 import pathlib, subprocess, sys
@@ -1025,7 +1025,7 @@ on_main() {
     dirs=$(sed -n 's/^ *foreach(dir \(.*\))$/\1/p' "$t/head-git/CMakeLists.txt")
     [[ -n $dirs ]] || { ahead "Caelestia's main: the folders it installs not found in its CMakeLists.txt"; return 0; }
     mkdir "$t/head-src"
-    for d in $dirs shell.qml; do cp -r "$t/head-git/$d" "$t/head-src/"; done
+    for d in $dirs shell.qml; do cp -R "$t/head-git/$d" "$t/head-src/"; done
     cp -as "$t/head-src" "$t/head-dst"
     # (what doesn't fit said, and the rest checked all the same: that build is what a machine gets once main is out,
     # the features that need a skipped one off with it, and it must still load)

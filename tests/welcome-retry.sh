@@ -11,7 +11,7 @@ for c in qs caelestia hyprctl gsettings notify-send systemctl pacman foot; do
 done
 printf '#!/bin/sh\nexit 1\n' >"$sb/flatpak"                  # (offline)
 # (beside it: the programs it runs are the ones beside itself)
-cp -r "$here/.local/bin/." "$h/.local/bin/"
+cp -R "$here/.local/bin/." "$h/.local/bin/"
 printf '#!/bin/sh\nexit 1\n' >"$h/.local/bin/flatpak-bundle-update"; printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/lutris-library"
 printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/caelestia-overlay"; cp "$h/.local/bin/caelestia-overlay" "$h/.local/bin/caelestia-restart"
 printf '#!/bin/sh\n[ "$1" = --install-extension ] && exit 1\nexit 0\n' >"$sb/codium"  # (offline)

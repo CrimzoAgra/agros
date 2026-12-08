@@ -19,7 +19,7 @@ pkg() {
         "$name" "${name}-virt" "${*:-None}" "$sz" >>"$d/$set.si"
 }
 week1() {
-    rm -f "$d"/*
+    rm -f "${d:?}"/*
     pkg iso hyprland '65.00 MiB' 'aquamarine>=0.9' cairo
     pkg iso aquamarine '1.50 MiB'
     pkg iso cairo '1,536.00 KiB'

@@ -56,12 +56,12 @@ mkdir -p "$t/run"; rm -f "$seen"
 XDG_RUNTIME_DIR=$t/run check
 [[ $(cat "$t/opened" 2>/dev/null) == "true "$'system\tlinux\t6.1-1\t6.2-1' ]] ||
     fail "\"Update now\" didn't hand Settings what the check found: $(cat "$t/opened" 2>/dev/null)"
-rm -f "$t/opened" "$t/run"/*
+rm -f "$t/opened" "${t:?}/run"/*
 XDG_RUNTIME_DIR=$t/run HOME=$t/home XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" --check-now
 for _ in $(seq 50); do [[ -s $t/opened ]] && break; sleep 0.1; done
 [[ $(cat "$t/opened" 2>/dev/null) == "false "$'system\tlinux\t6.1-1\t6.2-1' ]] ||
     fail "the Super menu's check didn't hand Settings what it found: $(cat "$t/opened" 2>/dev/null)"
-rm -rf "$t/opened" "$t/run" "$t/bin/qs"
+rm -rf "$t/opened" "${t:?}/run" "$t/bin/qs"
 # An account that can't sudo (not in wheel): no "Update now" offered (it only failed); the boot's update covers it
 rm -f "$seen"; stub id 'echo users'; stub notify-send 'echo sent >>"'"$t"'/sent"'
 check
@@ -130,7 +130,7 @@ out=$(pw_update) && fail "an update with no password given reported success"
 [[ ! -e $t/paru && $out == *"no password given"* ]] || fail "updated with the dialog cancelled, or not said: $out"
 stub sudo 'exit 0'  # (from here on: sudo asks for none, as with NOPASSWD)
 stub paru 'echo "paru $*" >>"'"$t"'/paru"'
-rm -rf "$t/paru" "$t/given" "$t/asked" "$t/run" "$t/state-pw"
+rm -rf "$t/paru" "$t/given" "$t/asked" "${t:?}/run" "$t/state-pw"
 
 # The update, with no state folder yet: the Qt Quickshell was built for written down the first time, not taken for a
 # new Qt at every run (each one rebuilding Quickshell and Caelestia)

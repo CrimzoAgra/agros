@@ -8,7 +8,7 @@ set -euo pipefail
 vars=$HOME/.config/hypr/variables.lua
 [[ -f $vars ]] || { echo "skip dots-settings-keys (no Caelestia)"; exit 0; }
 mkdir -p "$t/.config/hypr"
-cp -r "$here/.config/caelestia" "$t/.config/"
+cp -R "$here/.config/caelestia" "$t/.config/"
 cp "$vars" "$t/.config/hypr/"
 python3 -I - "$here" "$t" <<'P'
 import importlib.machinery, importlib.util, sys

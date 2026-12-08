@@ -73,7 +73,7 @@ mkdir -p "$tmp/home" "$tmp/config" "$tmp/state" "$tmp/cache" "$tmp/new"
 for e in "$HOME"/.[!.]* "$HOME"/*; do [[ -e $e && ${e##*/} != .config && ${e##*/} != .cache ]] && ln -s "$e" "$tmp/home/"; done
 ln -s "$tmp/config" "$tmp/home/.config"
 for e in "$cfg"/.[!.]* "$cfg"/*; do [[ -e $e && ${e##*/} != hypr ]] && ln -s "$e" "$tmp/config/"; done
-cp -rL "$live" "$tmp/config/hypr" || { echo "Couldn't copy $live (a broken link in it?): nothing changed"; exit 2; }
+cp -RL "$live" "$tmp/config/hypr" || { echo "Couldn't copy $live (a broken link in it?): nothing changed"; exit 2; }
 # under_link <path>: it, or a folder above it up to the config folder's hypr, is a link (yours: a folder kept
 # elsewhere, as stow makes them): Caelestia's version not put there, only said
 under_link() { local p=$1; while [[ $p == "$live" || $p == "$live"/* ]]; do [[ -L $p ]] && return 0; p=${p%/*}; done; return 1; }

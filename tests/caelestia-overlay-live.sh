@@ -15,7 +15,7 @@ touch "$dst/shell.qml"; inode=$(stat -c %i "$dst")
 printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && [ -e "%s" ] && echo "  Config path: %s/shell.qml"\nexit 0\n' "$t/running" "$dst" >"$sb/qs"
 touch "$t/running"
 # (the scripts it runs are the ones beside it: all of them there, caelestia-restart stubbed)
-cp -r "$here/.local/bin/." "$h/.local/bin/"
+cp -R "$here/.local/bin/." "$h/.local/bin/"
 printf '#!/bin/sh\necho "restart $*" >>"%s"\n' "$t/calls" >"$h/.local/bin/caelestia-restart"
 # No game open (Hyprland's windows, game-focus --game-open: $t/game says one is); no user manager (a run handed to it
 # would be your real session's): the detached fallback

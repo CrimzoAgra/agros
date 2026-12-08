@@ -12,7 +12,7 @@ mkdir -p "$t/bin" "$t/aur" "$t/home"
 sed -e "s|/usr/lib/agros/auto-update-aur|$t/auto-update-aur|g" "$here/packages/agros-system/auto-update-aur" >"$t/auto-update-aur"
 chmod +x "$t/auto-update-aur"
 # (AgrOS's fixes for AUR packages beside it, as installed: aur-agros-patch, aur-patches/)
-cp -r "$here/packages/agros-system/aur-agros-patch" "$here/packages/agros-system/aur-patches" "$t/"
+cp -R "$here/packages/agros-system/aur-agros-patch" "$here/packages/agros-system/aur-patches" "$t/"
 stub gpg 'true'
 # makepkg: the source array as it reads it (--printsrcinfo), and the version and sources it fetches (--verifysource,
 # noted)
