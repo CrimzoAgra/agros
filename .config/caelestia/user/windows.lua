@@ -220,24 +220,7 @@ hl.config({ general = { resize_on_border = true, extend_border_grab_area = 6 } }
 -- A left-click bind that lets the click through, raising the clicked window once Hyprland has focused it (it does so
 -- while handling the click, after this bind). Not right away: the active window isn't always the one under the pointer
 -- (just after Alt+Tab, with the pointer still on another window), and that one went to the front instead
--- A window shown over a focused fullscreen game without the focus (an X11 one that moved or resized itself, Steam's:
--- Hyprland raises those over fullscreen, its Window.cpp): the game kept the focus and its hold on the pointer, and no
--- click reached the window. Clicked there, it's picked as with Alt+Tab (the game minimised). Not a pinned one
--- (picture in picture stays over the game)
-local function over_game(game)
-    if not (game and (game.fullscreen or 0) >= 2 and game.workspace and dots.is_game and dots.is_game(game)) then return nil end
-    local p = hl.get_cursor_pos()
-    for _, w in ipairs(p and hl.get_windows() or {}) do
-        if w.address ~= game.address and w.allowed_over_fullscreen and w.visible and not w.pinned
-            and w.workspace and w.workspace.id == game.workspace.id and w.at and w.size
-            and p.x >= w.at.x and p.x < w.at.x + w.size.x and p.y >= w.at.y and p.y < w.at.y + w.size.y then
-            return w
-        end
-    end
-end
 hl.bind("mouse:272", function()
-    local over = over_game(hl.get_active_window())
-    if over then return dots.focus_window(over.address, true) end
     hl.timer(function() raise(hl.get_active_window()) end, { timeout = 1, type = "oneshot" })
 end, { non_consuming = true })
 
