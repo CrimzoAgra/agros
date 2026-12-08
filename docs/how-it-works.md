@@ -751,8 +751,6 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - Super+M minimises: the window stays in the dock, dimmed; clicking it, Alt+Tab or Super+Alt+M brings it back.
     Alt+Tab away from a fullscreen window (a game) minimises it, as on Windows; it comes back fullscreen. So does
     an app opened or focused over a game covering its screen (from the Super menu, the dock, the bar).
-    And a click on a window shown over a fullscreen game without the focus (Steam's, which Hyprland brings to the
-    front as it resizes itself): the game holds the pointer while it has the focus, so the click went to it.
     A game taken out of fullscreen while you were elsewhere (Hyprland does it for a window on its workspace, a game in
     exclusive fullscreen does it itself) is fullscreen again as you go back to it, by hover, a click or Alt+Tab; one
     you make windowed or borderless in its own settings is left as it is (`user/windows.lua`)

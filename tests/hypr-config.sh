@@ -1116,28 +1116,6 @@ check("a pinned window over a fullscreen game: not taken for an app over it", do
 pip.pinned = false
 check("...an unpinned one: is", dots.game_under(pip) == game, true)
 WINDOWS, game.fullscreen = {}, 0
--- A click on a window Hyprland shows over a focused fullscreen game (Steam's, raised as it resized itself, never
--- focused): the game kept the pointer, so the click picks the window as Alt+Tab does. Not one hidden behind the game,
--- nor a click beside the window
-local cursor_pos = hl.get_cursor_pos
-local steam = { address = "0xsteam", class = "steam", title = "Steam", floating = true, fullscreen = 0, pid = -1, tags = {},
-                workspace = ws(1), monitor = SCREENS[1], at = { x = 400, y = 300 }, size = { x = 800, y = 600 },
-                visible = true, allowed_over_fullscreen = true }
-game.address, game.workspace, game.fullscreen, game.monitor = "0xow", ws(1), 2, SCREENS[1]
-local function clicked(x)
-    hl.get_cursor_pos = function() return { x = x, y = 500 } end
-    WINDOWS, ACTIVE, sent = { game, steam }, game, {}
-    game.workspace = ws(1)
-    for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
-    local focused
-    for _, d in ipairs(sent) do if d[1] == "focus" then focused = d[2].window and d[2].window.address end end
-    return game.workspace.name .. " " .. tostring(focused)
-end
-check("a click on a window shown over a fullscreen game: picked, the game minimised", clicked(600), "special:minimised-1 0xsteam")
-check("...a click beside it: the game's", clicked(100), "1 nil")
-steam.allowed_over_fullscreen, steam.visible = false, false
-check("...one hidden behind the game: the game's", clicked(600), "1 nil")
-hl.get_cursor_pos, WINDOWS, ACTIVE, game.fullscreen = cursor_pos, {}, nil, 0
 -- A minimised app brought back over a fullscreen game (the dock, the restore key): the game minimised for it, as for
 -- one focused over it (restore() moved it back first, so the focus on its hidden workspace didn't count)
 local app = { address = "0xback", class = "foot", workspace = ws(-98, "special:minimised-1"), fullscreen = 0, floating = true,
