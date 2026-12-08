@@ -409,11 +409,12 @@ fi
 # checksum under an old rel fails just the same). (7's line counts the pins since they joined the checksum, its
 # installer unchanged: a pin moved on alone had its new build thrown away for the published one, silently)
 if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
-    calamares_rel=7
+    calamares_rel=8
     case $calamares_rel in
         5) calamares_sum=2db12fafcbd8 ;;
         6) calamares_sum=025bcfdf8226 ;;
         7) calamares_sum=4dd603b19be3 ;;
+        8) calamares_sum=6df933dbc961 ;;
     esac
     # CachyOS's recipe as AgrOS last checked it (a commit of CachyOS-PKGBUILDS), and the installer's code at the commit
     # AgrOS last checked on that recipe's branch (calamares_src, for the recipe's #branch=), not their newest: a change of
@@ -421,8 +422,8 @@ if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
     # moved the recipe to the cachyos branch and a new name, cachyos-calamares, unannounced; AgrOS followed once its
     # package list had no handheld group left, as that branch's installer installs every group, platform: or not.)
     # The weekly status (ci/status.sh) says when either has moved on
-    calamares_pkgbuild=5c2ef55475c0a4b6a200582f007999ceeac3dc91
-    calamares_src=6d6b96fc0069de682a2e055a071e4880335155be
+    calamares_pkgbuild=3a5a8b48aec0004aad7c617ec50259c61729fd98
+    calamares_src=2462d7a6124a1989d0d9747f67a0e97376e18f3d
     # (not fetched: its build below finds no folder, and the published one is held)
     { asb git clone -q --no-checkout --depth 1 --filter=blob:none --sparse https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$work/cachyos-pkgbuilds" &&
         (cd "$work/cachyos-pkgbuilds" && asb git fetch -q --depth 1 --filter=blob:none origin "$calamares_pkgbuild" &&
