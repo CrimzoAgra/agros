@@ -10,7 +10,7 @@ h=$t/home sb=$t/bin; mkdir -p "$h/.local/bin" "$sb"
 for c in qs caelestia hyprctl gsettings systemctl pacman flatpak codium librewolf spicetify; do
     printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml\nexit 0\n' >"$sb/$c"
 done
-cp -r "$here/.local/bin/." "$h/.local/bin/"
+cp -R "$here/.local/bin/." "$h/.local/bin/"
 for c in flatpak-bundle-update lutris-library caelestia-overlay caelestia-restart agros-personal; do
     printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/$c"
 done

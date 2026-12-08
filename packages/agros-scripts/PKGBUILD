@@ -31,7 +31,7 @@ package() {
         ln -s "/usr/lib/agros/bin/${f##*/}" "$skel/bin/${f##*/}"
     done
     for d in "${_share[@]}"; do
-        cp -r --no-preserve=ownership ".local/share/$d" "$pkgdir/usr/lib/agros/share/"
+        cp -R --no-preserve=ownership ".local/share/$d" "$pkgdir/usr/lib/agros/share/"
         ln -s "/usr/lib/agros/share/$d" "$skel/share/$d"
     done
     find "$pkgdir/usr/lib/agros" -name __pycache__ -prune -exec rm -rf {} +

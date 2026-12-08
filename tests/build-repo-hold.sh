@@ -102,7 +102,7 @@ grep -qx "app: it didn't build" <<<"$(hold app "it didn't build" >/dev/null; pri
 (hold nosuch "it didn't build" >/dev/null) && fail "a package with none published to keep didn't stop the build"
 # hold_new (the tests found this run's new AUR builds broke them): each new build swapped for the published one, the
 # published files and AgrOS's own left as they are, one never published left out
-rm -f "$out"/*
+rm -f "${out:?}"/*
 cp "$pub/libdeep-1-1-x86_64.pkg.tar.zst"* "$out/"  # (kept as published by the build)
 pkg "$out" libx 3-1 'depend = libdeep'
 pkg "$out" agros-system r9-1
@@ -127,7 +127,7 @@ got=$(cd "$out" && ls ./agros-*.pkg.tar.zst | sed 's|^\./||' | paste -sd' ')
     fail "agros-hyprbars held, not said: ${held[*]}"
 # ...and with AGROS_HOLD_ONLY ("<name>: <why>" lines: the new build that broke the tests, one a new install fails with),
 # only those, AgrOS's own too, each with its why; the other new builds left to go out
-rm -f "$out"/*
+rm -f "${out:?}"/*
 cp "$pub/libdeep-1-1-x86_64.pkg.tar.zst"* "$out/"
 pkg "$out" libx 3-1 'depend = libdeep'
 pkg "$out" built-dep 2-1
@@ -141,7 +141,7 @@ got=$(cd "$out" && ls ./*.pkg.tar.zst | sed 's|^\./||' | paste -sd' ')
 [[ $(printf '%s\n' "${held[@]}" | sort | paste -sd,) == "agros-hyprbars: a new install fails with it,libx: its new build fails lutris" ]] ||
     fail "the ones AGROS_HOLD_ONLY names not said with their why: ${held[*]}"
 # (a published one that can't be fetched, Pages down or its copy not checking out: stopped, not left out of the repo)
-rm -f "$out"/*
+rm -f "${out:?}"/*
 pkg "$out" libx 3-1 'depend = libdeep'
 cp "$pub/libx-2-1-x86_64.pkg.tar.zst" "$t/libx.real" && printf 'x' >>"$pub/libx-2-1-x86_64.pkg.tar.zst"
 (hold_new "broke the tests" >/dev/null) && fail "a published one that couldn't be fetched left out, the rest went on"
@@ -200,7 +200,7 @@ rm -f "$out"/relab-*
 # published alone (what it needs is built or kept itself: one carried over too would sit beside its new build) and
 # installed with no dependency checks, said why; one not held: 1, built; one held with none published: the build stops.
 # And build-repo.sh does so for paru's list, Quickshell and caelestia-shell, before any of them is fetched
-rm -f "$out"/* "$t/calls"
+rm -f "${out:?}"/* "$t/calls"
 mkdir -p "$t/home"
 held_run() {
     (
@@ -272,7 +272,7 @@ unchanged_run() {
         echo "${aur[*]}"
     )
 }
-rm -f "$out"/* "$t/calls"; rm -rf "$t/paru"
+rm -f "${out:?}"/* "$t/calls"; rm -rf "$t/paru"
 o=$(KEEP="keepme noclone" unchanged_run)
 [[ $o == "buildme noclone" ]] || fail "paru's list not cut to the packages that changed: $o"
 grep -qxF "repo-add -q $out/agros.db.tar.gz $out/dep-1-1-x86_64.pkg.tar.zst $out/keepme-1-1-x86_64.pkg.tar.zst" "$t/calls" &&
@@ -281,7 +281,7 @@ grep -qxF "repo-add -q $out/agros.db.tar.gz $out/dep-1-1-x86_64.pkg.tar.zst $out
     fail "a package built here left beside it as published, carried over with a kept one: $(ls "$out")"
 grep -qxF "git clone -q https://aur.archlinux.org/buildme.git $t/paru/buildme" "$t/calls" ||
     fail "not cloned where paru clones: $(cat "$t/calls")"
-rm -f "$out"/* "$t/calls"; rm -rf "$t/paru"
+rm -f "${out:?}"/* "$t/calls"; rm -rf "$t/paru"
 o=$(KEEP='' unchanged_run)
 [[ $o == "keepme buildme noclone" ]] && ! grep -qE '^(repo-add|pacman)' "$t/calls" ||
     fail "nothing kept, yet the list cut or the repo changed: $o / $(cat "$t/calls")"

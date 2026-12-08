@@ -86,7 +86,7 @@ out=$("${outside[@]}" "$here/.local/bin/agros-check" 2>&1) || true
 
 : >"$log"
 # (beside it: the programs it runs are the ones beside itself; the overlay's build stubbed)
-cp -r "$here/.local/bin/." "$HOME/.local/bin/"
+cp -R "$here/.local/bin/." "$HOME/.local/bin/"
 printf '#!/bin/sh\n[ "$1" = --running ] && exit 1\nexit 0\n' >"$HOME/.local/bin/caelestia-overlay"
 "${outside[@]}" bash -c 'source "$HOME/.local/bin/agros-welcome"; caelestia_setup' >/dev/null 2>&1 </dev/null
 grep -q '^caelestia scheme set -n dynamic for first$' "$log" || fail "the colours not set for Hyprland: $(cat "$log")"

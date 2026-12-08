@@ -28,14 +28,14 @@ sums=$(cd "$r" && sha256sum agros-keyring-1-1-any.pkg.tar.zst && sha256sum -b ag
 pkg quickshell-git-1-1-x86_64.pkg.tar.zst quickshell-git x 'provides = quickshell'
 pkg papirus-folders-1-1-any.pkg.tar.zst papirus-folders x $'conflict = papirus-folders-git\n# a comment\npkgdesc = Ünïcode, "quoted" $(not run)' \
     usr/share/libalpm/hooks/papirus-folders.hook
-cp -r "$r" "$t/good"
+cp -R "$r" "$t/good"
 check() { AGROS_OWN_SUMS=${SUMS:-$sums} "$here/ci/own-check.sh" "$r" 2>&1; }
 o=$(check) || fail "AgrOS's own packages as built, and the AUR's listed, refused: $o"
 # (each case on the good repo again)
 qs=quickshell-git-1-1-x86_64.pkg.tar.zst
 for c in changed added renamed unreadable missing planted second misnamed replaces keyrings settings \
     code code-spaced nospace twonames twoversions noversion charset dashname version-charset extra-dash field twopkginfo own-code; do
-    rm -rf "$r" && cp -r "$t/good" "$r"
+    rm -rf "$r" && cp -R "$t/good" "$r"
     case $c in
         changed) pkg agros-keyring-1-1-any.pkg.tar.zst agros-keyring planted ;;
         added) pkg agros-evil-1-1-any.pkg.tar.zst agros-evil ;;
@@ -72,7 +72,7 @@ for c in changed added renamed unreadable missing planted second misnamed replac
     [[ ! -e $t/ran ]] || fail "$c: a .PKGINFO line run"
     SUMS=
 done
-rm -rf "$r" && cp -r "$t/good" "$r"
+rm -rf "$r" && cp -R "$t/good" "$r"
 o=$(AGROS_OWN_SUMS='' "$here/ci/own-check.sh" "$r" 2>&1) && fail "no sums from the agros job: passed"
 
 # A package aur/packages.txt doesn't list (an AUR dependency) passes once the published database, signed, has it

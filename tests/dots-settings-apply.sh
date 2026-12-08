@@ -9,7 +9,7 @@ set -euo pipefail
 home="$t/my home \$(touch $t/injected); x"
 mkdir -p "$home/.local/bin" "$t/bin"
 # (the scripts it runs are the ones beside it: all of them there, the two that would rebuild stubbed)
-cp -r "$here/.local/bin/." "$home/.local/bin/"
+cp -R "$here/.local/bin/." "$home/.local/bin/"
 for s in caelestia-overlay caelestia-restart; do
     printf '#!/bin/sh\necho %s "$@" >>"%s/ran"\n' "$s" "$t" >"$home/.local/bin/$s"
 done

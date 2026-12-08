@@ -27,7 +27,7 @@ mkdb "$t/dbs/cachyos-v3.db" 'mesa=libgbm.so=1-64'
 mkdb "$t/sync/cachyos.db" 'mesa=libgbm.so=1-64'
 mkdb "$t/sync/core.db" 'zlib=libz.so=1-64'
 mkdb "$t/sync/extra.db" 'libplacebo=libplacebo.so=387-64' 'unused=libunused.so=2-64' 'mesa=libgbm.so=2-64'
-cp -r "$t/sync" "$t/sync.before"
+cp -R "$t/sync" "$t/sync.before"
 printf '%s\n' '[options]' 'Architecture = auto' 'SigLevel = Required DatabaseOptional' '' '[cachyos]' \
     'Server = https://mirror.cachyos.org/repo/$arch/$repo' '' '[core]' 'Include = /etc/pacman.d/mirrorlist' '' \
     '[extra]' 'Include = /etc/pacman.d/mirrorlist' '' '[agros]' 'Server = file:///out/x86_64' >"$t/pacman.conf"

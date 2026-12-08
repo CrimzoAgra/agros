@@ -18,7 +18,7 @@ sed -e "s|/var/lib/auto-update|$t/au|g" -e "s|/usr/lib/agros/auto-update-aur|$t/
     -e "s|/usr/lib/agros/bin/|$here/.local/bin/|g" "$here/packages/agros-system/auto-update-aur" >"$t/auto-update-aur"
 chmod +x "$t/auto-update-aur"
 # (AgrOS's fixes for AUR packages beside it, as installed: aur-agros-patch, aur-patches/)
-cp -r "$here/packages/agros-system/aur-agros-patch" "$here/packages/agros-system/aur-patches" "$t/"
+cp -R "$here/packages/agros-system/aur-agros-patch" "$here/packages/agros-system/aur-patches" "$t/"
 # agros-each-user: --as runs the command (noted); the build account: this user here (agros-aur on the system; the
 # users agros-each-user lists aren't asked for)
 # shellcheck disable=SC2016  # (expanded by the stand-ins)
