@@ -6,6 +6,8 @@
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
+# (not CI's record of flaky tests: the fake clash-a/b below, retried alone by design, were counted there as flaky)
+unset AGROS_FLAKY
 mkdir "$t/tests"
 cp "$here/tests/run.sh" "$here/tests/lib.sh" "$t/tests/"
 printf '#!/bin/sh\necho "skip whole (no such thing here)"\n' >"$t/tests/whole.sh"
