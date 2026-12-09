@@ -894,7 +894,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed) puts it in every installed game's Steam
   launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
   command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
-  Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves
+  Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves.
+  And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
+  Play for every game not set otherwise) on the newest GE-Proton in `compatibilitytools.d`: its Vulkan layer
+  (`WINE_WAYLAND_STEAM_OVERLAY_LAYER`, which GE-Proton sets itself with the Wayland driver and Steam's overlay
+  loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
+  X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
+  (Shift+Tab, in-game purchases). Only while the default is CachyOS's Proton, none, or the one it set last
+  (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
@@ -1564,7 +1571,8 @@ brings each change; nothing to run by hand).
   - **Proton builds** (yours, as you) where Steam and Lutris look for them: Steam's `compatibilitytools.d` and Lutris's
     Wine runners (`$XDG_DATA_HOME/lutris/runners/wine`, or `lutris.conf`'s `runner_dir` when named in full: a relative
     one is skipped, as what's removed must be inside it). For each family there
-    (GE-Proton from GloriousEggroll's GitHub releases, dwproton from Dawn Winery's at dawn.wine), its newest release
+    (GE-Proton from GloriousEggroll's GitHub releases, dwproton from Dawn Winery's at dawn.wine; and GE-Proton in
+    Steam's always, once Steam has run, installed if missing: `game-hdr` puts Steam's default on it), its newest release
     beside the old ones (which release a folder is: its `version` file, else its name), checked against the release's
     `.sha512sum` (none, or not matching: not installed), unpacked in a hidden folder there and moved in whole, marked
     as this one's (`.agros-installed` in it). An old one is removed only when this installed it (one you or Lutris

@@ -13,10 +13,16 @@
                          game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without)
   game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
                          starting Steam), beside nvidia-shader-fix's; Lutris's command prefix when there are no Lutris
-                         system settings yet (yours stay)
+                         system settings yet (yours stay). And Steam's default Proton (Steam Play's, for every game
+                         not set otherwise) kept on the newest GE-Proton installed, with games.hdr on: its Vulkan layer
+                         gives Steam's overlay (Shift+Tab, in-game purchases) the mouse and keyboard under Proton's
+                         Wayland driver, which CachyOS's Proton leaves without any. Only while the default is CachyOS's
+                         Proton, none, or the one this set last (~/.local/state/agros/steam-default-proton): one you
+                         picked stays, and so does a game's own
 """
 import glob
 import importlib.machinery
+import re
 import importlib.util
 import json
 import os
@@ -28,6 +34,7 @@ SELF = f"{HOME}/.local/bin/game-hdr"
 HERE = os.path.dirname(os.path.realpath(__file__))
 SETTINGS = os.environ.get("DOTS_SETTINGS_FILE", f"{HOME}/.config/dots/settings.json")
 HDR_ENV = {"PROTON_ENABLE_WAYLAND": "1", "PROTON_ENABLE_HDR": "1", "DXVK_HDR": "1"}
+DEFAULT_SET = f"{HOME}/.local/state/agros/steam-default-proton"
 
 
 def load(name):
@@ -77,8 +84,60 @@ def env_for(cmd: list[str], env: dict) -> dict:
     return {**env, **HDR_ENV}
 
 
+def default_proton(root: str) -> None:
+    """Steam's default Proton on the newest GE-Proton in its compatibilitytools.d (see --install)"""
+    names = []
+    for vdf in glob.glob(f"{glob.escape(root)}/compatibilitytools.d/GE-Proton*/compatibilitytool.vdf"):
+        try:
+            m = re.search(r'"compat_tools"\s*\{\s*"([^"]+)"', open(vdf, encoding="utf-8", errors="replace").read())
+        except OSError:
+            continue
+        if m:
+            names.append(m.group(1))
+    if not names:
+        return
+    newest = max(names, key=lambda n: [int(x) for x in re.findall(r"\d+", n)])
+    conf = f"{root}/config/config.vdf"
+    try:
+        text = open(conf, encoding="utf-8").read()
+    except OSError:
+        return
+    # (Steam's own layout: a tab per level, as it always writes it. No mapping block: Steam Play never set, left so)
+    block = re.search(r'^(\t+)"CompatToolMapping"\n\1\{\n(.*?)^\1\}\n', text, re.M | re.S)
+    if not block:
+        return
+    ind = block.group(1) + "\t"
+    entry = re.search(rf'^{ind}"0"\n{ind}\{{\n(.*?)^{ind}\}}\n', block.group(2), re.M | re.S)
+    name = entry and re.search(rf'^{ind}\t"name"\t\t"([^"]*)"', entry.group(1), re.M)
+    current = name.group(1) if name else ""
+    try:
+        ours = open(DEFAULT_SET).read().strip()
+    except OSError:
+        ours = ""
+    if current == newest or (current and not current.startswith("proton-cachyos") and current != ours):
+        return
+    if name:
+        start = block.start(2) + entry.start(1) + name.start(1)
+        new = text[:start] + newest + text[start + len(current):]
+    else:
+        add = (f'{ind}"0"\n{ind}{{\n{ind}\t"name"\t\t"{newest}"\n{ind}\t"config"\t\t""\n'
+               f'{ind}\t"priority"\t\t"75"\n{ind}}}\n')
+        new = text[:block.start(2)] + add + text[block.start(2):] if not entry else text
+    if new == text:
+        return
+    with open(conf + ".tmp", "w", encoding="utf-8") as f:
+        f.write(new)
+    os.replace(conf + ".tmp", conf)
+    os.makedirs(os.path.dirname(DEFAULT_SET), exist_ok=True)
+    with open(DEFAULT_SET, "w") as f:
+        f.write(newest + "\n")
+    print(f"game-hdr: Steam's default Proton is now {newest} (was {current or 'none'})")
+
+
 def install() -> None:
     fix, steam = load("nvidia-shader-fix"), load("steam-installed-games")
+    if steam.SYSTEM and wanted():
+        default_proton(steam.SYSTEM)
     # (any manifest, Steam's tools left out: one still downloading gets it too)
     games = [appid for appid, _, _ in steam.games() if appid] if steam.SYSTEM else []
     for conf in glob.glob(f"{glob.escape(steam.SYSTEM)}/userdata/*/config/localconfig.vdf") if games else []:

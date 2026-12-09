@@ -141,8 +141,9 @@ stub notify-send 'true'
 sed -i 's/"name"\t\t"GE-Proton11-6"/"name"\t\t"x"/; s/proton_experimental/GE-Proton11-6/' "$t/steam/config/config.vdf"
 run proton >/dev/null
 [[ -d $tools/GE-Proton11-6 ]] || fail "the Proton Steam's default uses removed"
-# No Proton family there: nothing looked up
-rm -rf "$tools"/GE-*
+# No Proton family there, and a Steam never run (no config: GE-Proton is kept in one that has, see the end): nothing
+# looked up. (Lutris's places on their own from here)
+rm -rf "$tools"/GE-* "$t/steam/config"
 stub curl 'echo "curl $*" >>'"$t"'/curl; exit 22'
 run --list >/dev/null; run proton >/dev/null
 [[ ! -e $t/curl ]] || fail "a Proton family looked up with none installed"
@@ -341,4 +342,21 @@ for s in 'exit 109' 'exit 0'; do
 done
 rm "$t/bin/quickshell"
 ! run --qt-mismatch && [[ -z $(run --runtime-target </dev/null) ]] || fail "no Quickshell taken for a mismatch"
+# GE-Proton in a Steam that has none yet (a new install): listed and installed once Steam has run (its config there,
+# where game-hdr puts its default Proton on it), not before
+fresh=$t/steam-fresh
+mkdir -p "$fresh"
+# shellcheck disable=SC2016  # (expanded by the stand-in)
+stub curl 'o=; for a; do [ "$prev" = -o ] && o=$a; prev=$a; done; u=${@: -1}
+case $u in */proton-ge-custom/releases/latest) f='"$t"'/srv/ge.json ;; */releases/latest) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
+[ -f "$f" ] || exit 22; if [ -n "$o" ]; then cp "$f" "$o"; else cat "$f"; fi'
+out=$(HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$fresh "$here/.local/bin/update-kinds" --list | grep GE-Proton || true)
+[[ -z $out ]] || fail "GE-Proton listed for a Steam never run: $out"
+mkdir -p "$fresh/config"
+out=$(HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$fresh "$here/.local/bin/update-kinds" --list | grep GE-Proton || true)
+[[ $out == $'proton\tGE-Proton\t\tGE-Proton11-12' ]] || fail "GE-Proton not listed for a Steam without it: $out"
+out=$(HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$fresh "$here/.local/bin/update-kinds" proton 2>&1) ||
+    fail "GE-Proton's install into a Steam without it failed: $out"
+[[ $(cat "$fresh/compatibilitytools.d/GE-Proton11-12-x86_64/version" 2>/dev/null) == GE-Proton11-12 ]] ||
+    fail "GE-Proton not installed into a Steam without it: $out"
 echo "ok update-kinds"

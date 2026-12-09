@@ -78,4 +78,34 @@ grep -qxF "  prefix_command: $me" "$home/.local/share/lutris/system.yml" || fail
 echo 'system: {}' >"$home/.local/share/lutris/system.yml"
 HOME=$home python3 "$here/.local/bin/game-hdr" --install
 [[ $(cat "$home/.local/share/lutris/system.yml") == 'system: {}' ]] || fail "your Lutris system settings written over"
+# Steam's default Proton: the newest GE-Proton, over CachyOS's; moved on to a newer GE it set; a default you picked
+# kept; a game's own mapping untouched
+tools=$steam/compatibilitytools.d
+for v in GE-Proton11-9 GE-Proton11-12; do
+    mkdir -p "$tools/$v-x86_64"
+    printf '"compatibilitytools"\n{\n\t"compat_tools"\n\t{\n\t\t"%s-x86_64" // Internal name\n\t\t{\n\t\t}\n\t}\n}\n' "$v" \
+        >"$tools/$v-x86_64/compatibilitytool.vdf"
+done
+cv=$steam/config/config.vdf
+mkdir -p "${cv%/*}"
+mapping() {  # mapping <default's name>: a config.vdf with Steam Play's default and a game's own
+    printf '"InstallConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"CompatToolMapping"\n\t\t\t\t{\n\t\t\t\t\t"0"\n\t\t\t\t\t{\n\t\t\t\t\t\t"name"\t\t"%s"\n\t\t\t\t\t\t"config"\t\t""\n\t\t\t\t\t\t"priority"\t\t"75"\n\t\t\t\t\t}\n\t\t\t\t\t"100"\n\t\t\t\t\t{\n\t\t\t\t\t\t"name"\t\t"proton_9"\n\t\t\t\t\t\t"config"\t\t""\n\t\t\t\t\t\t"priority"\t\t"250"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' "$1" >"$cv"
+}
+default() { sed -n '/^\t\t\t\t\t"0"$/,/^\t\t\t\t\t}$/s/^\t\t\t\t\t\t"name"\t\t"\(.*\)"$/\1/p' "$cv"; }
+mapping proton-cachyos-slr
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+[[ $(default) == GE-Proton11-12-x86_64 ]] || fail "Steam's default not moved to the newest GE-Proton: $(default)"
+grep -q '"name"		"proton_9"' "$cv" || fail "a game's own Proton changed"
+mkdir -p "$tools/GE-Proton11-17-x86_64"
+sed 's/11-9/11-17/' "$tools/GE-Proton11-9-x86_64/compatibilitytool.vdf" >"$tools/GE-Proton11-17-x86_64/compatibilitytool.vdf"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+[[ $(default) == GE-Proton11-17-x86_64 ]] || fail "the default it set not moved on to a newer GE-Proton: $(default)"
+mapping proton_experimental
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+[[ $(default) == proton_experimental ]] || fail "a default you picked changed: $(default)"
+mapping proton-cachyos-slr
+echo '{"games.hdr": false}' >"$home/.config/dots/settings.json"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+[[ $(default) == proton-cachyos-slr ]] || fail "games.hdr off, Steam's default changed anyway"
+rm "$home/.config/dots/settings.json"
 echo "ok game-hdr"
