@@ -45,8 +45,10 @@ from where your PC finds you on the network. To set your location or the colours
 ## Screens
 
 Every screen runs at its own resolution and its fastest refresh rate, without you doing anything. To change that, use
-the **Display** page of Settings. Leave a screen's position empty to have it to the right of the others; don't
-place one left of or above another at 0x0, as Proton games then aim the mouse somewhere else than the pointer.
+the **Display** page of Settings. To arrange your screens, drag them into place in the picture at the top of the
+page, as on Windows: one to the left of or above another is fine, AgrOS moves the whole layout so none ends up at
+negative coordinates (where Proton games aim the mouse somewhere else than the pointer). A screen you haven't placed
+goes to the right of the others.
 
 ### HDR
 
