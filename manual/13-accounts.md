@@ -32,13 +32,11 @@ No stick? `agros-personal` opens each app for you to sign in instead.
 
 ## Another person on this PC
 
-Each person gets an account of their own, with their own desktop, settings, apps' logins and pen drive. There's no
-settings page for it yet: in a terminal, as the administrator (the account made in the installer), run
-
-```bash
-sudo useradd -m -G wheel <name>   # an administrator; leave out "-G wheel" for an account that can't change the system
-sudo passwd <name>
-```
+Each person gets an account of their own, with their own desktop, settings, apps' logins and pen drive. To add one,
+open **Settings → People**, type their login name (lowercase, like `anna`) in **Add a person** and press Enter: a
+window asks whether they're an administrator (who can install updates and apps and change the whole PC) and for their
+password. The same page makes someone an administrator or not, and removes an account (with its files: you type
+their name to confirm).
 
 The login screen then lists both accounts: click the person button next to the session's to pick one. The new
 account's first login runs AgrOS Welcome for it, as yours did. Updates are the whole computer's: they happen at boot

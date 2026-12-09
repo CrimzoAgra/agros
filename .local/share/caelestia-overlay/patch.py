@@ -751,6 +751,7 @@ def nexus_pages():
               ("        // System\n", True, [("Mouse & keyboard", "mouse", "Pointer, touchpad, keyboard layout", "connectivity", "input")]),
               ("        // Shell\n", True, [("Features", "auto_awesome", "Games, Lutris, the shell's extras", "system", "features"),
                                           ("Startup", "rocket_launch", "Apps started at login", "system", "startup"),
+                                          ("People", "group", "The accounts on this PC, administrators", "system", "users"),
                                           # (Caelestia's options no other page has: the old Settings app's "All Caelestia
                                           # options", less the ones shown elsewhere)
                                           ("Advanced", "tune", "Every other option of the shell's", "system", """AgrosPage {
@@ -783,12 +784,12 @@ def nexus_pages():
              ("look", "Look & feel", ["palette", "select_window", "dock_to_bottom"]),
              ("devices", "Devices", ["monitor", "volume_up", "mouse", "devices_other", "wifi"]),
              ("apps", "Apps & shortcuts", ["apps", "rocket_launch", "keyboard"]),
-             ("system", "System", ["update", "auto_awesome", "build", "globe", "tune", "info"])]
+             ("system", "System", ["update", "auto_awesome", "build", "globe", "group", "tune", "info"])]
     # (Nexus's Plugins page: a placeholder, nothing on it yet: left out until Caelestia fills it)
     drop = {"extension"}
     agros = {"palette": ["look", "panels"], "dock_to_bottom": ["panels", "bar", "launcher", "session"], "build": ["notifs", "region"],
              "monitor": ["screens"], "mouse": ["input"], "auto_awesome": ["features"], "rocket_launch": ["startup"],
-             "select_window": ["windows"], "keyboard": ["keys"], "tune": ["caelestia"]}
+             "select_window": ["windows"], "keyboard": ["keys"], "tune": ["caelestia"], "group": ["users"]}
 
     def items(text, head):
         """The list at head ("readonly property list<var> pages: ["): where its items start and end, and each item

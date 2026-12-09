@@ -279,7 +279,7 @@
           ]
         },
         {
-          "title": "Night light (from the next login)",
+          "title": "Night light",
           "settings": [
             {
               "key": "nightlight",
@@ -1181,6 +1181,17 @@
             }
           ],
           "from": "autostart"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "title": "People",
+      "icon": "group",
+      "groups": [
+        {
+          "title": "People on this PC",
+          "from": "users"
         }
       ]
     },
