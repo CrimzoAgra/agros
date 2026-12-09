@@ -34,8 +34,9 @@ the weather's town, hover the town name on the weather panel, click the pencil, 
 
 ## Wallpaper and colours
 
-Open the app menu and type `>wallpaper` (the `>` starts a command), or use Caelestia's dashboard. Colours across the
-desktop, Discord and Spotify follow the wallpaper.
+Open **Settings → Look & feel → Wallpaper & style** and click a picture, or right-click a picture in Thunar and pick
+**Set as wallpaper**. Colours across the desktop and the apps (Discord, Spotify, VSCodium, LibreWolf...) follow the
+wallpaper; the same page sets light, dark or AMOLED black. (Typing `>wallpaper` in the app menu works too.)
 
 ## Lock screen
 
