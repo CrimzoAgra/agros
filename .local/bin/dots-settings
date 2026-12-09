@@ -706,8 +706,9 @@ def screens_groups():
             {"key": f"screens.{d}.position", "label": "Position", "type": "text", "default": "", "apply": "hypr",
              "placeholder": "Automatic", "pattern": r"(\d+x\d+)?", "format": "whole pixels as WxH, like 1920x0",
              "description": "Its top left corner, in pixels at its scale: 1920x0 is to the right of a 1920-wide screen at"
-                            " 0x0. Empty: to the right of the others. Not left of or above 0x0: Proton games then aim"
-                            " the mouse somewhere else than the pointer."},
+                            " 0x0. Empty: to the right of the others. To put one left of or above another, drag them in"
+                            " the arrangement above instead: it keeps every screen at 0x0 or right of and below it"
+                            " (Proton games aim the mouse elsewhere past it)."},
         ]})
         # Its HDR settings, an option of its own among the screen's ("sub": the row "HDR", which opens them under it):
         # only where the screen takes it (HDR set on one that doesn't shows wrong colours). The desktop's brightness a
