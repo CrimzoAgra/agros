@@ -20,7 +20,8 @@ When it's done, a notification offers two things:
   your browser profile...). No pen drive? It opens each app for you to sign in instead. See
   [Your accounts](13-accounts.md).
 - **Hardware apps**: installs the apps for the devices you have plugged in: Razer, Logitech, Moza
-  wheels, drawing tablets. It also installs VMware Workstation. Only an administrator's account is offered it.
+  wheels, drawing tablets. It then asks whether you want VMware Workstation too (for virtual machines; no unless you
+  say yes, and `agros-welcome --vmware` installs it later). Only an administrator's account is offered it.
 
 Missed the notification? Left unanswered, or if what you picked didn't finish (the password prompt closed, no
 network), it comes back at your next login; or run `agros-personal` (accounts) or `agros-welcome --system` (hardware

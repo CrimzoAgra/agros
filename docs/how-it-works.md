@@ -37,8 +37,9 @@ Laptop settings and lighting are in a separate repo: **legion-control-linux**.
 
 The same notification offers *Hardware apps* (`agros-welcome --system`). It installs the apps for
 the hardware that's plugged in: Boxflat (Moza), OpenRazer + Polychromatic (Razer), Solaar (Logitech),
-OpenTabletDriver (tablets), the Legion's camera switch and, with an NVIDIA card, `agros-nvidia`. It also builds VMware
-Workstation from the AUR, because its license forbids passing it on.
+OpenTabletDriver (tablets), the Legion's camera switch and, with an NVIDIA card, `agros-nvidia`. It then asks whether
+to build VMware Workstation from the AUR too (its license forbids passing it on; no by default, no question without a
+terminal); `agros-welcome --vmware` builds it alone later.
 
 Before reinstalling, put this PC's accounts on the pen drive: `agros-personal --save` (encrypted with a passphrase
 you pick; never in the repo).
@@ -193,7 +194,7 @@ With the Windows ones they replace in brackets:
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
   keys see it)
-- VMware Workstation (`agros-welcome --system`: the AUR package, its installer from a copy on archive.org, as Broadcom
+- VMware Workstation (`agros-welcome --vmware`, or a yes to `--system`'s question: the AUR package, its installer from a copy on archive.org, as Broadcom
   gives it only to signed-in users; checked against the package's checksum)
 - HP Deskjet 1050 J410: HP's Linux driver (HPLIP), printing and scanning; add the printer in Print Settings once it's
   plugged in, scan with Document Scanner
