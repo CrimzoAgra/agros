@@ -24,6 +24,18 @@ aur_clone() {
     echo "!! $1: its AUR build files couldn't be fetched, three tries"
     return 1
 }
+# src_fetch <name> <dir>: the sources its build files in <dir> name, downloaded and checked, not built (makepkg
+# --verifysource), tried again a minute later, three times, as aur_clone (Quickshell's own git server answered a 502 on
+# 2026-12-08, and the hold said AgrOS's patch didn't build): one that still fails said as that
+src_fetch() {
+    local i
+    for i in 1 2 3; do
+        (cd "$2" && asb makepkg --verifysource --noconfirm) && return 0
+        ((i == 3)) || sleep "${AGROS_RETRY_WAIT:-60}"
+    done
+    echo "!! $1: its sources couldn't be downloaded, three tries"
+    return 1
+}
 # The published database, read once; field <desc> <NAME>: a field of a package's entry in it
 pubdb=$work/pubdb
 field() { awk -v f="%$2%" '$0 == f { on = 1; next } /^%/ { on = 0 } on && NF' "$1"; }

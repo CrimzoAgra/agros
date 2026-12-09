@@ -123,7 +123,9 @@ added by `aur-agros-patch`, its pkgrel a `.<rel>` above the AUR's, raised when w
 own packages are). Without it, a window that closed while Quickshell was asking Hyprland for the window list came back
 from the late answer and stayed listed for good (a game quit, its icon left in the dock). The boot's rebuild on a new Qt
 (`auto-update-aur`) adds the same fix, and a patch that no longer applies fails the build rather than going out without
-it. CachyOS's installer is built there too: `cachyos-calamares` rebuilt with AgrOS's changes (the live ISO installs it
+it. Its AUR build files, then its own sources (Quickshell's git server, `makepkg --verifysource`), are fetched before
+the build, each tried three times a minute apart; one still failing holds it saying which, not that the fix failed.
+CachyOS's installer is built there too: `cachyos-calamares` rebuilt with AgrOS's changes (the live ISO installs it
 from `[agros]`; among them, an EFI partition already on the disk checked against the minimum size, agros-iso's 64 MB,
 not the 512 MB a new one gets, so it installs beside Windows' 100 MB one): its version is CachyOS's with a `.N` after
 the pkgrel (`calamares_rel` in `ci/build-repo.sh`), raised with any change to AgrOS's changes or to the pins below,
