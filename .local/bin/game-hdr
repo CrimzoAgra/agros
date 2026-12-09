@@ -8,7 +8,9 @@
                          a game whose own launch options set either already (PROTON_ENABLE_HDR=0 keeps one in SDR),
                          Steam itself (Lutris's Steam runner: its games get this from their own launch options, and
                          Steam's environment would reach every game it starts), and all of it with Settings' "HDR for
-                         games on an HDR screen" (games.hdr) off
+                         games on an HDR screen" (games.hdr) off. And MangoHud (MANGOHUD=1: its FPS and temperatures over
+                         the game) in every game with Settings' "MangoHud in every game" (games.mangohud) on, unless the
+                         game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without)
   game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
                          starting Steam), beside nvidia-shader-fix's; Lutris's command prefix when there are no Lutris
                          system settings yet (yours stay)
@@ -37,11 +39,16 @@ def load(name):
     return module
 
 
-def wanted() -> bool:
+def setting(key: str, default: bool) -> bool:
     try:
-        return json.load(open(SETTINGS)).get("games.hdr", True) is not False
+        value = json.load(open(SETTINGS)).get(key, default)
     except (OSError, ValueError, AttributeError):
-        return True
+        return default
+    return value if isinstance(value, bool) else default
+
+
+def wanted() -> bool:
+    return setting("games.hdr", True)
 
 
 def focused_screen() -> str | None:
@@ -58,7 +65,11 @@ def steam_itself(cmd: list[str]) -> bool:
 
 def env_for(cmd: list[str], env: dict) -> dict:
     """The environment the game starts with"""
-    if not wanted() or steam_itself(cmd) or any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")):
+    if steam_itself(cmd):
+        return env
+    if "MANGOHUD" not in env and setting("games.mangohud", False):
+        env = {**env, "MANGOHUD": "1"}
+    if not wanted() or any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")):
         return env
     screen = focused_screen()
     if not screen or not load("dots-settings").supports_hdr(screen):

@@ -20,7 +20,9 @@ def walk(o):
             walk(v)
 walk(json.load(open(sys.argv[1])))
 assert "look.amoled" in found and "games.hdr" in found, f"keys not found: {sorted(found)}"
-off = [k for k, d in found.items() if d is not True]
+# (the ones read the other way, off unless it says on: off by default, as the scripts read them)
+off_unless_on = {"games.mangohud"}
+off = [k for k, d in found.items() if d is not (k not in off_unless_on)]
 assert not off, f"not on by default: {off}"
 P
 echo "ok settings-on-defaults"
