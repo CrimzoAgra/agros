@@ -38,6 +38,29 @@ snapper_limits() {
     mkdir -p "${_snapper_done%/*}" && : >"$_snapper_done"
 }
 
+# Windows on this PC (its boot manager on the EFI partition AgrOS shares with it): the hardware clock kept in local time,
+# as Windows keeps it, once (its note: yours after, `timedatectl set-local-rtc 0` stays; removal leaves it, Windows still
+# being there). In UTC, as Linux keeps it, each system moved the other's clock by the time zone at every switch. In the
+# installer (its package step, before its own hwclock step) /etc/adjtime is enough: that step writes the clock by it; on
+# a running system the clock is written from the system's time now
+_rtc_done=$_r/var/lib/agros/rtc-local
+windows_clock() {
+    local d adj=$_r/etc/adjtime
+    [[ ! -e $_rtc_done ]] || return 0
+    for d in boot/efi efi boot; do
+        [[ -f $_r/$d/EFI/Microsoft/Boot/bootmgfw.efi ]] && break
+        d=
+    done
+    [[ -n $d ]] || return 0
+    if [[ $(sed -n 3p "$adj" 2>/dev/null) == UTC ]]; then
+        sed -i '3s/.*/LOCAL/' "$adj" || return 0
+    elif [[ $(sed -n 3p "$adj" 2>/dev/null) != LOCAL ]]; then
+        printf '0.0 0 0.0\n0\nLOCAL\n' >"$adj" || return 0
+    fi
+    [[ -n $_r ]] || hwclock --systohc >/dev/null 2>&1 || true
+    mkdir -p "${_rtc_done%/*}" && : >"$_rtc_done"
+}
+
 # [agros] in pacman.conf as agros-iso's pacman.conf files have it: its database's signature required too (pacman's
 # default, DatabaseOptional, took an unsigned one: a server could list packages AgrOS's CI never put together). Added under
 # [agros] where missing, at install and at upgrade (machines installed before); a SigLevel of yours there stays. And
@@ -127,6 +150,7 @@ post_install() {
     quiet_ufw
     quiet_passim
     snapper_limits
+    windows_clock
     true # (the quiet_ steps' status isn't the scriptlet's: a note not written is tried again at the next upgrade)
 }
 
@@ -136,6 +160,7 @@ post_upgrade() {
     quiet_ufw
     quiet_passim
     snapper_limits
+    windows_clock
     true # (the quiet_ steps' status isn't the scriptlet's: a note not written is tried again at the next upgrade)
 }
 

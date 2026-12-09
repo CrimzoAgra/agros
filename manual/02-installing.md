@@ -50,8 +50,8 @@ or, for space you freed in Windows, **Replace a partition** and click the free s
 partition Windows already has.
 
 Afterwards AgrOS starts straight away, with no menu. To start Windows, press **Esc** as the computer starts: the
-boot menu lists it (and the snapshots). Windows' clock an hour off after using AgrOS? See
-[Troubleshooting](14-troubleshooting.md#windows-clock-is-wrong-after-using-agros).
+boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows does (see
+[Troubleshooting](14-troubleshooting.md#windows-clock-is-wrong-after-using-agros) for Windows on another drive).
 
 ## Already running CachyOS?
 
