@@ -6,6 +6,8 @@ Storage > Add Drive. Internal partitions with a Linux filesystem only, not the s
 (its own mount, or noauto: left to it); a drive's other partitions (one btrfs over two) count as that one drive.
 A library Steam already lists under another folder (the drive's label changed, or it was mounted elsewhere) gets the
 new one: the same library by its contentid, not a second, missing one. Steam's list is only ever added to.
+The system's Steam and Flathub's alike: Flathub's is first let see /run/media (a flatpak override of this account's,
+as Flatseal would set), its sandbox otherwise showing every library there as missing.
 """
 import importlib.machinery
 import importlib.util
@@ -85,10 +87,33 @@ def esc(s):
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
+FLATHUB_STEAM = "com.valvesoftware.Steam"
+
+
+def flathub_sees_drives():
+    """Flathub's Steam let see /run/media (once: the override stays); False if that couldn't be set"""
+    shown = run("flatpak", "override", "--user", "--show", FLATHUB_STEAM)
+    if shown.returncode == 0 and re.search(r"^filesystems=(?:[^\n]*;)?/run/media(?::r[ow])?(?:;|$)", shown.stdout, re.M):
+        return True
+    if run("flatpak", "override", "--user", "--filesystem=/run/media", FLATHUB_STEAM).returncode != 0:
+        print("agros-drives: Flathub's Steam couldn't be let see /run/media: its libraries there not added", file=sys.stderr)
+        return False
+    print("agros-drives: Flathub's Steam now sees the drives in /run/media")
+    return True
+
+
 def add(libs):
-    # shortcut: the system's Steam only; Flathub's sandbox doesn't see /run/media without an override (Flatseal), so a
-    # library added there would show as missing
-    steam = load("steam-installed-games").SYSTEM
+    """The libraries in every Steam's list: the system's, and Flathub's once it can see them"""
+    games = load("steam-installed-games")
+    steams = [games.SYSTEM] if games.SYSTEM else []
+    flathub = [r for r in map(os.path.expanduser, games.ROOTS[1:]) if os.path.isdir(r)]
+    if flathub and libs and flathub_sees_drives():
+        steams += flathub
+    for steam in steams:
+        add_to(steam, libs)
+
+
+def add_to(steam, libs):
     vdf = f"{steam}/steamapps/libraryfolders.vdf"
     text = read(vdf) if steam else None
     # No list yet (Steam never started): its first start makes one, the next login adds these

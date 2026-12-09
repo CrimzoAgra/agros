@@ -905,7 +905,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   down) missing from Steam's `libraryfolders.vdf` is added; one Steam lists under another folder (its `contentid` the
   same: the drive's label changed, or it was mounted elsewhere) gets the new folder, its games kept. Only added to,
   never removed from, and not while Steam is open (it writes its own list over this one when it closes: the next login
-  adds them). The system's Steam only: Flathub's doesn't see `/run/media` without an override
+  adds them). Flathub's Steam too: it's first let see `/run/media` (`flatpak override --user
+  --filesystem=/run/media com.valvesoftware.Steam`, once, as Flatseal would), and given nothing if that couldn't be set
 - **`.local/bin/lutris-library`**: Lutris's Games view lists every game you own on Steam, EA, Ubisoft, Epic, GOG,
   Battle.net and Rockstar, installed first and the rest below (opening one installs it through its store). One run at a
   time. Rerun after every store sync by `.config/systemd/user/lutris-library.path`; an open Lutris shows the changes at
