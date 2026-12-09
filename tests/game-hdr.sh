@@ -38,7 +38,7 @@ mango() { env -u MANGOHUD "$@" HOME="$home" FOCUS=DP-1 SYSFS="$t/sys" PATH="$t/b
 echo '{"games.mangohud": true, "games.hdr": false}' >"$home/.config/dots/settings.json"
 [[ $(mango) == "1" ]] || fail "games.mangohud on, a game started without MangoHud: $(mango)"
 [[ $(mango MANGOHUD=0) == "0" ]] || fail "a game's own MANGOHUD=0 overridden"
-env -u MANGOHUD HOME="$home" FOCUS=DP-1 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start | grep -q '^MANGOHUD=' &&
+grep -q '^MANGOHUD=' < <(env -u MANGOHUD HOME="$home" FOCUS=DP-1 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start) &&
     fail "Steam itself started with MangoHud: every game it starts would be"
 rm "$home/.config/dots/settings.json"
 out=$(env -u PROTON_ENABLE_HDR HOME="$home" FOCUS=DP-2 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start)

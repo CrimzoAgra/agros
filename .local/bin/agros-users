@@ -16,9 +16,9 @@ login_re='^[a-z_][a-z0-9_-]{0,31}$'
 accounts() {  # login:full name, of each account AgrOS counts
     awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { sub(/,.*/, "", $5); print $1 ":" $5 }' "$passwd"
 }
-counted() { accounts | cut -d: -f1 | grep -qxF -- "$1"; }
+counted() { grep -qxF -- "$1" < <(accounts | cut -d: -f1); }
 admins() { awk -F: '$1 == "wheel" { gsub(/,/, "\n", $4); print $4 }' "$group" | grep -v '^$'; }
-is_admin() { admins | grep -qxF -- "$1"; }
+is_admin() { grep -qxF -- "$1" < <(admins); }
 die() { echo "$*" >&2; exit 1; }
 case ${1:-} in
     list)
@@ -63,7 +63,7 @@ case ${1:-} in
         l=${2:-}
         counted "$l" || die "$l: not an account on this PC"
         [[ $l != "$(id -un)" ]] || die "That's your own account: log in as another administrator to remove it"
-        loginctl list-users --no-legend 2>/dev/null | awk '{ print $2 }' | grep -qxF -- "$l" &&
+        grep -qxF -- "$l" < <(loginctl list-users --no-legend 2>/dev/null | awk '{ print $2 }') &&
             die "$l is logged in right now: they need to log out first"
         echo "Removing $l: their account and their home folder, with all their files, go for good."
         read -rp "Type $l to confirm: " a
