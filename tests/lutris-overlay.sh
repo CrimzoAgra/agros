@@ -265,6 +265,20 @@ assert View.handlers["decide-policy"](None, d, nav) is True and d.ignored, "the 
 assert ended == [["GTAV"]] and names_seen == [{"data": {}}], (ended, names_seen)
 other = Decision("https://www.rockstargames.com/account")
 assert View.handlers["decide-policy"](None, other, nav) is False and not other.ignored, "another page stopped"
+# A game's entry: the launcher's config with its exe a batch file in the prefix, which starts the game through the
+# launcher when it's installed (-launchTitleInFolder), else opens the launcher; the launcher outside the prefix: as it is
+import tempfile
+from lutris.services import rockstar
+pfx = tempfile.mkdtemp()
+exe = os.path.join(pfx, "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe")
+os.makedirs(os.path.dirname(exe))
+c = rockstar.title_config({"game": {"prefix": pfx, "exe": exe, "args": "-x"}, "wine": {"version": "w"}}, "rdr2")
+assert c["wine"] == {"version": "w"} and c["game"]["args"] == "" and c["game"]["exe"] == pfx + "/drive_c/agros/rockstar-rdr2.bat", c
+bat = open(c["game"]["exe"], newline="").read()
+assert "\r\n" in bat and 'Rockstar Games\\Red Dead Redemption 2" /v InstallFolder' in bat, bat
+assert '("C:\\Program Files\\Rockstar Games\\Launcher\\Launcher.exe" -launchTitleInFolder "%F%")' in bat, bat
+outside = {"game": {"prefix": pfx, "exe": "/opt/Launcher.exe"}}
+assert rockstar.title_config(outside, "rdr2") == outside
 P
 }
 rockstar_check

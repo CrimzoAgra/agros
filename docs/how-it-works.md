@@ -956,7 +956,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     Rockstar account (its own sign-in page) and it lists the games on it, read from inside the signed-in site
     (Rockstar has no public API); each reload signs in again unseen, else keeps the last list. Signed out, its games
     leave the Games view. Installing one installs the Rockstar Games Launcher first if needed, then adds the game and
-    opens the launcher, where you install and play it (playing it from Lutris opens the launcher too)
+    opens the launcher, where you install it. Playing it from Lutris then starts it through the launcher: its entry
+    runs a batch file of its own in the launcher's prefix (`drive_c/agros/rockstar-<id>.bat`), which reads the folder
+    the launcher installed it in from the registry (`HKLM\SOFTWARE\[WOW6432Node\]Rockstar Games\<title>`,
+    `InstallFolder`) and runs `Launcher.exe -launchTitleInFolder "<folder>"`; not found there (not installed yet, or a
+    title whose key isn't its name: only GTA V's and RDR2's are known), the launcher opens as it is
   - Steam games start Steam through `steam-start` (its Steam runner setting, written if you have none)
   - Started at login in its tray only (`LUTRIS_START_HIDDEN=1`)
   - Games with no proper cover (none, a wide one, or Steam's padded one: its header art on a stretched background, when
