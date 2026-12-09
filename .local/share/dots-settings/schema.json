@@ -284,9 +284,43 @@
             {
               "key": "nightlight",
               "label": "Night light",
-              "description": "Warmer screens after sunset, from where your PC finds you on the network.",
+              "description": "Warmer screens at night: from sunset to sunrise where your PC finds you on the network, or the hours below.",
               "type": "bool",
-              "default": false
+              "default": false,
+              "apply": "hypr"
+            },
+            {
+              "key": "nightlight.warmth",
+              "label": "Warmth at night",
+              "description": "The screens' colour at night, in kelvin: lower is warmer (6500 is no change).",
+              "type": "number",
+              "min": 2500,
+              "max": 6000,
+              "step": 100,
+              "default": 4000,
+              "apply": "hypr"
+            },
+            {
+              "key": "nightlight.from",
+              "label": "From",
+              "description": "Night from this time (24-hour, like 21:00), turning warm over half an hour. Empty, or To empty: from sunset.",
+              "type": "text",
+              "placeholder": "Sunset",
+              "pattern": "(([01]?[0-9]|2[0-3]):[0-5][0-9])?",
+              "format": "a time, like 21:00",
+              "default": "",
+              "apply": "hypr"
+            },
+            {
+              "key": "nightlight.to",
+              "label": "To",
+              "description": "Day again from this time (like 07:00). Empty, or From empty: at sunrise.",
+              "type": "text",
+              "placeholder": "Sunrise",
+              "pattern": "(([01]?[0-9]|2[0-3]):[0-5][0-9])?",
+              "format": "a time, like 07:00",
+              "default": "",
+              "apply": "hypr"
             }
           ]
         },
