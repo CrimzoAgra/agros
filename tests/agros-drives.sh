@@ -64,6 +64,26 @@ cp "$vdf" "$t/before"
 run >/dev/null
 cmp -s "$vdf" "$t/before" || fail "a second run changed Steam's list"
 
+# Flathub's Steam beside it: let see /run/media once (the override), then given the same libraries; not given them when
+# the override couldn't be set (its sandbox would show them missing)
+fvdf=$t/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/libraryfolders.vdf
+mkdir -p "${fvdf%/*}"
+{ printf '"libraryfolders"\n{\n'; entry 0 "$t/.var/app/com.valvesoftware.Steam/.local/share/Steam" 20; printf '}\n'; } >"$fvdf"
+cp "$fvdf" "$t/fbefore"
+stub flatpak "echo \"\$*\" >>'$t/flatpak'; [[ \$* != *--filesystem* || ! -e '$t/no-override' ]] || exit 1; [[ \$* != *--show* || ! -e '$t/overridden' ]] || printf '[Context]\nfilesystems=xdg-music;/run/media;\n'"
+touch "$t/no-override"
+run >/dev/null 2>&1
+cmp -s "$fvdf" "$t/fbefore" || fail "Flathub's Steam given libraries its sandbox can't see (the override failed)"
+rm "$t/no-override" "$t/flatpak"
+run >/dev/null
+grep -qx 'override --user --filesystem=/run/media com.valvesoftware.Steam' "$t/flatpak" ||
+    fail "Flathub's Steam not let see /run/media: $(cat "$t/flatpak")"
+grep -q "\"path\"		\"$m/sda2/SteamLibrary\"" "$fvdf" || fail "Flathub's Steam not given the drive's library: $(cat "$fvdf")"
+touch "$t/overridden"; rm "$t/flatpak"
+run >/dev/null
+grep -q -- '--filesystem' "$t/flatpak" && fail "Flathub's Steam's override set again, already there"
+rm -rf "$t/.var"
+
 # Its unit doesn't start on the live USB (/run/archiso): there it mounted the disk AgrOS goes on, and the installer
 # offered no "Erase disk" for it. Its conditions as systemd reads them, the live USB's mark a folder of the test's
 unit=$here/packages/agros-scripts/agros-drives.service
