@@ -1061,6 +1061,13 @@
               "default": true
             },
             {
+              "key": "games.mangohud",
+              "label": "MangoHud in every game",
+              "description": "Shows the frame rate, frame times and temperatures over every game (Steam's and Lutris's), set up in GOverlay. A game whose launch options set MANGOHUD (MANGOHUD=0 to keep it off in that one) is left as it is. Takes effect the next time a game starts.",
+              "type": "bool",
+              "default": false
+            },
+            {
               "key": "games.audio_focus",
               "label": "Game sound only while focused",
               "description": "A game is muted while you're in another window or workspace, and unmuted when you go back.",

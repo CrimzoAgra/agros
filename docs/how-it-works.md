@@ -885,7 +885,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it
   with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed) puts it in every installed game's Steam
   launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
-  command prefix when there are no Lutris system settings yet
+  command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
+  Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it

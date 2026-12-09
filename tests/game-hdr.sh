@@ -32,6 +32,14 @@ hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
 [[ $(hdr DP-2 PROTON_ENABLE_HDR=0) == "0" ]] || fail "a game kept in SDR by its launch options put in HDR: $(hdr DP-2 PROTON_ENABLE_HDR=0)"
 echo '{"games.hdr": false}' >"$home/.config/dots/settings.json"
 [[ $(hdr DP-2) == "-" ]] || fail "games.hdr off, a game still put in HDR"
+# MangoHud in every game: only with games.mangohud on, never over a game's own MANGOHUD, never for Steam itself
+mango() { env -u MANGOHUD "$@" HOME="$home" FOCUS=DP-1 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" sh -c 'echo "${MANGOHUD:--}"'; }
+[[ $(mango) == "-" ]] || fail "MangoHud on in a game with games.mangohud unset"
+echo '{"games.mangohud": true, "games.hdr": false}' >"$home/.config/dots/settings.json"
+[[ $(mango) == "1" ]] || fail "games.mangohud on, a game started without MangoHud: $(mango)"
+[[ $(mango MANGOHUD=0) == "0" ]] || fail "a game's own MANGOHUD=0 overridden"
+env -u MANGOHUD HOME="$home" FOCUS=DP-1 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start | grep -q '^MANGOHUD=' &&
+    fail "Steam itself started with MangoHud: every game it starts would be"
 rm "$home/.config/dots/settings.json"
 out=$(env -u PROTON_ENABLE_HDR HOME="$home" FOCUS=DP-2 SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" steam-start)
 grep -q '^PROTON_ENABLE_HDR=' <<<"$out" && fail "Steam itself (Lutris's Steam runner) started in HDR: every game it starts would be"

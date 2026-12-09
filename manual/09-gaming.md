@@ -45,5 +45,7 @@ Lutris starts in the tray when you log in.
 
 ## MangoHud
 
-To show FPS and temperatures in a game, add `mangohud %command%` to its launch options in Steam, or turn MangoHud
-on in Lutris's game options. GOverlay sets up what it shows.
+To show FPS and temperatures over every game, turn on **Settings → Features → MangoHud in every game**; it shows from
+the next game you start. For one game only, leave that off and add `mangohud %command%` to the game's launch options
+in Steam (or turn MangoHud on in Lutris's game options); `MANGOHUD=0 %command%` keeps one game without it while the
+setting is on. GOverlay sets up what it shows.
