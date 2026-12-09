@@ -249,6 +249,26 @@ for l in 'aur_clone quickshell-git "$work/quickshell-git" || { why=$fetch_why; f
 done
 ! grep -n 'asb git clone -q https://aur.archlinux.org/\(quickshell-git\|caelestia-shell\)' "$here/ci/build-repo.sh" ||
     fail "an AUR clone in build-repo.sh not tried again (aur_clone)"
+# src_fetch: the sources a package's build files name (makepkg --verifysource, in its folder) tried again, three times
+# (Quickshell's git server's 502 held it as "AgrOS's fix didn't build"); still failing, said as that, and the hold then
+# says so. build-repo.sh fetches Quickshell's that way before its build (makepkg's stand-in fails while $t/srcfails has
+# lines left, one taken a try)
+src_run() {
+    (
+        asb() { echo "$PWD $*" >>"$t/calls"; [[ ! -s $t/srcfails ]] || { sed -i 1d "$t/srcfails"; return 1; }; }
+        AGROS_RETRY_WAIT=0 src_fetch "$@"
+    )
+}
+rm -rf "$t/calls" "$t/qs"; mkdir "$t/qs"; printf 'x\nx\n' >"$t/srcfails"
+src_run quickshell-git "$t/qs" >/dev/null || fail "sources that failed twice not tried a third time"
+[[ $(grep -cxF "$t/qs makepkg --verifysource --noconfirm" "$t/calls") == 3 ]] ||
+    fail "not its sources fetched in its folder, three times: $(cat "$t/calls")"
+rm -f "$t/calls"; printf 'x\nx\nx\nx\n' >"$t/srcfails"
+o=$(src_run quickshell-git "$t/qs") && fail "sources that always failed read as fetched"
+[[ $o == *"quickshell-git: its sources couldn't be downloaded"* && $(wc -l <"$t/calls") == 3 ]] ||
+    fail "sources that always failed not said, or not tried three times: $o / $(cat "$t/calls")"
+l='{ src_fetch quickshell-git "$work/quickshell-git" || { why=$src_why; false; }; } &&'
+grep -qF -- "$l" "$here/ci/build-repo.sh" || fail "build-repo.sh's hold doesn't say Quickshell's sources couldn't be downloaded: no $l"
 # aur_unchanged: paru's list cut to what changed. Each cloned where paru clones it; one reused keeps left out, it and
 # what it needs (carried over) added to the repo here; one it doesn't keep, or whose clone fails, built. Nothing kept:
 # the repo left alone. One built here that came over with a kept one taken out again, signature too. (git's and reused's

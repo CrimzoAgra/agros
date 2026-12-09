@@ -356,13 +356,16 @@ if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
     # the repo: caelestia-shell's quickshell-git taken from it, by its name (CachyOS's noctalia-qs only claims it), not
     # built from the AUR without the fix. Its build files or the patch no longer fitting: the published one held. Nothing
     # it's built from changed: the published one kept, not built (reused, published.sh: 7 minutes)
-    # (its build files not fetched, the AUR down: said as that, not as the fix)
+    # (its build files not fetched, the AUR down: said as that, not as the fix; nor its own sources, Quickshell's git
+    # server down: fetched before the build, src_fetch)
     why="AgrOS's fix (packages/agros-system/aur-patches) didn't build: has Quickshell fixed it itself?"
+    src_why="its sources couldn't be downloaded, three tries a minute apart (Quickshell's git server down?)"
     keep_held quickshell-git || {
         { aur_clone quickshell-git "$work/quickshell-git" || { why=$fetch_why; false; }; } &&
         asb "$work/agros/packages/agros-system/aur-agros-patch" "$work/quickshell-git" quickshell-git &&
         { reused "$work/quickshell-git" ||
-            (cd "$work/quickshell-git" && asb env PKGDEST="$out" makepkg -s --noconfirm); }; } ||
+            { { src_fetch quickshell-git "$work/quickshell-git" || { why=$src_why; false; }; } &&
+                (cd "$work/quickshell-git" && asb env PKGDEST="$out" makepkg -s --noconfirm); }; }; } ||
         hold quickshell-git "$why"
     asb repo-add -q "$out/agros.db.tar.gz" "$out"/quickshell-git-*.pkg.tar.zst
     pacman -Sy --noconfirm >/dev/null
