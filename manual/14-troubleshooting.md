@@ -34,8 +34,11 @@ on the splash shows the text as it goes.
 
 ## Windows' clock is wrong after using AgrOS
 
-Windows keeps the computer's clock in local time, AgrOS (like every Linux) in UTC, so each moves it by your time zone.
-Have Windows use UTC too: in Windows, open **Terminal (Admin)** and run this, then restart.
+Windows keeps the computer's clock in local time, Linux in UTC, so each would move it by your time zone. When Windows
+is on the same drive as AgrOS (installed alongside it), AgrOS keeps the clock in local time like Windows, so this
+doesn't happen. With Windows on another drive, do it yourself: `sudo timedatectl set-local-rtc 1`. Or have Windows use
+UTC instead: in Windows, open **Terminal (Admin)** and run this, then restart (and run
+`sudo timedatectl set-local-rtc 0` in AgrOS if it's in local time).
 
 ```
 reg add "HKLM\System\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /d 1 /t REG_DWORD /f

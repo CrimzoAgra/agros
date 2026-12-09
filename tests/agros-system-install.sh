@@ -141,4 +141,20 @@ pac post_remove
 printf '%s\n' 'NUMBER_LIMIT="20"' 'NUMBER_LIMIT_IMPORTANT="10"' >"$snap"
 pac post_upgrade
 [[ $(cat "$snap") == $'NUMBER_LIMIT="20"\nNUMBER_LIMIT_IMPORTANT="2-10"' ]] || fail "snapper: a limit of yours changed, or snapper's own 10 not: $(cat "$snap")"
+# Windows' boot manager on the EFI partition: the hardware clock in local time (adjtime's third line), once; no Windows,
+# none; set back to UTC by you after, left so
+adj=$r/etc/adjtime
+rm -f "$r/var/lib/agros/rtc-local"
+printf '0.0 0 0.0\n0\nUTC\n' >"$adj"
+pac post_upgrade
+[[ $(sed -n 3p "$adj") == UTC ]] || fail "the clock put in local time with no Windows"
+mkdir -p "$r/boot/efi/EFI/Microsoft/Boot" && : >"$r/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi"
+pac post_upgrade
+[[ $(cat "$adj") == $'0.0 0 0.0\n0\nLOCAL' ]] || fail "Windows found, the clock not put in local time: $(cat "$adj")"
+sed -i '3s/.*/UTC/' "$adj"
+pac post_upgrade
+[[ $(sed -n 3p "$adj") == UTC ]] || fail "the clock set back to UTC by you, put in local time again"
+rm -f "$adj" "$r/var/lib/agros/rtc-local"
+pac post_install
+[[ $(cat "$adj") == $'0.0 0 0.0\n0\nLOCAL' ]] || fail "a new install beside Windows (no adjtime yet) not in local time: $(cat "$adj" 2>&1)"
 echo "ok agros-system-install"
