@@ -26,6 +26,10 @@ P
 )
 [[ -z $bad ]] || fail "patch.py's dependencies: $bad"
 [[ -d /etc/xdg/quickshell/caelestia ]] || { echo "skip caelestia-overlay (Caelestia not installed)"; exit 0; }
+# node there but not starting, said: the checks below that run QML's JavaScript in it read its output and its errors
+# into a variable, and the first one stopped the test with nothing said (errexit; Arch's nodejs before its rebuild on a
+# new simdjson, 2026-12-08: libsimdjson.so.37 gone)
+! command -v node >/dev/null || err=$(node -e '' 2>&1) || fail "node doesn't start: $err"
 run() { HOME=$t XDG_STATE_HOME=$t/state PATH=$t/bin:$PATH DOTS_SETTINGS=$t/bin/dots-settings "$here/.local/bin/caelestia-overlay" 2>&1; }
 mkdir -p "$t/.local/share" "$t/bin"
 # Your Settings app choices don't reach the test: every feature on, unless $t/off names one
