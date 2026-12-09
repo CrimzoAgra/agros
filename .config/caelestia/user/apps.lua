@@ -494,10 +494,12 @@ end
 -- puts the mouse's settings back when it reconnects)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/mouse-dpi") end)
 
--- The night light (gammastep: warmer screens after sunset, ~/.config/gammastep/config.ini), when you turn it on (off
--- at first; Settings app, Display page). Caelestia's execs.lua started it at every login: taken out there
--- (agros-hyprland-settings' _execs_sed)
-if dots.setting("nightlight") then hl.on("hyprland.start", function() hl.exec_cmd("gammastep") end) end
+-- The night light (gammastep: warmer screens after sunset, ~/.config/gammastep/config.ini), as the Settings app's
+-- Display page has it (off at first; its warmth and hours): .local/bin/nightlight starts, changes or stops it, at
+-- Hyprland's start and at every load after (a change in Settings reloads: it follows at once). Caelestia's execs.lua
+-- started it at every login: taken out there (agros-hyprland-settings' _execs_sed)
+hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/nightlight") end)
+hl.exec_cmd("~/.local/bin/nightlight")  -- (at Hyprland's first load, before it's ready, it does nothing: the start's run)
 
 -- ...and keep it there when Caelestia (the tray) restarts or crashes; Spotify shows its window when the tray goes away.
 -- tray-keeper also brings back tray icons apps like Proton VPN don't re-add themselves

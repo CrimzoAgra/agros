@@ -630,9 +630,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **`.local/bin/caelestia-pin`**: pin apps to the launcher or dock from a picker
 - **Night light** (`.config/gammastep/config.ini`): off by default. Caelestia's `execs.lua` started gammastep at every
   login; `agros-hyprland-settings` takes that line out (`_execs_sed`) and Settings > Display > Night light
-  (`nightlight`, `user/apps.lua`) starts it instead. geoclue's demo agent (Caelestia's `execs.lua`, both in
-  `agros-desktop`) gives it the location. It turns the screens warmer after sunset (6500 K by day, 4000 K at
-  night, faded in). Its location comes from geoclue (Arch's: Wi-Fi networks and then the IP, looked up on BeaconDB, its
+  (`nightlight`, with `nightlight.warmth`, `.from` and `.to`) runs it instead, through `.local/bin/nightlight`
+  (`user/apps.lua`, at Hyprland's start and at every load after: a change in Settings, which reloads, follows at once):
+  gammastep started with a copy of `config.ini` in `$XDG_RUNTIME_DIR` with the night's warmth and, both hours set,
+  `dusk-time`/`dawn-time` (a half hour's change after each; no location needed then), restarted only when that copy
+  changed, stopped when it's turned off. geoclue's demo agent (Caelestia's `execs.lua`, both in `agros-desktop`) gives
+  it the location. It turns the screens warmer after sunset (6500 K by day, 4000 K at night by default, faded in). Its location comes from geoclue (Arch's: Wi-Fi networks and then the IP, looked up on BeaconDB, its
   default since Mozilla's service closed; nothing to set). `agros-system`'s `/etc/geoclue/conf.d/90-agros.conf` lets
   gammastep have it without the agent asking at every login. Without a location (offline, nothing found) gammastep
   waits, untinted, and isn't restarted; there's no fallback on purpose (the weather location is often a town far away
