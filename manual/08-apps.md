@@ -54,7 +54,7 @@ These install when you choose **Hardware apps** after your first login, for what
 | OpenTabletDriver | Drawing tablets |
 | The camera switch | The Lenovo Legion's webcam switch |
 | The NVIDIA driver loaded early | An NVIDIA graphics card (the boot splash comes up on it) |
-| VMware Workstation | Virtual machines |
+| VMware Workstation, if you say yes when it asks (or later: `agros-welcome --vmware`) | Virtual machines |
 
 ## Installing more
 

@@ -4,8 +4,9 @@
 #   agros-welcome            your account's part, at your first login (the service runs it; again by hand is fine)
 #   agros-welcome --system   the system's part, with sudo, in a terminal it opens itself: the apps for hardware
 #                            that's plugged in (Razer, Logitech, Moza, tablets, the Legion's camera switch, the
-#                            NVIDIA driver loaded early) and
-#                            VMware Workstation (its license forbids passing it on, so it's built here from the AUR)
+#                            NVIDIA driver loaded early), and VMware Workstation if you say yes when it asks
+#   agros-welcome --vmware   VMware Workstation alone (its license forbids passing it on, so it's built here from the
+#                            AUR)
 # Log: ~/.local/state/agros/welcome.log
 set -uo pipefail
 st=${XDG_STATE_HOME:-$HOME/.local/state}/agros
@@ -54,6 +55,24 @@ kernel_headers() {
     for f in /usr/lib/modules/*/pkgbase; do [[ -f $f ]] && echo "$(<"$f")-headers"; done | sort -u
 }
 
+# VMware Workstation: from the AUR (its installer from a copy on archive.org, as Broadcom gives it only to signed-in
+# users, checked against the package's checksum), built as you (an AUR helper refuses root), its modules by DKMS
+# for every installed kernel. vmware-keymaps first: the package needs it but sets that only in its build script
+vmware_part() {
+    local user=${SUDO_USER:?run with sudo from your account}
+    echo "VMware Workstation (built from the AUR: a few minutes)"
+    # shellcheck disable=SC2046  # (package names)
+    pacman -S --needed --noconfirm $(kernel_headers) >/dev/null
+    if sudo -u "$user" paru -S --needed --noconfirm --skipreview vmware-keymaps vmware-workstation; then
+        modprobe -a vmw_vmci vmmon 2>/dev/null || echo "!! VMware's kernel modules didn't load: restart before using it"
+        systemctl enable --now vmware-networks.path vmware-usbarbitrator.path || echo "!! VMware's services couldn't be turned on"
+    else
+        echo "!! VMware Workstation didn't install: agros-welcome --vmware tries again"
+        return 1
+    fi
+}
+
+# system_part [vmware]: the hardware's apps, and VMware Workstation with "vmware" (asked first: no hardware needs it)
 system_part() {
     # (rc: an install that failed returned, so the first login's offer comes back at the next one)
     local user=${SUDO_USER:?run with sudo from your account} entry name pkgs usb v want=() names=() rc=0
@@ -77,19 +96,7 @@ system_part() {
         echo "For the hardware plugged in: ${names[*]}"
         pacman -S --needed --noconfirm "${want[@]}" || { echo "!! Some of them didn't install: ${want[*]}"; rc=1; }
     fi
-    # VMware Workstation: from the AUR (its installer from a copy on archive.org, as Broadcom gives it only to signed-in
-    # users, checked against the package's checksum), built as you (an AUR helper refuses root), its modules by DKMS
-    # for every installed kernel. vmware-keymaps first: the package needs it but sets that only in its build script
-    echo "VMware Workstation (built from the AUR: a few minutes)"
-    # shellcheck disable=SC2046  # (package names)
-    pacman -S --needed --noconfirm $(kernel_headers) >/dev/null
-    if sudo -u "$user" paru -S --needed --noconfirm --skipreview vmware-keymaps vmware-workstation; then
-        modprobe -a vmw_vmci vmmon 2>/dev/null || echo "!! VMware's kernel modules didn't load: restart before using it"
-        systemctl enable --now vmware-networks.path vmware-usbarbitrator.path || echo "!! VMware's services couldn't be turned on"
-    else
-        echo "!! VMware Workstation didn't install: agros-welcome --system tries again"
-        rc=1
-    fi
+    [[ ${1:-} != vmware ]] || vmware_part || rc=1
     # OpenRazer only talks to users in its group
     if installed openrazer-daemon; then
         local g
@@ -107,17 +114,27 @@ system_part() {
 # (run, not sourced by a test: an option this doesn't know refused, not taken for the first login's part)
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     case ${1:-} in
-        '' | --system) ;;
+        '' | --system | --vmware) ;;
         -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
         *) echo "agros-welcome: unknown option $1 (agros-welcome --help)" >&2; exit 2 ;;
     esac
 fi
-if [[ ${1:-} == --system && ${BASH_SOURCE[0]} == "$0" ]]; then
+if [[ ${1:-} == --system || ${1:-} == --vmware ]] && [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     if [[ $EUID -ne 0 ]]; then
-        echo "Installing the apps for your hardware and VMware Workstation needs root: sudo asks for your password."
-        exec sudo "$0" --system
+        echo "Installing apps for the whole computer needs root: sudo asks for your password."
+        exec sudo "$0" "$1"
     fi
-    system_part
+    if [[ $1 == --vmware ]]; then
+        vmware_part && echo "Done."
+        exit
+    fi
+    # VMware only when asked for (no terminal to ask in: not)
+    vm=
+    if [[ -t 0 ]]; then
+        read -rp "Also install VMware Workstation, to run other systems in a window? Built here, a few minutes [y/N] " a
+        [[ $a == [yY]* ]] && vm=vmware
+    fi
+    system_part $vm
     exit
 fi
 
@@ -425,7 +442,7 @@ flock "$HOME/.config/quickshell/caelestia.lock" true 2>/dev/null
 step caelestia caelestia_setup
 # The live USB (the ISO's own session): only the desktop's look, nothing downloaded, no accounts to restore
 [[ -d /run/archiso ]] && { echo "== live system: done $(date '+%F %T')"; exit 0; }
-# The system's part (hardware apps, VMware) and your accounts: asked in one notification, run in a terminal. Sent once
+# The system's part (hardware apps, VMware if wanted) and your accounts: asked in one notification, run in a terminal. Sent once
 # Caelestia (the notification server) takes it, tried for a minute as notify-when-up does; waited on by notify-wait,
 # which gives up when Caelestia restarts (a Settings change at the first login): Caelestia numbers its notifications
 # from 1 again then, and the wait took another notification's close, its number the same, for this one's (marked
@@ -443,7 +460,7 @@ offer() {
     # (the system's part offered to an admin (wheel) only: another account can't sudo, and its terminal only failed)
     [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] && admin=1
     text="Restore accounts: plug in your pen drive to bring back your logins, keys and browser profile."
-    [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware."
+    [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it."
     text+=" Later: run agros-personal${admin:+, or agros-welcome --system for the hardware apps}."
     setsid -f bash -c '
         sys=()
@@ -456,7 +473,7 @@ offer() {
         done
         case $a in
             restore) exec foot -T "AgrOS: your accounts" sh -c "\"\$1/agros-personal\" && touch \"\$2\"; echo; read -rp \"Enter closes this window \" _" sh "$1" "$3" ;;
-            system) exec foot -T "AgrOS: hardware apps and VMware" sh -c "\"\$1/agros-welcome\" --system && touch \"\$2\"; echo; read -rp \"Enter closes this window \" _" sh "$1" "$3" ;;
+            system) exec foot -T "AgrOS: hardware apps" sh -c "\"\$1/agros-welcome\" --system && touch \"\$2\"; echo; read -rp \"Enter closes this window \" _" sh "$1" "$3" ;;
             *) touch "$3" ;;
         esac
     ' _ "$helpers" "$text" "$st/offered" "$admin" >/dev/null 2>&1 </dev/null
