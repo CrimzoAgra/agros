@@ -66,5 +66,6 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
 
 ## Keyboard layout
 
-Your layout is the one you picked in the installer. Change it under **Mouse & keyboard** in Settings: `pt`,
-`us`, or several separated by commas.
+Your layout is the one you picked in the installer. Change it under **Mouse & keyboard** in Settings: pick it from
+the list by name. To type in two languages, pick a **Second layout** too: **Alt+Shift** switches between them, as on
+Windows.
