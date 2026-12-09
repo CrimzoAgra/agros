@@ -137,14 +137,27 @@ proton_ver() {
 # proton_newest <pattern>: the newest release there
 proton_newest() { local d; proton_dirs "$1" | while read -r d; do proton_ver "$d"; done | sort -V | tail -1; }
 proton_has() { local d; while read -r d; do [[ $(proton_ver "$d") == "$1" ]] && return 0; done < <(proton_dirs "$2"); return 1; }
-proton_any() { local d; while read -r _ d; do [[ -d $d ]] && return 0; done < <(proton_places); return 1; }
+proton_any() {
+    local w d
+    while read -r w d; do [[ -d $d || ($w == steam && -d ${d%/*}/config) ]] && return 0; done < <(proton_places)
+    return 1
+}
+# proton_wanted <where> <family> <pattern>: this family kept up to date in $tools: where it's there already, and
+# GE-Proton in Steam's always, once Steam has run (installed when missing): game-hdr puts Steam's default Proton on it,
+# whose Vulkan layer gives Steam's overlay the mouse and keyboard in HDR games (Proton's Wayland driver). Only a folder
+# named in full: what's removed is inside it, never in a folder a relative runner_dir of lutris.conf would name from
+# wherever this runs
+proton_wanted() {
+    [[ $tools == /?* ]] || return 1
+    [[ -n $(proton_dirs "$3") ]] || [[ $1 == steam && $2 == GE-Proton && -d ${tools%/*}/config ]]
+}
 
 list_proton() {
     local fam api pat where tag label
     while read -r fam api pat; do
         tag=
         while read -r where tools; do
-            [[ $tools == /?* && -n $(proton_dirs "$pat") ]] || continue  # (as update_proton: a folder named in full)
+            proton_wanted "$where" "$fam" "$pat" || continue
             [[ -n $tag ]] || read -r tag _ < <(proton_latest "$api") || break
             label=$fam; [[ $where == lutris ]] && label="$fam (Lutris)"
             proton_has "$tag" "$pat" || printf 'proton\t%s\t%s\t%s\n' "$label" "$(proton_newest "$pat")" "$tag"
@@ -201,9 +214,7 @@ update_proton() {
     while read -r fam api pat; do
         tag=
         while read -r where tools; do
-            # (only a folder named in full: what's removed below is inside it, never in a folder a relative runner_dir
-            # of lutris.conf would name from wherever this runs)
-            [[ $tools == /?* && -n $(proton_dirs "$pat") ]] || continue
+            proton_wanted "$where" "$fam" "$pat" || continue
             # (a download an earlier run left: its own folders alone, by their mktemp name, inside this one)
             find "$tools" -mindepth 1 -maxdepth 1 -type d -name '.agros-proton.??????' -mmin +360 \
                 -exec rm -rf {} + 2>/dev/null
@@ -217,7 +228,7 @@ update_proton() {
                 [[ -n $sums ]] || { echo "$label: $tag has no checksum file, not installed"; rc=1; continue; }
                 # (in the same folder, so the finished one is moved in whole; a dot so Steam and Lutris skip it meanwhile)
                 # shortcut: downloaded again for each place that has the family, fine while both rarely do
-                proton_tmp=$(mktemp -d "$tools/.agros-proton.XXXXXX") || { rc=1; continue; }
+                proton_tmp=$(mkdir -p "$tools" && mktemp -d "$tools/.agros-proton.XXXXXX") || { rc=1; continue; }
                 echo "$label: downloading $tag"
                 if curl -fsSL --connect-timeout 10 -m 120 -o "$proton_tmp/sums" "$sums" &&
                     curl -fL --connect-timeout 10 --speed-limit 1000 --speed-time 60 -m 3600 -sS -o "$proton_tmp/${url##*/}" "$url" &&
