@@ -24,6 +24,7 @@ Everything here comes installed, listed next to the Windows app it replaces.
 | **Connections**: another computer's screen, by RDP or VNC | Remote Desktop |
 | **Fonts**, **Characters**, **Logs** | Font viewer, Character Map, Event Viewer |
 | **Proton Pass**: your passwords | |
+| **Bazaar**: browse and install more apps (from Flathub) | Microsoft Store |
 | **VSCodium**, VS Code's open-source build | VS Code |
 | **Thunar**: the bar at the bottom shows how full the drive is (it changes colour when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
 | **File Roller** + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
@@ -58,6 +59,8 @@ These install when you choose **Hardware apps** after your first login, for what
 
 ## Installing more
 
+- **Bazaar** (in the app menu): the app store. Search, click **Install**; apps from it update themselves with the
+  rest of the system.
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.
 - **Flatpaks**: `flatpak install <name>`.
