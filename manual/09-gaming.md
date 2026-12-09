@@ -27,7 +27,8 @@ Rockstar. Installed games come first, the rest below; opening one you haven't in
 
 The store launchers (EA app, Ubisoft Connect, Battle.net, Epic, GOG Galaxy, Rockstar) are under **Launchers** in
 Lutris's sidebar: open one there to install it. To add Battle.net or Rockstar games, sign in to them from Lutris's
-sources.
+sources. A Rockstar game installs in the Rockstar Games Launcher, which Lutris opens for it; once it's installed,
+**Play** in Lutris starts the game (through the launcher).
 
 Lutris starts in the tray when you log in.
 
