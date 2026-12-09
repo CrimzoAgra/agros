@@ -123,7 +123,8 @@ doesn't get to the login screen (it crashes, or the screen never comes up), it r
 If the desktop doesn't start once you log in, a message says so and asks you to restart (it never restarts under your
 open apps). Failing a second time, it starts the snapshot from before the update and makes it the system for good. A notification says so once you're logged in, and the
 system's updates wait 3 days (7 after a second time in a row) so a fix can come out first. A start that freezes without
-crashing needs you to press the reset button once; the rest is the same.
+crashing needs you to press the reset button once; the rest is the same. The failed system is kept aside for 30 days
+(to take a file from it), then deleted to free its space.
 
 If it couldn't sort itself out, or something broke that still lets the desktop start, do it by hand:
 
