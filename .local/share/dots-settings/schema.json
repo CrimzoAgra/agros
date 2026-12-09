@@ -186,12 +186,26 @@
             {
               "key": "input.kb_layout",
               "label": "Layout",
-              "description": "The keyboard layout, as the installer set it (the login screen uses it too): us, pt, de... Several, comma-separated (us,pt), with a key to switch between them in Options below. Asks for your password.",
-              "type": "text",
+              "description": "The keyboard layout, as the installer set it (the login screen uses it too). Asks for your password.",
+              "type": "choice",
+              "open": true,
               "default": "us",
               "apply": "hypr",
-              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Layout",
-              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; localectl set-x11-keymap \"$VALUE\" \"$(xkb Model)\" \"\" \"$(xkb Options)\""
+              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Layout | cut -d, -f1",
+              "options_cmd": "sed -n '/^! layout/,/^! /{s/^  \\([^ ]*\\)  *\\(.*\\)/\\1\\t\\2/p}' /usr/share/X11/xkb/rules/evdev.lst",
+              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; rest=$(xkb Layout | cut -s -d, -f2-); localectl set-x11-keymap \"$VALUE${rest:+,$rest}\" \"$(xkb Model)\" \"\" \"$(xkb Options)\""
+            },
+            {
+              "key": "input.kb_layout2",
+              "label": "Second layout",
+              "description": "Another layout to type in: Alt+Shift switches between the two, as on Windows (unless Options below already sets a switch key, grp:...). Asks for your password.",
+              "type": "choice",
+              "open": true,
+              "default": "",
+              "apply": "hypr",
+              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Layout | cut -s -d, -f2",
+              "options_cmd": "printf \"\\tNone\\n\"; sed -n '/^! layout/,/^! /{s/^  \\([^ ]*\\)  *\\(.*\\)/\\1\\t\\2/p}' /usr/share/X11/xkb/rules/evdev.lst",
+              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; opts=$(xkb Options); case \"$VALUE,$opts\" in ,*|*grp:*) ;; *) opts=${opts:+$opts,}grp:alt_shift_toggle ;; esac; localectl set-x11-keymap \"$(xkb Layout | cut -d, -f1)${VALUE:+,$VALUE}\" \"$(xkb Model)\" \"\" \"$opts\""
             },
             {
               "key": "input.kb_variant",

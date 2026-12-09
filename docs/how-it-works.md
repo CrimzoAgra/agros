@@ -325,9 +325,11 @@ Windows, Sound & network), each with a button to its whole page.
   - **Windows**: floating or tiling, focus on click or hover, cascading, title bars
   - **Mouse and keyboard**: mouse DPI (the mouse's own, through Solaar: `.local/bin/mouse-dpi`, also at login; Solaar
     in the tray puts it back on reconnect), acceleration, pointer speed, natural scrolling, the touchpad (tap to click,
-    off while typing, scrolling speed), key repeat (`hypr-user.lua` sets them), and the keyboard layout, variant and
-    options: the system's, as the installer set it, through `localectl` (it asks for the password; the login screen and
-    Scroll Lock's keymap follow it, from the Hyprland reload)
+    off while typing, scrolling speed), key repeat (`hypr-user.lua` sets them), and the keyboard layout (picked from
+    X's list, `evdev.lst`, by name), a second layout (Alt+Shift switching, `grp:alt_shift_toggle`, added unless the
+    options have a `grp:` of their own), variant and options: the system's, as the installer set it, through
+    `localectl` (it asks for the password; the login screen and Scroll Lock's keymap follow it, from the Hyprland
+    reload)
   - **Screens**: each connected screen (Hyprland's list) by its full description (by its connector's name for one
     with none: a VM's screen has no EDID, so VMware's Virtual-1 has no make, model or serial): on or off, resolution
     and refresh rate, scale (only those giving the mode a whole size in pixels, as Hyprland needs), position, and the
