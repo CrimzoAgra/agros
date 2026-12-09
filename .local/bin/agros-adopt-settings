@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# AgrOS's settings for an account made before AgrOS was installed (CachyOS with AgrOS added on top): /etc/skel's files,
+# which new accounts start with, copied over this account's. Each file of yours that one replaces is backed up first,
+# in ~/agros-settings-backup-<date>/ under the same path; files of yours AgrOS has no copy of are left alone.
+#   agros-adopt-settings          asks, then copies them (log out and back in afterwards)
+#   agros-adopt-settings --list   only lists the files of yours it would replace
+#   agros-adopt-settings --yes    copies them without asking
+set -euo pipefail
+skel=${AGROS_SKEL:-/etc/skel}
+case ${1:-} in
+    '' | --list | --yes) ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
+    *) echo "agros-adopt-settings: unknown option $1 (agros-adopt-settings --help)" >&2; exit 2 ;;
+esac
+((EUID)) || { echo "Run it as the account to give AgrOS's settings to, not as root" >&2; exit 1; }
+[[ -d $skel ]] || { echo "No $skel: is AgrOS installed (agros-desktop)?" >&2; exit 1; }
+# The files of yours it would replace: the same path in your home, different (a link compared by where it points)
+replaced=()
+while IFS= read -r -d '' f; do
+    rel=${f#"$skel"/} mine=$HOME/${f#"$skel"/}
+    [[ -e $mine || -L $mine ]] || continue
+    if [[ -L $f || -L $mine ]]; then
+        [[ -L $f && -L $mine && $(readlink "$f") == "$(readlink "$mine")" ]] && continue
+    else
+        cmp -s "$f" "$mine" && continue
+    fi
+    replaced+=("$rel")
+done < <(find "$skel" -mindepth 1 \( -type f -o -type l \) -print0 | sort -z)
+if [[ ${1:-} == --list ]]; then
+    ((${#replaced[@]})) && printf '%s\n' "${replaced[@]}" || echo "None of your files would be replaced"
+    exit 0
+fi
+echo "AgrOS's settings are copied into your home: ${#replaced[@]} file(s) of yours with the same name are replaced," \
+    "each backed up first (agros-adopt-settings --list shows them)."
+if [[ ${1:-} != --yes ]]; then
+    read -rp "Go ahead? [y/N] " a
+    [[ $a == [yY]* ]] || { echo "Nothing changed"; exit 1; }
+fi
+if ((${#replaced[@]})); then
+    backup=$HOME/agros-settings-backup-$(date +%Y%m%d-%H%M%S)
+    mkdir -p "$backup"
+    # (every backup made before anything is replaced: a copy that fails stops it with nothing changed)
+    (cd "$HOME" && cp -a --parents -- "${replaced[@]}" "$backup/") || { echo "!! The backup failed: nothing changed" >&2; exit 1; }
+    echo "Your replaced files are in $backup"
+fi
+# (links replaced as links: a file of yours in their place is removed first, as cp won't write a link over it)
+for rel in "${replaced[@]}"; do [[ -L $skel/$rel || -L $HOME/$rel ]] && rm -f -- "${HOME:?}/$rel"; done
+cp -a --no-preserve=ownership "$skel/." "$HOME/"
+echo "Done: log out and back in for the desktop to take them."

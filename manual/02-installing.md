@@ -74,11 +74,14 @@ sudo pacman -Syu agros-keyring agros-desktop
 
 Installing it adds the repo's second server (a mirror) and requires its database to be signed, and AgrOS's login
 screen takes over from the one you had: restart to get it. New accounts get AgrOS's settings (see
-[Another person on this PC](13-accounts.md#another-person-on-this-pc)). To give them to your current account, copy
-them over your own (back up `~/.config` first: files with the same name are replaced), then log out and back in:
+[Another person on this PC](13-accounts.md#another-person-on-this-pc)). To give them to your current account, run
+this, then log out and back in:
 
 ```bash
-cp -r /etc/skel/. ~/
+agros-adopt-settings
 ```
+
+Your files with the same names are replaced, each one backed up first in `~/agros-settings-backup-<date>/`
+(`agros-adopt-settings --list` shows which they'd be, without changing anything); your other files stay as they are.
 
 Next: [Your first login](03-first-login.md)

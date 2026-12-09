@@ -52,7 +52,9 @@ manager (the one it replaced is noted, and turned back on by its removal).
 More people: each account made with `useradd -m` (uid 1000 and up, a login shell) gets `/etc/skel` and is one of
 AgrOS's users (`agros-each-user --list`): the pacman hooks and the boot's update serve each, the login screen lists
 them, and its first login runs `agros-welcome`. Only `wheel` members are offered the system's part (`agros-welcome
---system`, Settings' Updates page's "Update now"): another account can't sudo.
+--system`, Settings' Updates page's "Update now"): another account can't sudo. An account made before AgrOS was
+installed (CachyOS with AgrOS added) takes `/etc/skel` with `agros-adopt-settings`: each of its files that one replaces
+backed up first in `~/agros-settings-backup-<date>/` (`--list` names them, nothing changed)
 
 ### How it's packaged
 
