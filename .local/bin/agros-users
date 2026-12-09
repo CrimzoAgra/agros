@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# The people with an account on this PC, for Settings' People page (dots-settings): listed, made an administrator or
+# not, added and removed. Accounts as AgrOS counts them (UID 1000 and up, a login shell: agros-each-user's)
+#   agros-users list                    "<login>\t<full name>\t<yes|no: an administrator>", one per line
+#   agros-users is-admin <login>        prints true or false
+#   agros-users admin <login> true|false   (as root: Settings runs it through pkexec) in or out of the administrators
+#                                       (wheel); never the last one out, nor an account AgrOS doesn't count
+#   agros-users add <login>             in a terminal: asks whether they're an administrator, makes the account (with
+#                                       sudo) and asks for their password twice; their first login sets up their desktop
+#   agros-users remove <login>          in a terminal: not your own account, nor one logged in now; you type their name
+#                                       to confirm; the account and its home folder (their files) go
+# (AGROS_PASSWD, AGROS_GROUP: other files to read accounts from, the tests')
+set -uo pipefail
+passwd=${AGROS_PASSWD:-/etc/passwd} group=${AGROS_GROUP:-/etc/group}
+login_re='^[a-z_][a-z0-9_-]{0,31}$'
+accounts() {  # login:full name, of each account AgrOS counts
+    awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { sub(/,.*/, "", $5); print $1 ":" $5 }' "$passwd"
+}
+counted() { accounts | cut -d: -f1 | grep -qxF -- "$1"; }
+admins() { awk -F: '$1 == "wheel" { gsub(/,/, "\n", $4); print $4 }' "$group" | grep -v '^$'; }
+is_admin() { admins | grep -qxF -- "$1"; }
+die() { echo "$*" >&2; exit 1; }
+case ${1:-} in
+    list)
+        while IFS=: read -r l full; do
+            printf '%s\t%s\t%s\n' "$l" "$full" "$(is_admin "$l" && echo yes || echo no)"
+        done < <(accounts)
+        ;;
+    is-admin)
+        is_admin "${2:-}" && echo true || echo false
+        ;;
+    admin)
+        l=${2:-} on=${3:-}
+        [[ $on == true || $on == false ]] || die "agros-users admin <login> true|false"
+        counted "$l" || die "$l: not an account on this PC"
+        ((EUID == 0)) || die "agros-users admin: run as root (pkexec)"
+        if [[ $on == true ]]; then
+            is_admin "$l" || gpasswd -a "$l" wheel >/dev/null || die "$l couldn't be made an administrator"
+        else
+            is_admin "$l" || exit 0
+            # (the last administrator kept: with none, nobody could update the PC or undo this)
+            [[ $(admins | grep -cvxF -- "$l") -gt 0 ]] || die "$l is the only administrator: make someone else one first"
+            gpasswd -d "$l" wheel >/dev/null || die "$l couldn't be taken out of the administrators"
+        fi
+        ;;
+    add)
+        l=${2:-}
+        [[ $l =~ $login_re ]] || die "\"$l\" can't be a login name: lowercase letters, digits, - and _, starting with a letter"
+        getent passwd "$l" >/dev/null && die "There's already an account called $l"
+        echo "Adding $l: an account of their own, with their own desktop, settings and files."
+        read -rp "Make $l an administrator, who can install updates and apps and change the whole PC? [y/N] " a
+        groups=()
+        [[ $a == [yY]* ]] && groups=(-G wheel)
+        sudo useradd -m "${groups[@]}" "$l" || die "!! $l couldn't be added"
+        echo "Now their password (they can change it later with passwd):"
+        until sudo passwd "$l"; do
+            read -rp "That didn't work. Try again? [Y/n] " a
+            [[ $a == [nN]* ]] && { echo "!! $l has no password yet: run sudo passwd $l to give them one"; exit 1; }
+        done
+        echo "Done: $l can log in now (the person button on the login screen). Their first login sets up their desktop."
+        ;;
+    remove)
+        l=${2:-}
+        counted "$l" || die "$l: not an account on this PC"
+        [[ $l != "$(id -un)" ]] || die "That's your own account: log in as another administrator to remove it"
+        loginctl list-users --no-legend 2>/dev/null | awk '{ print $2 }' | grep -qxF -- "$l" &&
+            die "$l is logged in right now: they need to log out first"
+        echo "Removing $l: their account and their home folder, with all their files, go for good."
+        read -rp "Type $l to confirm: " a
+        [[ $a == "$l" ]] || die "Not removed"
+        sudo userdel -r "$l" 2>&1 | grep -v 'mail spool' || true
+        getent passwd "$l" >/dev/null && die "!! $l couldn't be removed"
+        echo "Done: $l is removed."
+        ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0" ;;
+    *) die "agros-users: list, is-admin, admin, add or remove (agros-users --help)" ;;
+esac

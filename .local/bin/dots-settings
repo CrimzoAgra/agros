@@ -869,6 +869,42 @@ def options_from(cmd):
     return _options[cmd]
 
 
+def users_groups(group):
+    """Settings' People page: each account (agros-users list) with its administrator switch, then adding and removing
+    one, each in a terminal (their password typed there, never through Settings). The switch through pkexec, as root,
+    by the system's own copy (/usr/lib/agros/bin: root's, never one in a home folder)"""
+    users = f"{HERE}/agros-users"
+    out = subprocess.run([users, "list"], capture_output=True, text=True).stdout
+    people = [line.split("\t") for line in out.splitlines() if line.count("\t") == 2]
+    me = os.environ.get("USER") or ""
+    rows = [{"key": f"users.{login}.admin", "label": full or login, "icon": "person",
+             "description": f"{login}{' (you)' if login == me else ''}. Administrator: installs updates and apps, and "
+                            "changes the whole PC (the last one can't be turned off). Asks for an administrator's password.",
+             "type": "bool", "default": False,
+             "get": f"{shlex.quote(users)} is-admin {shlex.quote(login)}",
+             "set": f"pkexec /usr/lib/agros/bin/agros-users admin {shlex.quote(login)} \"$VALUE\""}
+            for login, full, _ in people]
+    term = ("setsid -f foot -T {title} sh -c '\"$0\" {verb} \"$1\"; echo; read -rp \"Enter closes this window \" _' "
+            + shlex.quote(users) + ' "$VALUE"')
+    rows.append({"key": "users.add", "label": "Add a person", "icon": "person_add",
+                 "description": "Their login name (lowercase, like anna), then Enter: a terminal asks whether they're an "
+                                "administrator and for their password. They log in with the person button on the login "
+                                "screen.",
+                 "type": "text", "default": "", "placeholder": "login name", "pattern": "([a-z_][a-z0-9_-]{0,31})?",
+                 "format": "lowercase letters, digits, - and _", "get": "true",
+                 "set": '[ -z "$VALUE" ] || ' + term.format(title="'AgrOS: add a person'", verb="add")})
+    others = [(login, full) for login, full, _ in people if login != me]
+    if others:
+        rows.append({"key": "users.remove", "label": "Remove a person", "icon": "person_remove",
+                     "description": "Their account and their home folder, with all their files: a terminal asks you to "
+                                    "type their name to confirm. Not while they're logged in.",
+                     "type": "choice", "default": "", "get": "true",
+                     "options": [{"value": "", "label": "Nobody"}] + [{"value": login, "label": full or login}
+                                                                      for login, full in others],
+                     "set": '[ -z "$VALUE" ] || ' + term.format(title="'AgrOS: remove a person'", verb="remove")})
+    return [{**group, "settings": rows}]
+
+
 def schema(live=True, lists=True):
     """The pages, every group's settings listed. live: also what asks Hyprland or the installed Caelestia (screens,
     binds, Caelestia's options): not for "lua", which Hyprland's own config runs (Hyprland would wait on it, and it on
@@ -892,6 +928,8 @@ def schema(live=True, lists=True):
             return groups
         if source == "screens":
             return screens_groups() if live else []
+        if source == "users":
+            return users_groups(group) if live else []
         if group.get("per_screen") and live:
             group["settings"] = group["settings"] + wallpaper_rows(group["settings"][0])
         if group.get("arrange"):
