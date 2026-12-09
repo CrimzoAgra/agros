@@ -187,6 +187,9 @@ With the Windows ones they replace in brackets:
 - Equibop (Discord, themed with your colours)
 - Spotify (Flatpak, for your user) with Spicetify (Caelestia's theme in your colours, marketplace)
 - LibreWolf; Nuvio and ArtCraft Launcher (Flatpaks from their GitHub releases)
+- Bazaar (Microsoft Store): Flathub's apps to browse and install, Flatpaks only (the system's packages stay with pacman
+  and AgrOS's update gate; what it installs is updated with the other Flatpaks, at boot). Its service only runs when
+  it's opened (D-Bus activated); it opens `.flatpakref` files and `appstream://` links
 - Proton VPN
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
