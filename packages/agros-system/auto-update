@@ -729,6 +729,8 @@ for inst in "$pacdb"/local/agros-system-*/install; do
 done
 # ...and the snapshots kept out of it for a watch that's over (confirmed at the last boot, rolled back, or cleared)
 release_snapshots
+# ...and the systems a rollback set aside, once 30 days old (agros-boot's boot-rollback prune)
+[[ ! -x /usr/lib/agros/boot-rollback ]] || /usr/lib/agros/boot-rollback prune || true
 
 # wait for the network (at most ~2 min; what fails without it is said below)
 /usr/lib/agros/bin/wait-online https://archlinux.org

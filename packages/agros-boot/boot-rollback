@@ -7,7 +7,34 @@
 # later one fails: the root as it was, and the PC restarted into it. What it did written in the new root's
 # /var/lib/auto-update/rolled-back ("<date> <time> <snapshot> <boot id> <rollbacks in a row>", UTC: the boot image has
 # no time zone), for boot-trial and agros-check, and the update's hold (auto-update)
-# (BOOT_ROLLBACK_CMDLINE, BOOT_ROLLBACK_TOP: the tests', the filesystem's top already there, nothing mounted)
+#   boot-rollback prune: the old roots a rollback kept beside deleted once they're 30 days old: a month to take a file
+#   from one (mount the filesystem's top, subvolid=5), then their space back (each holds the failed update's whole
+#   system, and grows apart from the root with every update). Run by the boot's update (auto-update)
+# (BOOT_ROLLBACK_CMDLINE, BOOT_ROLLBACK_TOP: the tests', the filesystem's top already there, nothing mounted;
+# BOOT_ROLLBACK_ROOT, BOOT_ROLLBACK_NOW: prune's root subvolume and time, the tests')
+if [[ ${1:-} == prune ]]; then
+    root=${BOOT_ROLLBACK_ROOT:-$(findmnt -no OPTIONS / | tr ',' '\n' | sed -n 's/^subvol=//p' | tail -1)} root=${root#/}
+    [[ -n $root ]] || exit 0  # (not a btrfs subvolume: no rollbacks)
+    top=${BOOT_ROLLBACK_TOP:-}
+    if [[ -z $top ]]; then
+        top=$(mktemp -d /run/agros-prune.XXXXXX) || exit 1
+        mount -t btrfs -o subvolid=5 "$(findmnt -no SOURCE / | sed 's/\[.*//')" "$top" || { rmdir "$top"; exit 1; }
+        trap 'umount "$top"; rmdir "$top"' EXIT
+    fi
+    cutoff=$(date -u -d "@$((${BOOT_ROLLBACK_NOW:-$(date +%s)} - 30 * 86400))" +%Y%m%d-%H%M%S)
+    rc=0
+    for old in "$top/$root".agros-broken-*; do
+        stamp=${old##*.agros-broken-}
+        # (the name's time, as made: a name not of that form left alone; string order is time order)
+        [[ -d $old && $stamp =~ ^[0-9]{8}-[0-9]{6}$ && $stamp < $cutoff ]] || continue
+        if btrfs subvolume delete "$old" >/dev/null; then
+            echo "boot-rollback: the system set aside by the rollback of ${stamp%-*} deleted (30 days on)"
+        else
+            echo "boot-rollback: $old couldn't be deleted"; rc=1
+        fi
+    done
+    exit $rc
+fi
 cmdline=$(cat "${BOOT_ROLLBACK_CMDLINE:-/proc/cmdline}")
 word() { tr ' ' '\n' <<<"$cmdline" | sed -n "s/^$1=//p" | tail -1; }
 snap=$(word agros.rollback) uuid=$(word root) flags=$(word rootflags) dev=
@@ -35,8 +62,7 @@ fi
 rb=$top/$root/var/lib/auto-update
 [[ $(awk '{print $3}' "$rb/rolled-back" 2>/dev/null) != "$snap" ]] || { say "$snap already brought back: nothing to do"; exit 0; }
 [[ $(cat "$rb/trial-confirmed" 2>/dev/null) != "$snap" ]] || give_up "the boots after that update were confirmed good"
-# shortcut: the old roots kept beside (<root>.agros-broken-<time>) are never taken out, one a rollback; delete them by
-# hand (btrfs subvolume delete) if rollbacks ever become common
+# (the old root kept beside, <root>.agros-broken-<time>: deleted 30 days on, boot-rollback prune)
 stamp=$(date +%Y%m%d-%H%M%S)
 new=$top/$root.agros-new broken=$top/$root.agros-broken-$stamp
 # (a copy left by a try cut off)

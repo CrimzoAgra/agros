@@ -1656,7 +1656,8 @@ brings each change; nothing to run by hand).
   in the boot image (the `agros-snapshot-overlay` hook, `agros-boot-rollback.service`, before the root's mounted): a
   writable copy of the snapshot, the root's own subvolumes (`/.snapshots`, `/var/lib/machines`...: the empty folders
   btrfs leaves for them in the copy, inode 2) moved into it, swapped with the root in one step (`mv -T --exchange`;
-  two renames where it can't), the old root kept as `<root>.agros-broken-<time>`, every step undone if a later one
+  two renames where it can't), the old root kept as `<root>.agros-broken-<time>` (deleted 30 days on by `boot-rollback
+  prune`, which the boot's update runs: each holds the failed update's whole system), every step undone if a later one
   fails, and then the PC restarted into the updated system whole (the snapshot's older kernel has no modules there).
   It writes `/var/lib/auto-update/rolled-back` (its time UTC: the boot image has no time zone), by which `agros-check`
   says so (for a week) and `auto-update` holds the system's updates (3 days, 7 after a second in a row; the download

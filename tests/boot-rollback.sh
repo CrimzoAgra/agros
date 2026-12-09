@@ -80,4 +80,12 @@ fresh
 sed -i 's/ agros.rollback=[^ ]*//' "$t/cmdline"
 run >/dev/null
 [[ $(cat "$top/@/version") == new && ! -e $top/@/var/lib/auto-update/rolled-back ]] || fail "acted with no agros.rollback"
+# prune: the systems a rollback set aside deleted once 30 days old, the newer kept, a name not of that form left alone
+mkdir -p "$top/@.agros-broken-20261001-120000" "$top/@.agros-broken-20261201-120000" "$top/@.agros-broken-mine"
+out=$(BOOT_ROLLBACK_ROOT=@ BOOT_ROLLBACK_NOW=$(date -u -d '2026-12-10 12:00' +%s) bash "$here/packages/agros-boot/boot-rollback" prune) ||
+    fail "prune failed: $out"
+[[ ! -e $top/@.agros-broken-20261001-120000 ]] || fail "a set-aside system 70 days old not deleted"
+[[ -d $top/@.agros-broken-20261201-120000 && -d $top/@.agros-broken-mine && -d $top/@ ]] ||
+    fail "prune deleted what it shouldn't have: $(ls "$top")"
+[[ $out == *"of 20261001 deleted"* ]] || fail "prune didn't say what it deleted: $out"
 echo "ok boot-rollback"
