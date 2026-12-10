@@ -22,7 +22,7 @@ can turn it back on with AgrOS's own keys: see [Secure Boot](#secure-boot-for-wi
 ## 3. Run the installer
 
 The installer opens by itself once the live desktop is up (give it a minute or two). Closed it? Open it again with
-**Install AgrOS** in the Super menu. It needs an internet connection: AgrOS's packages are downloaded during the
+**Install AgrOS** in the app menu. It needs an internet connection: AgrOS's packages are downloaded during the
 install, so you get the latest versions. Not connected yet? Connect (Wi-Fi from the bar) and it carries on by itself;
 after 5 minutes it gives up, and you open it again.
 

@@ -2,7 +2,8 @@
 # What Settings says: AgrOS's notes on Caelestia's options shown under their rows (the manual says they are), and none
 # pointing at a separate Caelestia Settings app (there's one Settings); Caelestia's workspace group shortcuts named by
 # what they do on AgrOS (screen N with two or more screens); one name per thing: the app menu, the power menu, quick
-# settings, in Settings' labels and the Features page's switches; AgrOS's own notifications sent as AgrOS
+# settings, in Settings' labels and the Features page's switches and the manual; AgrOS's own notifications sent as
+# AgrOS
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -60,4 +61,8 @@ assert not bad, bad
 P
 bad=$(grep -nE -- '-a (Dotfiles|Hyprland|Hyprbars|Caelestia)\b' "$here"/.local/bin/* || true)
 [[ -z $bad ]] || fail "AgrOS's notifications not sent as AgrOS: $bad"
+# The manual's map of Settings: pages as they are (no "Lock and session" page, no separate Caelestia Settings app, Lutris
+# not preset at login), one name each, paths written with →
+bad=$(grep -nE '\*\*Settings >|\*\*[A-Z][a-z]+ > [A-Z]|Lock and session|Caelestia.s (own )?Settings app|[Ss]uper menu|[Ss]ession menu|utilities panel|Lutris starts in the tray' "$here"/manual/*.md || true)
+[[ -z $bad ]] || fail "the manual names Settings' old places or old names: $bad"
 echo "ok settings-wording"
