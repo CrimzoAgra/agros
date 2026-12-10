@@ -33,8 +33,8 @@ ColumnLayout {
     property bool firstHeader: true
     // (Caelestia's options, by their path in its shell.json, that Nexus's own pages set)
     readonly property var covered: []
-    // (the kinds AgrosRow.qml has a control for)
-    readonly property list<string> kinds: ["bool", "choice", "number", "text", "startup", "image", "keys", "json"]
+    // (the kinds AgrosRow.qml has a control for; "info", a line with none)
+    readonly property list<string> kinds: ["bool", "choice", "number", "text", "startup", "image", "keys", "json", "info"]
     readonly property var groups: {
         const out = [];
         for (const id of pageIds)

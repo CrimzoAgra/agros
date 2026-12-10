@@ -389,7 +389,9 @@ Windows, Sound & network), each with a button to its whole page.
     /usr/lib/agros/bin/agros-users admin`, the system's root-owned copy; never the last administrator out), then
     **Add a person** (a login name, then a terminal, `agros-users add`: administrator or not, `useradd -m`, their
     password typed there with `passwd`, never through Settings) and **Remove a person** (a terminal, `agros-users
-    remove`: not yourself nor someone logged in, their name typed to confirm, `userdel -r`)
+    remove`: not yourself nor someone logged in, their name typed to confirm, `userdel -r`); both only for an
+    administrator (anyone else sees one line, "An administrator adds people", and `agros-users` refuses them before
+    asking anything)
   - **Shortcuts**: my shortcuts (`dots.bind` in `user/keys.lua`, `user/windows.lua` and `user/apps.lua`; defaults in the
     schema), Caelestia's (its `kb*` variables, by its sections, minus the ones `hypr-vars.lua` turns off; your changes
     go back through `hypr-vars.lua`), and the fixed ones neither can change (Caelestia's arrows, media keys...:
