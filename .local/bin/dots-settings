@@ -17,7 +17,8 @@ The list of settings, their defaults and how each one applies: ~/.local/share/do
                                      for a game to close
   dots-settings lua                  write settings.lua again (Hyprland's config does when the schema changed)
   dots-settings migrate [--old-account]  settings an update moved, put where they are now (agros-links, at login)
-A "hidden" setting isn't shown (another sets it).
+A "hidden" setting isn't shown (another sets it). One with "only_if", a shell command, is there only while it exits 0
+(hibernation's switch: on a PC with a battery).
 A setting with "get"/"set" shell commands in the schema lives elsewhere (the window mode: ~/.local/state/window-mode);
 "set" gets the value in $VALUE. A group with "from" lists the changes of a patch that can be turned off, from the
 patch itself (patch.py --list), so a new one shows without editing the schema; "from": "autostart" lists your apps
@@ -943,6 +944,9 @@ def schema(live=True, lists=True):
         for group in (g for g in page["groups"] if "from" not in g):
             kept = []
             for s in group["settings"]:
+                # (not on this PC: its command says so; only where the PC is asked, not for Hyprland's "lua")
+                if live and "only_if" in s and subprocess.run(["sh", "-c", s["only_if"]], capture_output=True).returncode:
+                    continue
                 prefix, _, name = s["key"].partition(".")
                 if prefix in CAELESTIA_FILES and "path" not in s:
                     if s["key"] not in found:

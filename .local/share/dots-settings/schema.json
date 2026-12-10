@@ -992,6 +992,16 @@
             {
               "key": "caelestia-shell.general.idle.timeouts",
               "label": "When the screen turns off and the PC sleeps"
+            },
+            {
+              "key": "session.hibernate",
+              "label": "Hibernate before the battery runs out",
+              "description": "A laptop asleep hibernates (saved to the disk, off) before its battery is empty, so nothing's lost. Uses a swap file the size of the memory; a terminal asks for an administrator's password.",
+              "type": "bool",
+              "default": false,
+              "only_if": "agros-hibernate battery",
+              "get": "agros-hibernate status >/dev/null 2>&1 && echo true || echo false",
+              "set": "setsid -f foot -T 'AgrOS: hibernation' sh -c '/usr/lib/agros/bin/agros-hibernate \"$0\"; echo; read -rp \"Enter closes this window \" _' \"$([ \"$VALUE\" = true ] && echo enable || echo disable)\""
             }
           ]
         },

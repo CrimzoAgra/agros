@@ -37,6 +37,15 @@ Caelestia's Settings app, under **Language & region**, has the weather location 
 zone automatically** and the time zone follows the weather location (or your internet connection, when that's
 automatic), set at every login without asking for your password.
 
+## Hibernate on a laptop
+
+Out of the box a laptop's sleep only suspends, which slowly drains the battery: left asleep in a bag, it can run flat
+and lose what was open. On a laptop, Settings has **Hibernate before the battery runs out** (under **Lock and
+session**, **Idle and sleep**). Turn it on and a terminal asks for an administrator's password, then sets it up: a swap
+file as big as the memory (it needs that much free space on the disk, and 5 GB more). From then on a sleeping laptop
+saves everything to the disk and turns off before its battery is empty, and starts where it left off. Turning the
+switch off takes the swap file away again. In a terminal: `agros-hibernate enable`, `disable` and `status`.
+
 ## Night light
 
 Off by default. Turn on **Display > Night light** and the screens turn warmer after sunset, from where your PC finds
