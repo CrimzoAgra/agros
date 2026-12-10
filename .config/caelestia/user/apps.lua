@@ -490,8 +490,8 @@ function dots.spotify_show()
     end
 end
 
--- The mouse DPI chosen in the Settings app, set at login (~/.local/bin/mouse-dpi; Solaar, when you add it to Startup,
--- puts the mouse's settings back when it reconnects)
+-- The mouse DPI chosen in the Settings app, set at login (~/.local/bin/mouse-dpi; Solaar, which it adds to Startup
+-- once a DPI is set, puts the mouse's settings back when it reconnects)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/mouse-dpi") end)
 
 -- The night light (gammastep: warmer screens after sunset, ~/.config/gammastep/config.ini), as the Settings app's
