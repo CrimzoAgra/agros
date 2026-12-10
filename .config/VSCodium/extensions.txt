@@ -3,7 +3,6 @@
 anthropic.claude-code
 detachhead.basedpyright
 eamodio.gitlens
-growthjack.claude-code-usage
 llvm-vs-code-extensions.vscode-clangd
 ms-python.debugpy
 ms-python.python
