@@ -12,7 +12,7 @@ set -euo pipefail
 s=$here/.local/bin/agros-hibernate
 r=$t/root
 mkdir -p "$t/sys"
-for x in bash sh env sed grep cat cp rm mkdir awk stat readlink mv chmod mktemp rmdir tail ln touch truncate od tr; do
+for x in bash sh env sed grep cat cp rm mkdir awk stat readlink mv chmod mktemp rmdir tail ln touch truncate od tr cmp; do
     ln -s "$(command -v "$x")" "$t/sys/$x"
 done
 calls() { cat "$t/calls" 2>/dev/null; }
