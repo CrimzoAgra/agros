@@ -205,6 +205,9 @@ def shell_json(node, where):
         for value in node:
             shell_json(value, where)
 shell_json(json.load(open(f"{here}/.config/caelestia/shell.json")), ".config/caelestia/shell.json")
+# ...and the apps it opens things with (general.apps: the recordings' player...)
+for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("general", {}).get("apps", {}).items():
+    programs(shlex.join(value), f".config/caelestia/shell.json (general.apps.{kind})")
 
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from)

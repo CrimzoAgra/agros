@@ -317,7 +317,9 @@ Windows, Sound & network), each with a button to its whole page.
     installed skipped) and set with `xdg-mime default` for the kind's first type and every other of its types the app
     says it opens (`dots-settings`' `MIME_KINDS`). Offered: the installed apps whose `MimeType` has one of them. On
     Nexus's Apps page after Caelestia's own "Default applications", which only set what the shell opens
-    (`general.apps`; `nexus_pages` folds the `defaults` page in) (`tests/dots-settings-defaults.sh`)
+    (`general.apps`; `nexus_pages` folds the `defaults` page in) (`tests/dots-settings-defaults.sh`). AgrOS's
+    `shell.json` gives the shell's media player (`general.apps.playback`, its recordings') as VLC, which
+    `mimeapps.list` opens videos and music with (Caelestia's own is mpv)
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`

@@ -81,6 +81,11 @@
         }
     },
     "general": {
+        "apps": {
+            "playback": [
+                "vlc"
+            ]
+        },
         "logo": "agros-logo",
         "idle": {
             "inhibitWhenAudio": true,
