@@ -49,7 +49,7 @@ if "$helpers/game-focus" --game-open 2>/dev/null; then
     systemd-run --user --quiet --collect "$@" >/dev/null 2>&1 7>&- || setsid -f "$@" >/dev/null 2>&1 </dev/null 7>&-
     # (the next request waits until the waiter holds it, at most 5 s: before that it would start a second)
     for _ in $(seq 50); do free || break; sleep 0.1; done
-    setsid -f "$helpers/notify-when-up" -a Caelestia "Caelestia restarts once your game closes" \
+    setsid -f "$helpers/notify-when-up" -a AgrOS "Caelestia restarts once your game closes" \
         "Your change applies then" >/dev/null 2>&1 </dev/null 7>&-
     exit 0
 fi

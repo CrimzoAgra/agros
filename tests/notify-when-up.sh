@@ -21,8 +21,8 @@ out=$(nwu -A restore=Restore "Title" "Text") || fail "not sent once the server w
 rm -f "$t/up" "$t/fails" "$t/sent"; printf '#!/bin/sh\nexit 0\n' >"$t/bin/sleep"
 tries=4 nwu "Title" "Text" && fail "reported sent with no server"
 [[ $(wc -l <"$t/fails") == 4 ]] || fail "not given up after 4 tries: $(wc -l <"$t/fails")"
-# dots-warn: critical, from Dotfiles, a warning icon; options given override those
+# dots-warn: critical, from AgrOS, a warning icon; options given override those
 touch "$t/up"
 PATH=$t/bin:$PATH "$here/.local/bin/dots-warn" -u normal "Title" "Text" >/dev/null || fail "dots-warn"
-[[ $(cat "$t/sent") == "-u critical -a Dotfiles -i dialog-warning -u normal Title Text" ]] || fail "dots-warn sent: $(cat "$t/sent")"
+[[ $(cat "$t/sent") == "-u critical -a AgrOS -i dialog-warning -u normal Title Text" ]] || fail "dots-warn sent: $(cat "$t/sent")"
 echo "ok notify-when-up"

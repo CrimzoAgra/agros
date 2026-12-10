@@ -140,7 +140,7 @@ loaded() {
 
 if [[ ${1:-} == --login ]]; then
     # (notify-when-up: at login Caelestia, the notification server, may not be up yet)
-    warn() { "$helpers/notify-when-up" -u normal -a Hyprbars -i dialog-warning "$@"; }
+    warn() { "$helpers/notify-when-up" -u normal -a AgrOS -i dialog-warning "$@"; }
     if [[ -f $out && $(cat "$stamp" 2>/dev/null) == "$build_id" ]]; then
         load "$out"
         loaded mine && exit 0

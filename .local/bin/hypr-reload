@@ -25,7 +25,7 @@ fi
 told=$run/hypr-reload-told  # (a --tell already said for the waiting reload)
 # tell_later: the change said to wait for the game, marked told (the notice not given fd 7, the waiter's lock)
 tell_later() {
-    { [ -z "$run" ] || : >"$told"; } && setsid -f "$bin/notify-when-up" -a Hyprland "Applied once your game closes" \
+    { [ -z "$run" ] || : >"$told"; } && setsid -f "$bin/notify-when-up" -a AgrOS "Applied once your game closes" \
         "Your change to the desktop applies then: now it would take the game out of fullscreen" </dev/null 7>&-
 }
 # A game open: one waiter per game (as caelestia-restart's); later requests during it leave it to that one's reload,
