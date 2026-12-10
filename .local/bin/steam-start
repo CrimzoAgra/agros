@@ -1,18 +1,30 @@
 #!/bin/sh
-# Steam minimised to its tray icon (-silent: no window): how Lutris starts Steam games (its Steam runner, set in
-# ~/.local/bin/lutris). Arguments (steam://rungameid/<id>) go to Steam, so a game launched while Steam is closed starts
-# it in the tray, not its window. (Steam doesn't start at login: only when a game needs it.)
-# First, nvidia-shader-fix adds its workaround to the launch options of games this GPU/driver crashes in (Cyberpunk
-# 2077 on Turing), and game-hdr its HDR wrapper to every game's. Steam runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed
-# as an app with its games inside. game-focus closes it again once its games are closed, if it's only in its tray
+# Starts Steam with AgrOS's additions to its games: how Steam is started from its launcher entry (the app menu, the
+# dock, steam:// links: .local/share/applications/steam.desktop) and by Lutris's Steam runner (~/.local/bin/lutris).
+#   steam-start [args]            minimised to its tray icon (-silent: no window): Lutris's, so a game launched while
+#                                 Steam is closed starts it in the tray, not its window. (Steam doesn't start at login)
+#   steam-start --window [args]   with its window, as Steam's own entry opens it
+# Arguments (steam://rungameid/<id>, steam://store...) go to Steam. Steam closed: first nvidia-shader-fix adds its
+# workaround to the launch options of games this GPU/driver crashes in (Cyberpunk 2077 on Turing), and game-hdr its
+# wrapper to every game's (HDR, MangoHud) and Steam's default Proton; again once Steam has closed, for the games
+# installed meanwhile (Steam rewrites its settings as it closes: only then are they this one's to change). Steam runs in
+# a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games inside.
+# game-focus closes it again once its games are closed, if it's only in its tray
+if [ "${1:-}" = --window ]; then
+    shift
+else
+    set -- -silent "$@"
+fi
 # Flathub's Steam instead of the system's: started as it is (its own sandbox and scope; the shader fix is for the system's)
 if ! command -v steam >/dev/null; then
-    flatpak info com.valvesoftware.Steam >/dev/null 2>&1 && exec flatpak run com.valvesoftware.Steam -silent "$@"
+    flatpak info com.valvesoftware.Steam >/dev/null 2>&1 && exec flatpak run com.valvesoftware.Steam "$@"
     exit 0
 fi
 # Already running: it takes the arguments (and the shader fix needs Steam closed)
-pgrep -u "$(id -u)" -x steam >/dev/null && exec steam -silent "$@"
-"$(dirname "$(readlink -f "$0")")/nvidia-shader-fix" --install
-# ...and game-hdr to every game's: HDR when it opens on a screen that takes it (Steam closed, as for the fix)
-"$(dirname "$(readlink -f "$0")")/game-hdr" --install
-exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" steam -silent "$@"
+pgrep -u "$(id -u)" -x steam >/dev/null && exec steam "$@"
+bin=$(dirname "$(readlink -f "$0")")
+"$bin/nvidia-shader-fix" --install
+"$bin/game-hdr" --install
+# (the second round in the scope with Steam, so nothing of this is left waiting outside it)
+exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
+    sh -c 'steam "$@"; "$0/nvidia-shader-fix" --install; "$0/game-hdr" --install' "$bin" "$@"
