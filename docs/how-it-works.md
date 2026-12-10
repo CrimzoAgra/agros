@@ -323,7 +323,15 @@ Windows, Sound & network), each with a button to its whole page.
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
-    (below). The page's drag view (`arrange` row) saves every screen's position
+    (below). The page's drag view (`arrange` row) saves every screen's position. A new mode, scale or orientation is
+    put back by itself unless kept, as on Windows: `dots-settings set` keeps the old value (the first one's, changed
+    again before it's kept) in `~/.local/state/agros/screen-confirm.json` with a token; its `apply hypr` starts the
+    15 seconds there and a timer of its own (`sleep`, then `dots-settings revert <token>`, in a session of its own:
+    Settings closed or showing nothing on that screen, it still runs), which puts that change back, reloads and says
+    so (notification from "AgrOS"); not with a game open (the reload waits for it). Nexus's banner
+    (`AgrosSettings.confirmUntil`, the file read as changes apply and every few seconds) shows "Keep these display
+    settings?" with Keep (`dots-settings keep`) and Revert (N) (`dots-settings revert`). One left unkept by a session
+    that ended is put back at the next login (`dots-settings migrate`, `agros-links`) (`tests/dots-settings-confirm.sh`)
   - a screen that takes HDR (PQ in its EDID's HDR static metadata, read by `dots-settings`: Hyprland doesn't say) has
     an option of its own among its settings, "HDR", which opens them under it (a setting's `sub`, `AgrosSections.qml`):
     `screens.<description>.hdr` ("on": the desktop always in HDR, 10-bit;

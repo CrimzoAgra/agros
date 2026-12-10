@@ -980,18 +980,24 @@ def nexus_pages():
         visible: !agrosSearch.visible
 """, before=False)
     # (on every page, Home's and Caelestia's own too: why the last change failed; a change that restarts the shell, held
-    # until Nexus closes, or now, Nexus opened again at the same page once it's back)
-    nexus = insert(nexus, "    NavPane {\n", """    // caelestia-overlay: the last change that failed; the shell's restart waiting for Nexus to close (AgrosSettings.qml)
+    # until Nexus closes, or now, Nexus opened again at the same page once it's back; a screen's new mode, scale or
+    # orientation, kept or put back, which it is by itself when the seconds shown run out)
+    nexus = insert(nexus, "    NavPane {\n", """    // caelestia-overlay: the last change that failed; the shell's restart waiting for Nexus to close; a screen's change
+    // to keep (AgrosSettings.qml)
     StyledRect {
+        id: agrosBanner
+
+        readonly property bool confirm: AgrosSettings.confirmLeft > 0
+
         anchors.horizontalCenter: agrosPages.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.padding.extraLarge
         z: 5
-        visible: AgrosSettings.error !== "" || AgrosSettings.restartHeld
+        visible: confirm || AgrosSettings.error !== "" || AgrosSettings.restartHeld
         width: Math.min(agrosPages.width, held.implicitWidth + Tokens.padding.medium + Tokens.padding.largeIncreased)
         implicitHeight: held.implicitHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.full
-        color: AgrosSettings.error ? Colours.palette.m3errorContainer : Colours.palette.m3secondaryContainer
+        color: AgrosSettings.error && !confirm ? Colours.palette.m3errorContainer : Colours.palette.m3secondaryContainer
 
         RowLayout {
             id: held
@@ -1002,20 +1008,34 @@ def nexus_pages():
             spacing: Tokens.spacing.medium
 
             MaterialIcon {
-                text: AgrosSettings.error ? "error" : "restart_alt"
-                color: AgrosSettings.error ? Colours.palette.m3onErrorContainer : Colours.palette.m3onSecondaryContainer
+                text: agrosBanner.confirm ? "desktop_windows" : AgrosSettings.error ? "error" : "restart_alt"
+                color: AgrosSettings.error && !agrosBanner.confirm ? Colours.palette.m3onErrorContainer : Colours.palette.m3onSecondaryContainer
             }
 
             StyledText {
                 Layout.fillWidth: true
-                text: AgrosSettings.error || "The shell restarts to apply this when you close Settings"
-                color: AgrosSettings.error ? Colours.palette.m3onErrorContainer : Colours.palette.m3onSecondaryContainer
+                text: agrosBanner.confirm ? "Keep these display settings?" : AgrosSettings.error || "The shell restarts to apply this when you close Settings"
+                color: AgrosSettings.error && !agrosBanner.confirm ? Colours.palette.m3onErrorContainer : Colours.palette.m3onSecondaryContainer
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
             }
 
             TextButton {
-                visible: !AgrosSettings.error && AgrosSettings.restartHeld
+                visible: agrosBanner.confirm
+                type: ButtonBase.Tonal
+                text: "Keep"
+                onClicked: AgrosSettings.keepScreens()
+            }
+
+            TextButton {
+                visible: agrosBanner.confirm
+                type: ButtonBase.Text
+                text: `Revert (${AgrosSettings.confirmLeft})`
+                onClicked: AgrosSettings.revertScreens()
+            }
+
+            TextButton {
+                visible: !agrosBanner.confirm && !AgrosSettings.error && AgrosSettings.restartHeld
                 type: ButtonBase.Tonal
                 text: "Restart now"
                 onClicked: {

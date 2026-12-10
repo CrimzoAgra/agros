@@ -6,7 +6,8 @@ pragma ComponentBehavior: Bound
 // dots-settings gives scripts), and each change made through it, saved one at a time, in order (dots-settings set
 // --later), then applied together, as the old Settings app did: Hyprland's and the others' a moment after the last
 // click; Caelestia's (a rebuild and restart of the shell, Nexus with it) once Nexus is closed (flush(), from Nexus.qml).
-// A change shows at once; the whole schema is read again once the changes are all saved
+// A change shows at once; the whole schema is read again once the changes are all saved. A screen's new mode, scale or
+// orientation is put back by itself unless kept in time (dots-settings' confirm file, followed here: Nexus's banner)
 
 import QtQuick
 import Quickshell
@@ -40,6 +41,19 @@ Singleton {
     property string reopenAt
     // The last change that didn't save, or didn't apply: why (shown on the page)
     property string error
+    // A screen's mode, scale or orientation changed and not kept yet: when it goes back by itself (ms since the epoch,
+    // 0: nothing waiting; dots-settings' timer does it, Settings open or not) and the seconds left (Nexus's banner:
+    // Keep, Revert)
+    property real confirmUntil
+    property int confirmLeft
+    function keepScreens(): void {
+        confirmUntil = 0;
+        Quickshell.execDetached([cli, "keep"]);
+    }
+    function revertScreens(): void {
+        confirmUntil = 0;
+        Quickshell.execDetached([cli, "revert"]);
+    }
 
     // Recording a shortcut (AgrosKeyCapture.qml): Hyprland switches to a submap with no binds (dots-capture,
     // user/keys.lua) so every key reaches Nexus; Esc there switches back too. capture: { key, modifier } of the setting
@@ -162,6 +176,7 @@ Singleton {
     // come or gone (a screen plugged in, an app's autostart entry) reads the whole schema again. Not while a change made
     // here is on its way (its old value would show again for a moment), nor while a shortcut is being recorded
     function refresh(): void {
+        confirmFile.reload();
         if (!loaded || schema.running || now.running || setter.running || applier.running || applyTimer.running || queue.length || capture)
             return;
         now.running = true;
@@ -337,7 +352,41 @@ Singleton {
         onExited: code => {
             if (code !== 0)
                 root.error = applierErr.text.trim().split("\n").pop() || "A change couldn't be applied";
+            confirmFile.reload(); // (a screen's change applied: its time started)
         }
+    }
+
+    // (read when a change applies, every few seconds while Nexus is open and as the time runs out, not only on a
+    // change of the file: one that isn't there yet can't be watched)
+    FileView {
+        id: confirmFile
+
+        path: `${Quickshell.env("HOME")}/.local/state/agros/screen-confirm.json`
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.confirmUntil = (JSON.parse(text()).deadline ?? 0) * 1000;
+            } catch (e) {
+                root.confirmUntil = 0;
+            }
+        }
+        onLoadFailed: root.confirmUntil = 0
+    }
+
+    Timer {
+        running: root.confirmUntil > 0
+        repeat: true
+        triggeredOnStart: true
+        interval: 250
+        onTriggered: {
+            root.confirmLeft = Math.max(0, Math.ceil((root.confirmUntil - Date.now()) / 1000));
+            if (!root.confirmLeft)
+                confirmFile.reload(); // (put back by now: gone)
+        }
+        onRunningChanged: if (!running)
+            root.confirmLeft = 0
     }
 
     Timer {

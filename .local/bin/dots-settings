@@ -16,6 +16,9 @@ The list of settings, their defaults and how each one applies: ~/.local/share/do
                                      apply when Lutris next starts. Prints "deferred" when hypr or caelestia waits
                                      for a game to close
   dots-settings lua                  write settings.lua again (Hyprland's config does when the schema changed)
+  dots-settings keep                 keep the screens' new mode, scale or orientation (Settings' "Keep")
+  dots-settings revert [TOKEN]       put them back as they were now (Settings' "Revert"; TOKEN: the timer's, only
+                                     that change's)
   dots-settings migrate [--old-account]  settings an update moved, put where they are now (agros-links, at login)
   dots-settings startup-add APP.desktop  that app started at login, quietly where it can (mouse-dpi: Solaar)
 A "hidden" setting isn't shown (another sets it). One with "only_if", a shell command, is there only while it exits 0
@@ -61,6 +64,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from fractions import Fraction
 
 HOME = pwd.getpwuid(os.getuid()).pw_dir  # not $HOME: run as you from root (sudo, su), it may be root's
@@ -92,6 +96,13 @@ APPLY = {
     "caelestia": [f"{HERE}/caelestia-restart", "--rebuild"],
     "mouse-dpi": [f"{HERE}/mouse-dpi"],
 }
+# A screen's mode, scale or orientation changed: shown at once, and put back by itself unless kept within this many
+# seconds (Settings' "Keep these display settings?": a mode the screen can't show leaves nothing to click). The old
+# values and when they go back, in CONFIRM, which Settings' banner follows; the timer is a process of its own, started
+# as the change applies, so it goes back with Settings closed or gone too
+CONFIRM = f"{HOME}/.local/state/agros/screen-confirm.json"
+CONFIRM_SECONDS = 15
+CONFIRM_KEYS = re.compile(r"screens\..+\.(mode|scale|transform)")
 # Groups listing a patch's changes ("from" in the schema): the patch that lists them; each is setting <name>.<change>
 PATCHES = {
     "caelestia": f"{HOME}/.local/share/caelestia-overlay/patch.py",
@@ -1288,15 +1299,96 @@ def write_lua(settings):
     os.replace(tmp, f"{CONFIG}/settings.lua")
 
 
+def confirm_read():
+    try:
+        with open(CONFIRM) as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) and isinstance(c.get("keys"), dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def confirm_write(c):
+    os.makedirs(os.path.dirname(CONFIRM), exist_ok=True)
+    with open(f"{CONFIRM}.tmp", "w") as f:
+        json.dump(c, f)
+    os.replace(f"{CONFIRM}.tmp", CONFIRM)
+
+
+def confirm_note(key, old):
+    """A screen's setting about to change from old (None: its default): kept to go back to, the first one's old value
+    if it changes again before it's kept; a new token (a timer of an earlier change no longer puts this one back)"""
+    c = confirm_read() or {"keys": {}}
+    c["keys"].setdefault(key, old)
+    c.update(token=os.urandom(6).hex(), deadline=None)
+    confirm_write(c)
+
+
+def confirm_arm(deferred):
+    """As the change applies: its time starts, and the timer that puts it back. A game open (the reload waits for it to
+    close): not offered, nothing to see yet"""
+    c = confirm_read()
+    if not c or c.get("deadline"):
+        return
+    if deferred:
+        os.remove(CONFIRM)
+        return
+    c["deadline"] = time.time() + CONFIRM_SECONDS
+    confirm_write(c)
+    start_timer(CONFIRM_TIMER + [str(CONFIRM_SECONDS), os.path.realpath(__file__), c["token"]])
+
+
+# The timer: this, run again after the time with that change's token (sleep's own process, in a session of its own: the
+# Settings app's apply ending, or the app itself, doesn't take it along)
+CONFIRM_TIMER = ["sh", "-c", 'sleep "$1" && exec "$2" revert "$3"', "sh"]
+
+
+def start_timer(command):
+    subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL)
+
+
+def revert(settings, token=None, now=True):
+    """The screens' settings put back as they were (token: only if it's still that change's), applied (now), said in a
+    notification when it was the timer. False: nothing to put back"""
+    with settings_lock():
+        c = confirm_read()
+        if not c or token and c.get("token") != token:
+            return False
+        saved = stored(writing=True)
+        for key, old in c["keys"].items():
+            if old is None:
+                saved.pop(key, None)
+            else:
+                saved[key] = old
+        with open(f"{SETTINGS}.tmp", "w") as f:
+            json.dump(saved, f, indent=2, sort_keys=True)
+        os.replace(f"{SETTINGS}.tmp", SETTINGS)
+        write_lua(settings)
+        os.remove(CONFIRM)
+    if now:
+        apply("hypr")
+    if token:
+        # (once the shell takes it: the screens changing may have it restarting; not waited for)
+        subprocess.Popen([f"{HERE}/notify-when-up", "-a", "AgrOS", "-i", "video-display", "Display settings put back",
+                          f"The screen's new settings weren't kept within {CONFIRM_SECONDS} seconds."],
+                         start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+    return True
+
+
 def apply(how):
     # Its failure is this command's (the Settings app shows it)
     if how in APPLY and subprocess.run(APPLY[how], stdout=subprocess.DEVNULL).returncode != 0:
         sys.exit(f"Applying it ({how}) failed")
     # A game open: Hyprland's reload and Caelestia's restart wait until it closes (each says so in a notification);
     # "deferred" printed, so the Settings app doesn't say it applied right away
-    if how in ("hypr", "caelestia") and subprocess.run([f"{HERE}/game-focus", "--game-open"], stdout=subprocess.DEVNULL,
-                                                        stderr=subprocess.DEVNULL).returncode == 0:
+    deferred = how in ("hypr", "caelestia") and subprocess.run(
+        [f"{HERE}/game-focus", "--game-open"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if deferred:
         print("deferred")
+    if how == "hypr":
+        confirm_arm(deferred)
 
 
 def check(key, setting, value):
@@ -1409,6 +1501,8 @@ def main(args):
         else:
             with settings_lock():
                 saved = stored(writing=True)
+                if CONFIRM_KEYS.fullmatch(args[1]) and value != current(setting, saved):
+                    confirm_note(args[1], saved.get(args[1]))
                 if value == setting["default"]:
                     saved.pop(args[1], None)
                 else:
@@ -1423,7 +1517,18 @@ def main(args):
         else:
             apply(how)
     elif cmd == "migrate" and args[1:] in ([], ["--old-account"]):
+        # (a screen's change never kept, from a session that ended in its time, or whose screen showed nothing: put
+        # back before the desktop starts; not one whose time is still running, an update's run of this meanwhile)
+        c = confirm_read()
+        if c and (c.get("deadline") or 0) < time.time():
+            revert(settings, now=False)
         migrate(settings, args[1:] == ["--old-account"])
+    elif cmd == "keep" and len(args) == 1:
+        with settings_lock():
+            if os.path.exists(CONFIRM):
+                os.remove(CONFIRM)
+    elif cmd == "revert" and len(args) in (1, 2):
+        revert(settings, args[1] if len(args) == 2 else None)
     elif cmd == "lua":
         # (under the lock too: settings.json read before a set wrote it, its settings.lua went over the set's)
         with settings_lock():
