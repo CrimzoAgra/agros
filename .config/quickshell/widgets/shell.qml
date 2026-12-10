@@ -241,8 +241,23 @@ ShellRoot {
     readonly property var places: placesLoader.item
     readonly property string location: places?.location ?? ""
 
+    // (as the place picker's own get, but one that got no answer said: OFFLINE until one does, not LOADING for ever)
+    property bool offline
     function get(url: string, cb: var): void {
-        places?.get(url, cb);
+        const x = new XMLHttpRequest();
+        x.onreadystatechange = () => {
+            if (x.readyState !== XMLHttpRequest.DONE)
+                return;
+            root.offline = x.status !== 200;
+            if (root.offline)
+                console.warn(`weather: ${url.split("?")[0]} failed (${x.status || "no answer"})`);
+            else
+                try {
+                    cb(JSON.parse(x.responseText));
+                } catch (e) {}
+        };
+        x.open("GET", url);
+        x.send();
     }
 
     onLocationChanged: if (places?.ready) fetchWeather()
@@ -1050,7 +1065,7 @@ ShellRoot {
                                 }
                                 Text {
                                     text: root.weather ? root.weatherText(root.weather.current.weather_code).toUpperCase()
-                                        : root.city.endsWith(" ?") ? "NOT FOUND" : "LOADING"
+                                        : root.city.endsWith(" ?") ? "NOT FOUND" : root.offline ? "OFFLINE" : "LOADING"
                                     font.family: root.comic
                                     font.pixelSize: 20
                                     font.letterSpacing: 1

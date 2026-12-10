@@ -693,7 +693,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - The forecast is Caelestia's, the dashboard's: its weather service (every half hour, each minute while it has none:
     `weather_shared` in the overlay) writes what it fetched to `~/.cache/caelestia/agros-weather.json`, shown here while
     it's under 75 minutes old and for the same setting (each fetched its own at its own times, and side by side they
-    disagreed); without it (that change off, Caelestia not fetching, the place just changed) the widget fetches its own
+    disagreed); without it (that change off, Caelestia not fetching, the place just changed) the widget fetches its own,
+    and says OFFLINE once a fetch gets no answer, until one does (it said LOADING for as long as the network was down)
   - A place Open-Meteo can't find (misspelt) is asked for again each minute, its forecast emptied
     (`weather_geocode_retry`): Caelestia's asked again at once, in a loop, for as long as the shell ran
   - A dimmed skeleton until the first forecast or player arrives; kept updating while windows cover them, so they're
