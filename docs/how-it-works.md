@@ -361,7 +361,8 @@ Windows, Sound & network), each with a button to its whole page.
     the picture, as Hyprland allows no tearing with the graphics card's cursor layer showing one: `user/apps.lua`), each
     of game-focus's four behaviours, store launchers starting minimised, each Lutris change, and
     each change to Caelestia (listed from `caelestia-overlay`'s and the Lutris overlay's `patch.py --list`, so new ones
-    show up by themselves). A Caelestia change turned off is left out of the rebuild (`Off:`, not a warning); one that
+    show up by themselves; not Settings' own working, its AgrOS pages and its opening at a page, `ALWAYS` in
+    `patch.py`: always on, no switch). A Caelestia change turned off is left out of the rebuild (`Off:`, not a warning); one that
     others need says on its switch what turning it off turns off too (`--list`'s `also_off`: the notification sidebar
     without the utilities panel takes the shell in four windows (and the bar dock and workspace previews both off do), and with it the bar's place on the right, top or bottom, which
     falls back to the left). The shell in four windows is one switch with its panels' behaviours (the safe triangle,

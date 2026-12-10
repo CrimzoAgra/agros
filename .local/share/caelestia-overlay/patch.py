@@ -3887,7 +3887,7 @@ SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6
 
 
 # The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists
-# them by this name (patch.py --list), but the shell in four windows' (SPLIT): its panel behaviours are one with it, one
+# them by this name (patch.py --list), but Settings' own (ALWAYS) and the shell in four windows' (SPLIT): its panel behaviours are one with it, one
 # switch. A change that builds on another's version of a file still fits without it, or is in NEEDS
 # (tests/caelestia-overlay.sh turns each one off alone)
 FEATURES = (
@@ -3990,9 +3990,15 @@ def setting_values():
     return _values
 
 
+# Settings' own working, always on, no switch (not in --list): its AgrOS pages (the Features page with these switches
+# among them; off, nothing in Settings could turn it on again) and its opening at a page (update notifications' Updates)
+ALWAYS = {"nexus_pages", "settings_open_at"}
+
+
 def turned_off():
-    """The features turned off in the Settings app (dots-settings, setting caelestia.<function name>)"""
-    out = {f.__name__ for _, f in FEATURES if f.__name__ not in SPLIT and setting_values().get(f"caelestia.{f.__name__}") is False}
+    """The features turned off in the Settings app (dots-settings, setting caelestia.<function name>); ALWAYS's never,
+    whatever an older Settings saved"""
+    out = {f.__name__ for _, f in FEATURES if f.__name__ not in SPLIT | ALWAYS and setting_values().get(f"caelestia.{f.__name__}") is False}
     return out | (SPLIT if setting_values().get("caelestia.split_windows") is False else set())
 
 
@@ -4036,7 +4042,7 @@ if sys.argv[1:] == ["--list"]:
                 out += [f"{lab} (when {rest} is off too)" for lab in said([y, *off_with(y)]) if lab not in out]
         return out
     print(json.dumps([{"id": f.__name__, "label": name, **({"also_off": also(f.__name__)} if also(f.__name__) else {})}
-                      for name, f in FEATURES if f.__name__ not in SPLIT - {"split_windows"}]))
+                      for name, f in FEATURES if f.__name__ not in (SPLIT - {"split_windows"}) | ALWAYS]))
     sys.exit(0)
 src, dst = sys.argv[1], sys.argv[2]
 labels = {f.__name__: name for name, f in FEATURES}
