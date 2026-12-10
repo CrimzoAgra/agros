@@ -49,12 +49,12 @@ def run(*args):
 
 
 def calls():
-    try:
-        with open(f"{t}/xdg-calls") as f:
-            return f.read().splitlines()
-    finally:
-        if os.path.exists(f"{t}/xdg-calls"):
-            os.remove(f"{t}/xdg-calls")
+    if not os.path.exists(f"{t}/xdg-calls"):
+        return []
+    with open(f"{t}/xdg-calls") as f:
+        out = f.read().splitlines()
+    os.remove(f"{t}/xdg-calls")
+    return out
 
 
 rows = {k: s for k, s in ds.all_settings(ds.schema(lists=False)).items() if k.startswith("defaults.")}
