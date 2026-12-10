@@ -708,7 +708,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     with more than one account (uid 1000 and up, a login shell), or the last one gone, the person
     pill by the session's opens a list of them (the wallpaper and colours stay the last one's). The session pill opens
     the sessions' list the same way: above the pill, the current one ticked, picked with a click or the arrow keys and
-    Enter, closed by Esc or a click elsewhere
+    Enter, closed by Esc or a click elsewhere. Only the sessions that work are listed (`sessionList`): the ones uwsm
+    starts and another desktop's own; plain Hyprland, which exits straight back to the login screen, left out, its
+    uwsm twin named "AgrOS" (one session: no list to open, no arrow)
   - A wrong password said at once: its PAM service, `/etc/pam.d/greetd`, is made by `greetd-pam` from `greetd.pam` and
     the system's own stack as it is (its auth lines, with nodelay on pam_unix and pam_faillock, which still counts and
     locks out; the passwords keyring unlocked at login, from the template's lines, not for the login screen's own

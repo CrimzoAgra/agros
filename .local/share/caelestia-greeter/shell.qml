@@ -58,8 +58,8 @@ ShellRoot {
     readonly property string font: theme.fonts?.body || "JetBrainsMono Nerd Font"
     readonly property string iconFont: "Material Symbols Rounded"
 
-    // Sessions from /usr/share/wayland-sessions: [{ name, exec, desktop }]
-    property var sessions: [{ name: "Hyprland (uwsm-managed)", exec: "uwsm start -e -D Hyprland hyprland.desktop", desktop: "Hyprland" }]
+    // Sessions from /usr/share/wayland-sessions, the ones that work (sessionList): [{ name, exec, desktop }]
+    property var sessions: [{ name: "AgrOS", exec: "uwsm start -e -D Hyprland hyprland.desktop", desktop: "Hyprland" }]
     property int sessionIdx: 0
     readonly property var session: sessions[sessionIdx] ?? sessions[0]
 
@@ -139,15 +139,9 @@ ShellRoot {
         command: ["sh", "-c", "for f in /usr/share/wayland-sessions/*.desktop; do n=$(grep -m1 '^Name=' \"$f\" | cut -d= -f2-); e=$(grep -m1 '^Exec=' \"$f\" | cut -d= -f2-); d=$(grep -m1 '^DesktopNames=' \"$f\" | cut -d= -f2- | cut -d';' -f1); printf '%s\\t%s\\t%s\\n' \"$n\" \"$e\" \"$d\"; done"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const list = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
-                    const [name, exec, desktop] = l.split("\t");
-                    return { name, exec, desktop: desktop || name.split(" ")[0] };
-                }).filter(x => x.exec.trim()); // one with no command would launch nothing, back to this screen
+                const list = root.sessionList(text);
                 if (!list.length)
                     return;
-                // uwsm-managed Hyprland first: it's what this setup needs (plain Hyprland exits straight away)
-                const rank = x => x.exec.startsWith("uwsm") ? 0 : x.name.startsWith("Hyprland") ? 1 : 2;
-                list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
                 root.sessions = list;
                 root.sessionIdx = 0;
             }
@@ -240,6 +234,23 @@ ShellRoot {
     }
 
     // Out of focus while close to you, sharpening as it comes down
+    // sessionList: the sessions' lines (name, command, desktop, a tab between) as [{ name, exec, desktop }], the ones
+    // that work only: started by uwsm, and another desktop's own (one no uwsm session starts). Plain Hyprland exits
+    // straight away, back to this screen: left out, its uwsm twin named "AgrOS" and first. None with no command (it
+    // would launch nothing). (tests/greeter-sessions.sh runs this function)
+    function sessionList(text: string): var {
+        const all = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
+            const [name, exec, desktop] = l.split("\t");
+            return { name, exec, desktop: desktop || name.split(" ")[0] };
+        }).filter(x => x.exec.trim());
+        const uwsm = x => x.exec.trim().startsWith("uwsm ");
+        const byUwsm = all.filter(uwsm).map(x => x.desktop);
+        const list = all.filter(x => uwsm(x) || !byUwsm.includes(x.desktop)).map(x => uwsm(x) && x.desktop === "Hyprland" ? { name: "AgrOS", exec: x.exec, desktop: x.desktop } : x);
+        const rank = x => x.name === "AgrOS" ? 0 : uwsm(x) ? 1 : 2;
+        list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+        return list;
+    }
+
     function fallBlur(n: int): real {
         return Math.pow(1 - introT(n), 3);
     }
