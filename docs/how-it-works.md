@@ -348,7 +348,9 @@ Windows, Sound & network), each with a button to its whole page.
     X's list, `evdev.lst`, by name), a second layout (Alt+Shift switching, `grp:alt_shift_toggle`, added unless the
     options have a `grp:` of their own), variant and options: the system's, as the installer set it, through
     `localectl` (it asks for the password; the login screen and Scroll Lock's keymap follow it, from the Hyprland
-    reload)
+    reload). The rows run `.local/bin/agros-keymap` (`get`, `set`, `set2`, `variant`, `options`, `variants`), the one
+    reading of `00-keyboard.conf` (Scroll Lock's keymap uses it too): each layout keeps its own variant ("pt,us" with
+    "nodeadkeys,"), the variants offered are the first layout's (`tests/agros-keymap.sh`)
   - **Screens**: each connected screen (Hyprland's list) by its full description (by its connector's name for one
     with none: a VM's screen has no EDID, so VMware's Virtual-1 has no make, model or serial): on or off, resolution
     and refresh rate, scale (only those giving the mode a whole size in pixels, as Hyprland needs), position, and the

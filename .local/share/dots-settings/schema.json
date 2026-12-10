@@ -191,9 +191,9 @@
               "open": true,
               "default": "us",
               "apply": "hypr",
-              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Layout | cut -d, -f1",
-              "options_cmd": "sed -n '/^! layout/,/^! /{s/^  \\([^ ]*\\)  *\\(.*\\)/\\1\\t\\2/p}' /usr/share/X11/xkb/rules/evdev.lst",
-              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; rest=$(xkb Layout | cut -s -d, -f2-); localectl set-x11-keymap \"$VALUE${rest:+,$rest}\" \"$(xkb Model)\" \"\" \"$(xkb Options)\""
+              "get": "agros-keymap get layout",
+              "options_cmd": "agros-keymap layouts",
+              "set": "agros-keymap set \"$VALUE\""
             },
             {
               "key": "input.kb_layout2",
@@ -203,9 +203,9 @@
               "open": true,
               "default": "",
               "apply": "hypr",
-              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Layout | cut -s -d, -f2",
-              "options_cmd": "printf \"\\tNone\\n\"; sed -n '/^! layout/,/^! /{s/^  \\([^ ]*\\)  *\\(.*\\)/\\1\\t\\2/p}' /usr/share/X11/xkb/rules/evdev.lst",
-              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; opts=$(xkb Options); case \"$VALUE,$opts\" in ,*|*grp:*) ;; *) opts=${opts:+$opts,}grp:alt_shift_toggle ;; esac; localectl set-x11-keymap \"$(xkb Layout | cut -d, -f1)${VALUE:+,$VALUE}\" \"$(xkb Model)\" \"\" \"$opts\""
+              "get": "agros-keymap get layout2",
+              "options_cmd": "printf \"\\tNone\\n\"; agros-keymap layouts",
+              "set": "agros-keymap set2 \"$VALUE\""
             },
             {
               "key": "input.kb_variant",
@@ -215,9 +215,9 @@
               "open": true,
               "default": "",
               "apply": "hypr",
-              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Variant",
-              "options_cmd": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; printf \"\\tNone\\n\"; localectl list-x11-keymap-variants \"$(xkb Layout)\" 2>/dev/null",
-              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; localectl set-x11-keymap \"$(xkb Layout)\" \"$(xkb Model)\" \"$VALUE\" \"$(xkb Options)\""
+              "get": "agros-keymap get variant",
+              "options_cmd": "agros-keymap variants",
+              "set": "agros-keymap variant \"$VALUE\""
             },
             {
               "key": "input.kb_options",
@@ -226,8 +226,8 @@
               "type": "text",
               "default": "",
               "apply": "hypr",
-              "get": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; xkb Options",
-              "set": "xkb() { sed -n \"s/.*\\\"Xkb$1\\\" *\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }; localectl set-x11-keymap \"$(xkb Layout)\" \"$(xkb Model)\" \"$(xkb Variant)\" \"$VALUE\""
+              "get": "agros-keymap get options",
+              "set": "agros-keymap options \"$VALUE\""
             },
             {
               "key": "input.repeat_rate",
