@@ -832,7 +832,7 @@ def nexus_pages():
     drop = {"extension"}
     agros = {"palette": ["look", "panels"], "dock_to_bottom": ["panels", "bar", "launcher", "session"], "build": ["notifs", "region"],
              "monitor": ["screens"], "mouse": ["input"], "auto_awesome": ["features"], "rocket_launch": ["startup"],
-             "select_window": ["windows"], "keyboard": ["keys"], "tune": ["caelestia"], "group": ["users"]}
+             "select_window": ["windows"], "keyboard": ["keys"], "apps": ["defaults"], "tune": ["caelestia"], "group": ["users"]}
 
     def items(text, head):
         """The list at head ("readonly property list<var> pages: ["): where its items start and end, and each item
@@ -1161,6 +1161,26 @@ def nexus_pages():
         }
 """)
     folded["modules/nexus/pages/WallpaperAndStyle.qml"] = style
+    # Apps: the desktop's default apps (dots-settings' "defaults" page: mimeapps.list, what xdg-open and the file manager
+    # open things with) after Caelestia's own, which only set what the shell opens; before its Library, else at the
+    # page's end; left out if neither is there
+    apps_page = "modules/nexus/pages/AppsPage.qml"
+    defaults = """        // caelestia-overlay: the desktop's default apps (AgrOS's)
+        AgrosSections {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.large
+            firstHeader: false
+            pageIds: ["defaults"]
+        }
+
+"""
+    try:
+        folded[apps_page] = swap_one_of(read(apps_page), ["        // Library\n        SectionHeader {\n",
+                                                          "    }\n\n    component DefaultRow: PopupRow {\n"],
+                                        lambda old: (defaults + old) if old.startswith("        //") else
+                                        "\n" + defaults.rstrip("\n") + "\n" + old, "the Apps page's Library")
+    except (LookupError, OSError):
+        pass
     # Wallpapers: the screens first, as arranged, each with its wallpaper, one clicked to give it its own
     # (AgrosScreenWalls.qml); at the page's end if its buttons have moved
     walls = read("modules/nexus/pages/wallandstyle/WallpaperSelect.qml")

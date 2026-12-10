@@ -85,6 +85,13 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
   black. Press Done to keep them, Esc to cancel.
 - **Gamma** and **Colour**: how the desktop's dark tones and colours are shown in HDR.
 
+## Default apps
+
+**Apps** in Settings has two lists. Caelestia's **Default applications** are what the shell itself opens (its
+terminal, its media player for recordings, its file manager). **Default apps for files and links** below them are the
+whole desktop's: which app opens a web link, an email link, a video, music, a picture, a PDF or a text file, from the
+file manager and from every other app. Each lists the installed apps that can open it.
+
 ## Accessibility
 
 **Mouse & keyboard > Accessibility** has a bigger **Pointer size**, a bigger **App text size** for GTK and Qt apps

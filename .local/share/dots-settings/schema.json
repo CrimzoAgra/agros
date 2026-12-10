@@ -1270,6 +1270,81 @@
       ]
     },
     {
+      "id": "defaults",
+      "title": "Default apps",
+      "icon": "open_in_new",
+      "groups": [
+        {
+          "title": "Default apps for files and links",
+          "settings": [
+            {
+              "key": "defaults.browser",
+              "label": "Browser",
+              "description": "Opens web links, and web pages saved on the PC.",
+              "type": "choice",
+              "open": true,
+              "default": "librewolf.desktop",
+              "mime": "browser"
+            },
+            {
+              "key": "defaults.mail",
+              "label": "Mail",
+              "description": "Opens email links (mailto:).",
+              "type": "choice",
+              "open": true,
+              "default": "",
+              "mime": "mail"
+            },
+            {
+              "key": "defaults.videos",
+              "label": "Videos",
+              "description": "Opens video files.",
+              "type": "choice",
+              "open": true,
+              "default": "vlc.desktop",
+              "mime": "videos"
+            },
+            {
+              "key": "defaults.music",
+              "label": "Music",
+              "description": "Opens music and other sound files.",
+              "type": "choice",
+              "open": true,
+              "default": "vlc.desktop",
+              "mime": "music"
+            },
+            {
+              "key": "defaults.pictures",
+              "label": "Pictures",
+              "description": "Opens pictures.",
+              "type": "choice",
+              "open": true,
+              "default": "org.gnome.gthumb.desktop",
+              "mime": "pictures"
+            },
+            {
+              "key": "defaults.pdf",
+              "label": "PDF",
+              "description": "Opens PDF documents.",
+              "type": "choice",
+              "open": true,
+              "default": "librewolf.desktop",
+              "mime": "pdf"
+            },
+            {
+              "key": "defaults.text",
+              "label": "Text",
+              "description": "Opens plain text files.",
+              "type": "choice",
+              "open": true,
+              "default": "org.gnome.TextEditor.desktop",
+              "mime": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "startup",
       "title": "Startup",
       "icon": "rocket_launch",
