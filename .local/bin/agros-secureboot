@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# Secure Boot on, for a PC that also runs Windows and its games whose anti-cheat wants it (an administrator's, once):
+# AgrOS's own keys made and put in the firmware beside Microsoft's (sbctl enroll-keys -m, so Windows and the graphics
+# card's firmware still start), GRUB installed the way Secure Boot needs it, GRUB and the kernels signed, and kept signed
+# at each update by sbctl's own pacman and mkinitcpio hooks. Follows CachyOS's guide (wiki.cachyos.org, Secure Boot
+# setup), for GRUB.
+#   agros-secureboot            set it up: checks everything first and refuses when something's off; asks before it
+#                               changes anything (sbctl installed after a yes when it's missing)
+#   agros-secureboot --status   what's set: Secure Boot, Setup Mode, the keys, what's signed (as root: sbctl's view too)
+# Undo: turn Secure Boot off in the firmware's settings (systemctl reboot --firmware-setup); AgrOS boots with it off as
+# before. The firmware's own keys come back with its "restore factory keys" option.
+# (AGROS_ROOT: another root, the tests' throwaway one: its files only, and the system tools must be stand-ins, never the
+# machine's own: refused when one is found in the system's folders; AGROS_EUID: the account it runs as there)
+set -uo pipefail
+r=${AGROS_ROOT:-}
+euid=$EUID
+if [[ -n $r ]]; then
+    for x in sbctl grub-install efibootmgr findmnt pacman sudo; do
+        p=$(command -v "$x") && p=$(readlink -f "$p") || continue
+        [[ $p == /usr/* || $p == /bin/* || $p == /sbin/* ]] && { echo "AGROS_ROOT set but $x is the system's ($p)"; exit 1; }
+    done
+    euid=${AGROS_EUID:-0}
+fi
+EFIVARS=$r/sys/firmware/efi/efivars GLOBAL=8be4df61-93ca-11d2-aa0d-00e098032b8c
+STATE=$r/var/lib/agros/secureboot  # (set up here: the date and GRUB's folder on the EFI partition)
+
+say() { echo "$*"; }
+undo_text() {
+    say "Undo, at any time: turn Secure Boot off in the firmware's settings (systemctl reboot --firmware-setup opens them);"
+    say "AgrOS starts with it off as it did before. Its \"restore factory keys\" option puts the firmware's own keys back."
+}
+# refuse <why...>: nothing changed, said so, and how to undo what an earlier run did
+refuse() { local l; for l in "$@"; do say "$l"; done; say "Nothing was changed."; undo_text; exit 1; }
+# stopped <why>: a step after the first change failed; the firmware's keys untouched (enrolling is the last step), so
+# Secure Boot is still off and AgrOS starts as before
+stopped() { say "$1"; say "Stopped there. Secure Boot is still off: AgrOS starts as before."; undo_text; exit 1; }
+
+# efivar <name>: the firmware's value (its 5th byte, after the attributes), empty when there's none
+efivar() { od -An -tu1 -j4 -N1 "$EFIVARS/$1-$GLOBAL" 2>/dev/null | tr -d ' '; }
+secure_boot() { [[ $(efivar SecureBoot) == 1 ]]; }
+setup_mode() { [[ $(efivar SetupMode) == 1 ]]; }
+esp() {
+    local d
+    for d in /boot/efi /efi /boot; do
+        [[ $(findmnt -no FSTYPE --mountpoint "$d" 2>/dev/null) == vfat ]] && { echo "$r$d"; return 0; }
+    done
+    return 1
+}
+installed() { command -v sbctl >/dev/null; }
+
+admin() {
+    ((euid == 0)) && return 0
+    grep -qw wheel <<<"$(id -nG 2>/dev/null)" ||
+        refuse "Only an administrator can set up Secure Boot (Settings > People makes an account one)."
+    say "This changes the whole PC: sudo asks for your password."
+    exec sudo "$(readlink -f "${BASH_SOURCE[0]}")" "$@"
+}
+
+setup_mode_help() {
+    say "The firmware isn't in Setup Mode, so AgrOS's keys can't be put in. To enter it:"
+    say "  1. Restart into the firmware's settings: systemctl reboot --firmware-setup"
+    say "  2. Find Secure Boot (often under Boot or Security), set its mode to Custom, and clear its keys: \"Delete all"
+    say "     Secure Boot variables\", \"Reset to Setup Mode\" or \"Clear Secure Boot keys\". Leave Secure Boot itself off."
+    say "     ASUS: Boot > Secure Boot > Key Management. MSI: Secure Boot Mode Custom, then Key Management."
+    say "     Gigabyte: save with Save & Exit, not the reset it offers (that leaves Setup Mode again)."
+    say "  3. Start AgrOS and run agros-secureboot again."
+}
+
+status() {
+    local sb mode d
+    sb=$(efivar SecureBoot) mode=$(efivar SetupMode)
+    say "Secure Boot: $([[ $sb == 1 ]] && echo on || { [[ -n $sb ]] && echo off || echo "not known (no EFI variable)"; })"
+    say "Setup Mode: $([[ $mode == 1 ]] && echo "on (keys can be put in)" || echo off)"
+    if [[ -f $STATE ]]; then say "Set up here: $(cat "$STATE")"; else say "Set up here: no"; fi
+    installed && say "sbctl: installed" || say "sbctl: not installed"
+    say "Kernel lockdown: $(sed -n 's/.*\[\([a-z]*\)\].*/\1/p' "$r/sys/kernel/security/lockdown" 2>/dev/null || echo "not known")"
+    if installed && ((euid == 0)); then
+        sbctl status 2>&1 | sed 's/^/  /'
+        d=$(sbctl verify 2>&1) && sed 's/^/  /' <<<"$d"
+    elif installed; then
+        say "(as root, sudo agros-secureboot --status, it also lists what's signed)"
+    fi
+    return 0
+}
+
+# sign: GRUB and every kernel, added to sbctl's list (-s) so its hooks sign them again at each update. CachyOS's -eac
+# kernel is signed by CachyOS: left as it is (signing it again breaks Easy Anti-Cheat's check)
+sign() {
+    local f rc=0
+    for f in "$grub" "$r"/boot/vmlinuz-*; do
+        [[ -f $f && $f != *-eac ]] || continue
+        sbctl sign -s "$f" >/dev/null || { say "!! $f couldn't be signed"; rc=1; }
+    done
+    # (the firmware's fallback, EFI/BOOT/BOOTX64.EFI, where it was a copy of GRUB, as an installer can leave it: the new
+    # one, signed, or a firmware that boots the fallback found the old one refused. Any other one there left alone)
+    if ((copy_fallback)); then
+        { [[ -e $fallback.agros-orig ]] || cp "$fallback" "$fallback.agros-orig"; } && cp "$grub" "$fallback" &&
+            sbctl sign -s "$fallback" >/dev/null || { say "!! $fallback couldn't be replaced and signed"; rc=1; }
+    fi
+    # (firmware updates: fwupd's EFI program, signed beside it, as CachyOS's guide has it)
+    f=$r/usr/lib/fwupd/efi/fwupdx64.efi
+    [[ ! -f $f ]] || sbctl sign -s -o "$f.signed" "$f" >/dev/null || say "!! fwupd's $f couldn't be signed (firmware updates)"
+    return $rc
+}
+
+setup() {
+    local dir answer e
+    [[ -d $r/sys/firmware/efi ]] || refuse "This PC starts in legacy (BIOS) mode: Secure Boot needs UEFI."
+    [[ $(cat "$r/sys/firmware/efi/fw_platform_size" 2>/dev/null) != 32 ]] || refuse "This PC's firmware is 32-bit UEFI: not supported here."
+    [[ $(findmnt -no FSTYPE /) != overlay ]] || refuse "This is a snapshot booted from the boot menu: run it in the system itself."
+    "$r/usr/lib/agros/boot-loader" || refuse "No GRUB here: agros-secureboot sets up GRUB, AgrOS's boot loader."
+    e=$(esp) || refuse "No EFI partition mounted (/boot/efi, /efi or /boot)."
+    # GRUB's folder on the EFI partition, as CachyOS's installer made it (EFI/cachyos): one only
+    local -a found=()
+    for dir in "$e"/EFI/*/grubx64.efi; do [[ -f $dir && $dir != */EFI/BOOT/* ]] && found+=("$dir"); done
+    ((${#found[@]} == 1)) || refuse "GRUB's program on the EFI partition isn't one to be found (EFI/<name>/grubx64.efi): ${found[*]:-none}."
+    grub=${found[0]} fallback=$e/EFI/BOOT/BOOTX64.EFI copy_fallback=0
+    dir=${grub%/grubx64.efi} dir=${dir##*/}
+    if secure_boot && ! setup_mode; then
+        [[ -f $STATE ]] || refuse "Secure Boot is already on, with keys that weren't set up here: leave it as it is, or turn it off first."
+        installed || refuse "Secure Boot is on with AgrOS's keys, but sbctl isn't installed: sudo pacman -S sbctl, then run this again."
+        say "Secure Boot is already on with AgrOS's keys. Checking that GRUB and the kernels are signed..."
+        sign || refuse "Something couldn't be signed (the lines marked !! above)."
+        say "All signed."
+        return 0
+    fi
+    if ! setup_mode; then
+        if [[ -f $STATE ]]; then
+            say "AgrOS's keys are already in the firmware: turn Secure Boot on in its settings (systemctl reboot --firmware-setup)."
+            installed && { sign || refuse "Something couldn't be signed (the lines marked !! above)."; }
+            return 0
+        fi
+        setup_mode_help
+        refuse "Setup Mode is off."
+    fi
+    if ! installed; then
+        say "sbctl, the Secure Boot key manager, isn't installed."
+        read -rp "Install it now (pacman -S sbctl)? [y/N] " answer || answer=
+        [[ $answer == [yY]* ]] || refuse "sbctl is needed: sudo pacman -S sbctl, then run agros-secureboot again."
+        pacman -S --needed --noconfirm sbctl || refuse "!! sbctl didn't install (pacman, above)."
+    fi
+    say "This sets up Secure Boot, the way CachyOS's guide does it:"
+    say "  - GRUB installed again in $dir on the EFI partition, the way Secure Boot needs it (--disable-shim-lock)"
+    say "  - AgrOS's own keys made and put in the firmware, with Microsoft's beside them (Windows and the graphics card"
+    say "    still start)"
+    say "  - GRUB and the kernels signed, and kept signed at each update (sbctl's hooks)"
+    say "Before you go on:"
+    say "  - BitLocker on in Windows? Have its recovery key at hand: Windows asks for it once after the keys change."
+    say "  - Snapshots taken before now hold kernels that aren't signed: with Secure Boot on, they may not start from the"
+    say "    boot menu (turn Secure Boot off to start one). Those taken from now on are signed."
+    read -rp "Go on? [y/N] " answer || answer=
+    [[ $answer == [yY]* ]] || refuse "Stopped."
+    # (the fallback the same file as GRUB, a copy of it: replaced by the new one below)
+    [[ -f $fallback ]] && cmp -s "$fallback" "$grub" && copy_fallback=1
+    # GRUB as CachyOS's guide installs it for Secure Boot: no shim, the TPM module built in
+    grub-install --target=x86_64-efi --efi-directory="${e#"$r"}" --bootloader-id="$dir" --modules="tpm" --disable-shim-lock ||
+        stopped "!! GRUB couldn't be installed again (grub-install, above)."
+    # (keys made already, by an earlier run cut short: kept, as sbctl would refuse to make them again)
+    if ! grep -Eq '"installed": ?true' <<<"$(sbctl status --json 2>/dev/null)"; then
+        sbctl create-keys || stopped "!! The keys couldn't be made (sbctl create-keys)."
+    fi
+    # (signed before the keys go in: if signing fails, Secure Boot is still off and nothing has to start signed)
+    sign || stopped "!! Something couldn't be signed (the lines marked !! above)."
+    # With Microsoft's keys (-m), always: without them Windows, and the graphics card's own firmware, wouldn't start
+    sbctl enroll-keys -m || stopped "!! The keys couldn't be put in the firmware (sbctl enroll-keys -m, above)."
+    mkdir -p "${STATE%/*}" && echo "$(date '+%F %H:%M'), GRUB in EFI/$dir" >"$STATE"
+    say ""
+    say "Done. Now restart into the firmware's settings (systemctl reboot --firmware-setup), turn Secure Boot on there,"
+    say "and save. AgrOS and Windows both start with it on; agros-secureboot --status shows it."
+    undo_text
+}
+
+case ${1:-} in
+    '') admin "$@"; setup ;;
+    --status) status ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0" ;;
+    *) echo "agros-secureboot: unknown option $1 (agros-secureboot --help)" >&2; exit 2 ;;
+esac

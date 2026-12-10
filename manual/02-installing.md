@@ -16,7 +16,8 @@ Use [balenaEtcher](https://etcher.balena.io) (Windows, Mac or Linux) or [Rufus](
 asks, pick **DD Image mode**: in ISO mode the stick doesn't boot). Everything on the stick is erased. Then boot the
 computer from the stick: usually F11, F12 or Esc at power-on opens the boot menu.
 
-_Turn off Secure Boot in the BIOS first._ CachyOS, and so AgrOS, doesn't boot with it on.
+_Turn off Secure Boot in the BIOS first._ CachyOS, and so AgrOS, doesn't boot with it on. Once AgrOS is installed you
+can turn it back on with AgrOS's own keys: see [Secure Boot](#secure-boot-for-windows-games).
 
 ## 3. Run the installer
 
@@ -52,6 +53,26 @@ partition Windows already has.
 Afterwards AgrOS starts straight away, with no menu. To start Windows, press **Esc** as the computer starts: the
 boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows does (see
 [Troubleshooting](14-troubleshooting.md#windows-clock-is-wrong-after-using-agros) for Windows on another drive).
+
+### Secure Boot, for Windows games
+
+Some Windows games' anti-cheat wants Secure Boot on. AgrOS can start with it on too, signed with keys of its own made
+on your PC, with Microsoft's kept beside them so Windows (and your graphics card) still start. It's optional, and
+you do it once:
+
+1. Put the firmware in **Setup Mode**: restart into its settings (`systemctl reboot --firmware-setup`), find Secure
+   Boot (under Boot or Security), set its mode to **Custom** and clear its keys (**Delete all Secure Boot variables**,
+   **Reset to Setup Mode** or similar). Leave Secure Boot off for now. On Gigabyte boards, leave with **Save & Exit**,
+   not the reset it offers.
+2. Start AgrOS, open a terminal and run `agros-secureboot`. It checks everything first and stops, changing nothing,
+   if something's off (it says what). It installs sbctl, the key manager, if you say yes, then asks once more before
+   it changes anything.
+3. Restart into the firmware's settings again and turn Secure Boot on. If Windows has BitLocker on, it asks for its
+   recovery key once: have it at hand.
+
+Updates keep everything signed by themselves. `agros-secureboot --status` shows where it stands. Snapshots taken
+before you did this may not start from the boot menu while Secure Boot is on. To undo it all, turn Secure Boot off
+in the firmware's settings: AgrOS starts as it did before.
 
 ## Already running CachyOS?
 
