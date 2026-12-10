@@ -71,6 +71,10 @@ page, as on Windows: one to the left of or above another is fine, AgrOS moves th
 negative coordinates (where Proton games aim the mouse somewhere else than the pointer). A screen you haven't placed
 goes to the right of the others.
 
+When you change a screen's resolution, scale or orientation, Settings asks **Keep these display settings?** at the
+bottom. Press **Keep** within 15 seconds, or it goes back as it was by itself (also when the screen shows nothing, or
+Settings is closed). **Revert** puts it back at once.
+
 ### HDR
 
 A screen that supports HDR has an **HDR** option among its settings on the Display page (click it to open it):
