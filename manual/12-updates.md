@@ -74,6 +74,10 @@ on a laptop below 15% battery and unplugged: plug the charger in first. An accou
 the list, with "An administrator has to install these updates", and no **Update all**
 (its updates are installed at boot and shutdown all the same).
 
+When AgrOS itself has an update, **What's new in AgrOS** under the system's list says what changed since the version
+you have. Which version you have: `grep VERSION_ID /etc/os-release` in a terminal (`r` and a number that goes up with
+each release).
+
 In a terminal, `update-apps` does the same and shows what each AUR package's build script changed before building it.
 
 ## How updates stay safe

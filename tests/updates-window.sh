@@ -22,6 +22,13 @@ restart=$(button 'icon: "restart_alt"')
 { grep -q 'visible: root.phase === "done"' <<<"$restart" &&
     grep -q 'if (confirm.running)' <<<"$restart" && grep -q '"systemctl", "reboot"' <<<"$restart" &&
     grep -q 'confirm.restart();' <<<"$restart"; } || fail "\"Restart\" reboots on a single click, or isn't there after an update"
+# "What's new": agros-news asked only with AgrOS's own packages in the list, shown under the system's rows as plain text
+# (a subject's <b> or a link not rendered)
+grep -q 'if (root.items.some(i => i.kind === "system" && i.name.startsWith("agros-")))' <<<"$(grep -B1 'newsProc.running = true' "$qml")" ||
+    fail "what's new not asked for when AgrOS's packages wait"
+news=$(sed -n '/What.s new in AgrOS.s own packages/,/^            }$/p' "$qml")
+grep -q 'model: root.news' <<<"$news" && grep -q 'textFormat: Text.PlainText' <<<"$news" &&
+    grep -q 'group.modelData.kinds.includes("system")' <<<"$news" || fail "what's new not under the system's rows, as plain text"
 # A version too long for its column (cut at the end: 2.44+r50+g1848099f063e-3 → 2.44+r78+g…) shows whole while its row
 # is hovered
 grep -q 'Layout.maximumWidth: hover.hovered ? row.width - 120 : 260' <<<"$(grep -B6 \

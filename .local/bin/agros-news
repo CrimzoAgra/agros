@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# agros-news: what's new in AgrOS since the release installed here, for Settings' Updates page (under AgrOS's own
+# rows): the changes CI lists beside the [agros] repo (agros-news, ci/news.sh: "<release><TAB><subject>" lines) newer
+# than agros-system's version, newest first, one a line, at most 30. Taken only with a good signature by AgrOS's key
+# (agros-keyring's, gpgv), from the repo's servers in turn; none to be had (offline, unsigned): nothing printed, exit 1
+#   agros-news
+# (AGROS_NEWS_KEYRING, PACMAN_CONF: the tests')
+set -uo pipefail
+case ${1:-} in
+    '') ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
+    *) echo "agros-news: unknown option $1 (agros-news --help)" >&2; exit 2 ;;
+esac
+keyring=${AGROS_NEWS_KEYRING:-/usr/share/pacman/keyrings/agros.gpg}
+# (the release installed: agros-system's r<commits>, which every release has its own of)
+have=$(pacman -Q agros-system 2>/dev/null | sed -n 's/^agros-system r\([0-9]*\)\..*/\1/p')
+[[ $have =~ ^[0-9]+$ ]] || exit 1
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+stamp=$(date +%s)
+get() { curl -fsS --connect-timeout 10 -m 30 --retry 2 -o "$1" "$2?t=$stamp" 2>/dev/null; }
+while read -r server; do
+    [[ -n $server ]] || continue
+    if get "$tmp/news" "$server/agros-news" && get "$tmp/news.sig" "$server/agros-news.sig" &&
+        gpgv --keyring "$keyring" "$tmp/news.sig" "$tmp/news" >/dev/null 2>&1; then
+        news=$(awk -F'\t' -v have="$have" '$1 ~ /^r[0-9]+$/ && substr($1, 2) + 0 > have && $2 != "" && n++ < 30 { print $2 }' "$tmp/news")
+        [[ -n $news ]] || exit 1
+        printf '%s\n' "$news"
+        exit 0
+    fi
+done < <(pacman-conf --config "${PACMAN_CONF:-/etc/pacman.conf}" --repo agros Server 2>/dev/null)
+exit 1

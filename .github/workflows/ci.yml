@@ -583,6 +583,10 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           ci/newer.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64"
+      # What's new for Settings' Updates page (agros-news): the user-facing commits' subjects by release, signed by the
+      # sign job with the database (ci/news.sh)
+      - name: What's new
+        run: ci/news.sh out/x86_64/agros-news
       - name: The release as one file
         run: ci/artifact.sh pack out /tmp/unsigned.tar
       # Every file's sum, as a job output: the sign job signs the artifact below only as this job made it (ci/sums.sh;

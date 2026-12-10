@@ -8,7 +8,8 @@ pragma ComponentBehavior: Bound
 // $XDG_RUNTIME_DIR/update-apps.log, which the page only follows. Closed and opened again, or Caelestia restarted, the
 // page finds the update still running and follows it again. One at a time (the log's lock). Opened from update-apps'
 // notifications (nexus updates: settings_open_at in patch.py), what the check found shown at once, and "Update now"
-// started. An account that isn't an admin's sees the list, told so, and no "Update all"
+// started. An account that isn't an admin's sees the list, told so, and no "Update all". With AgrOS's own packages
+// waiting, "What's new" under the system's rows: their changes since the release installed (agros-news)
 
 import QtQuick
 import QtQuick.Layouts
@@ -44,6 +45,7 @@ PageBase {
     property string step: "" // the part being updated now ("System and AUR apps"...)
     property bool failed: false
     property bool listFailed: false // the list couldn't be made (update-apps missing or broken): not "nothing to update"
+    property var news: [] // what's new in the AgrOS release waiting (agros-news: the changes since the installed one)
     // An admin's (wheel) alone can install them (update-apps uses sudo): another account sees the list, told so, and
     // no "Update all", which only failed (the boot's update installs them all the same)
     property bool admin: true
@@ -140,12 +142,25 @@ PageBase {
                     });
                     if (root.phase === "checking")
                         root.phase = "ready";
+                    root.news = [];
+                    if (root.items.some(i => i.kind === "system" && i.name.startsWith("agros-")))
+                        newsProc.running = true;
                     if (root.startWhenReady) {
                         root.startWhenReady = false;
                         if (root.pending.length && root.admin)
                             root.updateAll();
                     }
                 }
+            }
+        }
+
+        // What's new in the AgrOS release waiting (agros-news; nothing when it can't be had)
+        Process {
+            id: newsProc
+
+            command: ["setpriv", "--pdeathsig", "TERM", "timeout", "1m", `${Quickshell.env("HOME")}/.local/bin/agros-news`]
+            stdout: StdioCollector {
+                onStreamFinished: root.news = text.split("\n").filter(l => l.trim().length > 0)
             }
         }
 
@@ -484,6 +499,46 @@ PageBase {
                                 color: Colours.palette.m3onSurfaceVariant
                                 font: Tokens.font.mono.small
                                 elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+
+                // What's new in AgrOS's own packages (agros-news), under the system's rows
+                SectionHeader {
+                    visible: group.modelData.kinds.includes("system") && root.news.length > 0
+                    text: "What's new in AgrOS"
+                }
+
+                ConnectedRect {
+                    Layout.fillWidth: true
+                    visible: group.modelData.kinds.includes("system") && root.news.length > 0
+                    first: true
+                    last: true
+                    implicitHeight: newsCol.implicitHeight + Tokens.padding.medium * 2
+
+                    ColumnLayout {
+                        id: newsCol
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Tokens.padding.largeIncreased
+                        anchors.rightMargin: Tokens.padding.largeIncreased
+                        spacing: Tokens.spacing.extraSmall
+
+                        Repeater {
+                            model: root.news
+
+                            StyledText {
+                                required property string modelData
+
+                                Layout.fillWidth: true
+                                text: "• " + modelData
+                                textFormat: Text.PlainText
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.body.small
+                                wrapMode: Text.Wrap
                             }
                         }
                     }
