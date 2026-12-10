@@ -281,7 +281,7 @@ def remove_package_copy(app: str) -> None:
     # boot auto-update and the Updates app)
     sudo = subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode == 0
     if subprocess.run((["sudo", "-n"] if sudo else ["pkexec"]) + cmd, capture_output=True).returncode == 0:
-        notify("-a", "AppImage", f"Removed the {pkg} package (the AppImage replaces it)")
+        notify("-a", "AgrOS", f"Removed the {pkg} package (the AppImage replaces it)")
 
 
 def main() -> None:
@@ -330,13 +330,13 @@ def main() -> None:
         # remove its package (remove_package_copy: a first install's alone)
         before = installed_ids(os.environ.get("APPIMAGE_WEBSITE", "")) if install_only else set()
         if before and app.lower() not in before:
-            notify("-a", "AppImage", "-i", "dialog-warning", f"{os.path.basename(src)} not installed",
+            notify("-a", "AgrOS", "-i", "dialog-warning", f"{os.path.basename(src)} not installed",
                    f"Its launcher entry is now {app}.desktop, not the app's own ({', '.join(sorted(before))})")
             sys.exit(f"{src}: its launcher entry is now {app}.desktop, not the installed app's "
                      f"({', '.join(sorted(before))}): not installed")
         clash = clashing_entry(app, install_only)
         if clash:
-            notify("-a", "AppImage", "-i", "dialog-warning", f"{os.path.basename(src)} not installed",
+            notify("-a", "AgrOS", "-i", "dialog-warning", f"{os.path.basename(src)} not installed",
                    f"Its launcher entry, {app}.desktop, is already another app's ({clash})")
             sys.exit(f"{src}: its launcher entry {app}.desktop is already another app's ({clash}): not installed")
         dest = f"{APPS}/{app.lower()}.AppImage"
@@ -389,7 +389,7 @@ def main() -> None:
 
     name = re.search(r"^Name=(.+)$", text, re.M)
     if src != dest or install_only:  # (not the installed file itself opened, e.g. from a file manager: nothing new)
-        notify("-a", "AppImage", "-i", icon_path if icon else "application-x-executable",
+        notify("-a", "AgrOS", "-i", icon_path if icon else "application-x-executable",
                f"{name.group(1) if name else app} {'updated' if updating else 'installed'}")
     if not install_only:
         subprocess.Popen([dest], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
