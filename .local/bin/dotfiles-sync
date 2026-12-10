@@ -265,7 +265,8 @@ push() {
 }
 
 echo "== dotfiles"
-# The browser's files and the VSCodium extension list are made from the apps themselves, not copied
+# The browser's files are made from the app itself, not copied. The VSCodium extension list is neither: curated in the
+# repo by hand (agros-welcome installs it for every new account), never the owner's own extensions written over it
 mapfile -d '' -t files < <(git -C "$repo" ls-files -z .config .local | grep -zvE '^(.local/share/firefox/.*|.config/VSCodium/extensions.txt)$')
 # Your bookmarks and the new tab's picture are not exported into the repo (it's public): they're personal, and travel
 # in your LibreWolf profile on your pen drive (agros-personal --save)
@@ -325,27 +326,10 @@ EOF
 # of yours the refresh skipped became "the sync's" and was committed and pushed with the rest)
 $dry || [[ $(sum "$repo/$prefs" 2>/dev/null) == "$before" ]] || wrote "$repo" "$prefs"
 sync "$repo" "$HOME" "${files[@]}"
-# VSCodium extensions: the list, not the extensions themselves
-if command -v codium >/dev/null; then
-    tmp_ext=$(mktemp)
-    codium --list-extensions >"$tmp_ext" 2>/dev/null || : >"$tmp_ext"  # (failing: nothing to go by; set -e ended the sync here)
-    # None listed: the extensions failed to install here (e.g. offline), not a list to give the other machines
-    # (nor over a change to it not yet committed, as settings.js above)
-    ext=.config/VSCodium/extensions.txt
-    if [[ -s $tmp_ext ]] && ! cmp -s "$tmp_ext" "$repo/$ext"; then
-        if ! git -C "$repo" diff --quiet HEAD -- "$ext" 2>/dev/null && ! own_copy "$repo" "$ext"; then
-            echo "  skipped: VSCodium extensions (the repo's copy has changes not committed: commit or undo them there first)"
-        else
-            echo "  changed: VSCodium extensions"
-            $dry || { cp "$tmp_ext" "$repo/$ext" && wrote "$repo" "$ext"; }
-        fi
-    fi
-    rm -f "$tmp_ext"
-fi
-# (the browser's settings and the extension list: made here, not by sync. Only as this wrote them: an edit of yours in
-# progress there, which the refresh skipped, isn't committed and pushed with them)
+# (the browser's settings: made here, not by sync. Only as this wrote them: an edit of yours in progress there, which
+# the refresh skipped, isn't committed and pushed with them)
 made=()
-for f in "$prefs" .config/VSCodium/extensions.txt; do [[ -f $repo/$f ]] && own_copy "$repo" "$f" && made+=("$f"); done
+[[ -f $repo/$prefs ]] && own_copy "$repo" "$prefs" && made+=("$prefs")
 $dry || push "$repo" "$HOME" "${files[@]}" -- "${made[@]}"
 
 if [[ -d $legion/.git ]]; then

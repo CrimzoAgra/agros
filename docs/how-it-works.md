@@ -1226,7 +1226,8 @@ helper a package update just brought works before `agros-links` has linked it), 
 
 ## Apps
 
-- **`.config/VSCodium/`**: VSCodium (VS Code's open-source build) settings and extension list (`extensions.txt`), with
+- **`.config/VSCodium/`**: VSCodium (VS Code's open-source build) settings and extension list (`extensions.txt`: every new
+  account's, curated by hand, `#` lines its comments; `dotfiles-sync` never writes the owner's own over it), with
   open replacements for the Microsoft-only extensions (basedpyright for Pylance, clangd for the C/C++ tools). Its
   launcher entries (`.local/share/applications/vscodium*.desktop`) show its logo without the white circle
   (`.local/share/icons/hicolor/scalable/apps/vscodiumlogo.svg`).

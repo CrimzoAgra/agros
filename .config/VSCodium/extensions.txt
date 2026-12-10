@@ -1,3 +1,5 @@
+# VSCodium's extensions every new account gets (agros-welcome installs them at its first login): curated here by hand,
+# one id a line (dotfiles-sync never writes the owner's own over it)
 anthropic.claude-code
 detachhead.basedpyright
 eamodio.gitlens
