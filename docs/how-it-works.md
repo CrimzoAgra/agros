@@ -1281,6 +1281,11 @@ brings each change; nothing to run by hand).
     its row is hovered): system and AUR apps, firmware, Flatpaks, AppImages, Proton builds, developer tools
   - A list that couldn't be made (`update-apps --list` failed, or hung for 10 minutes) says so, not "Everything is up
     to date"
+  - With AgrOS's own packages (`agros-*`) waiting, "What's new in AgrOS" under the system's rows: the changes since
+    the release installed (`agros-news`: CI's `agros-news` beside the `[agros]` repo, `ci/news.sh`, the subjects of the
+    last 200 commits on `main` that change something on a machine, by release; newer than `agros-system`'s
+    `r<commits>`, at most 30, plain text). Taken from the repo's servers in turn, only with a good signature by
+    AgrOS's key (`agros-keyring`'s, `gpgv`): the sign job signs it with the database, and `ci/mirror.sh` copies it to R2
   - An account that isn't an admin (not in `wheel`: it can't sudo) sees the list with "An administrator has to install
     these updates", and no "Update all"
   - "Update all" runs `update-apps`, showing its progress; shown only while something is waiting, and taking no click
@@ -2000,7 +2005,8 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   root with what was built and AUR build scripts, could swap an artifact of the run: `ci/sums.sh`), and gpg alone
   reading the files: each new package (one kept as published keeps its signature; one with any other `.sig` stops it),
   the database as the release made it (`agros.db`, `agros.files` and their `.tar.gz` names), `agros-approved`,
-  `agros-arch-ok` and `agros-aur-maintainers` (below); each signature checked against `ci/agros.asc`, then gpg's agent
+  `agros-arch-ok`, `agros-aur-maintainers` (below) and `agros-news` (Settings' Updates page's "What's new",
+  `ci/news.sh`); each signature checked against `ci/agros.asc`, then gpg's agent
   stopped and the key removed before anything else runs (Arch's and CachyOS's install scripts, the install check with
   signatures required, the upload to Pages). `tests/ci-signing.sh` checks the workflow keeps it so. The install check
   also resolves `agros-desktop` with CachyOS's v3 and znver4 repos above `[cachyos]`, as the installer sets them on such

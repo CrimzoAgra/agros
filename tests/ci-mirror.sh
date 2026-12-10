@@ -49,6 +49,10 @@ out=$(fetch) || fail "a good repo not fetched: $out"
 # (a list's signature, published, fetched and checked too)
 sign "$site/agros-approved"
 out=$(fetch) && grep -qx agros-approved.sig "$t/repo.meta" || fail "agros-approved's signature not mirrored: $out"
+# (what's new, Settings' Updates page's, mirrored with its signature like the lists)
+printf 'r12\tA fix\n' >"$site/agros-news" && sign "$site/agros-news"
+out=$(fetch) && grep -qx agros-news "$t/repo.meta" && grep -qx agros-news.sig "$t/repo.meta" || fail "agros-news not mirrored: $out"
+rm "$site/agros-news" "$site/agros-news.sig"
 
 # The upload: packages, then the lists, then the database, then the sync; from that folder to that remote
 "$here/ci/mirror.sh" upload "$t/repo" r2:b/repo/x86_64 || fail "the upload failed"
