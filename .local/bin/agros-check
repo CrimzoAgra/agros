@@ -195,6 +195,30 @@ if read -r okday 2>/dev/null <"$archok" && [[ $okday =~ ^[0-9]{4}/[0-9]{2}/[0-9]
     ((days > 10)) && problems+=("AgrOS's checks haven't passed for $days days: Hyprland updates wait until they do")
 fi
 
+# The disk filling up: / or /home with less than 10 GB free and less than a tenth of it (the smaller of the two: a big
+# disk isn't warned with hundreds of GB left), each filesystem once (/home is most often the same Btrfs as /). An update
+# that runs out of room halfway leaves packages half in, and snapshots and games fill a disk unnoticed: what it knows
+# takes room said with it (the system's snapshots, which hold old kernels and drivers; Steam's games), and Disk Usage
+# (baobab) for the rest
+seen_fs=' '
+for m in / /home; do
+    read -r fs size avail < <(df -B1 --output=source,size,avail "$m" 2>/dev/null | tail -n +2)
+    [[ ${size:-} =~ ^[0-9]+$ && ${avail:-} =~ ^[0-9]+$ && $seen_fs != *" $fs "* ]] || continue
+    seen_fs+="$fs "
+    ((avail < 10 * 1000 ** 3 && avail * 10 < size)) || continue
+    big=()
+    snapdir=${AGROS_SNAPSHOTS:-/.snapshots}
+    snaps=$(find "$snapdir" -mindepth 1 -maxdepth 1 -name '[0-9]*' 2>/dev/null | wc -l)
+    if ((snaps > 0)); then big+=("$snaps snapshots of the system (Btrfs Assistant removes old ones)")
+    elif [[ -d $snapdir ]]; then big+=("the system's snapshots (Btrfs Assistant lists them)"); fi
+    steam=$(timeout 10 du -sB1 "$HOME/.local/share/Steam" 2>/dev/null | cut -f1)
+    [[ $steam =~ ^[0-9]+$ ]] && ((steam >= 1000 ** 3)) &&
+        big+=("Steam's games, $((steam / 1000 ** 3)) GB (uninstall ones you don't play from Steam's library)")
+    full="The disk is almost full: $m has $((avail / 1000 ** 3)) GB free ($((avail * 100 / size))%), and an update needs room"
+    ((${#big[@]} == 0)) || full+=". Taking room: $(printf '%s; ' "${big[@]}" | sed 's/; $//')"
+    problems+=("$full. Disk Usage Analyzer (in the app menu) shows what else does")
+done
+
 # Caelestia's own Hyprland config (~/.config/hypr, what `caelestia install` put there): nothing refreshes it, so an
 # upstream fix (a setting Hyprland deprecated) never got here. A newer version upstream (Caelestia's clone fetched, 10 s
 # at most): a note, not a problem (it changes about weekly), pointing to caelestia-hypr-refresh, which refreshes those

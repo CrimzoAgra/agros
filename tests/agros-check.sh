@@ -223,4 +223,28 @@ note >/dev/null
 [[ $(sent) == 3 ]] || fail "pacman.conf's repair said again"
 rm -r "$AGROS_ETC" "$t/au/pacman-conf-repaired"
 [[ $(note) != *pacnew* ]] || fail "a .pacnew noted with none left"
+# The disk almost full: less than 10 GB and less than a tenth free, each filesystem once (/home on the same one as /),
+# said with what takes room (the snapshots, Steam's games); more than 10 GB free on a big disk, or more than a tenth on
+# a small one, not. df and du stand-ins: "<filesystem> <size> <free>" for / and /home, Steam's size
+mkdir -p "$t/snaps/1" "$t/snaps/2" "$h/.local/share/Steam"
+# shellcheck disable=SC2016  # (expanded by the stand-ins)
+printf '#!/bin/sh\nfor a; do m=$a; done\necho "Filesystem 1B-blocks Avail"\n[ "$m" = /home ] && echo "${DF_HOME:-$DF_ROOT}" || echo "$DF_ROOT"\n' >"$t/df"
+# shellcheck disable=SC2016
+printf '#!/bin/sh\nprintf "%%s\\t%%s\\n" "${STEAM:-0}" "$2"\n' >"$t/du"
+chmod +x "$t/df" "$t/du"
+disk() { HOME=$h AUTO_UPDATE_DIR=$t/au AGROS_SNAPSHOTS=$t/snaps DF_ROOT=$1 DF_HOME=${2:-} STEAM=${3:-} PATH=$t:$PATH \
+    "$here/.local/bin/agros-check" 2>&1; }
+out=$(disk "/dev/sda2 64000000000 6000000000" "" 120000000000)
+[[ $(grep -c "The disk is almost full" <<<"$out") == 1 &&
+    $out == *"The disk is almost full: / has 6 GB free (9%), and an update needs room. Taking room: 2 snapshots of the system (Btrfs Assistant removes old ones); Steam's games, 120 GB (uninstall ones you don't play from Steam's library). Disk Usage Analyzer (in the app menu) shows what else does"* ]] ||
+    fail "a disk almost full not said once, with what takes room: $out"
+[[ $(disk "/dev/sda2 2000000000000 9000000000") == *"/ has 9 GB free (0%)"* ]] || fail "9 GB free on a 2 TB disk not said"
+for ok in "/dev/sda2 2000000000000 150000000000" "/dev/sda2 32000000000 8000000000"; do
+    [[ $(disk "$ok") != *"almost full"* ]] || fail "a disk with room said as almost full ($ok)"
+done
+rm -r "$t/snaps"
+out=$(disk "/dev/sda2 64000000000 30000000000" "/dev/sda3 500000000000 5000000000")
+[[ $out == *"The disk is almost full: /home has 5 GB free (1%), and an update needs room. Disk Usage Analyzer"* && $out != *"/ has"* ]] ||
+    fail "a /home of its own almost full not said alone, or something said as taking room that isn't: $out"
+rm "$t/df" "$t/du"
 echo "ok agros-check"
