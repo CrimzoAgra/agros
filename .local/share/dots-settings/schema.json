@@ -990,8 +990,42 @@
               "label": "Stay awake while sound plays"
             },
             {
-              "key": "caelestia-shell.general.idle.timeouts",
-              "label": "When the screen turns off and the PC sleeps"
+              "key": "idle.screen",
+              "label": "Turn the screen off after",
+              "description": "How long the PC waits, untouched, before it turns the screens off.",
+              "type": "choice",
+              "open": true,
+              "default": "600",
+              "idle": "screen"
+            },
+            {
+              "key": "idle.sleep",
+              "label": "Sleep after",
+              "description": "How long the PC waits, untouched, before it goes to sleep.",
+              "type": "choice",
+              "open": true,
+              "default": "1800",
+              "idle": "sleep"
+            },
+            {
+              "key": "idle.screen_battery",
+              "label": "On battery: turn the screen off after",
+              "description": "The same on battery (sooner than the one above, or that one counts).",
+              "type": "choice",
+              "open": true,
+              "default": "300",
+              "idle": "screen",
+              "battery": true
+            },
+            {
+              "key": "idle.sleep_battery",
+              "label": "On battery: sleep after",
+              "description": "The same on battery (sooner than the one above, or that one counts).",
+              "type": "choice",
+              "open": true,
+              "default": "900",
+              "idle": "sleep",
+              "battery": true
             },
             {
               "key": "session.hibernate",

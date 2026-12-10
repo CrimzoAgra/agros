@@ -30,6 +30,12 @@ A setting you've changed has a ↺ button that puts it back as AgrOS set it; not
 Caelestia (the window mode, the keyboard layout, the wallpaper and colours): pick those again. A note under a setting
 says where AgrOS relies on it.
 
+## Screen off and sleep
+
+**Panels > Idle and sleep** sets how long the PC waits, untouched, before it turns the screens off (10 minutes at first)
+and before it sleeps (30 minutes). A laptop has two more for when it's on battery (5 and 15). Pick **Never** to keep one
+from happening. The full list of idle steps is under **Advanced**, as JSON.
+
 ## Quick settings and the time zone
 
 Quick settings (the screen's bottom-right corner, or **Super+K** with the other panels) hold sound, network and

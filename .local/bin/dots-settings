@@ -37,7 +37,8 @@ or "value<TAB>label"; "open": a value not listed is kept), keys, number ("min", 
 Caelestia's own options: a key caelestia-shell.<option> (its shell.json) or caelestia-tokens.<option> (its
 shell-tokens.json, sizes and timings): type, default and choices come from the installed Caelestia
 (caelestia-options.qml), so the schema only gives the label and description, and one Caelestia no longer has isn't
-shown; "from": "caelestia-options" lists every one of them, by area. Saved in Caelestia's file (through json-edit),
+shown; "from": "caelestia-options" lists every one of them, by area. An "idle" setting ("screen" or "sleep", "battery":
+true for the entries that wait while charging) is one entry's time in Caelestia's idle list (seconds; "" for never). Saved in Caelestia's file (through json-edit),
 which Caelestia watches: they apply at once. The default is AgrOS's own value where it ships one (/etc/skel), else
 Caelestia's. caelestia-vars.<variable>: one of Caelestia's Hyprland variables (gaps, borders...), through
 hypr-vars.lua like its shortcuts. "from": "screens" lists the connected screens' settings (screens.<description>.mode,
@@ -580,6 +581,53 @@ def caelestia_fill(s, option):
     return s
 
 
+# Screen-off and sleep times as plain rows (Lock and session > Idle and sleep: "idle": "screen" or "sleep", "battery":
+# the entries that wait while charging, so only count on battery), read from and written into Caelestia's list of
+# idle entries (its JSON field stays in All Caelestia options). The first entry of that kind is the row's: its
+# timeout in seconds, "" when it's off or there's none (Never)
+IDLE_KEY = "caelestia-shell.general.idle.timeouts"
+IDLE_TIMES = [{"value": "", "label": "Never"}] + [
+    {"value": str(m * 60), "label": f"{m} minute{'s' if m > 1 else ''}"} for m in (1, 2, 3, 5, 10, 15, 20, 30, 45)] + [
+    {"value": str(h * 3600), "label": f"{h} hour{'s' if h > 1 else ''}"} for h in (1, 2, 3, 5)]
+# (a laptop's battery: the battery rows only where there is one)
+POWER = "/sys/class/power_supply"
+
+
+def idle_kind(entry):
+    """Which row an idle entry is: "screen" (dpms off), "sleep" (suspend or hibernate), or None (lock, a command...)"""
+    action = entry.get("idleAction") if isinstance(entry, dict) else None
+    text = " ".join(map(str, action)) if isinstance(action, list) else str(action or "")
+    return "screen" if text.startswith("dpms off") else "sleep" if re.search(r"suspend|hibernate", text) else None
+
+
+def idle_entry(timeouts, kind, battery):
+    """The index of the first entry of that kind, on battery only or not; None"""
+    return next((i for i, e in enumerate(timeouts if isinstance(timeouts, list) else [])
+                 if idle_kind(e) == kind and bool(e.get("inhibitWhenCharging")) == battery), None)
+
+
+def idle_value(timeouts, kind, battery):
+    i = idle_entry(timeouts, kind, battery)
+    if i is None or timeouts[i].get("enabled") is False or not isinstance(timeouts[i].get("timeout"), (int, float)):
+        return ""
+    return str(int(timeouts[i]["timeout"]))
+
+
+def idle_with(timeouts, kind, battery, value):
+    """The list with that row's entry at value seconds ("": turned off), one made as AgrOS ships them if there's none"""
+    timeouts = [dict(e) if isinstance(e, dict) else e for e in (timeouts if isinstance(timeouts, list) else [])]
+    i = idle_entry(timeouts, kind, battery)
+    if i is not None:
+        timeouts[i]["enabled"] = value != ""
+        if value:
+            timeouts[i]["timeout"] = int(value)
+    elif value:
+        timeouts.append({"enabled": True, "idleAction": "dpms off" if kind == "screen" else ["systemctl", "suspend"],
+                         "inhibitWhenAudio": False, "inhibitWhenCharging": battery, "respectInhibitors": True,
+                         **({"returnAction": "dpms on"} if kind == "screen" else {}), "timeout": int(value)})
+    return timeouts
+
+
 def caelestia_groups(options, managed):
     """Every Caelestia option, by area (bar, bar.workspaces...): the "All Caelestia options" page"""
     groups = {}
@@ -986,6 +1034,12 @@ def schema(live=True, lists=True):
                 if live and "only_if" in s and subprocess.run(["sh", "-c", s["only_if"]], capture_output=True).returncode:
                     continue
                 prefix, _, name = s["key"].partition(".")
+                if "idle" in s:
+                    # (Caelestia's list of them, or no row: not live, or a Caelestia without it)
+                    if IDLE_KEY not in found or s.get("battery") and not glob.glob(f"{POWER}/BAT*"):
+                        continue
+                    s["timeouts"] = caelestia_fill({"key": IDLE_KEY}, found[IDLE_KEY])
+                    s["options"] = IDLE_TIMES
                 if prefix in CAELESTIA_FILES and "path" not in s:
                     if s["key"] not in found:
                         continue  # (not an option of the Caelestia installed)
@@ -1058,6 +1112,8 @@ def current(setting, saved):
         return ""  # (nothing chosen: each pick adds that app, and the list starts over)
     if "autostart" in setting:
         return autostart_mode(setting["autostart"])
+    if "idle" in setting:
+        return idle_value(current(setting["timeouts"], saved), setting["idle"], bool(setting.get("battery")))
     if "get" in setting:
         out = subprocess.run(["sh", "-c", setting["get"]], capture_output=True, text=True).stdout.strip()
         return out if setting["type"] != "bool" else out == "true"
@@ -1127,7 +1183,7 @@ def write_lua(settings):
     # files). Caelestia's shortcuts and variables only when changed: written with their defaults, a Caelestia update's
     # new default would never reach them
     lines = [f"    [{lua_string(k)}] = {lua_value(current(s, saved))}," for k, s in settings.items()
-             if not {"get", "autostart", "startup_add", "path", "readonly"} & s.keys() and not k.startswith("screens.")
+             if not {"get", "autostart", "startup_add", "path", "readonly", "idle"} & s.keys() and not k.startswith("screens.")
              and (not k.startswith(("caelestia-keys.", "caelestia-vars.")) or k in saved)]
     # The screens' only as changed, those of a screen not connected (nor listed: "lua" doesn't ask Hyprland) too, for
     # when it is
@@ -1186,6 +1242,8 @@ def check(key, setting, value):
             return f"{key}: from {setting['min']:g} to {setting['max']:g}"
     if kind in ("text", "choice", "image") and not isinstance(value, str):
         return f"{key}: text"
+    if "idle" in setting and not re.fullmatch(r"([1-9][0-9]{0,5})?", value):
+        return f"{key}: seconds, or empty for never"
     if kind == "text" and "pattern" in setting and not re.fullmatch(setting["pattern"], value):
         return f"{key}: {setting.get('format', 'not in its form')}"
     if kind == "json" and "path" in setting and type(value) is not type(setting["caelestia_default"]):
@@ -1244,6 +1302,10 @@ def main(args):
             sys.exit(problem)
         if "path" in setting:
             return caelestia_set(setting, value)
+        if "idle" in setting:
+            timeouts = current(setting["timeouts"], {})
+            return caelestia_set(setting["timeouts"], idle_with(timeouts, setting["idle"], bool(setting.get("battery")),
+                                                                 value))
         if "set" in setting:
             # (a yes/no as true or false, as get reads it, not Python's True)
             shown = json.dumps(value) if isinstance(value, bool) else str(value)
