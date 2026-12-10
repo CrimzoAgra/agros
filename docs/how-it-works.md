@@ -1677,7 +1677,11 @@ brings each change; nothing to run by hand).
   (where it noted the one before)
 - **`agros-boot`** also: an update that leaves the PC unable to start the desktop undone by itself. The shutdown's
   install (`auto-update`, after a good install) runs `boot-trial arm` with the snapshot taken before it (none: an older
-  update's watch cleared): GRUB's environment file on the EFI partition (`/EFI/agros/trial.env`: GRUB can't write one
+  update's watch cleared), and so does Settings' Updates page's install when it brings a kernel, a boot image's tools,
+  a driver, the CPU's microcode or systemd (`update-apps`' `boot_critical`: `auto-update --pre-update`, through `sudo`
+  as its paru's, takes the snapshot before its `pacman -Su` (`pre_update`: one the boot took is kept), and
+  `auto-update --watch-boots` arms with it once its changes include one; neither while the last update's boots aren't
+  confirmed): GRUB's environment file on the EFI partition (`/EFI/agros/trial.env`: GRUB can't write one
   on Btrfs) gets a count of 2, the filesystem, the root's and the snapshot's subvolumes, the kernel, its boot images
   (the CPU's microcode first) and this boot's options (`panic=10` added where they lack it). That snapshot is kept out
   of snapper's cleanup while it's the one armed (`snapper modify -c ''`, no cleanup algorithm, and the userdata

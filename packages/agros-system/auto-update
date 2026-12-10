@@ -5,6 +5,9 @@
 #                                 update-kinds (those once in 20 h: apps-done), then the AUR builds (auto-update-aur)
 #   auto-update --install         the shutdown's: firmware the users were told of, then the packages the download got
 #   auto-update --firmware-note   the firmware waiting said to the users (its own unit, started by the boot's run)
+#   auto-update --pre-update      before Settings' Updates installs a kernel, driver or systemd (update-apps): the
+#                                 snapshot to come back to
+#   auto-update --watch-boots     after it: the next boots watched with that snapshot, as after the shutdown's install
 # Everything it says goes to /var/log/auto-update.log; its notes for agros-check and Updates in /var/lib/auto-update
 log=/var/log/auto-update.log
 # (the last 20 runs kept: every boot's download and every shutdown's pacman output are added to it. Not by the firmware
@@ -241,6 +244,25 @@ if [[ ${1:-} == --firmware-note ]]; then
         cp "$au/firmware" "$au/firmware-told"
         echo "firmware update said: $names"
     fi
+    exit 0
+fi
+
+# Settings' Updates page's install ("Update all", update-apps, as root through sudo) watched like the shutdown's when
+# it brings a kernel, a boot image's tools, a driver or systemd: --pre-update before its install, the snapshot to come
+# back to (pre_update: one already taken at boot, from before AgrOS's update code, kept), --watch-boots after it, the
+# next boots watched with that snapshot (watch_boots) and its note gone (the shutdown's install takes its own). Neither
+# while the last update's boots aren't confirmed yet (trial_pending): that one's snapshot stays the one to come back to
+if [[ ${1:-} == --pre-update || ${1:-} == --watch-boots ]]; then
+    if why=$(trial_pending); then echo "${1#--}: the last update's boots not confirmed yet ($why): its snapshot kept"; exit 0; fi
+    if [[ $1 == --pre-update ]]; then
+        pre_update --no-menu || { echo "pre-update: no snapshot taken (snapper not set up?)"; exit 1; }
+        echo "pre-update: snapshot $(cat "$au/pre-update") to come back to, before Updates' install"
+        exit 0
+    fi
+    pre=$(cat "$au/pre-update" 2>/dev/null)
+    [[ $pre =~ ^[0-9]+$ && -d ${AGROS_SNAPSHOTS:-/.snapshots}/$pre ]] || { echo "watch-boots: no snapshot from before it"; exit 1; }
+    watch_boots
+    rm -f "$au/pre-update"
     exit 0
 fi
 

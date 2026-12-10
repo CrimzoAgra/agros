@@ -1133,6 +1133,28 @@ FIRST_RC=1 QU=$newer first || fail "the update code's install failing failed the
 cp "$t/auto-update.old" "$t/auto-update"
 rm -rf "$t/first-bin" "$t/auto-update.old"
 
+# Settings' Updates installing a kernel, a driver or systemd (update-apps, as root through sudo): --pre-update takes the
+# snapshot to come back to (one the boot took, from before AgrOS's update code, kept), --watch-boots then has the next
+# boots watched with it, kept out of snapper's cleanup, its note gone; neither while the last update's boots aren't
+# confirmed (that one's snapshot stays the one to come back to)
+rm -f "$t/au/pre-update" "$t/snapmod"; : >"$t/calls"
+TRIAL_PENDING=1 "$t/auto-update" --pre-update
+! grep -q 'create' "$t/calls" && [[ ! -e $t/au/pre-update ]] || fail "a snapshot taken over a pending update's watch: $(cat "$t/calls")"
+"$t/auto-update" --pre-update || fail "--pre-update failed: $(tail -3 "$t/log")"
+[[ $(grep -c '^snapper --no-dbus -c root create ' "$t/calls") == 1 && $(cat "$t/au/pre-update") == 42 ]] ||
+    fail "Settings' install: no snapshot to come back to: $(cat "$t/calls")"
+"$t/auto-update" --pre-update
+[[ $(grep -c '^snapper --no-dbus -c root create ' "$t/calls") == 1 ]] || fail "a second snapshot over the one kept: $(cat "$t/calls")"
+TRIAL_PENDING=1 "$t/auto-update" --watch-boots
+! grep -q '^boot-trial arm' "$t/calls" && [[ -e $t/au/pre-update ]] || fail "armed over a pending update's watch: $(cat "$t/calls")"
+"$t/auto-update" --watch-boots || fail "--watch-boots failed: $(tail -3 "$t/log")"
+grep -qx "boot-trial arm /.snapshots/42/snapshot" "$t/calls" && [[ ! -e $t/au/pre-update ]] &&
+    grep -qx "snapper --no-dbus -c root modify -c  -u agros-trial=yes 42" "$t/snapmod" ||
+    fail "Settings' install of a kernel: its boots not watched with the snapshot from before it: $(cat "$t/calls")"
+: >"$t/calls"
+"$t/auto-update" --watch-boots && fail "--watch-boots with no snapshot from before the install succeeded"
+! grep -q '^boot-trial arm' "$t/calls" || fail "armed with no snapshot from before the install: $(cat "$t/calls")"
+
 # [agros]'s packages that no longer load (soname-broken's: libcava, its libsndio.so.7 gone, rebuilt in [agros] at the
 # same version) reinstalled from [agros] after the install, and after one with nothing to install (the update that took
 # the library came through Updates), said; one with its libraries there not; the reinstall failing doesn't fail the

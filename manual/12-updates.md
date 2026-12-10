@@ -126,7 +126,9 @@ The system takes a snapshot before every update (on the btrfs drive AgrOS instal
 up). Snapshots hold the system only: your home folder and its files are never rolled back. Up to 50 are kept, the
 oldest removed first, down to 2 when the drive runs short of space (less than a fifth of it free).
 
-**Usually it fixes itself.** After an update installed at shutdown, the next start is watched. If the computer
+**Usually it fixes itself.** After an update installed at shutdown, the next start is watched; so is the next start
+after **Update all** in Settings → Updates when it brought a new kernel, graphics driver or systemd (a snapshot is
+taken just before it installs). If the computer
 doesn't get to the login screen (it crashes, or the screen never comes up), it restarts by itself and tries once more.
 If the desktop doesn't start once you log in, a message says so and asks you to restart (it never restarts under your
 open apps). Failing a second time, it starts the snapshot from before the update and makes it the system for good. A notification says so once you're logged in, and the

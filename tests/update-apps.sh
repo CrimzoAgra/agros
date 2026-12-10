@@ -553,6 +553,33 @@ rc=0; out=$(CONFLICT=always conflict) || rc=$?
     fail "an update still refused for a conflict not said: $rc $out"
 stub paru 'echo "paru $*" >>"'"$t"'/paru"'
 
+# A kernel (or a driver, systemd) in the update: its next boots watched as after the shutdown's install. The snapshot to
+# come back to taken as root before the install (auto-update --pre-update, through sudo -A as paru's sudo), the watch
+# armed once it's in (--watch-boots), said. Nothing of the kind in it: no root step. The snapshot failing: said, the
+# watch not armed
+# shellcheck disable=SC2016  # (expanded by the stand-ins)
+stub sudo '[ "$1" = -n ] && exit 0; echo "sudo $*" >>"'"$t"'/order"; [ -z "$ROOT_RC" ]'
+printf '#!/bin/sh\nexit 0\n' >"$t/auto-update" && chmod +x "$t/auto-update"
+# shellcheck disable=SC2016
+stub pacman 'case "$1" in -Qu) cat "'"$t"'/qu" ;; -Q) [ $# = 1 ] || exit 1; [ -e "'"$t"'/in" ] && echo "$NEW" || echo "$OLD" ;; esac; true'
+stub paru 'case "$*" in *" -Su "*) echo "paru -Su" >>"'"$t"'/order"; touch "'"$t"'/in" ;; esac; true'
+watched() { rm -f "$t/order" "$t/in"; AGROS_AUTO_UPDATE=$t/auto-update HOME=$t/home XDG_STATE_HOME=$t/state \
+    XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" </dev/null 2>&1; }
+echo "linux-cachyos 7.3.6-3 -> 7.3.7-1" >"$t/qu"
+out=$(OLD="linux-cachyos 7.3.6-3" NEW="linux-cachyos 7.3.7-1" watched) || true
+[[ $(cat "$t/order" 2>/dev/null) == "sudo -A $t/auto-update --pre-update"$'\n'"paru -Su"$'\n'"sudo -A $t/auto-update --watch-boots" &&
+    $out == *"The next start is watched"* ]] ||
+    fail "a new kernel from Settings: its boots not watched as the shutdown's install's: $(cat "$t/order" 2>/dev/null) / $out"
+echo "foo 1-1 -> 2-1" >"$t/qu"
+OLD="foo 1-1" NEW="foo 2-1" watched >/dev/null || true
+[[ $(cat "$t/order") == "paru -Su" ]] || fail "a root step for an update with no kernel, driver or systemd: $(cat "$t/order")"
+echo "nvidia-utils 580.95-1 -> 580.105-1" >"$t/qu"
+out=$(ROOT_RC=1 OLD="nvidia-utils 580.95-1" NEW="nvidia-utils 580.105-1" watched) || true
+[[ $(cat "$t/order") == "sudo -A $t/auto-update --pre-update"$'\n'"paru -Su" && $out == *"the next start isn't watched"* ]] ||
+    fail "no snapshot taken: the watch armed anyway, or not said: $(cat "$t/order") / $out"
+stub sudo 'exit 0'; stub pacman 'true'; stub paru 'echo "paru $*" >>"'"$t"'/paru"'
+rm -f "$t/order" "$t/in" "$t/auto-update"; : >"$t/qu"
+
 # Run in a terminal: how it went said where it waits for a key, as the Updates app says it. A step that failed (its
 # error scrolled away above) isn't "Done.", which read as everything updated; all of it working is
 if scr=$(command -v script); then
