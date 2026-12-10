@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Hides the boot menu: boots CachyOS straight away, press Esc during boot to show the menu
-# (Windows and the auto-update snapshots are listed there). Also takes away the
+# Hides the boot menu: boots AgrOS straight away, press Esc during boot to show the menu
+# (Windows and the auto-update snapshots are listed there; its entries named AgrOS, not CachyOS). Also takes away the
 # motherboard's own 1 s wait before the boot loader (its boot menu key, e.g. F11, still works): a second less of
 # the motherboard's start-up, when the graphics card's fans run at full speed.
 # Run by agros-boot's install (/usr/lib/agros/boot-menu), by AgrOS's installer once GRUB is set up (agros-iso's
@@ -54,9 +54,10 @@ boot_menu() {
     # (a last line with no newline after it, as some editors leave it, ended first: a setting added after it was run onto
     # it, GRUB_TIMEOUT=5GRUB_TIMEOUT_STYLE=hidden, then that whole line replaced by the next key's)
     [[ ! -s $conf || -z $(tail -c1 "$conf") ]] || echo >>"$conf"
-    # (AgrOS's theme: agros-boot's /usr/share/grub/themes/agros, in place of CachyOS's)
+    # (AgrOS's theme: agros-boot's /usr/share/grub/themes/agros, in place of CachyOS's; the entries named AgrOS, "Advanced
+    # options for AgrOS", not CachyOS, on a CachyOS that AgrOS was added to: AgrOS's installer names them so already)
     for kv in GRUB_TIMEOUT_STYLE=hidden GRUB_TIMEOUT=1 GRUB_DEFAULT=0 GRUB_SAVEDEFAULT=false GRUB_DISABLE_OS_PROBER=false \
-        GRUB_THEME=/usr/share/grub/themes/agros/theme.txt; do
+        GRUB_THEME=/usr/share/grub/themes/agros/theme.txt GRUB_DISTRIBUTOR=AgrOS; do
         key=${kv%%=*} value=${kv#*=}
         # (the line in use only: a commented-out one next to it, as CachyOS's #GRUB_THEME=, made a second, the same)
         if grep -qE "^\s*$key=" "$conf"; then
@@ -65,6 +66,18 @@ boot_menu() {
             echo "$kv" | tee -a "$conf" >/dev/null
         fi
     done
+    # The snapshots' submenu named AgrOS's too (grub-btrfs takes /etc/os-release's name otherwise: CachyOS's, on a
+    # CachyOS that AgrOS was added to), its config as it was kept once beside it for agros-boot's removal
+    local btrfs_conf=$r/etc/default/grub-btrfs/config
+    if [[ -f $btrfs_conf ]]; then
+        cp -n "$btrfs_conf" "$btrfs_conf.agros-orig"
+        [[ -z $(tail -c1 "$btrfs_conf") ]] || echo >>"$btrfs_conf"
+        if grep -qE '^\s*GRUB_BTRFS_SUBMENUNAME=' "$btrfs_conf"; then
+            sed -i -E 's|^\s*GRUB_BTRFS_SUBMENUNAME=.*|GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"|' "$btrfs_conf"
+        else
+            echo 'GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"' >>"$btrfs_conf"
+        fi
+    fi
     # No text on screen while it boots or shuts down (CachyOS's GRUB leaves "quiet" out); the menu's made below anyway
     quiet_boot || true
     # GRUB's own "Loading Linux ..." lines too: out of its script now, and again after each GRUB update (agros-boot's

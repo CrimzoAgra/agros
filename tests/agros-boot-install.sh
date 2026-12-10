@@ -98,14 +98,20 @@ menu 5; "$r/usr/lib/agros/boot-menu"
 # Removal, GRUB: boot-menu's settings back as .agros-orig had them (one it added: commented out), "quiet" out where it
 # added it, boot-video-mode's video= out, the menu made once, the motherboard's wait back, the note gone
 printf '%s\n' 'GRUB_TIMEOUT_STYLE=menu' 'GRUB_TIMEOUT=5' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash'" '#GRUB_DISABLE_OS_PROBER=false' \
-    'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' >"$r/etc/default/grub.agros-orig"
+    'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' 'GRUB_DISTRIBUTOR="CachyOS"' >"$r/etc/default/grub.agros-orig"
 printf '%s\n' 'GRUB_TIMEOUT_STYLE=hidden' 'GRUB_TIMEOUT=1' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash video=HDMI-A-1:1920x1080@60 quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=false'" \
-    'GRUB_DISABLE_OS_PROBER=false' 'GRUB_THEME=/usr/share/grub/themes/agros/theme.txt' 'GRUB_DEFAULT=0' >"$r/etc/default/grub"
+    'GRUB_DISABLE_OS_PROBER=false' 'GRUB_THEME=/usr/share/grub/themes/agros/theme.txt' 'GRUB_DISTRIBUTOR=AgrOS' 'GRUB_DEFAULT=0' >"$r/etc/default/grub"
 mkdir -p "$r/var/lib/agros" && echo 5 >"$r/var/lib/agros/efi-timeout"
+# (the snapshots' submenu named AgrOS's in grub-btrfs's config)
+mkdir -p "$r/etc/default/grub-btrfs" && echo '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"' >"$r/etc/default/grub-btrfs/config.agros-orig"
+echo 'GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"' >"$r/etc/default/grub-btrfs/config"
 rm -f "$t/calls"; pac pre_remove >/dev/null
 want=$(printf '%s\n' 'GRUB_TIMEOUT_STYLE=menu' 'GRUB_TIMEOUT=5' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash'" '#GRUB_DISABLE_OS_PROBER=false' \
-    'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' '#GRUB_DEFAULT=0')
+    'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' 'GRUB_DISTRIBUTOR="CachyOS"' '#GRUB_DEFAULT=0')
 [[ $(cat "$r/etc/default/grub") == "$want" ]] || fail "GRUB's settings not put back: $(cat "$r/etc/default/grub")"
+[[ $(cat "$r/etc/default/grub-btrfs/config") == '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"' && ! -e $r/etc/default/grub-btrfs/config.agros-orig ]] ||
+    fail "the snapshots' submenu name not put back: $(cat "$r/etc/default/grub-btrfs/config")"
+rm -r "$r/etc/default/grub-btrfs"
 [[ ! -e $r/etc/default/grub.agros-orig && ! -e $stamp && ! -e $r/var/lib/agros/efi-timeout ]] || fail "removal left its notes"
 [[ $(calls | grep -c grub-mkconfig) == 1 ]] && grep -qx 'efibootmgr -q -t 5' <<<"$(calls)" || fail "removal's calls: $(calls)"
 
@@ -193,7 +199,8 @@ printf '%s\n' "echo '\$message'" 'linux $path' >"$r/etc/grub.d/10_linux"
 bash "$b/boot-menu" >/dev/null || fail "boot-menu on GRUB failed"
 [[ $(cat "$r/var/lib/agros/boot-menu.sum") == "$(sha256sum <"$b/boot-menu")" ]] || fail "boot-menu didn't note its run"
 want=$(printf '%s\n' 'GRUB_DEFAULT=0' 'GRUB_TIMEOUT=1' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=false panic=10'" '#GRUB_THEME="/path/to/gfxtheme"' \
-    'GRUB_THEME=/usr/share/grub/themes/agros/theme.txt' 'GRUB_TIMEOUT_STYLE=hidden' 'GRUB_SAVEDEFAULT=false' 'GRUB_DISABLE_OS_PROBER=false')
+    'GRUB_THEME=/usr/share/grub/themes/agros/theme.txt' 'GRUB_TIMEOUT_STYLE=hidden' 'GRUB_SAVEDEFAULT=false' 'GRUB_DISABLE_OS_PROBER=false' \
+    'GRUB_DISTRIBUTOR=AgrOS')
 [[ $(cat "$r/etc/default/grub") == "$want" ]] || fail "boot-menu's GRUB settings: $(cat "$r/etc/default/grub")"
 [[ $(cat "$r/etc/grub.d/10_linux") == 'linux $path' && -f $r/etc/default/grub.agros-orig ]] ||
     fail "GRUB's loading lines left, or no .agros-orig"
