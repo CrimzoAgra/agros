@@ -335,6 +335,20 @@ def caelestia_keys():
         return []
 
 
+# Caelestia's shortcuts whose names (from their variables) don't say what they do on AgrOS: the workspace group ones go
+# to screen N with two or more screens (user/workspaces.lua), and one name per thing (the app menu, the power menu)
+KEY_LABELS = {
+    "kbGoToWsGroup": "Go to screen N (one screen: workspace group N)",
+    "kbMoveWinToWsGroup": "Move window to screen N (one screen: workspace group N)",
+    "kbNextWsGroup": "Next screen (one screen: next workspace group)",
+    "kbPrevWsGroup": "Previous screen (one screen: previous workspace group)",
+    "kbPrevWs": "Previous workspace",
+    "kbMoveWinToWsPrev": "Move window to previous workspace",
+    "kbLauncher": "App menu",
+    "kbSession": "Power menu",
+}
+
+
 def _caelestia_keys():
     # hypr-vars.lua's: "" turns one off (not listed), other keys are its default here (kept when changed back)
     with open(f"{HOME}/.config/caelestia/hypr-vars.lua") as f:
@@ -360,7 +374,8 @@ def _caelestia_keys():
                 groups.append({"title": f"Caelestia: {title}", "settings": []})
             words = re.sub(r"([a-z])([A-Z])", r"\1 \2", var.group(1)[2:]).replace("Ws", "workspace").replace("Win ", "Window ").lower()
             groups[-1]["settings"].append({
-                "key": f"caelestia-keys.{var.group(1)}", "label": words[:1].upper() + words[1:], "type": "keys",
+                "key": f"caelestia-keys.{var.group(1)}",
+                "label": KEY_LABELS.get(var.group(1), words[:1].upper() + words[1:]), "type": "keys",
                 "default": default, "apply": "hypr", "modifier": modifier,
                 **({"description": "The modifier for workspace numbers: it + 0-9"} if modifier else {})})
     return groups
