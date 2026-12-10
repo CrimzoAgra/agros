@@ -10,6 +10,7 @@ for c in qs caelestia hyprctl gsettings notify-send systemctl pacman foot; do
     printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml\nexit 0\n' >"$sb/$c"
 done
 printf '#!/bin/sh\nexit 1\n' >"$sb/flatpak"                  # (offline)
+printf '#!/bin/sh\necho full\n' >"$sb/nmcli"              # (the network up: the steps fail on their own)
 # (beside it: the programs it runs are the ones beside itself)
 cp -R "$here/.local/bin/." "$h/.local/bin/"
 printf '#!/bin/sh\nexit 1\n' >"$h/.local/bin/flatpak-bundle-update"; printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/lutris-library"

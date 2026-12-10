@@ -409,6 +409,37 @@ others() {
     return $rc
 }
 
+# Online as the downloads need it: NetworkManager's own check (full connectivity; "unknown", its check turned off:
+# connected). No NetworkManager to ask: taken as online, the downloads say for themselves
+online() {
+    local c
+    command -v nmcli >/dev/null || return 0
+    c=$(nmcli networking connectivity check 2>/dev/null) || return 0
+    [[ $c == full || $c == unknown && $(nmcli -t -f STATE general 2>/dev/null) == connected ]]
+}
+# Offline: said in the setup's notification, then looked at every 5 s for up to 10 minutes (ONLINE_WAIT, seconds: the
+# tests'), going on the moment it's back; still offline, the downloads fail and are tried again at the next login
+wait_online() {
+    online && return 0
+    echo "Offline: waiting for the internet"
+    note low "Setting up your apps…" "Waiting for the internet: connect in quick settings (Wi-Fi) to finish setting up your apps."
+    local end=$((SECONDS + ${ONLINE_WAIT:-600}))
+    while ((SECONDS < end)); do
+        sleep "${ONLINE_POLL:-5}"
+        online && { echo "Online"; note low "Setting up your apps…" "AgrOS is getting your apps ready: you can use the desktop meanwhile."; return 0; }
+    done
+    echo "Still offline: the downloads are tried again at the next login"
+    return 1
+}
+librewolf_open() { pgrep -u "$UID" -x librewolf >/dev/null; }
+# LibreWolf open: its settings wait for it to close (asked in the setup's notification), for up to 15 minutes
+# (LIBREWOLF_WAIT, seconds), then the step tried (still open: at the next login)
+wait_librewolf_closed() {
+    librewolf_open || return 0
+    note low "Setting up your apps…" "Close LibreWolf to finish setting it up: its settings and extensions go in once it's closed."
+    local end=$((SECONDS + ${LIBREWOLF_WAIT:-900}))
+    while librewolf_open && ((SECONDS < end)); do sleep "${ONLINE_POLL:-5}"; done
+}
 # note <urgency> <title> <text> [icon]: the setup's own notification, one replaced as it goes ("Setting up your
 # apps…", then "AgrOS is ready"). Replaced only while the same notification server shows it: Caelestia numbers its
 # notifications from 1 again when it restarts, and the number would replace another's then
@@ -501,8 +532,18 @@ trap 'rm -f "$st/setup-running"' EXIT
 # (all done before, only the offer left unanswered: nothing to say about the setup)
 [[ -e $st/done ]] && quiet=1
 note low "Setting up your apps…" "AgrOS is getting your apps ready: you can use the desktop meanwhile."
+# LibreWolf's first: opened in the first minutes, its settings waited for the next login. Offline, or LibreWolf open:
+# again once the internet is back, or once it's closed (below)
+lw_later=
+if ! online; then lw_later=1
+elif ! step librewolf librewolf_setup && librewolf_open; then lw_later=1; fi
 step others others
-step librewolf librewolf_setup
+# The downloads wait for the internet (no network at the first login: every one of them failed, until the next login)
+[[ -e $st/done-librewolf && -e $st/done-flatpaks && -e $st/done-vscodium ]] || wait_online
+if [[ -n $lw_later ]]; then
+    wait_librewolf_closed
+    step librewolf librewolf_setup
+fi
 step flatpaks flatpaks
 step vscodium vscodium_setup
 # All of them done: not run at login any more (agros-welcome.service). One that failed (offline, LibreWolf open) keeps it

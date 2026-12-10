@@ -10,8 +10,9 @@ finishes the parts that belong to your account:
 - VSCodium's extensions and Claude Code's plugins
 
 You can use the desktop while it works: a notification says **Setting up your apps…** meanwhile, and turns into **AgrOS
-is ready** when it's done. If a step fails (no internet, for example), the notification says so, and it simply tries
-again at your next login.
+is ready** when it's done. No internet yet? It waits up to 10 minutes for you to connect (Wi-Fi in quick settings) and
+goes on the moment you do. If you opened LibreWolf meanwhile, it asks you to close it to finish setting it up. If a step
+still fails, the notification says so, and it simply tries again at your next login.
 
 ## Two buttons to know about
 
