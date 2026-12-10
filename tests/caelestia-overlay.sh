@@ -833,9 +833,9 @@ printf '%s\n' 'import QtQuick' 'import qs.components.widgets' 'import qs.service
     '        anchors.fill: parent' '    }' '}' >"$m/src/$mw"
 cp -as "$m/src" "$m/dst"
 out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-overlay/patch.py" "$m/src" "$m/dst" 2>&1) || true
-{ grep -q '^Patched: notification sidebar without the utilities panel$' <<<"$out" &&
+{ grep -q '^Patched: notification sidebar without quick settings$' <<<"$out" &&
     grep -q '^    readonly property bool shouldBeActive: showUtils$' "$m/dst/$mu"; } ||
-    fail "the utilities panel's change doesn't fit Caelestia's main: $(grep 'without the utilities' <<<"$out")"
+    fail "the utilities panel's change doesn't fit Caelestia's main: $(grep 'without quick settings' <<<"$out")"
 { grep -q '^Patched: a wallpaper of its own for each screen$' <<<"$out" && grep -q '^        source: root.source // ' "$m/dst/$mw" &&
     grep -q '^    property string source: typeof own === "string"' "$m/dst/$mw"; } ||
     fail "the screens' own wallpapers don't fit Caelestia's main: $(grep 'wallpaper of its own' <<<"$out")"
