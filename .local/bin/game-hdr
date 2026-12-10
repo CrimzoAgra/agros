@@ -12,8 +12,9 @@
                          the game) in every game with Settings' "MangoHud in every game" (games.mangohud) on, unless the
                          game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without)
   game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
-                         starting Steam), beside nvidia-shader-fix's; Lutris's command prefix when there are no Lutris
-                         system settings yet (yours stay). And Steam's default Proton (Steam Play's, for every game
+                         starting Steam and once it has closed, for the games installed meanwhile), beside
+                         nvidia-shader-fix's; Lutris's command prefix when there are no Lutris system settings yet
+                         (yours stay). And Steam's default Proton (Steam Play's, for every game
                          not set otherwise) kept on the newest GE-Proton installed, with games.hdr on: its Vulkan layer
                          gives Steam's overlay (Shift+Tab, in-game purchases) the mouse and keyboard under Proton's
                          Wayland driver, which CachyOS's Proton leaves without any. Only while the default is CachyOS's

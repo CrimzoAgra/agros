@@ -895,7 +895,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     (`agros-links`, at login and after an update: those last written before the driver was installed)
 - **`.local/bin/steam-start`**: Steam in the tray, in a scope of its own (listed as an app, with its games inside).
   Lutris starts Steam games through it, so one launched while Steam is closed doesn't open Steam's window. No store
-  launcher starts at login: Lutris does, in its tray
+  launcher starts at login: Lutris does, in its tray. Steam's launcher entry (the app menu's, the dock's, `steam://`
+  links') is AgrOS's `.local/share/applications/steam.desktop`, the same id, name, icon and actions as Steam's own,
+  running `steam-start --window` (its window, not the tray): started from there, Steam got neither the shader fix nor
+  `game-hdr`. Both run before Steam starts and again once it has closed (in its scope, after it), so a game installed
+  meanwhile gets them before its next start
 - **`.local/bin/nvidia-shader-fix`**: fixes Cyberpunk 2077 crashing at startup on Turing GPUs (RTX 20xx, GTX 16xx) with
   NVIDIA drivers from 610 on (620 too; until a series NVIDIA fixed it in, `fixed_in`). Only applied where that's the case: adds itself to the game's Steam launch options when Steam
   starts (`steam-start`),
@@ -905,8 +909,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   starts with Proton's Wayland driver and HDR (`PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 DXVK_HDR=1`; XWayland has
   no HDR); elsewhere as it is. A game whose launch options set either already is left alone (`PROTON_ENABLE_HDR=0`
   keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it
-  with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed) puts it in every installed game's Steam
-  launch options beside `nvidia-shader-fix`'s (each left where it is, not swapped at every start), and as Lutris's
+  with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed: before it starts and after it closes)
+  puts it in every installed game's Steam launch options beside `nvidia-shader-fix`'s (each left where it is, not
+  swapped at every start), and as Lutris's
   command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
   Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves.
   And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
