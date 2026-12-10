@@ -257,9 +257,10 @@ def installed_apps():
 
 
 def mime_default(mime):
-    """The app (its entry's name) that opens that type, or "" (none set, or not installed)"""
+    """The app (its entry's name) that opens that type, or "" (none set, or not installed). As xdg-mime finds it: the
+    mimeapps.list files' defaults, else the first app the apps' folders' mimeinfo.cache lists for it"""
     apps = {name for d in APPLICATIONS for name in (os.listdir(d) if os.path.isdir(d) else [])}
-    for path in MIMEAPPS:
+    for path in MIMEAPPS + [f"{d}/mimeinfo.cache" for d in APPLICATIONS]:
         try:
             with open(path, errors="replace") as f:
                 lines = f.read().splitlines()
@@ -269,7 +270,7 @@ def mime_default(mime):
         for line in (x.strip() for x in lines):
             if line.startswith("["):
                 section = line
-            elif section == "[Default Applications]" and line.partition("=")[0].strip() == mime:
+            elif section in ("[Default Applications]", "[MIME Cache]") and line.partition("=")[0].strip() == mime:
                 found = next((a for a in (x.strip() for x in line.partition("=")[2].split(";")) if a in apps), "")
                 if found:
                     return found

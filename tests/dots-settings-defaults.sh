@@ -64,6 +64,9 @@ assert sorted(rows) == [f"defaults.{k}" for k in sorted(["browser", "mail", "vid
 assert json.loads(run("get", "defaults.videos")) == "mpv.desktop", run("get", "defaults.videos")
 assert json.loads(run("get", "defaults.text")) == "editor.desktop"
 assert json.loads(run("get", "defaults.mail")) == ""
+# ...none set anywhere: the first app the apps' mimeinfo.cache lists, as xdg-mime falls back to (it showed "None set")
+open(f"{t}/apps/system/mimeinfo.cache", "w").write("[MIME Cache]\naudio/mpeg=gone.desktop;vlc.desktop;\n")
+assert json.loads(run("get", "defaults.music")) == "vlc.desktop", run("get", "defaults.music")
 # Offered: the installed apps that open one of its types, by name, your copy's name; not a hidden one, nor others
 assert ds.mime_apps("videos") == [{"value": "mpv.desktop", "label": "My mpv"},
                                   {"value": "vlc.desktop", "label": "VLC"}], ds.mime_apps("videos")
