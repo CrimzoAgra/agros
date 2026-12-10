@@ -46,6 +46,15 @@ held_aur() {
     LC_ALL=C pacman -Qmi 2>/dev/null | awk -F' *: ' '$1 == "Name" { n = $2 } $1 == "Validated By" && $2 ~ /Signature/ { print n }'
 }
 held=()
+# The boot's update script (agros-system), for Settings' install's own boot watch (below)
+au_bin=${AGROS_AUTO_UPDATE:-/usr/lib/agros/auto-update}
+# boot_critical: the package names on stdin that only a restart puts to the test (the kernel, what makes its boot image,
+# the graphics drivers, the CPU's microcode and firmware, systemd, GRUB, glibc), one a line
+boot_critical() {
+    grep -E '^(linux|linux-.*|mkinitcpio.*|dracut|booster|systemd.*|nvidia.*|lib32-nvidia.*|.*-dkms|mesa|lib32-mesa|vulkan-.*|.*-ucode|grub|glibc)$'
+}
+# root_step <command>...: run as root through sudo, as paru's sudo is (askpass with no terminal: this run's password)
+root_step() { if [[ -t 0 ]]; then sudo "$@"; else sudo -A "$@"; fi; }
 
 # The AUR apps built on a runtime (update-kinds' list: Qt, whose private parts Quickshell, Caelestia's own library and
 # qtengine use, so they hold only for the exact Qt they were built with; Python's minor version, whose modules folder
@@ -348,6 +357,17 @@ if "${paru[@]}" -Sy --noconfirm; then
         "${paru[@]}" --config "$gated" -S --needed --noconfirm "${keys[@]}" ||
             { echo "!! The keyrings couldn't be installed first: the rest tried with the keys as they are"; status=1; }
     fi
+    # A kernel, a boot image's tools, a driver or systemd in this update: the next boots watched as after the shutdown's
+    # install (agros-boot's boot-trial: the PC restarted when the desktop doesn't come up, and the second time the system
+    # from before this brought back by itself; panic=10 and a hidden menu loop a bad kernel otherwise). The snapshot to
+    # come back to taken first, as root (auto-update --pre-update, through sudo as paru's: its password this run's),
+    # then armed once this run's changes include one (watch_boots, below)
+    watch=
+    if [[ -x $au_bin ]] && grep -q . <<<"$(LC_ALL=C pacman -Qu --config "$gated" 2>/dev/null | "$helpers/updates-pending" |
+        cut -d' ' -f1 | boot_critical)"; then
+        if root_step "$au_bin" --pre-update; then watch=1
+        else echo "!! No snapshot to come back to could be taken: the next start isn't watched"; fi
+    fi
     # (those held for review left out: --ignore, a comma between two)
     ignore=()
     ((${#held[@]} == 0)) || ignore=(--ignore "$(IFS=,; echo "${held[*]}")")
@@ -405,6 +425,13 @@ rm -f "$gated"
 changes=$(awk 'NR == FNR { old[$1] = $2; next } ($1 in old) && old[$1] != $2 { print $1, old[$1], "->", $2 }' \
     <(printf '%s\n' "$before") <(pacman -Q 2>/dev/null))
 qt_rebuild "$changes" || status=1
+if [[ -n ${watch:-} ]] && grep -q . <<<"$(cut -d' ' -f1 <<<"$changes" | boot_critical)"; then
+    if root_step "$au_bin" --watch-boots; then
+        echo "The next start is watched: if the desktop doesn't come up, the system from before this update comes back by itself"
+    else
+        echo "!! The next start couldn't be set to be watched (see /var/log/auto-update.log)"; status=1
+    fi
+fi
 [[ -z $inhibitor ]] || kill "$inhibitor" 2>/dev/null
 # The rest, kind by kind (each under its own "== " title)
 "$helpers/update-kinds" firmware flatpak appimage proton dev || status=1

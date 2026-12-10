@@ -36,6 +36,8 @@ export AGROS_ETC=$t/etc
 # Nor its running kernel and driver against what's installed (restart-needed: on CI's container, the host's kernel and
 # Arch's modules, a restart said needed after every update a test ran, and a notification waiting for a server)
 export RESTART_NEEDED_ROOT=$t/no-root
+# Nor its boot's update script (update-apps' boot watch: auto-update --pre-update through the real sudo)
+export AGROS_AUTO_UPDATE=$t/no-auto-update
 # No __pycache__ left in the checkout by the Python a test loads: a python3 first on PATH, with -B (the tests'
 # python3 -I ignores the variable)
 export PYTHONDONTWRITEBYTECODE=1
