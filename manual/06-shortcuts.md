@@ -44,6 +44,9 @@ another window, or press **Ctrl+Alt+Esc**, to have them back.
 | Super+Shift+1...0 | Move the window there and stay |
 | Super+scroll, Super+PageUp/PageDown, Ctrl+Super+Left/Right | Next / previous workspace |
 | Super+Alt+scroll, Super+Alt+PageUp/PageDown | Move the window to the next / previous workspace |
+| Ctrl+Super+1...0 | Go to screen 1, 2... (one screen: to workspaces 1-10, 11-20...) |
+| Ctrl+Super+Alt+1...0 | Move the window to screen 1, 2... (one screen: to workspaces 1-10, 11-20...) |
+| Ctrl+Super+scroll | Next / previous screen (one screen: the next / previous ten workspaces) |
 
 The numbers are the keys on the row above the letters, whatever your keyboard layout: on a French (AZERTY) keyboard
 too, without Shift.
