@@ -74,7 +74,7 @@ hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/cursor-hide-at-shut
 -- Passwords keyring: make "login" (unlocked by the login password) the default, before apps use it
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/keyring-default") end)
 
--- Bluetooth: always unblocked and powered on at login (bluetooth-on does nothing without an adapter)
+-- Bluetooth: unblocked and powered on at login unless you left it off (bluetooth-on does nothing without an adapter)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/bluetooth-on") end)
 
 -- In a VM: the screen follows its window and full screen (vm-screen-follow does nothing elsewhere)
