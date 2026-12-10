@@ -1796,6 +1796,13 @@ brings each change; nothing to run by hand).
   from Proton VPN, Equibop...)
 - **`agros-system`**: Bluetooth on at boot and after sleep (`system/bluetooth-resume`,
   a systemd sleep hook: waking resets the adapter, which comes back off)
+- **`agros-system`** also: UFW letting in LocalSend's and Steam's local traffic, once (`ufw_lan` in its install code;
+  the boot's update tries it too, as ufw can't always run in the installer's chroot). The installer turns UFW on with
+  everything coming in refused, so LocalSend (Nearby Sharing) found no one and Steam's Remote Play and game transfers
+  between your PCs failed. Allowed only from the private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16): 53317
+  TCP and UDP (LocalSend), 27031-27036 UDP and 27036-27037, 27040 TCP (Steam, as ufw-extras' profile), each commented
+  "(AgrOS)" in `ufw status`. Its note (`/var/lib/agros/ufw-lan-allowed`) keeps a rule you delete deleted; removing
+  `agros-system` takes them out
 - **`agros-system`** also: the network back after waking (`system/network-resume`, a systemd sleep hook).
   NetworkManager sleeps with the system and wakes on logind's "resumed" signal; a logind killed by its watchdog as the
   clock jumped on waking (a VMware guest) never sent it, and the network stayed off. 20 s after waking, by a timer of

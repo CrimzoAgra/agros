@@ -722,10 +722,11 @@ conf_repair() {
 conf_repair
 # Snapper's number cleanup freeing space when the disk is short of it (agros-system's install code, snapper_limits: once,
 # only values still the installer's): a new install's snapper config is made after its packages are in, so its
-# install's run found none
+# install's run found none. And UFW letting in LocalSend's and Steam's local traffic (ufw_lan, once): ufw can't run in
+# the installer's chroot
 for inst in "$pacdb"/local/agros-system-*/install; do
     # shellcheck source=/dev/null
-    [[ ! -f $inst ]] || (. "$inst" && snapper_limits) >/dev/null 2>&1
+    [[ ! -f $inst ]] || (. "$inst" && snapper_limits; ufw_lan) >/dev/null 2>&1
 done
 # ...and the snapshots kept out of it for a watch that's over (confirmed at the last boot, rolled back, or cleared)
 release_snapshots
