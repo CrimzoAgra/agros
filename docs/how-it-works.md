@@ -175,7 +175,9 @@ package, a Flatpak, an AppImage, or a menu entry of hers that isn't AgrOS's old 
 (rust, gtk-layer-shell, webkit2gtk-4.1, gst-plugins-good) are in `agros-retired`: removed where nothing needs them.
 The settings that are yours to change, mostly through the apps that write them, are never updated, only copied in when
 missing: Caelestia's `shell.json` (its settings, the weather location), the dock's pins, `mimeapps.list`,
-`~/.config/autostart` (Settings > Startup), VSCodium's, Legion Control's, and `user/hosts/` (one machine's screens). A
+`~/.config/autostart` (Settings > Startup), VSCodium's, Legion Control's, and `user/hosts/` (one machine's screens). One
+machine's own files never reach `/etc/skel` (`package()` leaves out `caelestia/user/hosts/` and Legion Control's saved
+`lenovo-profile-*.bin`, the owner's; in the repo for `dotfiles-sync` only; `tests/skel-owner.sh`). A
 file `package()` changes at build time only has its current version listed (Caelestia's `execs.lua` has every version,
 with the same change made, and with its night light still started, as AgrOS shipped it until 17 November 2026).
 
@@ -884,7 +886,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 
 - **`user/monitors.lua`**: the shared rules and a
   fallback for any other screen (to the right of the others); **`user/hosts/<hostname>.lua`**: one machine's own
-  screens, loaded on that machine only (`LegionCachy.lua`: the laptop's OLED and a Samsung LF27T450F; `TerraCachy.lua`:
+  screens, loaded on that machine only (the owner's, kept out of `/etc/skel`: `LegionCachy.lua`: the laptop's OLED and a Samsung LF27T450F; `TerraCachy.lua`:
   the desktop's Samsung C24F390 at its fastest mode). Copy it under your machine's hostname to fix a
   screen's mode or position by hand. The Settings app's Display page goes over both (`screens.*` settings, by the
   screen's full description, serial included: two of one model each keep theirs; by its connector's name when it has
@@ -1287,7 +1289,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   (both use `.local/share/github-release/lib.sh`: the release's x86_64 file and its checksum). At boot, each user's
   own are done as that user and the system-wide ones once, as root
 - **`.config/legion-control/`**: Legion Control's lighting choices, and the backup of Lenovo's original keyboard
-  lighting profile (its "Default" mode puts that back)
+  lighting profile (its "Default" mode puts that back; the owner's laptop's, so not in `/etc/skel`)
 
 ## Updates and system
 
