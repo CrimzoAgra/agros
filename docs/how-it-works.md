@@ -1850,7 +1850,7 @@ brings each change; nothing to run by hand).
   kernels; one from before doesn't, and boots only with Secure Boot off. A kernel locked down (`lockdown=`, or a
   kernel that locks itself down under Secure Boot) can't hibernate: `--status` shows the lockdown, and
   `agros-hibernate` refuses there
-- **`.local/bin/agros-hibernate`** (an administrator's, opt-in; Settings' switch under Lock and session > Idle and
+- **`.local/bin/agros-hibernate`** (an administrator's, opt-in; Settings' switch under Lock and power menu > Idle and
   sleep, shown only with a battery: `only_if`; `tests/agros-hibernate.sh`): hibernation on a laptop, which CachyOS's
   zram-only swap can't do (the sleep's `suspend-then-hibernate` and a critical battery's hibernate fell back to
   suspend, and a laptop asleep in a bag ran flat). `enable`: a Btrfs subvolume `@swap` at the filesystem's top (beside
@@ -1900,8 +1900,8 @@ brings each change; nothing to run by hand).
   the command it names when they fail)
 - **`agros-greeter`** and **`agros-system`**: unlock the passwords keyring with your login password (no keyring prompts
   from Proton VPN, Equibop...)
-- **`agros-system`**: Bluetooth on at boot and after sleep (`system/bluetooth-resume`,
-  a systemd sleep hook: waking resets the adapter, which comes back off)
+- **`agros-system`**: Bluetooth back on after sleep if it was on (`system/bluetooth-resume`, a systemd sleep hook:
+  waking resets the adapter, which comes back off); at login `bluetooth-on` turns it on unless you left it off
 - **`agros-system`** also: UFW letting in LocalSend's and Steam's local traffic, once (`ufw_lan` in its install code;
   the boot's update tries it too, as ufw can't always run in the installer's chroot). The installer turns UFW on with
   everything coming in refused, so LocalSend (Nearby Sharing) found no one and Steam's Remote Play and game transfers

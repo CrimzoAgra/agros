@@ -32,9 +32,9 @@ says where AgrOS relies on it.
 
 ## Screen off and sleep
 
-**Panels > Idle and sleep** sets how long the PC waits, untouched, before it turns the screens off (10 minutes at first)
-and before it sleeps (30 minutes). A laptop has two more for when it's on battery (5 and 15). Pick **Never** to keep one
-from happening. The full list of idle steps is under **Advanced**, as JSON.
+**Lock and power menu > Idle and sleep** sets how long the PC waits, untouched, before it turns the screens off (10
+minutes at first) and before it sleeps (30 minutes). A laptop has two more for when it's on battery (5 and 15). Pick
+**Never** to keep one from happening. The full list of idle steps is under **Advanced**, as JSON.
 
 ## Quick settings and the time zone
 
@@ -48,11 +48,11 @@ password.
 ## Hibernate on a laptop
 
 Out of the box a laptop's sleep only suspends, which slowly drains the battery: left asleep in a bag, it can run flat
-and lose what was open. On a laptop, Settings has **Hibernate before the battery runs out** (under **Lock and
-session**, **Idle and sleep**). Turn it on and a terminal asks for an administrator's password, then sets it up: a swap
+and lose what was open. On a laptop, Settings has **Hibernate before the battery runs out** (under **Lock and power
+menu**, **Idle and sleep**). Turn it on and a terminal asks for an administrator's password, then sets it up: a swap
 file as big as the memory (it needs that much free space on the disk, and 5 GB more). From then on a sleeping laptop
-saves everything to the disk and turns off before its battery is empty, and starts where it left off. Turning the
-switch off takes the swap file away again. In a terminal: `agros-hibernate enable`, `disable` and `status`.
+saves everything to the disk and turns off before its battery is empty, and starts where it left off. Turning the switch
+off takes the swap file away again. In a terminal: `agros-hibernate enable`, `disable` and `status`.
 
 ## Night light
 
