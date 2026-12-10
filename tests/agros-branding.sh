@@ -21,6 +21,18 @@ grep -qx 'ID_LIKE="cachyos arch"' "$t/bare" && grep -qx 'LOGO=agros-logo' "$t/ba
 cmp -s "$t/os.agros-orig" <(printf '%s\n' 'NAME="CachyOS Linux"' 'PRETTY_NAME="CachyOS"' 'ID=cachyos' 'ID_LIKE=arch' \
     'BUILD_ID=rolling' 'PRIVACY_POLICY_URL="https://terms.archlinux.org/"' 'LOGO=cachyos') &&
     grep -qx 'DISTRIB_ID=cachyos' "$t/lsb.agros-orig" || fail "not kept as it was before AgrOS's name (or overwritten by the second run)"
+# Which AgrOS: agros-system's version as VERSION_ID (the release) and BUILD_ID (the whole), CachyOS's BUILD_ID=rolling
+# replaced; again at its next update, each once. A version that isn't a release's (pacman not answering): left alone
+mkdir "$t/pq"
+printf '#!/bin/bash\n[[ "$*" == "-Q agros-system" && -n ${VER:-} ]] && echo "agros-system $VER"\n' >"$t/pq/pacman"
+chmod +x "$t/pq/pacman"
+for v in r1234.abc1234-1 r1240.0def567-1; do
+    VER=$v PATH=$t/pq:$PATH "$b" "$t/os" "$t/lsb"
+    [[ $(grep -E '^(VERSION_ID|BUILD_ID)=' "$t/os") == "VERSION_ID=${v%%.*}"$'\n'"BUILD_ID=${v%-*}" ]] ||
+        fail "the release not in os-release ($v): $(cat "$t/os")"
+done
+VER='' PATH=$t/pq:$PATH "$b" "$t/os" "$t/lsb"
+grep -qx 'BUILD_ID=r1240.0def567' "$t/os" || fail "no version known took the release out: $(cat "$t/os")"
 
 # agros-system's removal
 r=$t/root

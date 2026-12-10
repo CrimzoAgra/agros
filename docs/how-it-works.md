@@ -1834,8 +1834,10 @@ brings each change; nothing to run by hand).
   screen under the pointer only as the pointer moves, so with the one that had it gone, typing went nowhere till a
   click (`tests/screens-sleep.sh`)
 - **`agros-system`** also: AgrOS's name in `/etc/os-release` and `/etc/lsb-release` (`agros-branding`, a pacman hook
-  run after CachyOS's own, `zz-agros-os-release.hook`; `ID_LIKE` keeps cachyos and arch; its removal puts the old
-  name back), and, in a VMware VM, `/etc/vmware-tools/tools.conf` with `resolutionKMS` on, so VMware's tools pass a
+  run after CachyOS's own, `zz-agros-os-release.hook`; `ID_LIKE` keeps cachyos and arch; which release, from
+  `agros-system`'s version (`r<commits>.<commit>`, its own each release): `VERSION_ID=r<commits>` and `BUILD_ID` the
+  whole, in place of CachyOS's `rolling`, written again at each of its updates; its removal puts the old name back),
+  and, in a VMware VM, `/etc/vmware-tools/tools.conf` with `resolutionKMS` on, so VMware's tools pass a
   resized window on and `vm-screen-follow` (at login) has Hyprland take the new size
 - **pacman hooks** (`agros-system`, for every account through `agros-each-user`): first, `agros-links` after every
   `agros-hyprland-settings` or `agros-scripts` update (new settings and programs in a running session straight away,
