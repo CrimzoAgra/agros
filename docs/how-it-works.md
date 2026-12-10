@@ -312,6 +312,12 @@ Windows, Sound & network), each with a button to its whole page.
     turns the screens off (`dpms off`) or sleeps (suspend or hibernate), on battery the ones that wait while charging
     (`inhibitWhenCharging`). Never turns that entry off (`enabled: false`); one missing is added as AgrOS ships them.
     The list itself is still a JSON field in All Caelestia options (`tests/dots-settings-idle.sh`)
+  - `defaults.<kind>` (browser, mail, videos, music, pictures, pdf, text; a `mime` setting): the desktop's default app
+    for that kind of link or file, read from `mimeapps.list` as xdg-open finds it (yours, then the system's; an app not
+    installed skipped) and set with `xdg-mime default` for the kind's first type and every other of its types the app
+    says it opens (`dots-settings`' `MIME_KINDS`). Offered: the installed apps whose `MimeType` has one of them. On
+    Nexus's Apps page after Caelestia's own "Default applications", which only set what the shell opens
+    (`general.apps`; `nexus_pages` folds the `defaults` page in) (`tests/dots-settings-defaults.sh`)
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`

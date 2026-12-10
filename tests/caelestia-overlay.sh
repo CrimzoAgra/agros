@@ -418,6 +418,10 @@ comps=$(grep -cE '^ {8}Component \{$' <<<"$complist")
 for page in WallpaperAndStyle PanelsPage ServicesPage; do
     grep -q 'AgrosSections {' "$n/pages/$page.qml" || fail "dots-settings's leftovers not folded into Nexus's $page"
 done
+# ...and the desktop's default apps on Apps, after Caelestia's own (what the shell opens), before its Library
+grep -q 'pageIds: \["defaults"\]' <<<"$(grep -A5 'AgrosSections {' "$n/pages/AppsPage.qml")" &&
+    (($(grep -n 'pageIds: \["defaults"\]' "$n/pages/AppsPage.qml" | cut -d: -f1) < $(grep -n 'app library' "$n/pages/AppsPage.qml" | cut -d: -f1))) ||
+    fail "the default apps not on Nexus's Apps page"
 grep -qE 'readonly property var covered: \[.*"bar\.persistent".*\]' "$n/common/AgrosSections.qml" ||
     fail "Caelestia's options Nexus sets itself not listed (they'd show twice): $(grep 'property var covered' "$n/common/AgrosSections.qml")"
 # The pages in AgrOS's groups (Home; Look & feel; Devices; Apps & shortcuts; System), the components moved with them

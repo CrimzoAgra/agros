@@ -30,6 +30,7 @@ any other given Hidden=true, as GNOME's startup settings do it); "from":
 except those hypr-vars.lua turns off (its other keys are their defaults), which reads your changes back as
 caelestia-keys.<variable>.
 A "keys" setting is a list of shortcuts ("SUPER + M"; a modifier alone for Caelestia's "mod + 0-9" ones).
+A "mime" setting is the default app for a kind of link or file (MIME_KINDS), in mimeapps.list through xdg-mime.
 "description_cmd": a command whose output, if any, the app shows after the description (a warning).
 Kinds of setting ("type"): bool, choice (its "options", or "options_cmd": a command listing them, one per line, "value"
 or "value<TAB>label"; "open": a value not listed is kept), keys, number ("min", "max", "step", "integer"), text
@@ -201,13 +202,8 @@ def startup_apps():
     """Installed apps Startup's "Add an app" offers, by name: the ones in the menus, for this desktop, that have no
     autostart entry yet (one that has is in the list below it already). Not terminal ones: started at login, there's
     no terminal for them"""
-    apps = {}
-    for folder in APPLICATIONS:
-        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-            if name.endswith(".desktop") and name not in apps:
-                apps[name] = desktop_entry(os.path.join(folder, name))
     out = []
-    for name, entry in apps.items():
+    for name, entry in installed_apps().items():
         only, never = entry.get("OnlyShowIn", ""), entry.get("NotShowIn", "")
         if entry.get("Type") != "Application" or not entry.get("Exec") \
                 or "true" in (entry.get("NoDisplay"), entry.get("Hidden"), entry.get("Terminal")) \
@@ -216,6 +212,77 @@ def startup_apps():
             continue
         out.append({"value": name, "label": entry.get("Name", name[:-8])})
     return sorted(out, key=lambda o: o["label"].lower())
+
+
+# Default apps (Apps > Default apps, a "mime" setting): the app that opens each kind of link or file for the whole desktop
+# (mimeapps.list, as xdg-open, the file manager and browsers read it), not only what the shell opens (Caelestia's
+# general.apps). Each kind's types, the one its row shows first; a pick is made the default for that one and every
+# other of them the app says it opens (its MimeType), through xdg-mime
+MIME_KINDS = {
+    "browser": ["x-scheme-handler/https", "x-scheme-handler/http", "text/html", "application/xhtml+xml"],
+    "mail": ["x-scheme-handler/mailto"],
+    "videos": ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo", "video/mpeg",
+               "video/ogg"],
+    "music": ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-vorbis+ogg", "audio/opus", "audio/mp4", "audio/aac",
+              "audio/x-wav"],
+    "pictures": ["image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp", "image/tiff", "image/svg+xml"],
+    "pdf": ["application/pdf"],
+    "text": ["text/plain"],
+}
+# Where the defaults are looked up, the first one with an installed app for the type winning (the XDG order: yours,
+# the system's)
+MIMEAPPS = [f"{HOME}/.config/mimeapps.list", "/etc/xdg/mimeapps.list", f"{HOME}/.local/share/applications/mimeapps.list",
+            "/usr/share/applications/mimeapps.list"]
+
+
+def installed_apps():
+    """Every installed app's launcher entry by its name, the first folder's copy winning (yours over the system's)"""
+    apps = {}
+    for folder in APPLICATIONS:
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if name.endswith(".desktop") and name not in apps:
+                apps[name] = desktop_entry(os.path.join(folder, name))
+    return apps
+
+
+def mime_default(mime):
+    """The app (its entry's name) that opens that type, or "" (none set, or not installed)"""
+    apps = {name for d in APPLICATIONS for name in (os.listdir(d) if os.path.isdir(d) else [])}
+    for path in MIMEAPPS:
+        try:
+            with open(path, errors="replace") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            continue
+        section = ""
+        for line in (x.strip() for x in lines):
+            if line.startswith("["):
+                section = line
+            elif section == "[Default Applications]" and line.partition("=")[0].strip() == mime:
+                found = next((a for a in (x.strip() for x in line.partition("=")[2].split(";")) if a in apps), "")
+                if found:
+                    return found
+    return ""
+
+
+def mime_apps(kind, apps=None):
+    """The installed apps that open that kind (one of its types in their MimeType), by name"""
+    apps = installed_apps() if apps is None else apps
+    types = set(MIME_KINDS[kind])
+    out = [{"value": name, "label": e.get("Name", name[:-8])} for name, e in apps.items()
+           if e.get("Type") == "Application" and e.get("Hidden") != "true"
+           and types & {t.strip() for t in e.get("MimeType", "").split(";")}]
+    return sorted(out, key=lambda o: o["label"].lower())
+
+
+def mime_set(kind, app):
+    apps = installed_apps()
+    if app not in [o["value"] for o in mime_apps(kind, apps)]:
+        sys.exit(f"{app or 'Nothing'} doesn't open these")
+    types = MIME_KINDS[kind]
+    takes = {t.strip() for t in apps[app].get("MimeType", "").split(";")}
+    if subprocess.run(["xdg-mime", "default", app, types[0], *[t for t in types[1:] if t in takes]]).returncode != 0:
+        sys.exit(f"xdg-mime couldn't set {app}")
 
 
 def added_gone(name):
@@ -1004,6 +1071,7 @@ def schema(live=True, lists=True):
     found = {f"{prefix}.{o['key']}": o for prefix, opts in options.items() for o in opts}
     managed = pages.pop("caelestia-managed", {})  # (AgrOS's say on some of Caelestia's options: a note, read only)
     hypr_vars = caelestia_vars()
+    apps = None  # (the installed apps, read for the first default app's row)
     generated = []  # (the "All Caelestia options" groups)
 
     def expand(group):
@@ -1052,6 +1120,12 @@ def schema(live=True, lists=True):
                     s["options"] = options_from(s["options_cmd"]) if live and lists else []
                 if s["key"] == "input.mouse_dpi" and live:
                     s.update(mouse_dpi_note())
+                if "mime" in s:
+                    if live and lists and apps is None:
+                        apps = installed_apps()  # (once for every row)
+                    s["options"] = mime_apps(s["mime"], apps) if live and lists else []
+                    if live and lists and not mime_default(MIME_KINDS[s["mime"]][0]):
+                        s["options"] = [{"value": "", "label": "None set"}] + s["options"]  # (what it shows then)
                 if "description_cmd" in s and live and lists:
                     # (what it prints, if anything, added to what it does: the night light's "Location unknown")
                     note = subprocess.run(["sh", "-c", s["description_cmd"]], capture_output=True, text=True).stdout
@@ -1117,6 +1191,8 @@ def current(setting, saved):
         return ""  # (nothing chosen: each pick adds that app, and the list starts over)
     if "autostart" in setting:
         return autostart_mode(setting["autostart"])
+    if "mime" in setting:
+        return mime_default(MIME_KINDS[setting["mime"]][0])
     if "idle" in setting:
         return idle_value(current(setting["timeouts"], saved), setting["idle"], bool(setting.get("battery")))
     if "get" in setting:
@@ -1188,7 +1264,7 @@ def write_lua(settings):
     # files). Caelestia's shortcuts and variables only when changed: written with their defaults, a Caelestia update's
     # new default would never reach them
     lines = [f"    [{lua_string(k)}] = {lua_value(current(s, saved))}," for k, s in settings.items()
-             if not {"get", "autostart", "startup_add", "path", "readonly", "idle"} & s.keys() and not k.startswith("screens.")
+             if not {"get", "autostart", "startup_add", "path", "readonly", "idle", "mime"} & s.keys() and not k.startswith("screens.")
              and (not k.startswith(("caelestia-keys.", "caelestia-vars.")) or k in saved)]
     # The screens' only as changed, those of a screen not connected (nor listed: "lua" doesn't ask Hyprland) too, for
     # when it is
@@ -1307,6 +1383,8 @@ def main(args):
             sys.exit(problem)
         if "path" in setting:
             return caelestia_set(setting, value)
+        if "mime" in setting:
+            return mime_set(setting["mime"], value)
         if "idle" in setting:
             timeouts = current(setting["timeouts"], {})
             return caelestia_set(setting["timeouts"], idle_with(timeouts, setting["idle"], bool(setting.get("battery")),
