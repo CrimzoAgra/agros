@@ -1,8 +1,21 @@
 #!/bin/sh
-# Bluetooth always unblocked and powered on at login (user/desktop.lua; the adapter can come up off; agros-system
-# covers boot and waking from sleep)
+# Bluetooth unblocked and powered on at login, unless you left it off (user/desktop.lua: the adapter can come up off at
+# boot; agros-system's sleep hook covers waking). BlueZ doesn't keep whether it was on, so this notes it as you leave.
+#   bluetooth-on          at login: on, unless it was off when you last logged out or shut down
+#   bluetooth-on --save   note whether it's on now (cursor-hide-at-shutdown: at a shutdown's start, and at logout)
+# (BT_SYSFS: the kernel's adapters elsewhere, the tests')
+mark=${XDG_STATE_HOME:-$HOME/.local/state}/agros/bluetooth-off
 # No adapter (or no bluetoothd): nothing to do; bluetoothctl would wait for bluetoothd forever
-ls /sys/class/bluetooth/hci* >/dev/null 2>&1 || exit 0
+ls "${BT_SYSFS:-/sys/class/bluetooth}"/hci* >/dev/null 2>&1 || exit 0
+if [ "${1:-}" = --save ]; then
+    # (no answer, bluetoothd stopping or stuck: the note left as it was)
+    case $(timeout 3 bluetoothctl show 2>/dev/null) in
+        *"Powered: yes"*) rm -f "$mark" ;;
+        *"Powered: no"*) mkdir -p "${mark%/*}" && : >"$mark" ;;
+    esac
+    exit 0
+fi
+[ -e "$mark" ] && exit 0
 rfkill unblock bluetooth
 sleep 2
 timeout 10 bluetoothctl power on >/dev/null

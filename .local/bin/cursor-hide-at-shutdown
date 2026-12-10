@@ -5,7 +5,8 @@
 # stayed on the shutdown screen. A delay lock (logind waits for it, 5 s at most) holds the shutdown until it's hidden.
 # Run at login (user/desktop.lua), for the session; idle until then (it only waits on D-Bus). One listener all along, so
 # a shutdown called off after all (PrepareForShutdown false: a job that failed) is never missed: the pointer back, the
-# lock taken again
+# lock taken again. Bluetooth's state noted for the next login too (bluetooth-on --save: on unless you left it off), at
+# the signal, under the same lock (bluetoothd still running), and at logout (its Hyprland gone, no shutdown under way)
 # (the lock: systemd-inhibit around a cat reading from here; closing that pipe ends it, letting the shutdown go on. Taken
 # once its command says so, a line: only then is it held. Refused, or gone since (logind restarted): the pointer still
 # hidden at the signal, with no lock to let go)
@@ -18,6 +19,7 @@ hold() {
 monitor='' watcher=''
 trap 'exit 0' TERM
 trap 'kill $monitor $watcher 2>/dev/null' EXIT
+bt_save() { "$(dirname "$(readlink -f "$0")")/bluetooth-on" --save; }
 exec 3< <(exec gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1)
 monitor=$!
 # (its Hyprland gone, the session logged out of or crashed: ended, its lock with it, not one more left at each login;
@@ -26,7 +28,11 @@ monitor=$!
 hpid=$(head -n1 "${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock" 2>/dev/null)
 if [[ $hpid =~ ^[0-9]+$ ]]; then
     # (util-linux's waitpid: woken as it ends (a pidfd), not a sleep started every 10 s all session; stopped with this)
-    { trap 'kill $w 2>/dev/null; exit 0' TERM; waitpid -e "$hpid" 2>/dev/null & w=$!; wait $w; kill -TERM $$; } &
+    # (at a shutdown, noted at its signal already: bluetoothd may be stopping by now, its adapter off)
+    { trap 'kill $w 2>/dev/null; exit 0' TERM; waitpid -e "$hpid" 2>/dev/null & w=$!; wait $w
+        [[ $(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager \
+            PreparingForShutdown 2>/dev/null) != "b false" ]] || bt_save
+        kill -TERM $$; } &
     watcher=$!
 fi
 hold
@@ -37,9 +43,12 @@ while read -r line <&3; do
         *.PrepareForShutdown\ \(true*)
             ((hidden)) && continue
             hidden=1
+            bt_save &
             hyprctl eval 'hl.config({ cursor = { invisible = true } })' >/dev/null 2>&1
-            # (Hyprland takes the setting up at its next cursor update, every half second at most: the lock held until then)
+            # (Hyprland takes the setting up at its next cursor update, every half second at most: the lock held until
+            # then, and until Bluetooth's state is noted, 3 s at most)
             sleep 0.7
+            wait $!
             if [[ -n ${LOCK[1]:-} ]]; then
                 fd=${LOCK[1]}
                 exec {fd}>&-

@@ -1187,7 +1187,9 @@ helper a package update just brought works before `agros-links` has linked it), 
   text under the desktop at shutdown), `cursor-hide-at-shutdown` (the pointer is on the graphics card's cursor layer,
   Hyprland's default, which follows the mouse with no lag; nothing clears that layer when the desktop closes, so this
   hides it at logind's PrepareForShutdown, holding a delay lock until Hyprland has taken that up; a shutdown called off
-  after that brings it back), `keyring-default`, `bluetooth-on`, `vm-screen-follow` (in a VM), `timezone-auto` (when
+  after that brings it back; it also has `bluetooth-on --save` note whether Bluetooth is on, at that signal and at
+  logout, as BlueZ doesn't keep it), `keyring-default`, `bluetooth-on` (Bluetooth on, as the adapter can come up off,
+  unless you left it off: `~/.local/state/agros/bluetooth-off`), `vm-screen-follow` (in a VM), `timezone-auto` (when
   on), the update check timer, and `agros-check` after 30 s (`dotfiles-check`, its old name, runs it too: a home set up
   before the rename keeps its copy of `desktop.lua`, which calls that)
 - **`.config/autostart/`**: Geoclue's demo agent (Caelestia starts it already) and Polychromatic's own autostart
