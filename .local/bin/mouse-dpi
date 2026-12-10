@@ -1,21 +1,28 @@
 #!/bin/sh
 # Sets the DPI of Logitech mice (Solaar) to the Settings app's choice (input.mouse_dpi): their real DPI, so games
 # follow too. The mouse's onboard profile is turned off first (it locks the DPI; this mouse's can't be edited from
-# here). Solaar saves it and, running in the tray (user/apps.lua), puts it back when the mouse reconnects. Run by the
-# Settings app on a change (dots-settings' "mouse-dpi" apply) and at login (user/apps.lua). Devices without these
-# settings are skipped. With no DPI chosen ("Mouse's own") the mouse keeps its own profile (switched back on if a DPI
-# chosen before had turned it off)
-command -v solaar >/dev/null || exit 0
+# here). Solaar saves it and, running in the tray (started at login, below), puts it back when the mouse reconnects.
+# Run by the Settings app on a change (dots-settings' "mouse-dpi" apply) and at login (user/apps.lua). Devices without
+# these settings are skipped. With no DPI chosen ("Mouse's own") the mouse keeps its own profile (switched back on if a
+# DPI chosen before had turned it off). The mice it can set are listed in ~/.local/state/mouse-dpi-mice, none without
+# Solaar, for the Settings app to say when there's none. A DPI set on one: Solaar started at login from then on (its
+# quiet entry in Startup, added if missing) and now, or a reconnected mouse came back at its own DPI
+here=$(dirname "$(readlink -f "$0")")
+state=${XDG_STATE_HOME:-$HOME/.local/state}
+marks=$state/mouse-dpi-profiles-off  # the mice whose onboard profile this turned off
+found=$state/mouse-dpi-mice
+mkdir -p "$state"
+command -v solaar >/dev/null || { : >"$found"; exit 0; }
 # (as dots-settings has it: a value saved that's no longer one of the choices is the default, "Own", not passed on)
-dpi=$("$(dirname "$(readlink -f "$0")")/dots-settings" get input.mouse_dpi 2>/dev/null | jq -r '. // empty' 2>/dev/null)
-marks=${XDG_STATE_HOME:-$HOME/.local/state}/mouse-dpi-profiles-off  # the mice whose onboard profile this turned off
-mkdir -p "${marks%/*}"
+dpi=$("$here/dots-settings" get input.mouse_dpi 2>/dev/null | jq -r '. // empty' 2>/dev/null)
+: >"$found.$$"
 # (Solaar's answers read below, its devices' list and their settings' values, in its own words, not the region's)
 export LC_ALL=C
 # (its mice: "  1: <name>" through a receiver; a name alone at the line's start for one connected straight, by
 # Bluetooth or its cable, as a receiver's is, which the dpi_extended check below leaves out; not its version line)
 timeout 20 solaar show 2>/dev/null | sed -n -e '/^solaar version /d' -e '/^[^ ]/{p;d;}' -e 's/^  [0-9]*: //p' | while read -r mouse; do
     timeout 20 solaar config "$mouse" dpi_extended >/dev/null 2>&1 || continue
+    echo "$mouse" >>"$found.$$"
     # "Own" (no DPI chosen): its onboard profile back on, if it was this that turned it off (one you turned off in
     # Solaar stays off)
     if [ -z "$dpi" ]; then
@@ -33,3 +40,9 @@ timeout 20 solaar show 2>/dev/null | sed -n -e '/^solaar version /d' -e '/^[^ ]/
     timeout 20 solaar config "$mouse" dpi_extended X "$dpi" >/dev/null 2>&1
     timeout 20 solaar config "$mouse" dpi_extended Y "$dpi" >/dev/null 2>&1
 done
+mv "$found.$$" "$found"
+# A DPI set: Solaar at login (Startup's quiet entry, as "Add an app" adds it) and now, unless it runs already
+if [ -n "$dpi" ] && [ -s "$found" ] && [ ! -e "$HOME/.config/autostart/solaar.desktop" ]; then
+    "$here/dots-settings" startup-add solaar.desktop >/dev/null 2>&1 &&
+        { pgrep -u "$(id -u)" -x solaar >/dev/null || setsid -f solaar --window=hide >/dev/null 2>&1; }
+fi

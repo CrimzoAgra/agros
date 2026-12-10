@@ -17,6 +17,7 @@ The list of settings, their defaults and how each one applies: ~/.local/share/do
                                      for a game to close
   dots-settings lua                  write settings.lua again (Hyprland's config does when the schema changed)
   dots-settings migrate [--old-account]  settings an update moved, put where they are now (agros-links, at login)
+  dots-settings startup-add APP.desktop  that app started at login, quietly where it can (mouse-dpi: Solaar)
 A "hidden" setting isn't shown (another sets it). One with "only_if", a shell command, is there only while it exits 0
 (hibernation's switch: on a PC with a battery).
 A setting with "get"/"set" shell commands in the schema lives elsewhere (the window mode: ~/.local/state/window-mode);
@@ -76,6 +77,8 @@ CAELESTIA_CONFIG = "/usr/lib/qt6/qml/Caelestia/Config"
 QML = "/usr/lib/qt6/bin/qml"
 OPTIONS_QML = f"{HOME}/.local/share/dots-settings/caelestia-options.qml"
 CACHE = f"{HOME}/.cache/dots-settings/caelestia-options.json"
+# The mice mouse-dpi can set, as it found them (at login, and at each change of Mouse DPI)
+MICE = f"{HOME}/.local/state/mouse-dpi-mice"
 
 # How changes take effect
 APPLY = {
@@ -885,6 +888,19 @@ def options_from(cmd):
     return _options[cmd]
 
 
+def mouse_dpi_note():
+    """Mouse DPI's note when mouse-dpi found no mouse it can set (no Solaar, or no mouse of Solaar's with a DPI): said,
+    not a choice that does nothing. Nothing before it has looked"""
+    try:
+        with open(MICE) as f:
+            if f.read().strip():
+                return {}
+    except OSError:
+        return {}
+    return {"note": "No supported mouse found: this sets Logitech mice that Solaar can change, looked for at login and "
+                    "each time this is changed."}
+
+
 def users_groups(group):
     """Settings' People page: each account (agros-users list) with its administrator switch, then adding and removing
     one, each in a terminal (their password typed there, never through Settings). The switch through pkexec, as root,
@@ -979,6 +995,8 @@ def schema(live=True, lists=True):
                     s["default"] = hypr_vars[name]
                 if "options_cmd" in s:
                     s["options"] = options_from(s["options_cmd"]) if live and lists else []
+                if s["key"] == "input.mouse_dpi" and live:
+                    s.update(mouse_dpi_note())
                 kept.append(s)
             group["settings"] = kept
     # An option on a page of its own too: its constraints (range, choices) hold in "All Caelestia options" as well, so
@@ -1193,6 +1211,8 @@ def main(args):
     cmd = args[0] if args else ""
     if cmd == "apply" and len(args) == 2:
         return apply(args[1])
+    if cmd == "startup-add" and len(args) == 2:
+        return startup_add(args[1])
     # ("values": for scripts, at login and from pacman hooks too: only the settings kept here, quickly; the option
     # lists only for the app's pages, a set's own setting fetching its own)
     pages = schema(live=cmd in ("schema", "get", "set", "now"), lists=cmd == "schema")
