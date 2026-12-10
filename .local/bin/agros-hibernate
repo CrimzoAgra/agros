@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# Hibernation on a laptop, turned on by an administrator: a swap file the size of the memory in a Btrfs subvolume of its
+# own (@swap at /swap, beside the root's, so Snapper's snapshots and a rollback leave it alone), the kernel told where to
+# resume from, zram still the swap used first. Then sleep (suspend-then-hibernate) hibernates before the battery runs
+# out, and a critical battery hibernates rather than suspends: a laptop asleep in a bag no longer drains to nothing.
+#   agros-hibernate enable    set it up (an administrator's; sudo asks for the password)
+#   agros-hibernate disable   all of it taken out again: the swap file, its subvolume, the kernel options
+#   agros-hibernate status    what's set (exit 0: on; 1: off)
+#   agros-hibernate battery   exit 0 where the PC has a battery (Settings shows its switch only then)
+# Refused, nothing changed: no battery, a root that isn't Btrfs, no GRUB, too little free space (the swap file and
+# 5 GiB more), a kernel that can't hibernate (locked down), a snapshot booted from the menu, a swap of your own already
+# set up. CachyOS's grub-mkconfig reads /etc/default/grub.d/*.cfg: resume= and resume_offset= go in a file of their own
+# there, not on the kernel options line boot-video-mode keeps. A systemd boot image resumes by itself; a busybox one gets
+# the resume hook (/etc/mkinitcpio.conf.d/92-agros-hibernate.conf)
+# (AGROS_ROOT: another root, the tests' throwaway one: its files only, and the system tools must be stand-ins, never the
+# machine's own: refused when one is found in the system's folders; AGROS_EUID: the account it runs as there)
+set -uo pipefail
+r=${AGROS_ROOT:-}
+euid=$EUID
+if [[ -n $r ]]; then
+    for x in btrfs mount umount swapon swapoff grub-mkconfig mkinitcpio findmnt sudo df systemctl; do
+        p=$(command -v "$x") && p=$(readlink -f "$p") || continue
+        [[ $p == /usr/* || $p == /bin/* || $p == /sbin/* ]] && { echo "AGROS_ROOT set but $x is the system's ($p)"; exit 1; }
+    done
+    euid=${AGROS_EUID:-0}
+fi
+SUBVOL=@swap DIR=$r/swap FILE=$r/swap/swapfile MARK=.agros-hibernate
+GRUB_DROPIN=$r/etc/default/grub.d/90-agros-hibernate.cfg
+INITCPIO_DROPIN=$r/etc/mkinitcpio.conf.d/92-agros-hibernate.conf
+FSTAB=$r/etc/fstab
+KEEP_FREE=5  # (GiB left free after the swap file: updates and their snapshots need room)
+GIB=$((1024 * 1024 * 1024))
+
+say() { echo "$*"; }
+# refuse <why>: nothing changed, said so
+refuse() { say "$*"; say "Nothing was changed."; exit 1; }
+
+battery() {
+    local d
+    for d in "$r"/sys/class/power_supply/*; do
+        # (a mouse's or a headset's battery is scope Device: not the PC's)
+        [[ $(cat "$d/type" 2>/dev/null) == Battery && $(cat "$d/scope" 2>/dev/null) != Device ]] && return 0
+    done
+    return 1
+}
+
+# admin <args>: as root, or run again through sudo; an account that isn't an administrator refused
+admin() {
+    ((euid == 0)) && return 0
+    grep -qw wheel <<<"$(id -nG 2>/dev/null)" ||
+        refuse "Only an administrator can change this (Settings > People makes an account one)."
+    say "This changes the whole PC: sudo asks for your password."
+    exec sudo "$(readlink -f "${BASH_SOURCE[0]}")" "$@"
+}
+
+ram_gib() { awk '/^MemTotal:/ { print int(($2 + 1048575) / 1048576) }' "$r/proc/meminfo"; }
+# (the file's size, 0 when there's none)
+file_gib() { [[ -f $FILE ]] && echo $(($(stat -c %s "$FILE") / GIB)) || echo 0; }
+active() { awk -v f="/swap/swapfile" 'NR > 1 && $1 == f { found = 1 } END { exit !found }' "$r/proc/swaps"; }
+# Another swap than zram and this one: in use, or in fstab (a CachyOS installed with a swap partition: yours to keep)
+other_swap() {
+    awk 'NR > 1 && $1 !~ /^\/dev\/zram/ && $1 != "/swap/swapfile" { found = 1 } END { exit !found }' "$r/proc/swaps" ||
+        awk '!/^[[:space:]]*#/ && $3 == "swap" && $1 != "/swap/swapfile" { found = 1 } END { exit !found }' "$FSTAB" 2>/dev/null
+}
+# zram's priority (the highest), none: empty
+zram_prio() { awk 'NR > 1 && $1 ~ /^\/dev\/zram/ && (p == "" || $5 > p) { p = $5 } END { print p }' "$r/proc/swaps"; }
+ours_in_fstab() { grep -qE '^/swap/swapfile[[:space:]]' "$FSTAB" 2>/dev/null; }
+
+# top <command...>: run with the filesystem's top (subvolid=5) mounted at $top
+top_do() {
+    local dev rc
+    dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
+    top=$(mktemp -d "$r/run/agros-hibernate.XXXXXX") || return 1
+    mount -t btrfs -o subvolid=5 "$dev" "$top" || { rmdir "$top"; return 1; }
+    "$@"
+    rc=$?
+    umount "$top"
+    rmdir "$top"
+    return $rc
+}
+# (the subvolume made, or the one already there kept: AgrOS's, marked; one of yours with other files refused)
+make_subvol() {
+    local s=$top/$SUBVOL f
+    if [[ -d $s ]]; then
+        for f in "$s"/* "$s"/.[!.]*; do
+            [[ -e $f ]] || continue
+            [[ ${f##*/} == swapfile || ${f##*/} == "$MARK" ]] ||
+                { say "The filesystem already has a $SUBVOL subvolume with other files in it: not AgrOS's."; return 1; }
+        done
+    else
+        btrfs subvolume create "$s" >/dev/null || { say "!! The $SUBVOL subvolume couldn't be made."; return 1; }
+    fi
+    : >"$s/$MARK"
+}
+delete_subvol() {
+    [[ -d $top/$SUBVOL ]] || return 0
+    [[ -e $top/$SUBVOL/$MARK ]] || { say "!! $SUBVOL isn't AgrOS's (no mark): left as it is."; return 1; }
+    btrfs subvolume delete "$top/$SUBVOL" >/dev/null || { say "!! The $SUBVOL subvolume couldn't be deleted."; return 1; }
+}
+
+# fstab_put / fstab_out: AgrOS's lines in or out (written beside it and renamed over it, its mode kept)
+fstab_write() {
+    local new=$FSTAB.agros-new
+    "$@" >"$new" && chmod --reference="$FSTAB" "$new" && mv -f "$new" "$FSTAB" || { rm -f "$new"; return 1; }
+    # (systemd's mount units made from it again, or mount says the file changed)
+    systemctl daemon-reload >/dev/null 2>&1 || true
+}
+# (grep's 1, no line left, isn't a failure: an fstab of AgrOS's lines alone)
+fstab_strip() {
+    grep -vE '^# agros-hibernate:|^[^#[:space:]]+[[:space:]]+/swap[[:space:]]+btrfs[[:space:]].*subvol=/?@swap([,[:space:]]|$)|^/swap/swapfile[[:space:]]' "$FSTAB"
+    (($? < 2))
+}
+fstab_put() {
+    local uuid=$1 prio=$2
+    _put() {
+        fstab_strip && printf '%s\n' \
+            "# agros-hibernate: the swap file hibernation resumes from, in a subvolume of its own (agros-hibernate disable)" \
+            "UUID=$uuid /swap btrfs subvol=/$SUBVOL,noatime 0 0" "/swap/swapfile none swap defaults,pri=$prio 0 0"
+    }
+    fstab_write _put
+}
+
+# The boot: GRUB's menu made again (beside it, renamed over it), and the boot images where a busybox one needs the hook
+hooks() {
+    # shellcheck disable=SC1090,SC1091  # (mkinitcpio's own settings, as it reads them)
+    bash -c 'HOOKS=(); . "$1/etc/mkinitcpio.conf" 2>/dev/null; for f in "$1"/etc/mkinitcpio.conf.d/*.conf; do
+        [[ -f $f ]] && . "$f"; done; echo " ${HOOKS[*]} "' _ "$r" 2>/dev/null
+}
+remake_boot() {
+    local cfg=$r/boot/grub/grub.cfg
+    grub-mkconfig -o "$cfg.agros-new" >/dev/null 2>&1 && mv -f "$cfg.agros-new" "$cfg" ||
+        { rm -f "$cfg.agros-new" "$cfg.agros-new.new"; say "!! GRUB's menu couldn't be made again (grub-mkconfig)."; return 1; }
+    if [[ $(hooks) != *" systemd "* ]]; then
+        mkinitcpio -P >/dev/null 2>&1 || { say "!! The boot images couldn't be made again (mkinitcpio -P)."; return 1; }
+    fi
+}
+write_dropins() {
+    local uuid=$1 offset=$2
+    mkdir -p "${GRUB_DROPIN%/*}" "${INITCPIO_DROPIN%/*}" || return 1
+    cat >"$GRUB_DROPIN" <<EOF || return 1
+# agros-hibernate: where the kernel resumes from after hibernating (the swap file /swap/swapfile on the root's
+# filesystem, $SUBVOL). Written by agros-hibernate enable, taken out by agros-hibernate disable
+GRUB_CMDLINE_LINUX="\${GRUB_CMDLINE_LINUX} resume=UUID=$uuid resume_offset=$offset"
+EOF
+    cat >"$INITCPIO_DROPIN" <<'EOF'
+# agros-hibernate: a busybox boot image (no systemd hook) resumes from hibernation only with the resume hook: put in
+# before filesystems where it's missing. A systemd boot image resumes by itself (systemd-hibernate-resume). Written by
+# agros-hibernate enable, taken out by agros-hibernate disable
+read -ra _agros_l <<<"${HOOKS[*]}"
+if [[ " ${_agros_l[*]} " != *" systemd "* && " ${_agros_l[*]} " != *" resume "* ]]; then
+    _agros_n=()
+    for _agros_h in "${_agros_l[@]}"; do
+        [[ $_agros_h == filesystems ]] && _agros_n+=(resume)
+        _agros_n+=("$_agros_h")
+    done
+    [[ " ${_agros_n[*]} " == *" resume "* ]] || _agros_n+=(resume)
+    HOOKS=("${_agros_n[@]}")
+fi
+unset _agros_l _agros_n _agros_h
+EOF
+}
+
+# takeout: everything enable puts in, out (disable; and enable's undo when a step fails). Exit 1: the swap file is still
+# in use (swapoff needs room in memory for what's in it), nothing else touched
+takeout() {
+    local rc=0
+    if active; then
+        swapoff "$FILE" || { say "!! The swap file couldn't be taken out of use: close some apps and try again."; return 1; }
+    fi
+    if [[ -f $FSTAB ]] && grep -qE '^# agros-hibernate:|^/swap/swapfile[[:space:]]|subvol=/?@swap' "$FSTAB"; then
+        fstab_write fstab_strip || { say "!! /etc/fstab couldn't be written."; rc=1; }
+    fi
+    if [[ -e $GRUB_DROPIN || -e $INITCPIO_DROPIN ]]; then
+        rm -f "$GRUB_DROPIN" "$INITCPIO_DROPIN"
+        remake_boot || rc=1
+    fi
+    if findmnt -n --mountpoint /swap >/dev/null 2>&1; then umount "$DIR" || rc=1; fi
+    top_do delete_subvol || rc=1
+    [[ ! -d $DIR ]] || rmdir "$DIR" 2>/dev/null || true
+    return $rc
+}
+
+enable() {
+    local gib need free prio uuid offset zp fs
+    if [[ $(cat "$r/sys/kernel/security/lockdown" 2>/dev/null) == *"[integrity]"* ||
+        $(cat "$r/sys/kernel/security/lockdown" 2>/dev/null) == *"[confidentiality]"* ]]; then
+        refuse "The kernel is locked down (/sys/kernel/security/lockdown), and a locked-down kernel can't hibernate."
+    fi
+    battery || refuse "No battery found: hibernation is for laptops, so a sleeping one doesn't run flat."
+    fs=$(findmnt -no FSTYPE /)
+    [[ $fs != overlay ]] || refuse "This is a snapshot booted from the boot menu: turn it on in the system itself."
+    [[ $fs == btrfs ]] || refuse "The system isn't on Btrfs ($fs): the swap file goes in a Btrfs subvolume of its own."
+    "$r/usr/lib/agros/boot-loader" || refuse "No GRUB here: the kernel's resume options go through GRUB's settings."
+    grep -qw disk "$r/sys/power/state" 2>/dev/null || refuse "This kernel can't hibernate (no \"disk\" in /sys/power/state)."
+    other_swap && refuse "This PC already has a swap of its own (not zram's; /proc/swaps, /etc/fstab): it's yours to keep. With it as big as the memory, it already hibernates."
+    gib=$(ram_gib)
+    [[ $gib =~ ^[0-9]+$ ]] && ((gib > 0)) || refuse "The memory's size couldn't be read (/proc/meminfo)."
+    if active && ours_in_fstab && [[ -f $GRUB_DROPIN ]] && (($(file_gib) == gib)); then
+        say "Hibernation is already on."
+        return 0
+    fi
+    # (room for the file, less one of the right size already there, and KEEP_FREE GiB more)
+    need=$((gib + KEEP_FREE - ($(file_gib) == gib ? gib : 0)))
+    free=$(($(df -B1 --output=avail "$r/" | tail -1) / GIB))
+    ((free >= need)) || refuse "Not enough free space: the swap file needs $gib GiB (the memory's size), and $KEEP_FREE GiB must stay free for updates; $free GiB is free."
+    zp=$(zram_prio)
+    # (zram stays the swap used first: this one below it)
+    prio=10
+    [[ -z $zp ]] || ((zp > prio)) || prio=$((zp > 1 ? zp - 1 : 0))
+    uuid=$(findmnt -no UUID /)
+    [[ -n $uuid ]] || refuse "The root filesystem's UUID couldn't be read."
+    say "Setting up hibernation: a $gib GiB swap file in its own subvolume ($SUBVOL at /swap)..."
+    # Each step stops at the first that fails, and everything done so far is taken out again
+    failed() { say "!! $1"; say "Undoing what was done..."; takeout >/dev/null 2>&1; say "Nothing was changed."; exit 1; }
+    top_do make_subvol || failed "The subvolume for the swap file couldn't be made."
+    mkdir -p "$DIR" || failed "/swap couldn't be made."
+    fstab_put "$uuid" "$prio" || failed "/etc/fstab couldn't be written."
+    findmnt -n --mountpoint /swap >/dev/null 2>&1 || mount "$DIR" || failed "/swap couldn't be mounted."
+    if [[ -f $FILE ]] && (($(file_gib) != gib)); then
+        { ! active || swapoff "$FILE"; } && rm -f "$FILE" || failed "The old swap file couldn't be replaced."
+    fi
+    [[ -f $FILE ]] || btrfs filesystem mkswapfile --size "${gib}G" --uuid clear "$FILE" >/dev/null ||
+        failed "The swap file couldn't be made (btrfs filesystem mkswapfile)."
+    active || swapon -p "$prio" "$FILE" || failed "The swap file couldn't be put to use (swapon)."
+    offset=$(btrfs inspect-internal map-swapfile -r "$FILE")
+    [[ $offset =~ ^[0-9]+$ ]] || failed "The swap file's place on the disk couldn't be read (btrfs inspect-internal map-swapfile)."
+    write_dropins "$uuid" "$offset" || failed "The resume settings couldn't be written."
+    remake_boot || failed "The boot couldn't be set up to resume."
+    say "Hibernation is on. Sleep now hibernates before the battery runs out, and a critical battery hibernates."
+    say "To turn it off again: agros-hibernate disable (or Settings)."
+}
+
+has_subvol() { [[ -d $top/$SUBVOL ]]; }
+disable() {
+    [[ $(findmnt -no FSTYPE /) != overlay ]] || refuse "This is a snapshot booted from the boot menu: turn it off in the system itself."
+    # (the subvolume alone counts too: kept after a rollback to a system from before it, its space still taken)
+    if ! active && ! ours_in_fstab && [[ ! -e $GRUB_DROPIN && ! -e $INITCPIO_DROPIN && ! -d $DIR ]] && ! top_do has_subvol; then
+        say "Hibernation is already off."
+        return 0
+    fi
+    say "Taking hibernation out..."
+    takeout || { say "Not all of it came out (the lines marked !! above): agros-hibernate disable tries again."; exit 1; }
+    say "Hibernation is off: sleep suspends, as before. The swap file's space is free again."
+}
+
+status() {
+    local on=0 zp prio
+    if active; then
+        prio=$(awk 'NR > 1 && $1 == "/swap/swapfile" { print $5 }' "$r/proc/swaps")
+        zp=$(zram_prio)
+        say "Swap file: /swap/swapfile, $(file_gib) GiB, in use (priority $prio${zp:+; zram first, priority $zp})"
+    elif [[ -f $FILE ]]; then
+        say "Swap file: /swap/swapfile, $(file_gib) GiB, not in use"; on=1
+    else
+        say "Swap file: none"; on=1
+    fi
+    if [[ -f $GRUB_DROPIN ]]; then
+        say "Resume: $(grep -o 'resume=[^ ]* resume_offset=[0-9]*' "$GRUB_DROPIN")$(grep -q 'resume_offset=' "$r/proc/cmdline" 2>/dev/null || echo ' (from the next boot; systemd finds it before then)')"
+    else
+        say "Resume: not set"; on=1
+    fi
+    battery && say "Battery: yes" || say "Battery: none (hibernation is offered on laptops)"
+    if ((on == 0)); then say "Hibernation: on"; else say "Hibernation: off"; fi
+    return $on
+}
+
+case ${1:-} in
+    enable) admin "$@"; enable ;;
+    disable) admin "$@"; disable ;;
+    status) status ;;
+    battery) battery ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0" ;;
+    '') echo "usage: agros-hibernate enable|disable|status|battery (agros-hibernate --help)" >&2; exit 2 ;;
+    *) echo "agros-hibernate: unknown option $1 (agros-hibernate --help)" >&2; exit 2 ;;
+esac
