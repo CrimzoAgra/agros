@@ -885,6 +885,13 @@ def users_groups(group):
              "get": f"{shlex.quote(users)} is-admin {shlex.quote(login)}",
              "set": f"pkexec /usr/lib/agros/bin/agros-users admin {shlex.quote(login)} \"$VALUE\""}
             for login, full, _ in people]
+    # Adding and removing someone take an administrator (sudo): for anyone else one line saying so, not rows that
+    # asked everything and failed at the end
+    if not any(login == me and admin == "yes" for login, _, admin in people):
+        rows.append({"key": "users.admin_only", "label": "An administrator adds people", "icon": "admin_panel_settings",
+                     "description": "Adding or removing a person takes an administrator: ask one to do it from their "
+                                    "account.", "type": "info", "get": "true"})
+        return [{**group, "settings": rows}]
     term = ("setsid -f foot -T {title} sh -c '\"$0\" {verb} \"$1\"; echo; read -rp \"Enter closes this window \" _' "
             + shlex.quote(users) + ' "$VALUE"')
     rows.append({"key": "users.add", "label": "Add a person", "icon": "person_add",

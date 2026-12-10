@@ -22,8 +22,8 @@ page.
   launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one: click
   a list's heading to open it),
   **Services** (notifications, the weather place, clock and units), **Language & region**, **People** (the accounts on
-  this PC: add or remove a person, make one an administrator), **Advanced** (every other option the shell has) and
-  **About**
+  this PC: an administrator adds or removes a person, makes one an administrator), **Advanced** (every other option
+  the shell has) and **About**
 
 A setting you've changed has a ↺ button that puts it back as AgrOS set it; not the ones kept by the system or by
 Caelestia (the window mode, the keyboard layout, the wallpaper and colours): pick those again. A note under a setting

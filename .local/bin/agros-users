@@ -9,6 +9,7 @@
 #                                       sudo) and asks for their password twice; their first login sets up their desktop
 #   agros-users remove <login>          in a terminal: not your own account, nor one logged in now; you type their name
 #                                       to confirm; the account and its home folder (their files) go
+# Adding and removing: only an administrator (or root), said before anything's asked
 # (AGROS_PASSWD, AGROS_GROUP: other files to read accounts from, the tests')
 set -uo pipefail
 passwd=${AGROS_PASSWD:-/etc/passwd} group=${AGROS_GROUP:-/etc/group}
@@ -20,6 +21,10 @@ counted() { grep -qxF -- "$1" < <(accounts | cut -d: -f1); }
 admins() { awk -F: '$1 == "wheel" { gsub(/,/, "\n", $4); print $4 }' "$group" | grep -v '^$'; }
 is_admin() { grep -qxF -- "$1" < <(admins); }
 die() { echo "$*" >&2; exit 1; }
+# (by id, not $EUID: the tests stand in for it)
+admin_only() {
+    [[ $(id -u) == 0 ]] || is_admin "$(id -un)" || die "Only an administrator can $1 people: ask one to do it from their account"
+}
 case ${1:-} in
     list)
         while IFS=: read -r l full; do
@@ -47,6 +52,7 @@ case ${1:-} in
         l=${2:-}
         [[ $l =~ $login_re ]] || die "\"$l\" can't be a login name: lowercase letters, digits, - and _, starting with a letter"
         getent passwd "$l" >/dev/null && die "There's already an account called $l"
+        admin_only add
         echo "Adding $l: an account of their own, with their own desktop, settings and files."
         read -rp "Make $l an administrator, who can install updates and apps and change the whole PC? [y/N] " a
         groups=()
@@ -63,6 +69,7 @@ case ${1:-} in
         l=${2:-}
         counted "$l" || die "$l: not an account on this PC"
         [[ $l != "$(id -un)" ]] || die "That's your own account: log in as another administrator to remove it"
+        admin_only remove
         grep -qxF -- "$l" < <(loginctl list-users --no-legend 2>/dev/null | awk '{ print $2 }') &&
             die "$l is logged in right now: they need to log out first"
         echo "Removing $l: their account and their home folder, with all their files, go for good."

@@ -21,7 +21,7 @@ PageBase {
     readonly property string typed: nState.searchText.trim().toLowerCase()
     // (what's typed, a moment after the last key: not a new list on each letter)
     property string query
-    readonly property list<string> kinds: ["bool", "choice", "number", "text", "startup", "image", "keys", "json"]
+    readonly property list<string> kinds: ["bool", "choice", "number", "text", "startup", "image", "keys", "json", "info"]
     readonly property var groups: {
         const q = query;
         if (q.length < 2)
