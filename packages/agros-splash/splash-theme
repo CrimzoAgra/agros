@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# AgrOS's boot splash (agros): its leaves drawn and gone again while the computer starts, as the installer draws them,
+# with titles at shutdown and restart in the system language: its theme file and the password dialog's pictures put
+# beside the frames agros-splash ships (/usr/share/plymouth/themes/agros), set as the splash, and the boot images made
+# again. Run by agros-boot's install, and the ISO's build (its live splash). --update (agros-boot's upgrade, and after
+# each update of agros-splash or Plymouth: 85-agros-splash.hook): the theme made again, into the boot images only when
+# it changed and is the one in use; CachyOS's boot animation that AgrOS set before (cachyos-bootanimation-fast) moved
+# to it. --remove (agros-boot's removal): Plymouth's default splash back, and out of the boot images if this was the one
+# in use. --no-initramfs (with any): the boot images not made here (the package scripts and hooks: mkinitcpio's own
+# pacman hook makes them once, after the transaction, as agros-boot and agros-splash ship files in usr/lib/initcpio)
+# On an AMD GPU without Plymouth on simpledrm, a plain splash (Plymouth's own bgrt: a small spinner over the firmware's
+# logo, CachyOS's plain one without its name), as CachyOS's installer set there until its November 2026 release: an
+# animated splash hung on amdgpu, a race with its early KMS (CachyOS's calamares, plymouthcfg's
+# plymouth_theme_amdgpu); AgrOS's, set before, is moved off. With simpledrm (UseSimpledrm=1, CachyOS's fix since, as
+# its installer sets now) the animation works there: a splash this moved to a plain one is moved back, once (a plain
+# one chosen later kept)
+# (AGROS_ROOT: another root, the tests' throwaway one)
+set -euo pipefail
+r=${AGROS_ROOT:-}
+themes=$r/usr/share/plymouth/themes
+dir=$themes/agros
+# (the splash AgrOS made from CachyOS's before: its folder, made by this, taken away once it's no longer the one set)
+legacy=cachyos-bootanimation-fast
+plain=bgrt
+# The password dialog's pictures, Plymouth's own (its spinner theme's: its keymap-render.png matches the Plymouth that
+# drew it), copied, not linked: the boot image's copy of the theme keeps a link without what it points to
+pics=(entry bullet lock capslock keyboard keymap-render)
+mode='' init=1
+for a; do case $a in --no-initramfs) init= ;; *) mode=$a ;; esac; done
+current() { plymouth-set-default-theme 2>/dev/null || true; }
+# (the old splash's folder gone once another is set; while it's still the one set, kept: the boot images read it)
+trap '[[ $(current) == "$legacy" ]] || rm -rf "${themes:?}/$legacy"' EXIT
+# The boot images made again (mkinitcpio -P); failed: said, with that command to run
+initramfs() {
+    [[ -n $init ]] || return 0
+    mkinitcpio -P || { echo "The boot images weren't made again (run: sudo mkinitcpio -P)"; return 1; }
+}
+# An AMD GPU: as CachyOS's installer tells (chwd --check amd); without chwd, an AMD display device in sysfs
+amd_gpu() {
+    if command -v chwd >/dev/null; then chwd --check amd >/dev/null 2>&1; return; fi
+    grep -qsx 0x1002 "$r"/sys/class/drm/card*/device/vendor
+}
+# Plymouth drawing on simpledrm, not the GPU's driver (plymouthd.conf's UseSimpledrm=1)
+simpledrm() { grep -qsx 'UseSimpledrm=1' "$r/etc/plymouth/plymouthd.conf"; }
+back=$r/var/lib/agros/splash-amd-back
+if [[ $mode == --remove ]]; then
+    now=$(current)
+    if [[ $now == agros || $now == "$legacy" ]]; then
+        plymouth-set-default-theme -r
+        # (boot images that failed: the theme still taken away, the failure the exit status)
+        initramfs || rc=$?
+    fi
+    rm -f "$dir/agros.plymouth"
+    for p in "${pics[@]}"; do rm -f "$dir/$p.png"; done
+    exit "${rc:-0}"
+fi
+moved=''
+if amd_gpu && simpledrm && [[ ! -e $back ]]; then
+    [[ $(current) == "$plain" || $(current) == cachyos ]] && moved=1
+    mkdir -p "${back%/*}" && : >"$back"
+elif amd_gpu && ! simpledrm; then
+    [[ $(current) == agros || $(current) == "$legacy" ]] || exit 0
+    plymouth-set-default-theme "$plain" || { echo "No plain splash for AMD GPUs ($plain): splash left as it is"; exit 0; }
+    initramfs
+    exit
+fi
+[[ -f $dir/throbber-00.png ]] || { echo "No AgrOS splash frames in $dir: splash left as it is"; exit 0; }
+[[ -f $themes/spinner/entry.png ]] || { echo "No Plymouth dialog pictures ($themes/spinner): splash left as it is"; exit 0; }
+case $(sed -n "s/^LANG=[\"']\{0,1\}\(..\).*/\1/p" "$r/etc/locale.conf" 2>/dev/null) in
+    pt) shut="A encerrar..." restart="A reiniciar..." ;;
+    es) shut="Apagando..." restart="Reiniciando..." ;;
+    fr) shut="Arrêt en cours..." restart="Redémarrage..." ;;
+    de) shut="Wird heruntergefahren..." restart="Neustart..." ;;
+    *) shut="Shutting Down..." restart="Restarting..." ;;
+esac
+# What this puts there, as it is now: to tell whether a run changed it
+made() {
+    local p
+    cat "$dir/agros.plymouth" 2>/dev/null || true
+    for p in "${pics[@]}"; do cat "$dir/$p.png" 2>/dev/null || true; done
+}
+old=$(made | sha256sum)
+# (each put in place whole: written over in place, a power cut or a full disk midway left a broken theme, which the next
+# kernel update built into the boot images)
+for p in "${pics[@]}"; do
+    [[ -f $themes/spinner/$p.png ]] || continue
+    cp -f "$themes/spinner/$p.png" "$dir/$p.png.new" && mv -f "$dir/$p.png.new" "$dir/$p.png"
+done
+# CachyOS's boot animation's settings (the text, dialog and progress bar where they were), AgrOS's frames, Noto Sans
+cat >"$dir/agros.plymouth.new" <<EOF
+[Plymouth Theme]
+Name=AgrOS
+Description=AgrOS's leaves, drawn and gone again while it starts (made by agros-splash's splash-theme)
+ModuleName=two-step
+
+[two-step]
+Font=Noto Sans 12
+TitleFont=Noto Sans Medium 26
+ImageDir=/usr/share/plymouth/themes/agros
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.5
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.5
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x606060
+ProgressBarForegroundColor=0xffffff
+DialogClearsFirmwareBackground=false
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+_Title=$shut
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[reboot]
+_Title=$restart
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Installing Updates...
+_SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Upgrading System...
+_SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Upgrading Firmware...
+_SubTitle=Do not turn off your computer
+EOF
+mv -f "$dir/agros.plymouth.new" "$dir/agros.plymouth"
+case $mode in
+    --update) if [[ -n $moved || $(current) == "$legacy" ]]; then
+        plymouth-set-default-theme agros
+    else
+        [[ $(made | sha256sum) != "$old" && $(current) == agros ]] || exit 0
+    fi ;;
+    *) plymouth-set-default-theme agros ;;
+esac
+initramfs

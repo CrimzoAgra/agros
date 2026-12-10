@@ -1,0 +1,15 @@
+# agros-splash: AgrOS's splash made again after an update of it or of Plymouth (the password dialog's pictures are
+# Plymouth's own, copied: splash-theme), not set where another is. Named to run before mkinitcpio's own hook
+# (90-mkinitcpio-install.hook, which both start, as both ship files in usr/lib/initcpio): that one puts it in the boot
+# images, once
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plymouth
+Target = agros-splash
+
+[Action]
+Description = Updating AgrOS's boot splash...
+When = PostTransaction
+Exec = /usr/lib/agros/splash-theme --update --no-initramfs
