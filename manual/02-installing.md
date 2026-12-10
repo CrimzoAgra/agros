@@ -52,7 +52,8 @@ partition Windows already has.
 
 Afterwards AgrOS starts straight away, with no menu. To start Windows, open the power menu and click **Restart into
 Windows** (the four-pane window, under Restart): the computer restarts into Windows that once. Or press **Esc** as the
-computer starts: the boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows does (see
+computer starts: the boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows
+does (see
 [Troubleshooting](14-troubleshooting.md#windows-clock-is-wrong-after-using-agros) for Windows on another drive).
 
 ### Secure Boot, for Windows games
@@ -74,6 +75,19 @@ you do it once:
 Updates keep everything signed by themselves. `agros-secureboot --status` shows where it stands. Snapshots taken
 before you did this may not start from the boot menu while Secure Boot is on. To undo it all, turn Secure Boot off
 in the firmware's settings: AgrOS starts as it did before.
+
+## Encrypting the drive
+
+**Encrypt system**, under the drive choice, works with AgrOS: with a passphrase, the whole system, snapshots included,
+is encrypted (LUKS2). What changes:
+
+- The passphrase is asked once, as the computer starts, before anything else: on a plain text screen (the boot
+  menu's), not AgrOS's splash. Unlocking takes a while there (it can be half a minute or more), as the boot menu works
+  it out on one CPU core. Then AgrOS starts as usual, with no second question.
+- That screen types as a US keyboard, whatever yours is. Keep the passphrase to plain letters (no accents, no ç),
+  digits and spaces, or know where your symbols are on a US keyboard.
+- Forget the passphrase and nothing on the drive can be got back. Keep it somewhere safe.
+- Windows beside it stays as it is: only AgrOS's part is encrypted.
 
 ## Already running CachyOS?
 
