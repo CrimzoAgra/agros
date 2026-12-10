@@ -2,7 +2,7 @@
 # agros-users: the accounts AgrOS counts (UID 1000 up, a login shell; not a system one, nor nologin), each with whether
 # it's an administrator (wheel); changing that only as root; a login name that can't be one, or taken, refused before
 # anything's asked; your own account, or one not counted, never removed; adding and removing only by an administrator
-# (said before anything's asked); Settings' People page offers them to administrators only
+# (said before anything's asked), a full name given passed on; Settings' People page offers them to administrators only
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -32,10 +32,13 @@ out=$(PATH=$t/bin:$PATH u add bea 2>&1 </dev/null) && fail "a non-administrator 
 [[ $out == *"Only an administrator"* && $out != *"full name"* ]] || fail "a non-administrator's add not refused first: $out"
 out=$(PATH=$t/bin:$PATH u remove anna 2>&1 </dev/null) && fail "a non-administrator could remove someone: $out"
 [[ $out == *"Only an administrator"* && ! -e $t/sudo ]] || fail "a non-administrator's remove not refused first: $out"
-# An administrator (anna) adding Bea, an administrator
+# An administrator (anna) adding Bea: her full name on the account (its : taken out), not an administrator
 stub id 'case $1 in -u) echo 1000 ;; *) echo anna ;; esac'
-out=$(PATH=$t/bin:$PATH u add bea 2>&1 <<<$'y') || fail "an administrator couldn't add someone: $out"
-[[ $(head -1 "$t/sudo") == "useradd -m -G wheel bea" ]] || fail "add's useradd: $(cat "$t/sudo")"
+out=$(PATH=$t/bin:$PATH u add bea 2>&1 <<<$'Bea: Costa\nn') || fail "an administrator couldn't add someone: $out"
+[[ $(head -1 "$t/sudo") == "useradd -m -c Bea Costa bea" ]] || fail "add's useradd: $(cat "$t/sudo")"
+rm "$t/sudo"
+out=$(PATH=$t/bin:$PATH u add bea 2>&1 <<<$'\ny') || fail "adding with no full name: $out"
+[[ $(head -1 "$t/sudo") == "useradd -m -G wheel bea" ]] || fail "add with no full name: $(cat "$t/sudo")"
 # Settings' People page: Add and Remove for an administrator; for anyone else one line saying an administrator does it
 rows() {
     USER=$1 AGROS_PASSWD=$t/passwd AGROS_GROUP=$t/group python3 -I - "$here" <<'P'

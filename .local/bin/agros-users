@@ -5,8 +5,9 @@
 #   agros-users is-admin <login>        prints true or false
 #   agros-users admin <login> true|false   (as root: Settings runs it through pkexec) in or out of the administrators
 #                                       (wheel); never the last one out, nor an account AgrOS doesn't count
-#   agros-users add <login>             in a terminal: asks whether they're an administrator, makes the account (with
-#                                       sudo) and asks for their password twice; their first login sets up their desktop
+#   agros-users add <login>             in a terminal: asks their full name (optional) and whether they're an
+#                                       administrator, makes the account (with sudo) and asks for their password twice;
+#                                       their first login sets up their desktop
 #   agros-users remove <login>          in a terminal: not your own account, nor one logged in now; you type their name
 #                                       to confirm; the account and its home folder (their files) go
 # Adding and removing: only an administrator (or root), said before anything's asked
@@ -54,10 +55,13 @@ case ${1:-} in
         getent passwd "$l" >/dev/null && die "There's already an account called $l"
         admin_only add
         echo "Adding $l: an account of their own, with their own desktop, settings and files."
+        read -rp "Their full name, as the login screen shows it (Enter: none): " full
+        full=${full//[:,]/}  # (: and , split /etc/passwd's fields)
         read -rp "Make $l an administrator, who can install updates and apps and change the whole PC? [y/N] " a
-        groups=()
-        [[ $a == [yY]* ]] && groups=(-G wheel)
-        sudo useradd -m "${groups[@]}" "$l" || die "!! $l couldn't be added"
+        opts=()
+        [[ -n $full ]] && opts=(-c "$full")
+        [[ $a == [yY]* ]] && opts+=(-G wheel)
+        sudo useradd -m "${opts[@]}" "$l" || die "!! $l couldn't be added"
         echo "Now their password (they can change it later with passwd):"
         until sudo passwd "$l"; do
             read -rp "That didn't work. Try again? [Y/n] " a
