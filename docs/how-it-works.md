@@ -706,7 +706,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - It shows the last account that logged in (before anyone has, as on a new install: the first account, from
     `agros-greeter`'s `run`, as its install, which runs before the installer makes the account, couldn't name one);
     with more than one account (uid 1000 and up, a login shell), or the last one gone, the person
-    pill by the session's opens a list of them (the wallpaper and colours stay the last one's). The session pill opens
+    pill by the session's opens a list of them (the wallpaper and colours stay the last one's). Each shown by its full
+    name (GECOS's first field, `accounts`) where it has one, logged in with its login name. The session pill opens
     the sessions' list the same way: above the pill, the current one ticked, picked with a click or the arrow keys and
     Enter, closed by Esc or a click elsewhere. Only the sessions that work are listed (`sessionList`): the ones uwsm
     starts and another desktop's own; plain Hyprland, which exits straight back to the login screen, left out, its
