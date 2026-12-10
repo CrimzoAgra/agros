@@ -207,7 +207,7 @@ fi
 if [[ ${1:-} == --check ]]; then
     # (every account's: the restart is anyone's to do)
     if why=$("$helpers/restart-needed"); then
-        "$helpers/notify-when-up" -u low -a Updates -i system-reboot "Restart to finish installing" \
+        "$helpers/notify-when-up" -u low -a AgrOS -i system-reboot "Restart to finish installing" \
             "Installed and waiting for a restart: $why"
     fi
     # (an admin's only: another account's "Update now" only failed)
