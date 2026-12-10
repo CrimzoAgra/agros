@@ -297,7 +297,7 @@
                 "description": "Pin or unpin apps at the top of this menu",
                 "enabled": true,
                 "icon": "push_pin",
-                "name": "Pin to Super menu"
+                "name": "Pin to app menu"
             },
             {
                 "command": [
