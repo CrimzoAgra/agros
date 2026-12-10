@@ -1262,8 +1262,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   unless you left it off: `~/.local/state/agros/bluetooth-off`), `vm-screen-follow` (in a VM), `timezone-auto` (when
   on), the update check timer, and `agros-check` after 30 s (`dotfiles-check`, its old name, runs it too: a home set up
   before the rename keeps its copy of `desktop.lua`, which calls that). Among its checks, the disk almost full: `/` or
-  `/home` with less than 10 GB free and less than a tenth of it (the smaller: a big disk isn't warned with hundreds of
-  GB left), each filesystem once, said with what it knows takes room (the snapshots in `/.snapshots`, Steam's games'
+  `/home` with less than 10 GB free or less than a tenth of it (either alone), each filesystem once, said with what it knows takes room (the snapshots in `/.snapshots`, Steam's games'
   size) and Disk Usage Analyzer (baobab) for the rest: an update that runs out of room halfway leaves packages half in
 - **`.config/autostart/`**: Geoclue's demo agent (Caelestia starts it already) and Polychromatic's own autostart
   off (OpenRazer's service applies the
