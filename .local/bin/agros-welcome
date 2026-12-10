@@ -208,14 +208,14 @@ window_buttons() {
     gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:' 2>/dev/null || true
 }
 
-# Your VSCodium extensions (list in .config/VSCodium/extensions.txt, kept up to date by dotfiles-sync; open replacements
-# for the Microsoft-only ones: basedpyright for Pylance, clangd for the C/C++ tools)
+# VSCodium's extensions (.config/VSCodium/extensions.txt: a list curated in the repo, # lines its comments; open
+# replacements for the Microsoft-only ones: basedpyright for Pylance, clangd for the C/C++ tools)
 # (one failed: the step's failure, so it's tried again at the next login, at most three in a row (vscodium_setup))
 vscode_extensions() {
     local list="$HOME/.config/VSCodium/extensions.txt" ext rc=0
     command -v codium >/dev/null && [[ -f $list ]] || return 0
     while read -r ext; do
-        [[ -n $ext ]] || continue
+        [[ -n $ext && $ext != '#'* ]] || continue
         codium --install-extension "$ext" >/dev/null 2>&1 || { echo "!! VSCodium extension failed: $ext"; rc=1; }
     done <"$list"
     ((rc == 0)) && echo "VSCodium extensions installed."

@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # dotfiles-sync -n (shows, changes nothing): a file you changed is synced, one the repo got newer (pulled, not yet
-# copied home) is skipped instead of copied back over
+# copied home) is skipped instead of copied back over. VSCodium's extension list is curated in the repo, never replaced
+# by the owner's own extensions (it's every new account's)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 repo=$t/repo home=$t/home
 mkdir -p "$repo/.config/app" "$home/.config/app" "$t/bin"
-printf '#!/bin/sh\nexit 0\n' >"$t/bin/codium"; chmod +x "$t/bin/codium"   # no editor extensions to list
+# (the owner's own extensions, listed by VSCodium)
+printf '#!/bin/sh\n[ "$1" = --list-extensions ] && echo owners.own\nexit 0\n' >"$t/bin/codium"; chmod +x "$t/bin/codium"
 echo old >"$repo/.config/app/mine"; echo old >"$repo/.config/app/pulled"
 # The repo's wrapper, a link at home (Claude Code's installer's): not the program it points to copied over the wrapper
 mkdir -p "$repo/.local/bin" "$home/.local/bin" "$repo/.config/VSCodium"
 echo wrapper >"$repo/.local/bin/claude"; echo program >"$t/claude-program"; ln -s "$t/claude-program" "$home/.local/bin/claude"
-# An extension list, and none installed here (codium lists nothing): the repo's kept
+# The curated extension list, and other extensions installed here: the repo's kept
 echo some.extension >"$repo/.config/VSCodium/extensions.txt"
 git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" -c user.name=t -c user.email=t@t commit -qm one --date=@1000000000
 echo edited >"$home/.config/app/mine"                                 # changed at home now
@@ -28,5 +30,6 @@ grep -q "skipped: .config/app/pulled" <<<"$out" || fail "a newer repo file would
 grep -q "skipped: .config/app/offered (AgrOS's newer" <<<"$out" || fail "a file with AgrOS's newer version beside it would be synced: $out"
 [[ $(cat "$repo/.config/app/pulled") == new && $(cat "$repo/.config/app/mine") == old ]] || fail "-n changed the repo"
 grep -q "\.local/bin/claude" <<<"$out" && fail "a link at home synced over the repo's file: $out"
-grep -q "VSCodium extensions" <<<"$out" && fail "an empty extension list would replace the repo's: $out"
+grep -q "VSCodium extensions\|extensions.txt" <<<"$out" && fail "the owner's extensions would replace the curated list: $out"
+grep -q "codium" "$here/.local/bin/dotfiles-sync" && fail "dotfiles-sync still lists VSCodium's extensions"
 echo "ok dotfiles-sync"
