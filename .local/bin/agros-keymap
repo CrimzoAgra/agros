@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# The PC's keyboard layout (localectl's 00-keyboard.conf: the login screen's and Hyprland's), read and changed for
+# Settings' Keyboard rows (dots-settings' schema), each layout keeping its own variant.
+#   agros-keymap get layout|layout2|variant|options  the first layout, the second (empty: none), the first's variant,
+#                                                    the options
+#   agros-keymap xkb Layout|Variant|Options|Model    the file's whole field ("pt,us", "nodeadkeys,")
+#   agros-keymap set LAYOUT                          the first layout (its variant cleared: another layout's may not
+#                                                    exist), a second one and its variant kept
+#   agros-keymap set2 LAYOUT                         the second layout (empty: none), the first's variant kept; Alt+Shift
+#                                                    added to switch, unless the options have a grp: switch already
+#   agros-keymap variant VARIANT                     the first layout's variant, the second's kept
+#   agros-keymap options OPTIONS                     the options, layouts and variants kept
+#   agros-keymap layouts                             every layout X knows, "name<TAB>description" (the rows' lists)
+#   agros-keymap variants                            the first layout's variants, after a "None" line
+# Changes go through localectl set-x11-keymap (it asks for the password: the whole PC's). AGROS_ETC: the tests' /etc
+set -uo pipefail
+conf=${AGROS_ETC:-/etc}/X11/xorg.conf.d/00-keyboard.conf
+# xkb <Field>: its value in the file (the first such line)
+xkb() { sed -n "s/.*\"Xkb$1\"[[:space:]]*\"\([^\"]*\)\".*/\1/p;T;q" "$conf" 2>/dev/null; }
+# field <list> <n>: the n-th (1-based) of a comma-separated list, empty when it has fewer
+field() { local IFS=,; local -a a; read -ra a <<<"$1"; printf '%s' "${a[$2 - 1]:-}"; }
+# write <layouts> <variants> <options>: as localectl takes them, the variants one per layout ("nodeadkeys," for two
+# layouts, the second with none; all empty: "")
+write() {
+    local variants=$2
+    [[ $variants =~ ^,*$ ]] && variants=""
+    localectl set-x11-keymap "$1" "$(xkb Model)" "$variants" "$3"
+}
+layouts=$(xkb Layout) variants=$(xkb Variant) options=$(xkb Options)
+first=$(field "$layouts" 1) second=$(field "$layouts" 2)
+v1=$(field "$variants" 1) v2=$(field "$variants" 2)
+case ${1:-} in
+get)
+    case ${2:-} in
+    layout) echo "$first" ;;
+    layout2) echo "$second" ;;
+    variant) echo "$v1" ;;
+    options) echo "$options" ;;
+    *) exit 2 ;;
+    esac
+    ;;
+xkb) [[ ${2:-} =~ ^(Layout|Variant|Options|Model)$ ]] && xkb "$2" ;;
+set)
+    [[ -n ${2:-} ]] || exit 2
+    [[ $2 == "$first" ]] && exit 0
+    # (the layouts after the second kept too, a hand-made three: their variants with them)
+    rest=$(cut -s -d, -f2- <<<"$layouts") vrest=$(cut -s -d, -f2- <<<"$variants")
+    write "$2${rest:+,$rest}" "${rest:+,$vrest}" "$options"
+    ;;
+set2)
+    new=${2:-}
+    opts=$options
+    [[ -n $new && $opts != *grp:* ]] && opts=${opts:+$opts,}grp:alt_shift_toggle
+    if [[ -z $new ]]; then
+        write "${first:-us}" "$v1" "$opts"
+    else
+        # (the same second layout again: its variant kept; another: none)
+        [[ $new == "$second" ]] || v2=""
+        write "${first:-us},$new" "$v1,$v2" "$opts"
+    fi
+    ;;
+variant)
+    if [[ -n $second ]]; then
+        write "$layouts" "${2:-},$(cut -s -d, -f2- <<<"$variants")" "$options"
+    else
+        write "${first:-us}" "${2:-}" "$options"
+    fi
+    ;;
+options) write "${layouts:-us}" "$variants" "${2:-}" ;;
+layouts)
+    sed -n '/^! layout/,/^! /{s/^  \([^ ]*\)  *\(.*\)/\1\t\2/p}' /usr/share/X11/xkb/rules/evdev.lst
+    ;;
+variants)
+    printf '\tNone\n'
+    [[ -z $first ]] || localectl list-x11-keymap-variants "$first" 2>/dev/null
+    ;;
+*)
+    sed -n '2,/^set -/{/^set -/d;s/^# \{0,1\}//p}' "$0" >&2
+    exit 2
+    ;;
+esac
