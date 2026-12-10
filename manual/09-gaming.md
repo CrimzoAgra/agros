@@ -44,7 +44,8 @@ Lutris starts in the tray when you log in.
   any other screen it runs as usual. To keep one game in SDR, add `PROTON_ENABLE_HDR=0 %command%` to its launch options
   in Steam; to turn this off for every game, Settings has "HDR for games on an HDR screen". So that Steam's overlay
   (Shift+Tab, in-game purchases) works in those games, Steam's default Proton is GE-Proton, which AgrOS installs and
-  keeps up to date (a Proton you picked yourself, as the default or for one game, stays as it is).
+  keeps up to date, each release once it's 3 days old (a Proton you picked yourself, as the default or for one game,
+  stays as it is).
 
 ## MangoHud
 

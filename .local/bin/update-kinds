@@ -113,17 +113,33 @@ proton_places() {
 # Each family: "<family> <its release API> <its folders' pattern>" (GE-Proton: GloriousEggroll's GitHub; dwproton:
 # Dawn Winery's Forgejo at dawn.wine, the same API. Lutris's own "dw-proton" runner, from lutris.net's list, is a
 # folder without a version, dw-proton-x86_64: Lutris installs it once and never updates it, so its version file says
-# which it is)
+# which it is). The release list, not just the latest (per_page: GitHub's; limit: Forgejo's)
 proton_families() {
-    printf '%s\n' "GE-Proton https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest GE-Proton*" \
-        "dwproton https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases/latest dw*proton*"
+    printf '%s\n' "GE-Proton https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases?per_page=20 GE-Proton*" \
+        "dwproton https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases?limit=20 dw*proton*"
 }
-# proton_latest <api>: "<tag> <tarball URL> <its .sha512sum URL>" of the latest release (x86_64)
+# proton_latest <api>: "<tag> <tarball URL> <its .sha512sum URL>" of the newest release (x86_64) out 3 days or more
+# (AGROS_PROTON_WAIT days; drafts and pre-releases never): it becomes Steam's default for every game (game-hdr), so a
+# broken build is left time to be pulled or fixed upstream first, as Caelestia's dots wait (ci/dots-next.sh)
 proton_latest() {
-    curl -fsSL --connect-timeout 10 -m 60 "$1" 2>/dev/null | jq -r '[.tag_name,
+    local pub tag url sums before
+    before=$(($(date +%s) - ${AGROS_PROTON_WAIT:-3} * 86400))
+    while IFS=$'\t' read -r pub tag url sums; do
+        (($(date -d "$pub" +%s 2>/dev/null || echo "$before") <= before)) || continue
+        echo "$tag $url $sums"
+        return 0
+    done < <(curl -fsSL --connect-timeout 10 -m 60 "$1" 2>/dev/null | jq -r '[.[] | select((.draft | not) and
+        (.prerelease | not) and (.published_at // "") != "" and (.tag_name // "") != "")] | sort_by(.published_at) |
+        reverse | .[] | [.published_at, .tag_name,
         ([.assets[].browser_download_url | select(test("x86_64\\.tar\\.(gz|xz)$"))][0] // ""),
-        ([.assets[].browser_download_url | select(test("x86_64\\.sha512sum$"))][0] // "")] | @tsv' 2>/dev/null |
-        awk -F'\t' '$1 != "" && $2 != "" { print $1, $2, $3 }'
+        ([.assets[].browser_download_url | select(test("x86_64\\.sha512sum$"))][0] // "")] | select(.[2] != "") |
+        @tsv' 2>/dev/null)
+    return 1
+}
+# proton_behind <tag> <pattern>: neither this release nor a newer one there (one you put in before it was 3 days old:
+# not downloaded again, an older one beside it)
+proton_behind() {
+    ! proton_has "$1" "$2" && [[ $(printf '%s\n' "$1" "$(proton_newest "$2")" | sort -V | tail -1) == "$1" ]]
 }
 # proton_dirs <pattern>: the family's folders in $tools
 proton_dirs() { local d; for d in "$tools"/$1; do [[ -d $d ]] && echo "${d##*/}"; done; }
@@ -160,7 +176,7 @@ list_proton() {
             proton_wanted "$where" "$fam" "$pat" || continue
             [[ -n $tag ]] || read -r tag _ < <(proton_latest "$api") || break
             label=$fam; [[ $where == lutris ]] && label="$fam (Lutris)"
-            proton_has "$tag" "$pat" || printf 'proton\t%s\t%s\t%s\n' "$label" "$(proton_newest "$pat")" "$tag"
+            proton_behind "$tag" "$pat" && printf 'proton\t%s\t%s\t%s\n' "$label" "$(proton_newest "$pat")" "$tag"
         done < <(proton_places)
     done < <(proton_families)
 }
@@ -223,7 +239,7 @@ update_proton() {
                 read -r tag url sums < <(proton_latest "$api") || { echo "$fam: can't reach its releases"; rc=1; break; }
             fi
             new_here='' lutris_old=''
-            if ! proton_has "$tag" "$pat"; then
+            if proton_behind "$tag" "$pat"; then
                 # (its checksum list required: not installed unchecked)
                 [[ -n $sums ]] || { echo "$label: $tag has no checksum file, not installed"; rc=1; continue; }
                 # (in the same folder, so the finished one is moved in whole; a dot so Steam and Lutris skip it meanwhile)
