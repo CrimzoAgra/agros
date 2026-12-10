@@ -9,34 +9,35 @@ page.
 - **Look & feel**: **Wallpaper & style** (the wallpaper, with a ring round the one in use, colour scheme, light, dark
   or AMOLED black, fonts, gaps, borders, rounded corners and transparency), **Windows** (floating or tiling, focus on
   click or hover, cascading new windows, title bars) and **Panels** (the bar, dashboard, sidebar and quick settings,
-  the Super menu, the lock screen)
+  the app menu, the lock screen, idle and sleep, the power menu)
 - **Devices**: **Display** (each screen's resolution and refresh rate, scale and position, which one is the main
   screen, HDR, night light, and turning one off), **Audio**, **Mouse & keyboard** (mouse DPI, acceleration and speed,
   natural scrolling, the touchpad, key repeat, and the keyboard layout: it asks for your password, as it's the whole
-  PC's, the login screen's too), **Connected devices** and **Network**
+  PC's, the login screen's too; mouse DPI sets Logitech mice through Solaar, and says so when there's none),
+  **Connected devices** and **Network**
 - **Apps & shortcuts**: **Apps**, **Startup** (which apps start when you log in: none until you add them with **Add an
   app**; switch one you added off to take it out again. Lutris, Proton VPN, Solaar and ArtCraft start quietly, in their
   tray) and **Shortcuts** (every shortcut: click **+** next to one and press the new keys; one used twice shows in
   red; the fixed ones at the bottom can't be changed, but show so you don't pick their keys)
 - **System**: **Updates** (see [Updates](12-updates.md)), **Features** (low input lag in games, how games and their
   launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one: click
-  a list's heading to open it),
-  **Services** (notifications, the weather place, clock and units), **Language & region**, **People** (the accounts on
-  this PC: an administrator adds or removes a person, makes one an administrator), **Advanced** (every other option
-  the shell has) and **About**
+  a list's heading to open it), **Services** (notifications, the media player, volume, the battery warning),
+  **Language & region** (the weather place and units, the date, time and time zone), **People** (the accounts on this
+  PC: an administrator adds or removes a person, makes one an administrator), **Advanced** (every other option the
+  shell has) and **About**
 
 A setting you've changed has a ↺ button that puts it back as AgrOS set it; not the ones kept by the system or by
 Caelestia (the window mode, the keyboard layout, the wallpaper and colours): pick those again. A note under a setting
 says where AgrOS relies on it.
 
-## Caelestia's own settings
+## Quick settings and the time zone
 
-The quick-settings panel (the screen's bottom-right corner, or **Super+K** with the other panels) holds sound,
-network and Bluetooth.
+Quick settings (the screen's bottom-right corner, or **Super+K** with the other panels) hold sound, network and
+Bluetooth.
 
-Caelestia's Settings app, under **Language & region**, has the weather location too. Turn on **Set the time
-zone automatically** and the time zone follows the weather location (or your internet connection, when that's
-automatic), set at every login without asking for your password.
+On **Settings → Language & region**, turn on **Set the time zone automatically** and the time zone follows the
+weather location (or your internet connection, when that's automatic), set at every login without asking for your
+password.
 
 ## Hibernate on a laptop
 
@@ -49,9 +50,9 @@ switch off takes the swap file away again. In a terminal: `agros-hibernate enabl
 
 ## Night light
 
-Off by default. Turn on **Display > Night light** and the screens turn warmer after sunset, from where your PC finds
-you on the network. **Warmth at night** sets how warm (lower is warmer), and **From** and **To** set fixed hours instead
-of sunset and sunrise (like 21:00 and 07:00). Changes show straight away. To set your location by hand, see
+Off by default. Turn on **Settings → Display → Night light** and the screens turn warmer after sunset, from where your
+PC finds you on the network. **Warmth at night** sets how warm (lower is warmer), and **From** and **To** set fixed hours
+instead of sunset and sunrise (like 21:00 and 07:00). Changes show straight away. To set your location by hand, see
 `~/.config/gammastep/config.ini`.
 
 ## Screens

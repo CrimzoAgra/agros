@@ -357,7 +357,7 @@ Windows, Sound & network), each with a button to its whole page.
     or dark and its style (`caelestia scheme set`), the shell's fonts and text size, window gaps, border, rounded
     corners, blur and shadows (Caelestia's Hyprland variables), the shell's transparency, rounding and screen frame
   - **Bar**, **Panels** (dashboard, sidebar, quick settings, the volume pop-up, desktop clock and visualiser),
-    **Launcher**, **Notifications** (and toasts), **Lock and session** (lock screen, idle, the session menu), **Region
+    **App menu**, **Notifications** (and toasts), **Lock and power menu** (lock screen, idle, the power menu), **Region
     and services** (weather place and units, clock, data units, media player, volume step): the Caelestia options most
     often changed, with plain labels
   - **Features**: low input lag in games (tearing allowed for games only; while one is open the pointer is drawn into

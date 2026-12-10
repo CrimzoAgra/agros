@@ -11,8 +11,8 @@ to right:
   unpin it or force-quit it
 - **The tray**: click the arrow to open it
 - **The clock**, then **status icons** (sound, network, Bluetooth, battery) that open their panels on hover
-- **The power button**: log out, shut down, sleep and restart, and restart into Windows if it's on this computer
-  (**Super+L** locks the screen)
+- **The power menu** (its button): log out, sleep, restart and shut down, and restart into Windows if it's on this
+  computer; **Ctrl+Alt+Del** opens it too (**Super+L** locks the screen)
 
 Right-click an empty part of the bar for the Task Manager and the floating/tiling switch.
 
@@ -46,4 +46,5 @@ wallpaper; the same page sets light, dark or AMOLED black. (Typing `>wallpaper` 
 
 **Super+L** locks the screen. It also locks itself before the computer goes to sleep. When the computer wakes, the
 screens come back on by themselves, on the lock screen (no key press needed). While it's locked, it only says how many
-notifications came in, not what they say: unlock to read them (**Settings > Lock and session** can show them there).
+notifications came in, not what they say: unlock to read them (**Settings → Panels → Lock screen** can show them
+there).

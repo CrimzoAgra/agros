@@ -18,7 +18,7 @@ another window, or press **Ctrl+Alt+Esc**, to have them back.
 | Super+Q | Close the window |
 | Super+L | Lock |
 | Super+Shift+L | Sleep |
-| Ctrl+Alt+Del | Log out, restart, shut down (the arrows and Enter pick one, Esc closes it) |
+| Ctrl+Alt+Del | The power menu: log out, sleep, restart, shut down (the arrows and Enter pick one, Esc closes it) |
 | Ctrl+Shift+Esc | Task Manager |
 
 ## Windows
@@ -75,7 +75,7 @@ offers to watch it or open its folder.
 | Ctrl+Super+Space | Play / pause |
 | Ctrl+Super+= / - | Next / previous track |
 | Super+Shift+M | Mute |
-| Super+K | Every panel at once: the app launcher, dashboard, notifications and quick settings (Esc closes them) |
+| Super+K | Every panel at once: the app menu, dashboard, notifications and quick settings (Esc closes them) |
 | Super+N | Notifications (Esc closes them) |
 | Ctrl+Alt+C | Clear notifications |
 | Ctrl+Super+Alt+R | Restart the shell, if it misbehaves |
