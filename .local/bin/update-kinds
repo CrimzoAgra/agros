@@ -211,11 +211,13 @@ proton_in_use() {
 # text, not a pattern; ps read whole: grep -q stopping it early read as "not running" under pipefail)
 proton_running() { local r; r=$(readlink -f "$tools/$1") && grep -qF -- "$r/" <<<"$(ps -eo args= 2>/dev/null)"; }
 
+# (the notice's sender: AgrOS, but Steam for Steam's "restart Steam", the owner's choice: clicking it brings Steam up)
+sender() { if [[ $1 == steam ]]; then echo Steam; else echo AgrOS; fi; }
 # say <icon> <title> <text>: on your desktop. From the boot's run (--boot: root's, which runs this as you) handed to it
 # on fd 3, and said once you're logged in; else now, in the background (the notification server may be starting)
 say() {
     if $boot && { printf '%s\t%s\t%s\n' "$1" "$2" "${3//$'\n'/ }" >&3; } 2>/dev/null; then return 0; fi
-    "$helpers/notify-when-up" -a AgrOS -i "$1" "$2" "$3" </dev/null >/dev/null 2>&1 8>&- &
+    "$helpers/notify-when-up" -a "$(sender "$1")" -i "$1" "$2" "$3" </dev/null >/dev/null 2>&1 8>&- &
 }
 
 # (in a folder this installed: the only ones it removes. One you put there yourself, or Lutris did, is yours)

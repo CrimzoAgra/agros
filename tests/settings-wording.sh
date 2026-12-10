@@ -62,6 +62,7 @@ old = re.compile(r"super menu|session menu|utilities panel|\blauncher\b(?! entr)
 bad = [t for t in texts if old.search(t) and "store launcher" not in t.lower()]
 assert not bad, bad
 P
+# (Steam's "restart Steam" goes out as Steam on purpose, its sender picked in a variable: update-kinds' sender)
 bad=$(grep -nE -- '-a "?(Dotfiles|Hyprland|Hyprbars|Caelestia|Updates|AppImage|Steam)\b|"-a", "(AppImage|Steam)"' \
     "$here"/.local/bin/* "$here"/packages/agros-system/auto-update || true)
 [[ -z $bad ]] || fail "AgrOS's notifications not sent as AgrOS: $bad"
