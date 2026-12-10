@@ -56,9 +56,11 @@ switch off takes the swap file away again. In a terminal: `agros-hibernate enabl
 
 ## Night light
 
-Off by default. Turn on **Settings → Display → Night light** and the screens turn warmer after sunset, from where your
-PC finds you on the network. **Warmth at night** sets how warm (lower is warmer), and **From** and **To** set fixed hours
-instead of sunset and sunrise (like 21:00 and 07:00). Changes show straight away. To set your location by hand, see
+Off by default. Turn on **Settings → Display → Night light** and the screens turn warmer after sunset, where your
+weather place is (or, with none, where your PC finds you on the network). When it can't tell where you are, the switch
+says **Location unknown**: set **From** and **To**, or a weather place. **Warmth at night** sets how warm (lower is
+warmer), and **From** and **To** set fixed hours instead of sunset and sunrise (like 21:00 and 07:00). Changes show
+straight away. To set your location by hand, see
 `~/.config/gammastep/config.ini`.
 
 ## Screens
