@@ -9,6 +9,9 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 mkdir -p "$t/stubs" "$t/dots"
+# (dots-settings' other scripts beside it, these three stand-ins in their place)
+ln -s "$here"/.local/bin/* "$t/stubs/"
+rm "$t/stubs/game-focus" "$t/stubs/notify-when-up" "$t/stubs/dots-settings"
 printf '#!/bin/sh\nexit "$(cat %s/game 2>/dev/null || echo 1)"\n' "$t" >"$t/stubs/game-focus"
 printf '#!/bin/sh\necho "$*" >>%s/notified\n' "$t" >"$t/stubs/notify-when-up"
 printf '#!/bin/sh\necho "$*" >%s/timer-ran\n' "$t" >"$t/stubs/dots-settings"
@@ -76,6 +79,10 @@ assert run("revert", old_token) == "" and saved()[mode] == "1920x1080@60.00" and
 assert run("revert", c["token"]) == ""
 assert mode not in saved() and pending() is None, (saved(), pending())
 assert '["screens.Some Screen 1.mode"]' not in open(f"{t}/dots/settings.lua").read(), "settings.lua not written back"
+for _ in range(50):  # (sent in the background: not waited for)
+    if os.path.exists(f"{t}/notified"):
+        break
+    time.sleep(0.1)
 assert "Display settings put back" in open(f"{t}/notified").read(), "not said"
 os.remove(f"{t}/notified")
 # Keep: the change stays, nothing to put back; Revert (the button): put back at once, nothing said
@@ -85,6 +92,7 @@ assert pending() is None and saved()[scale] == "1.5"
 run("set", scale, '"1.25"', "--later"); run("apply", "hypr")
 assert pending()["keys"] == {scale: "1.5"}
 run("revert")
+time.sleep(0.5)
 assert saved()[scale] == "1.5" and pending() is None and not os.path.exists(f"{t}/notified")
 # Orientation too; the same value again, the position and others: nothing asked
 run("set", "screens.Some Screen 1.transform", '"1"', "--later")

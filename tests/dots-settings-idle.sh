@@ -62,7 +62,7 @@ before = timeouts()
 assert not run("set", "idle.sleep_battery", '"1200"', "--later"), "not applied as Caelestia's are (it watches its file)"
 after = timeouts()
 assert after[3]["timeout"] == 1200 and after[3]["idleAction"] == ["systemctl", "suspend"], after[3]
-assert after[:3] == before[:3] and {k: v for k, v in after[3].items() if k != "timeout"} == before[3], after
+assert after[:3] == before[:3] and {**after[3], "timeout": 900} == before[3], after
 assert json.loads(run("get", "idle.sleep_battery")) == "1200" and json.loads(run("get", "idle.sleep")) == "1800"
 # Never: turned off (kept, to come back with its fields), read as Never; a time again turns it on
 run("set", "idle.screen", '""')
