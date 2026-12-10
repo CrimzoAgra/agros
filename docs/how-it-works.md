@@ -1052,7 +1052,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   `appimage-open` and `claude-notify` (Claude Code waits on its hook:
   2 s of tries, not a minute)
 - **`.local/bin/dots-warn`**: the one way to warn that something in the setup needs a look (a critical notification
-  from "Dotfiles", sent by `notify-when-up`). Used by the Lua config, the overlays (Caelestia's, Lutris's),
+  from "AgrOS", sent by `notify-when-up`). Used by the Lua config, the overlays (Caelestia's, Lutris's),
   `caelestia-restart`, `agros-check`, `agros-links` (settings kept with AgrOS's new version beside them: marked said
   only once it got through), `nvidia-shader-fix` and `service-failed@.service`
 - **`.local/bin/notify-wait`**: a notification that waits for its click (`notify-send -w`) and gives up when Caelestia
