@@ -81,6 +81,10 @@ package() {
     # 2. AgrOS's, over them
     cd "$_root"
     cp -R --no-preserve=ownership .config/. "$skel/.config/"
+    # (not one machine's own: the owner's screens, caelestia/user/hosts/<hostname>.lua, and Legion Control's saved
+    # profile, legion-control/lenovo-profile-*.bin: in the repo for dotfiles-sync to sync the owner's home, never in a
+    # new account's. tests/skel-owner.sh checks none reach /etc/skel)
+    rm -rf "$skel/.config/caelestia/user/hosts" "$skel/.config/legion-control/"lenovo-profile-*.bin
     # Caelestia's own wallpaper in the wallpaper folder, so its picker (and Random) have one to show
     install -d "$skel/Pictures/Wallpapers"
     ln -s /etc/xdg/quickshell/caelestia/assets/wallpaper.webp "$skel/Pictures/Wallpapers/caelestia.webp"
