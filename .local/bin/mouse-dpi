@@ -46,3 +46,5 @@ if [ -n "$dpi" ] && [ -s "$found" ] && [ ! -e "$HOME/.config/autostart/solaar.de
     "$here/dots-settings" startup-add solaar.desktop >/dev/null 2>&1 &&
         { pgrep -u "$(id -u)" -x solaar >/dev/null || setsid -f solaar --window=hide >/dev/null 2>&1; }
 fi
+# (the DPI is set either way: Solaar not added to Startup isn't this failing, and Settings' apply would say it did)
+exit 0
