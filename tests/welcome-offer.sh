@@ -15,8 +15,8 @@ for c in flatpak-bundle-update lutris-library caelestia-overlay caelestia-restar
     printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/$c"
 done
 # (the button picked: $t/pick; the buttons offered: $t/actions; sudo's answer: $t/sudo-rc; the terminal runs its
-# command, its output kept, then "end")
-printf '#!/bin/sh\nfor a; do case $a in *=*) echo "$a" ;; esac; done >"%s/actions"\ncat "%s/pick"\n' "$t" "$t" >"$sb/notify-send"
+# command, its output kept, then "end"; the setup's own notifications, with no buttons, let through)
+printf '#!/bin/sh\ncase "$*" in *" -A "*) ;; *) exit 0 ;; esac\nfor a; do case $a in *=*) echo "$a" ;; esac; done >"%s/actions"\ncat "%s/pick"\n' "$t" "$t" >"$sb/notify-send"
 printf '#!/bin/sh\nexit "$(cat "%s/sudo-rc")"\n' "$t" >"$sb/sudo"
 printf '#!/bin/sh\nshift 2\n"$@" >>"%s/term" 2>&1 </dev/null\necho end >>"%s/term"\n' "$t" "$t" >"$sb/foot"
 chmod +x "$sb"/* "$h"/.local/bin/*
@@ -55,10 +55,10 @@ done < <(sed 's/^[a-z]*=//' "$t/actions")
 # marked it offered with nothing picked. Given up on as the server goes (gdbus: "does not have an owner", once), and sent
 # again: its second showing's answer is the one taken
 printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/agros-personal"
-printf '#!/bin/sh\n[ -e %s/restarted ] && exec sleep 30\ntouch %s/restarted; sleep 1\necho "The name org.freedesktop.Notifications does not have an owner"\nexec sleep 30\n' \
+printf '#!/bin/sh\n[ "$1" = call ] && exit 1\n[ -e %s/restarted ] && exec sleep 30\ntouch %s/restarted; sleep 1\necho "The name org.freedesktop.Notifications does not have an owner"\nexec sleep 30\n' \
     "$t" "$t" >"$sb/gdbus"
 # shellcheck disable=SC2016  # (expanded by the stand-in)
-printf '#!/bin/sh\necho x >>%s/sent\n[ "$(grep -c . %s/sent)" -gt 1 ] && exec cat %s/pick\nsleep 3\n' "$t" "$t" "$t" >"$sb/notify-send"
+printf '#!/bin/sh\ncase "$*" in *" -A "*) ;; *) exit 0 ;; esac\necho x >>%s/sent\n[ "$(grep -c . %s/sent)" -gt 1 ] && exec cat %s/pick\nsleep 3\n' "$t" "$t" "$t" >"$sb/notify-send"
 chmod +x "$sb/gdbus" "$sb/notify-send"
 login restore
 [[ $(cat "$t/term" 2>/dev/null) == *end && -e $st/offered && $(grep -c . "$t/sent") == 2 ]] ||

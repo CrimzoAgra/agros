@@ -409,6 +409,22 @@ others() {
     return $rc
 }
 
+# note <urgency> <title> <text> [icon]: the setup's own notification, one replaced as it goes ("Setting up your
+# apps…", then "AgrOS is ready"). Replaced only while the same notification server shows it: Caelestia numbers its
+# notifications from 1 again when it restarts, and the number would replace another's then
+note_id='' note_server='' quiet=''
+server() { gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.GetNameOwner org.freedesktop.Notifications 2>/dev/null; }
+note() {
+    [[ -z $quiet ]] || return 0
+    local id now replace=()
+    now=$(server)
+    [[ -n $note_id && $now == "$note_server" ]] && replace=(-r "$note_id")
+    id=$("$helpers/notify-when-up" -p "${replace[@]}" -a AgrOS -i "${4:-system-software-install}" -u "$1" "$2" "$3" 2>/dev/null) || return 0
+    [[ $id =~ ^[0-9]+$ ]] && note_id=$id note_server=$now
+    return 0
+}
+
 # (sourced, by the tests: only the functions)
 [[ ${BASH_SOURCE[0]} == "$0" ]] || return 0
 mkdir -p "$st"
@@ -482,6 +498,9 @@ offer
 # (this run's setup going on: agros-personal's restore waits for it to end)
 echo $$ >"$st/setup-running"
 trap 'rm -f "$st/setup-running"' EXIT
+# (all done before, only the offer left unanswered: nothing to say about the setup)
+[[ -e $st/done ]] && quiet=1
+note low "Setting up your apps…" "AgrOS is getting your apps ready: you can use the desktop meanwhile."
 step others others
 step librewolf librewolf_setup
 step flatpaks flatpaks
@@ -492,8 +511,11 @@ all_done=1
 for s in "${steps[@]}"; do [[ -e $st/done-$s ]] || all_done=; done
 [[ -n $all_done ]] && touch "$st/done"
 rm -f "$st/setup-running"
-# (said apart from the offer, sent before the steps)
-[[ -n $all_done ]] || "$helpers/notify-when-up" -a AgrOS -i dialog-warning "AgrOS setup" \
-    "Some of the setup didn't finish: it's tried again at the next login (details: $st/welcome.log)." >/dev/null 2>&1 &
+# (the setup's notification, replaced: said apart from the offer, sent before the steps)
+if [[ -n $all_done ]]; then
+    note normal "AgrOS is ready" "Your apps are set up."
+else
+    note normal "AgrOS setup" "Some of the setup didn't finish: it's tried again at the next login (details: $st/welcome.log)." dialog-warning
+fi
 
 echo "== done $(date '+%F %T')"

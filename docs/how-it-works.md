@@ -29,7 +29,10 @@ Laptop settings and lighting are in a separate repo: **legion-control-linux**.
    (`agros-welcome`, which waits for the shell and then for `caelestia-start` to let go of the overlay's lock, does
    both if that failed, and moves the shell onto the overlay). `agros-welcome` does the rest of
    what's per user: LibreWolf's settings, the Spotify, Nuvio and ArtCraft Flatpaks with Spicetify, VSCodium's
-   extensions and Claude Code's plugins.
+   extensions and Claude Code's plugins. One notification of its own says so as it goes: "Setting up your apps…" (low
+   urgency) as it starts, replaced (`notify-send -r`, only while the same notification server is up: Caelestia numbers
+   its notifications from 1 again when it restarts) by "AgrOS is ready", or by what didn't finish; nothing at a later
+   login that only makes the offer again.
 3. **The one thing you run:** its notification offers *Restore accounts*. Plug in your pen drive and click it, or
    run `agros-personal` ([Your accounts](#your-accounts)). The offer comes back at each login until it's answered
    (`~/.local/state/agros/offered`); an account set up before it did (its `done` there, without the `offer-sent` mark
