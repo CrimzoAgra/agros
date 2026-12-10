@@ -1,0 +1,4 @@
+# agros-splash: here only so that mkinitcpio's own pacman hook (90-mkinitcpio-install.hook), which watches
+# usr/lib/initcpio/*, makes the boot images again once, after the transaction, when agros-splash is installed, updated
+# or removed: its frames are in /usr/share/plymouth/themes/agros, which that hook doesn't watch, and the boot images
+# carry a copy. mkinitcpio itself never reads this file

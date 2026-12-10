@@ -2,8 +2,8 @@
 """The shutdown and restart splash upright on a rotated screen: Plymouth turns a screen's picture only by the panel
 orientation the kernel gives it, which NVIDIA's driver gives none, so the splash lay on its side on a screen standing
 portrait. Run as the computer shuts down or restarts (agros-shutdown-splash.service, before Plymouth starts): writes the
-theme agros-shutdown in /run/plymouth/themes (where Plymouth looks first), CachyOS's spinner and the title as AgrOS's
-splash (splash-theme's) has them, each screen's turned as the desktop turns it, and /run/agros-shutdown-splash/
+theme agros-shutdown in /run/plymouth/themes (where Plymouth looks first), the leaves and the title as AgrOS's
+splash (agros-splash's splash-theme) has them, each screen's turned as the desktop turns it, and /run/agros-shutdown-splash/
 plymouthd.conf with that theme, which Plymouth's shutdown units read instead of /etc's (their drop-in). Only while that
 splash is the one set (another, chosen or AMD's, left as it is); the boot splash isn't touched. The screens' sizes and turns: what the desktop
 last wrote (user/monitors.lua: ~/.local/state/agros/screens, a line each: width height transform), the newest of any
@@ -17,7 +17,7 @@ import stat
 ROOT = os.environ.get("AGROS_ROOT", "")
 OUT = f"{ROOT}/run/agros-shutdown-splash"
 THEME = f"{ROOT}/run/plymouth/themes/agros-shutdown"
-IMAGES = f"{ROOT}/usr/share/plymouth/themes/cachyos-bootanimation"
+IMAGES = f"{ROOT}/usr/share/plymouth/themes/agros"
 
 # (Hyprland's transform: 1 the picture turned a quarter left, 2 half, 3 a quarter right, as its monitor projection
 # turns it into the screen's own frame; Plymouth's Image.Rotate turns by the angle the other way round: its +pi/2
@@ -130,11 +130,11 @@ fun refresh() {
 Plymouth.SetRefreshFunction(refresh);
 
 # The update install's progress at shutdown (auto-update --install: plymouth display-message, "Updates are underway
-# (N%%)") just below the spinner on each screen, turned with it, in the font CachyOS's theme shows it in
+# (N%%)") just below the leaves on each screen, turned with it, in the font AgrOS's theme shows it in
 # (MessageBelowAnimation): this theme takes that one's place at shutdown, and without these said only its title
 # while updates were installed
 fun show_message(text) {
-    global.message_image = Image.Text(text, 1, 1, 1, 1, "Inter 12");
+    global.message_image = Image.Text(text, 1, 1, 1, 1, "Noto Sans 12");
     global.message_shown = 1;
     for (i = 0; i < heads; i++) {
         if (!head[i].message) global.head[i].message = Sprite();
@@ -199,7 +199,7 @@ def main():
         conf = open(f"{ROOT}/etc/plymouth/plymouthd.conf").read()
     except OSError:
         return
-    if not re.search(r"(?m)^Theme=cachyos-bootanimation-fast\s*$", conf):
+    if not re.search(r"(?m)^Theme=agros\s*$", conf):
         return
     shut, restart = titles()
     turns = [f"turn[turns].w = {w}; turn[turns].h = {h}; turn[turns].a = {ANGLES[t]}; turns++;"

@@ -1,0 +1,29 @@
+# Maintainer: Filipe Agra
+# AgrOS's boot splash: its leaves drawn and gone again while the computer starts, as the installer draws them (Plymouth's
+# two-step, black, the shutdown and restart titles in the system language). Its own package so the live ISO has it too
+# (without agros-boot's boot menu); agros-boot's install sets it (splash-theme), the ISO's build sets it there
+pkgname=agros-splash
+pkgver=0
+pkgrel=1
+pkgdesc='AgrOS boot splash (Plymouth)'
+arch=('any')
+url='https://github.com/CrimzoAgra/agros'
+license=('GPL-3.0-or-later')
+depends=('plymouth' 'mkinitcpio' 'noto-fonts')
+_root=$(realpath "${startdir}/../..")
+
+# (its version counts only the commits that touch its folder: each new one makes every boot image again where it's set)
+pkgver() {
+    cd "$_root" && printf 'r%s.%s' "$(git rev-list --count HEAD -- packages/agros-splash)" "$(git log -1 --format=%h -- packages/agros-splash)"
+}
+
+package() {
+    cd "$startdir"
+    install -Dm755 splash-theme "$pkgdir/usr/lib/agros/splash-theme"
+    # (frames/make.sh made them from the installer's animation and isn't installed; splash-theme adds the theme file and
+    # the password dialog's pictures beside them)
+    install -Dm644 -t "$pkgdir/usr/share/plymouth/themes/agros" frames/throbber-*.png
+    install -Dm644 -t "$pkgdir/usr/share/libalpm/hooks" 85-agros-splash.hook
+    # (the boot images made again by mkinitcpio's own hook, once, after the transaction: see the file)
+    install -Dm644 initcpio-trigger "$pkgdir/usr/lib/initcpio/agros-splash"
+}

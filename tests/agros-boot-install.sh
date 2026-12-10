@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # agros-boot's install script (packages/agros-boot/agros-boot.install) in a throwaway root (AGROS_ROOT), with its own
-# splash-theme, boot-loader and boot-video-mode, boot-menu a stand-in, and the system's tools stand-ins (none of the
-# machine's real ones on PATH): boot-menu run at install and noted; an upgrade runs it only when it changed (one that
+# boot-loader and boot-video-mode, agros-splash's splash-theme and boot-menu stand-ins, and the system's tools stand-ins
+# (none of the machine's real ones on PATH): boot-menu run at install and noted; an upgrade runs it only when it changed (one that
 # failed, or with no note: run again); removal puts GRUB's settings back from .agros-orig
 # (commented out where boot-menu added them), takes boot-video-mode's video= and the quiet boot's options out (only those
-# not there before AgrOS), and the motherboard's wait back.
-# splash-theme --update/--remove, boot-loader's one decision (GRUB set up or not), and boot-menu's own edits of GRUB's
-# settings, the quiet boot's kernel options (refused with one of the system's boot tools on PATH).
+# not there before AgrOS), and the motherboard's wait back. boot-loader's one decision (GRUB set up or not), and
+# boot-menu's own edits of GRUB's settings, the quiet boot's kernel options (refused with one of the system's boot tools on PATH).
 # The mkinitcpio drop-ins that add Plymouth's hook, and the snapshot overlay's (a booted snapshot writable in RAM), where
 # they're missing; that overlay's own script
 set -euo pipefail
@@ -16,7 +15,11 @@ b=$here/packages/agros-boot
 r=$t/root
 export AGROS_ROOT=$r
 mkdir -p "$r/usr/lib/agros/boot-video-mode" "$r/etc/default" "$r/boot" "$t/bin" "$t/sys"
-ln -s "$b/splash-theme" "$b/boot-loader" "$r/usr/lib/agros/"
+ln -s "$b/boot-loader" "$r/usr/lib/agros/"
+# (agros-splash's splash-theme, tested on its own: its calls noted, each run without the boot images, which
+# mkinitcpio's hook makes after the transaction)
+printf '#!/bin/sh\necho "splash-theme $*" >>%s/splash\n' "$t" >"$r/usr/lib/agros/splash-theme"
+chmod +x "$r/usr/lib/agros/splash-theme"
 # (copied: run through a link, Python looks for screenmode.py beside the file linked to)
 cp "$here/system/boot-video-mode" "$here/.local/share/caelestia-greeter/screenmode.py" "$r/usr/lib/agros/boot-video-mode/"
 # Only these of the system's tools (no real grub-mkconfig, mkinitcpio or efibootmgr found by command -v)
@@ -77,6 +80,7 @@ mv "$t/gm" "$t/bin/grub-mkconfig"
 # Install: boot-menu run and noted (its version); failed: an empty note, run again at the next upgrade, then noted
 menu 1
 rm -f "$t/calls"; pac post_install >/dev/null
+[[ $(cat "$t/splash") == "splash-theme --no-initramfs" ]] || fail "install: the splash not set: $(cat "$t/splash")"
 [[ $(calls | head -1) == boot-menu && $(cat "$stamp") == "$(sum)" ]] || fail "install: boot-menu not run and noted: $(calls)"
 rm -f "$stamp" "$t/calls"
 BOOT_MENU_RC=1 pac post_install >/dev/null
@@ -84,8 +88,9 @@ BOOT_MENU_RC=1 pac post_install >/dev/null
 rm -f "$t/calls"; pac post_upgrade >/dev/null
 [[ $(calls | grep -c boot-menu) == 1 && $(cat "$stamp") == "$(sum)" ]] || fail "a failed install's boot-menu not run again: $(calls)"
 # Upgrade: the same boot-menu not run; a changed one run; one with no note run
-rm -f "$t/calls"; pac post_upgrade >/dev/null
+rm -f "$t/calls" "$t/splash"; pac post_upgrade >/dev/null
 grep -q boot-menu <<<"$(calls)" && fail "an unchanged boot-menu run again"
+[[ $(cat "$t/splash") == "splash-theme --update --no-initramfs" ]] || fail "upgrade: the splash not made again: $(cat "$t/splash")"
 menu 2
 pac post_upgrade >/dev/null
 [[ $(calls | grep -c boot-menu) == 1 && $(cat "$stamp") == "$(sum)" ]] || fail "a changed boot-menu not run: $(calls)"
@@ -105,7 +110,8 @@ mkdir -p "$r/var/lib/agros" && echo 5 >"$r/var/lib/agros/efi-timeout"
 # (the snapshots' submenu named AgrOS's in grub-btrfs's config, and Windows noted for the power menu)
 mkdir -p "$r/etc/default/grub-btrfs" && echo '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"' >"$r/etc/default/grub-btrfs/config.agros-orig"
 echo 'GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"' >"$r/etc/default/grub-btrfs/config"; echo Windows >"$r/var/lib/agros/windows-entry"
-rm -f "$t/calls"; pac pre_remove >/dev/null
+rm -f "$t/calls" "$t/splash"; pac pre_remove >/dev/null
+[[ $(cat "$t/splash") == "splash-theme --remove --no-initramfs" ]] || fail "removal: the splash not set back: $(cat "$t/splash")"
 want=$(printf '%s\n' 'GRUB_TIMEOUT_STYLE=menu' 'GRUB_TIMEOUT=5' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash'" '#GRUB_DISABLE_OS_PROBER=false' \
     'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' 'GRUB_DISTRIBUTOR="CachyOS"' '#GRUB_DEFAULT=0')
 [[ $(cat "$r/etc/default/grub") == "$want" ]] || fail "GRUB's settings not put back: $(cat "$r/etc/default/grub")"
@@ -123,67 +129,6 @@ rm "$r/etc/default/grub"
 rc=0; "$r/usr/lib/agros/boot-video-mode/boot-video-mode" --remove || rc=$?
 ((rc == 3)) || fail "boot-video-mode --remove with no boot loader: exit $rc"
 
-# splash-theme: made from CachyOS's (titles in the system's language) and set; --update makes the boot images again
-# only when it changed and is in use; --remove puts CachyOS's back and takes the theme away, even when the boot images
-# fail (then said in its exit status)
-src=$r/usr/share/plymouth/themes/cachyos-bootanimation dst=$r/usr/share/plymouth/themes/cachyos-bootanimation-fast
-mkdir -p "$src"
-printf '%s\n' '[Plymouth Theme]' 'Name=cachyos-bootanimation' '[boot-up]' 'UseEndAnimation=true' '[shutdown]' '[reboot]' \
-    >"$src/cachyos-bootanimation.plymouth"
-echo 'LANG=pt_PT.UTF-8' >"$r/etc/locale.conf"
-echo cachyos-bootanimation >"$t/theme"
-rm -f "$t/calls"; "$b/splash-theme" >/dev/null
-f=$dst/cachyos-bootanimation-fast.plymouth
-grep -qx 'Name=cachyos-bootanimation-fast' "$f" && grep -qx 'UseEndAnimation=false' "$f" && grep -qx '_Title=A encerrar...' "$f" ||
-    fail "the faster splash not made: $(cat "$f")"
-[[ ! -e $f.new ]] || fail "the theme's copy left beside it (put in place through a copy)"
-[[ $(cat "$t/theme") == cachyos-bootanimation-fast && $(calls) == "mkinitcpio -P" ]] || fail "not set, or no boot images: $(calls)"
-rm -f "$t/calls"; "$b/splash-theme" --update; [[ -z $(calls) ]] || fail "--update unchanged made the boot images"
-echo 'LANG=de_DE.UTF-8' >"$r/etc/locale.conf"
-"$b/splash-theme" --update; [[ $(calls) == "mkinitcpio -P" ]] || fail "--update changed and in use: no boot images"
-echo cachyos-bootanimation >"$t/theme"; echo 'LANG=fr_FR.UTF-8' >"$r/etc/locale.conf"; rm -f "$t/calls"
-"$b/splash-theme" --update; [[ -z $(calls) ]] || fail "--update not in use made the boot images"
-grep -q 'Arrêt' "$f" || fail "--update didn't make the theme again"
-echo cachyos-bootanimation-fast >"$t/theme"
-rc=0; MKINITCPIO_RC=1 "$b/splash-theme" --remove || rc=$?
-((rc == 1)) && [[ ! -e $dst && $(cat "$t/theme") == cachyos-bootanimation ]] ||
-    fail "--remove with the boot images failing: exit $rc, theme $(cat "$t/theme"), $(ls "$dst" 2>&1)"
-mkdir -p "$dst"; rm -f "$t/calls"
-"$b/splash-theme" --remove && [[ ! -e $dst && -z $(calls) ]] || fail "--remove, not in use: $(calls)"
-# --no-initramfs (agros-boot's install scripts: mkinitcpio's hook makes them after the transaction): set, not made
-echo cachyos-bootanimation >"$t/theme"; rm -f "$t/calls"
-"$b/splash-theme" --no-initramfs >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast && -z $(calls) ]] ||
-    fail "--no-initramfs: theme $(cat "$t/theme"), calls $(calls)"
-"$b/splash-theme" --remove --no-initramfs && [[ $(cat "$t/theme") == cachyos-bootanimation && -z $(calls) ]] ||
-    fail "--remove --no-initramfs: theme $(cat "$t/theme"), calls $(calls)"
-# An AMD GPU (chwd --check amd, as CachyOS's installer asks; without chwd, an AMD card in sysfs): CachyOS's plain splash
-# (cachyos) kept, not the faster boot animation; the faster one set before moved to it
-printf '#!/bin/sh\n[ "$*" = "--check amd" ]\n' >"$t/bin/chwd" && chmod +x "$t/bin/chwd"
-echo cachyos >"$t/theme"; rm -f "$t/calls"
-"$b/splash-theme" >/dev/null && [[ $(cat "$t/theme") == cachyos && -z $(calls) ]] || fail "AMD: theme $(cat "$t/theme")"
-echo cachyos-bootanimation-fast >"$t/theme"
-"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos && $(calls) == "mkinitcpio -P" ]] ||
-    fail "AMD: the faster splash not moved off: theme $(cat "$t/theme"), calls $(calls)"
-printf '#!/bin/sh\nexit 1\n' >"$t/bin/chwd"
-echo cachyos-bootanimation >"$t/theme"
-"$b/splash-theme" --no-initramfs >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast ]] || fail "chwd: no AMD, yet not set"
-rm "$t/bin/chwd"; mkdir -p "$r/sys/class/drm/card1/device" && echo 0x1002 >"$r/sys/class/drm/card1/device/vendor"
-echo cachyos >"$t/theme"
-"$b/splash-theme" --no-initramfs >/dev/null && [[ $(cat "$t/theme") == cachyos ]] || fail "AMD in sysfs: theme $(cat "$t/theme")"
-# ...but with Plymouth on simpledrm (UseSimpledrm=1, CachyOS's fix for amdgpu since): the faster splash on AMD too. One
-# moved to the plain splash before is moved back at the next update, once (a plain one chosen after that kept); the
-# faster one left in place
-mkdir -p "$r/etc/plymouth" && printf '[Daemon]\nUseSimpledrm=1\nTheme=cachyos\n' >"$r/etc/plymouth/plymouthd.conf"
-echo cachyos >"$t/theme"; rm -f "$t/calls" "$r/var/lib/agros/splash-amd-back"
-"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast && $(calls) == "mkinitcpio -P" ]] ||
-    fail "AMD with simpledrm: the faster splash not back: theme $(cat "$t/theme"), calls $(calls)"
-echo cachyos >"$t/theme"; rm -f "$t/calls"
-"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos && -z $(calls) ]] ||
-    fail "AMD with simpledrm: a plain splash chosen after the move not kept: theme $(cat "$t/theme")"
-echo cachyos-bootanimation-fast >"$t/theme"
-"$b/splash-theme" --update >/dev/null && [[ $(cat "$t/theme") == cachyos-bootanimation-fast ]] ||
-    fail "AMD with simpledrm: the faster splash moved off: theme $(cat "$t/theme")"
-rm -r "$r/sys/class" "$r/etc/plymouth"; rm -f "$r/var/lib/agros/splash-amd-back"
 # boot-menu itself on GRUB: only the lines in use set (CachyOS's commented-out #GRUB_THEME= kept as it is, not made a
 # second GRUB_THEME=), the missing ones added, quiet added, GRUB's loading lines out, the menu made, the motherboard's
 # wait taken away; its .agros-orig made

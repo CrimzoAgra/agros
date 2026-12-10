@@ -1,17 +1,16 @@
 # Maintainer: Filipe Agra
-# A faster, cleaner boot: the boot menu hidden (Esc shows it; Windows and snapshots listed), the CachyOS splash without
-# its closing animation (and with shutdown/restart titles), no text at boot or shutdown behind it, the console in each
+# A faster, cleaner boot: the boot menu hidden (Esc shows it; Windows and snapshots listed), AgrOS's own splash (its
+# leaves drawn and gone again, with shutdown/restart titles), no text at boot or shutdown behind it, the console in each
 # screen's best mode from boot, a snapshot booted from the menu writable in RAM
 pkgname=agros-boot
 pkgver=0
 pkgrel=1
-pkgdesc='AgrOS boot: hidden boot menu, faster splash, screens in their best mode from boot'
+pkgdesc='AgrOS boot: hidden boot menu, AgrOS splash, screens in their best mode from boot'
 arch=('any')
 url='https://github.com/CrimzoAgra/agros'
 license=('GPL-3.0-or-later')
-# (CachyOS's splash themes, splash-theme's source: CachyOS's installer installed them with its base packages until its
-# cachyos branch, which leaves the splash to a package-list group AgrOS's list doesn't take)
-depends=('plymouth' 'cachyos-plymouth-bootanimation' 'cachyos-plymouth-theme' 'noto-fonts' 'os-prober' 'ntfs-3g' 'v4l-utils' 'python' 'efibootmgr' 'mkinitcpio')
+# (the splash: agros-splash's, set by this package's install; no CachyOS splash theme, the plain one on AMD is Plymouth's own)
+depends=('plymouth' 'agros-splash' 'noto-fonts' 'os-prober' 'ntfs-3g' 'v4l-utils' 'python' 'efibootmgr' 'mkinitcpio')
 optdepends=('snapper: snapshots before updates, listed in the boot menu'
             'snap-pac: snapshots around pacman transactions'
             'grub-btrfs: snapshots in the GRUB menu')
@@ -30,7 +29,6 @@ pkgver() {
 package() {
     cd "$startdir"
     install -Dm755 boot-menu "$pkgdir/usr/lib/agros/boot-menu"
-    install -Dm755 splash-theme "$pkgdir/usr/lib/agros/splash-theme"
     # The shutdown splash upright on rotated screens: made at each shutdown, read by Plymouth's shutdown units
     install -Dm755 shutdown-splash "$pkgdir/usr/lib/agros/shutdown-splash"
     install -Dm644 agros-shutdown-splash.service "$pkgdir/usr/lib/systemd/system/agros-shutdown-splash.service"
@@ -45,7 +43,7 @@ package() {
     install -Dm755 "$_root/system/boot-video-mode" "$pkgdir/usr/lib/agros/boot-video-mode/boot-video-mode"
     install -Dm644 "$_root/.local/share/caelestia-greeter/screenmode.py" "$pkgdir/usr/lib/agros/boot-video-mode/screenmode.py"
     install -Dm644 boot-video-mode.service "$pkgdir/usr/lib/systemd/system/boot-video-mode.service"
-    install -Dm644 -t "$pkgdir/usr/share/libalpm/hooks" agros-grub-quiet.hook agros-splash.hook
+    install -Dm644 -t "$pkgdir/usr/share/libalpm/hooks" agros-grub-quiet.hook
     install -Dm644 plymouth-title-font "$pkgdir/usr/lib/initcpio/install/plymouth-title-font"
     install -Dm644 mkinitcpio-plymouth.conf "$pkgdir/etc/mkinitcpio.conf.d/90-agros-plymouth.conf"
     # (a snapshot booted from the boot menu made writable in RAM: a systemd boot image's hook, its script and unit put

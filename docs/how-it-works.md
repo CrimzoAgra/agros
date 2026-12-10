@@ -118,7 +118,8 @@ of yours for the mirror counts, not added again), and its removal takes them out
 | `agros-scripts` | The programs in `.local/bin` and the data they use, in `/usr/lib/agros`, linked into each home (by links in `/etc/skel` for new accounts; `agros-links` adds new ones at every login, before the desktop starts, and for each user right after an update of `agros-scripts` or `agros-hyprland-settings` (a pacman hook), and copies in once each config file, launcher entry, LibreWolf setting and wallpaper an update added to `/etc/skel` (or an account not made from it lacks), and updates the settings you never edited; `agros-drives` mounts the games drives and adds their Steam libraries at every login) |
 | `agros-system` | The update at every boot (downloaded and AUR apps built at boot, installed at shutdown with firmware), pacman hooks that bring AgrOS's new settings to each user and rebuild each user's Caelestia overlay and hyprbars and check the Hyprland config, Bluetooth and the screens back on after sleep, the ananicy rule, the keyring, the night light's and time zone's permissions (geoclue, polkit), an admin mounting an internal drive without the password (polkit, for `agros-drives`), folder icons that follow the colour scheme (a sudoers rule for `papirus-folders` alone), mDNS from Avahi alone (resolved's off: the two clashed over the computer's name), UFW's logging off (once), the upstream gate (Hyprland's updates held until AgrOS's CI has checked them, and a pacman run refused that would take away a library a held one loads), the files never unpacked (NoExtract), the packages AgrOS dropped removed after an update, AgrOS's name in `/etc/os-release`, a VMware VM's screen following its window (VMware's tools) |
 | `agros-greeter` | The Caelestia-style login screen for greetd, its PAM service following the system's, `login-reset` |
-| `agros-boot` | The hidden boot menu in AgrOS's GRUB theme (`grub-theme/`, its pictures and fonts made by `make.sh`), the faster splash with shutdown titles, no text at boot or shutdown (behind the splash), screens in their best mode from boot |
+| `agros-boot` | The hidden boot menu in AgrOS's GRUB theme (`grub-theme/`, its pictures and fonts made by `make.sh`), AgrOS's splash set, with shutdown titles, no text at boot or shutdown (behind the splash), screens in their best mode from boot |
+| `agros-splash` | AgrOS's boot splash (Plymouth): its leaves drawn and gone again, the frames made from the installer's animation by `frames/make.sh`; on the live ISO too |
 | `agros-hyprbars` | The title bar plugin, hyprbars, with AgrOS's patch, built in CI for the Hyprland there (one CI's tests hold back: its last build, for the approved one, kept), in place of the AUR's plain one: the live USB's, and an installed system's until its account's own build is made |
 | `agros-nvidia`, `agros-camera-switch` | NVIDIA driver loaded early; the Legion's camera switch |
 | `agros-welcome` | The first-login step above |
@@ -153,8 +154,9 @@ reproducible); `agros-vmware` and `agros-thunar-usage`, compiled, by the commits
 epoch, whose `:` would go in the file's name); `agros-boot` by the commits that touch what it's made from (its folder,
 `system/boot-video-mode`, the login screen's `screenmode.py`: `1.r<count>.<commit>`, the `1.` keeping it above the whole
 repo's `r<count>` it had before), as each new version makes every boot image again (it ships a file mkinitcpio's pacman
-hook watches); `agros-hyprbars` by the Hyprland it's built for, then the commits that touch it (`<hyprland
-version>.r<count>.<commit>`: a build for another Hyprland is a new version); `agros-desktop`, `agros-welcome`,
+hook watches); `agros-splash` the same way, by its own folder (`r<count>.<commit>`); `agros-hyprbars` by the
+Hyprland it's built for, then the commits that touch it (`<hyprland version>.r<count>.<commit>`: a build for another
+Hyprland is a new version); `agros-desktop`, `agros-welcome`,
 `agros-keyring`, `agros-nvidia` and `agros-wine` have a fixed `pkgver`, raised by hand in their `PKGBUILD` with any
 change to them: CI fails when one changed under a version already published. A version already published keeps the
 published file (a rebuild under the same name read as corrupted in pacman's cache), except a compiled one built against
@@ -1876,10 +1878,10 @@ brings each change; nothing to run by hand).
   the panel orientation the kernel gives it, and NVIDIA's driver gives none, so it drew a portrait screen's splash on
   its side. `monitors.lua` notes each screen's size and turn (`~/.local/state/agros/screens`); at shutdown
   `agros-shutdown-splash.service` (`shutdown-splash`) makes the theme `agros-shutdown` in `/run/plymouth/themes`, a
-  Plymouth script drawing CachyOS's spinner and the title on each screen turned as the desktop turns it, and a
+  Plymouth script drawing AgrOS's leaves and the title on each screen turned as the desktop turns it, and a
   `plymouthd.conf` with it that Plymouth's shutdown units read instead of `/etc`'s (their drop-in). Only while AgrOS's
   splash is the one set; the boot splash is unchanged. It shows the update install's messages ("Updates are underway
-  (N%)") just below the spinner, turned too, as CachyOS's theme does: without them it said only "Shutting Down..." while
+  (N%)") just below the leaves, turned too, as the boot splash does: without them it said only "Shutting Down..." while
   updates went in. The script looks for the screens at every step: one that comes up after Plymouth starts (amdgpu's
   HDMI link, back a second or two after its mode is set) is set up then, and so is one that's no longer where it was
   put (Plymouth takes every screen away and adds them all again when one changes, each back at the picture's origin),
@@ -1891,10 +1893,11 @@ brings each change; nothing to run by hand).
 - **`agros-nvidia`**: loads the NVIDIA driver from the start of the boot (in the initramfs, which CachyOS's
   `chwd` leaves it out of): about 2 s sooner, with the boot splash on it. Installed by `agros-welcome --system` when
   there's an NVIDIA card (PCI vendor 10de, a display controller)
-- **The boot images** after `agros-boot` or `agros-nvidia` is installed, updated or removed: made again once, after the
-  transaction, by mkinitcpio's own pacman hook, which
-  watches `usr/lib/initcpio/*`: `agros-boot` ships a file there (`plymouth-title-font`), `agros-nvidia` one only for
-  this (its list is in `/etc/mkinitcpio.conf.d`, which the hook doesn't watch). Not from their install scripts: with a
+- **The boot images** after `agros-boot`, `agros-splash` or `agros-nvidia` is installed, updated or removed: made again
+  once, after the transaction, by mkinitcpio's own pacman hook, which
+  watches `usr/lib/initcpio/*`: `agros-boot` ships a file there (`plymouth-title-font`), `agros-nvidia` and
+  `agros-splash` one only for this (their early-load list in `/etc/mkinitcpio.conf.d`, their frames in
+  `/usr/share/plymouth/themes/agros`, which the hook doesn't watch). Not from their install scripts: with a
   kernel updated in the same transaction, its old modules were gone, so they failed (said so for nothing) and the images
   were made twice. `splash-theme` run by hand or by its own hook still makes them (`mkinitcpio -P`,
   the command it names when they fail)
@@ -1942,13 +1945,24 @@ brings each change; nothing to run by hand).
   a library its plugins hang on) straight away; the Hyprland config checked against a new Hyprland (`hypr-config-check`, its errors said by
   `agros-check`); the overlay, the title bar plugin and the config check also after an `agros-scripts` update
   (their scripts are in it; the check is `Hyprland --verify-config`, well under a second per user). `agros-boot` adds
-  one that hides GRUB's loading messages again after each GRUB update, and one that remakes the faster splash after a
-  CachyOS splash update (and the boot images, when it changed and is the splash in use)
-- **The splash** (`agros-boot`): the CachyOS animation without its closing animation, boot/shutdown text hidden,
-  "Shutting Down..." and "Restarting..." in the system language. Not on an AMD GPU (`chwd --check amd`, as CachyOS's
-  installer asks; without `chwd`, an AMD card in `/sys/class/drm`): the animation breaks on amdgpu, so CachyOS's
-  installer sets its plain `cachyos` splash there, and AgrOS keeps it (the faster one, set by an older AgrOS, moved to
-  it)
+  one that hides GRUB's loading messages again after each GRUB update; `agros-splash` one that remakes the splash after
+  an update of it or of Plymouth (`85-agros-splash.hook`, before mkinitcpio's own, which then puts it in the boot
+  images)
+- **The splash** (`agros-splash`, set by `agros-boot`'s install): AgrOS's logo and name, its three leaves drawn from
+  the centre out and gone again in a 2 s loop, the installer's own animation (`LoadingLogo.qml` in agros-iso).
+  Plymouth's `two-step` plays a throbber's frames in a fixed 2 s, so `frames/make.sh` dumps 60 frames of that QML (Qt Quick, in
+  software, offscreen) with its still hold cut from 1.7 s to about 1 s, the moving part as fast; each frame one colour
+  with its alpha in a palette, ~5 KB. CI builds AgrOS's packages without their dependencies installed, so the frames
+  are committed, not made at build. `splash-theme` writes `agros.plymouth` beside them (CachyOS's boot animation's
+  settings: black, no closing animation, the update/upgrade progress bar and text, the message below the animation;
+  "Shutting Down..." and "Restarting..." in the system language) and copies Plymouth's own password dialog pictures in
+  (copies: the boot image's copy of a theme keeps a link without its file; its keyboard map picture must match that
+  Plymouth). The CachyOS animation an older AgrOS set (`cachyos-bootanimation-fast`) is moved to it at the update, its
+  folder removed; CachyOS's splash packages are no longer dependencies (left installed where they are). Not on an AMD
+  GPU without simpledrm (`chwd --check amd`, as CachyOS's installer asks; without `chwd`, an AMD card in
+  `/sys/class/drm`): an animated splash hung on amdgpu, so CachyOS's installer set a plain splash there, and AgrOS uses
+  Plymouth's own `bgrt` (CachyOS's plain `cachyos` without its name); with `UseSimpledrm=1`, as installs have now, the
+  animation there too
 
 ## Laptop hardware
 

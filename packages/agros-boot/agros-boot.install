@@ -55,7 +55,7 @@ post_upgrade() {
     if [[ ! -e $_r/var/lib/agros/boot-services-enabled ]]; then
         _services_on agros-boot-trial.service agros-shutdown-splash.service
     fi
-    # The faster splash made again (a changed splash-theme; the boot images: mkinitcpio's hook, after the transaction)
+    # The splash made again (a changed splash-theme; the boot images: mkinitcpio's hook, after the transaction)
     "$_lib/splash-theme" --update --no-initramfs >/dev/null 2>&1 ||
         echo "agros-boot: the splash not made again (run: sudo /usr/lib/agros/splash-theme)"
     true
@@ -66,8 +66,8 @@ pre_remove() {
     rm -f "$_r/var/lib/agros/boot-services-enabled"
     # (the boots after an update no longer counted: GRUB's menu without 01_agros-trial once it's made again, below)
     "$_lib/boot-trial" disarm >/dev/null 2>&1
-    # The splash back to CachyOS's (out of the boot images: mkinitcpio's hook, after the transaction, as plymouth-title-font
-    # goes)
+    # The splash back to Plymouth's default, AgrOS's set aside (agros-splash's splash-theme; out of the boot images:
+    # mkinitcpio's hook, after the transaction, as plymouth-title-font goes)
     "$_lib/splash-theme" --remove --no-initramfs >/dev/null 2>&1 || echo "agros-boot: the splash left as it was"
     # (the shutdown image's hook goes with this package: out of the list made at boot, or that image fails to build)
     sed -i '/^HOOKS+=(plymouth-title-font)$/d' "$_r/run/initramfs/mkinitcpio-shutdown.conf" 2>/dev/null
