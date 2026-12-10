@@ -17,7 +17,7 @@ Everything here comes installed, listed next to the Windows app it replaces.
 | **Clocks**: alarms, a timer, a stopwatch, the time elsewhere | Clock |
 | **Camera** | Camera |
 | **Weather**, **Maps** | Weather, Maps |
-| **LocalSend**: send files to your phone or another PC on the same network | Nearby Sharing |
+| **LocalSend**: send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
 | **Mission Center**: what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
 | **Disks**: format, partition or check a drive | Disk Management |
 | **Disk Usage Analyzer**: what's filling the drive | |

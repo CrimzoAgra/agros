@@ -12,6 +12,39 @@ quiet_ufw() {
     ufw logging off >/dev/null 2>&1 || return 0
     mkdir -p "${_ufw_done%/*}" && echo "$level" >"$_ufw_done"
 }
+# UFW letting in what AgrOS's apps take from the local network, once (its note: a rule you delete stays deleted; removal
+# takes them out): the installer turns UFW on with everything coming in refused, so LocalSend (Nearby Sharing) found no
+# one and nothing reached it, and Steam's Remote Play and its game transfers between your PCs failed. Only from the
+# private networks (a home's, an office's), never from the internet: LocalSend 53317 (TCP and UDP, its discovery),
+# Steam's 27031-27036 UDP and 27036-27037 and 27040 TCP (as ufw-extras' Steam profile). Where ufw can't run (the
+# installer's chroot): at the next upgrade, or the boot's update (auto-update runs this)
+_ufw_lan_done=$_r/var/lib/agros/ufw-lan-allowed
+_ufw_lan_nets=(10.0.0.0/8 172.16.0.0/12 192.168.0.0/16)
+_ufw_lan_rules=('53317 tcp LocalSend' '53317 udp LocalSend' '27036:27037,27040 tcp Steam' '27031:27036 udp Steam')
+ufw_lan() {
+    local net rule port proto app
+    [[ -f $_r/etc/ufw/ufw.conf ]] || return 0
+    if [[ ${1:-} == remove ]]; then
+        [[ -e $_ufw_lan_done ]] || return 0
+        for net in "${_ufw_lan_nets[@]}"; do
+            for rule in "${_ufw_lan_rules[@]}"; do
+                read -r port proto _ <<<"$rule"
+                ufw delete allow from "$net" to any port "$port" proto "$proto" >/dev/null 2>&1
+            done
+        done
+        rm -f "$_ufw_lan_done"
+        return 0
+    fi
+    [[ ! -e $_ufw_lan_done ]] || return 0
+    for net in "${_ufw_lan_nets[@]}"; do
+        for rule in "${_ufw_lan_rules[@]}"; do
+            read -r port proto app <<<"$rule"
+            # (one already there: ufw skips it)
+            ufw allow from "$net" to any port "$port" proto "$proto" comment "$app (AgrOS)" >/dev/null 2>&1 || return 0
+        done
+    done
+    mkdir -p "${_ufw_lan_done%/*}" && : >"$_ufw_lan_done"
+}
 # Passim off, once (its note: removal puts it back): fwupd's optional LAN cache, a network listener (mDNS, HTTPS on
 # 27500) sharing fwupd's metadata with the LAN, started over D-Bus by fwupd. fwupd works without it (it only logs, at
 # debug, that it isn't there), so masked: not started, by fwupd or anything else. Your own unmask stays
@@ -148,6 +181,7 @@ post_install() {
     pacman_includes
     agros_repo
     quiet_ufw
+    ufw_lan
     quiet_passim
     snapper_limits
     windows_clock
@@ -158,6 +192,7 @@ post_upgrade() {
     pacman_includes
     agros_repo
     quiet_ufw
+    ufw_lan
     quiet_passim
     snapper_limits
     windows_clock
@@ -209,6 +244,7 @@ post_remove() {
             "$_r/etc/snapper/configs/root" 2>/dev/null
         rm -f "$_snapper_done"
     fi
+    ufw_lan remove
     if [[ -f $_ufw_done ]]; then
         x=$(cat "$_ufw_done")
         grep -qx 'LOGLEVEL=off' "$_r/etc/ufw/ufw.conf" 2>/dev/null && [[ $x != off ]] && ufw logging "${x:-low}" >/dev/null 2>&1

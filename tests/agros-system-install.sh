@@ -157,4 +157,32 @@ pac post_upgrade
 rm -f "$adj" "$r/var/lib/agros/rtc-local"
 pac post_install
 [[ $(cat "$adj") == $'0.0 0 0.0\n0\nLOCAL' ]] || fail "a new install beside Windows (no adjtime yet) not in local time: $(cat "$adj" 2>&1)"
+# UFW (on with everything coming in refused, the installer's step) letting in LocalSend's and Steam's local traffic,
+# from the private networks alone, once: none without UFW; a rule you delete stays deleted; ufw failing (the
+# installer's chroot), tried again; removal takes them out
+rm -rf "$r/etc/ufw" "$r/var/lib/agros/ufw-lan-allowed" "$t/calls"
+pac post_install
+grep -q '^ufw allow' "$t/calls" 2>/dev/null && fail "ufw rules added with no UFW: $(cat "$t/calls")"
+mkdir -p "$r/etc/ufw" && echo 'ENABLED=yes' >"$r/etc/ufw/ufw.conf"
+printf '#!/bin/sh\necho "ufw $*" >>%s/calls\nexit 1\n' "$t" >"$t/bin/ufw"
+pac post_install
+[[ ! -e $r/var/lib/agros/ufw-lan-allowed ]] || fail "ufw failing, its rules noted as added"
+printf '#!/bin/sh\necho "ufw $*" >>%s/calls\n' "$t" >"$t/bin/ufw"
+rm -f "$t/calls"
+pac post_upgrade
+lan=$(grep '^ufw allow' "$t/calls" | grep -v '^ufw allow from \(10\.0\.0\.0/8\|172\.16\.0\.0/12\|192\.168\.0\.0/16\) to any port ' || true)
+[[ -z $lan ]] || fail "a rule not from a private network alone: $lan"
+for want in '192.168.0.0/16 to any port 53317 proto tcp comment LocalSend (AgrOS)' \
+    '192.168.0.0/16 to any port 53317 proto udp comment LocalSend (AgrOS)' \
+    '10.0.0.0/8 to any port 27031:27036 proto udp comment Steam (AgrOS)' \
+    '172.16.0.0/12 to any port 27036:27037,27040 proto tcp comment Steam (AgrOS)'; do
+    grep -qxF "ufw allow from $want" "$t/calls" || fail "not let in: $want: $(cat "$t/calls")"
+done
+[[ $(grep -c '^ufw allow' "$t/calls") == 12 && -e $r/var/lib/agros/ufw-lan-allowed ]] || fail "not 12 rules, once: $(cat "$t/calls")"
+rm -f "$t/calls"
+pac post_upgrade
+grep -q '^ufw allow' "$t/calls" 2>/dev/null && fail "the rules added again (one you deleted back): $(cat "$t/calls")"
+pac post_remove >/dev/null
+[[ $(grep -c '^ufw delete allow from .* to any port ' "$t/calls") == 12 && ! -e $r/var/lib/agros/ufw-lan-allowed ]] ||
+    fail "removal didn't take the rules out: $(cat "$t/calls" 2>&1)"
 echo "ok agros-system-install"
