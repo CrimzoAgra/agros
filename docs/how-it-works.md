@@ -1591,7 +1591,10 @@ brings each change; nothing to run by hand).
     one is skipped, as what's removed must be inside it). For each family there
     (GE-Proton from GloriousEggroll's GitHub releases, dwproton from Dawn Winery's at dawn.wine; and GE-Proton in
     Steam's always, once Steam has run, installed if missing: `game-hdr` puts Steam's default on it), its newest release
-    beside the old ones (which release a folder is: its `version` file, else its name), checked against the release's
+    out 3 days or more (its `published_at`; drafts and pre-releases never; `AGROS_PROTON_WAIT` days: it becomes every
+    game's default the day it's installed, so upstream gets time to pull or fix a broken one, as Caelestia's dots wait),
+    none when a newer one is there already (one you put in), beside the old ones (which release a folder is: its
+    `version` file, else its name), checked against the release's
     `.sha512sum` (none, or not matching: not installed), unpacked in a hidden folder there and moved in whole, marked
     as this one's (`.agros-installed` in it). An old one is removed only when this installed it (one you or Lutris
     put there is never removed), it's not the newest, no game or default is on it, and it isn't running. In use:

@@ -11,7 +11,7 @@ mkdir -p "$t/bin" "$t/home" "$t/srv"
 # for one the test has
 mkdir "$t/sys"
 for c in bash env jq awk sed grep cut sort tail head ls mktemp rm mv cp mkdir tar gzip sha512sum timeout cat dirname \
-    readlink tr paste seq sleep printf touch xz find id flock vercmp; do
+    readlink tr paste seq sleep printf touch xz find id flock vercmp date; do
     p=$(command -v "$c") && ln -s "$p" "$t/sys/$c"
 done
 run() { HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$t/steam "$here/.local/bin/update-kinds" "$@"; }
@@ -65,19 +65,33 @@ echo GE-Proton11-12 >"$t/srv/GE-Proton11-12-x86_64/version"
 tar -czf "$t/srv/GE-Proton11-12-x86_64.tar.gz" -C "$t/srv" GE-Proton11-12-x86_64
 (cd "$t/srv" && sha512sum GE-Proton11-12-x86_64.tar.gz >GE-Proton11-12-x86_64.sha512sum)
 gh=https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-12
+# (the release list, newest first as GitHub gives it: a pre-release, never taken; GE-Proton11-13, out a day ago, not
+# yet: Steam's default for every game the day it came out (game-hdr), a broken build reached every game; then 11-12)
+fresh_day=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
 cat >"$t/srv/ge.json" <<J
-{"tag_name": "GE-Proton11-12", "assets": [
+[{"tag_name": "GE-Proton11-14", "published_at": "2026-01-02T00:00:00Z", "draft": false, "prerelease": true, "assets": [
+ {"browser_download_url": "${gh%11-12}11-14/GE-Proton11-14-x86_64.sha512sum"},
+ {"browser_download_url": "${gh%11-12}11-14/GE-Proton11-14-x86_64.tar.gz"}]},
+ {"tag_name": "GE-Proton11-13", "published_at": "$fresh_day", "draft": false, "prerelease": false, "assets": [
+ {"browser_download_url": "${gh%11-12}11-13/GE-Proton11-13-x86_64.sha512sum"},
+ {"browser_download_url": "${gh%11-12}11-13/GE-Proton11-13-x86_64.tar.gz"}]},
+ {"tag_name": "GE-Proton11-12", "published_at": "2026-01-01T00:00:00Z", "draft": false, "prerelease": false, "assets": [
  {"browser_download_url": "$gh/GE-Proton11-12-aarch64.tar.gz"},
  {"browser_download_url": "$gh/GE-Proton11-12-x86_64.sha512sum"},
- {"browser_download_url": "$gh/GE-Proton11-12-x86_64.tar.gz"}]}
+ {"browser_download_url": "$gh/GE-Proton11-12-x86_64.tar.gz"}]}]
 J
 # curl: the release's JSON from its API, a file from its name; with -o, into that file. dw-proton's: none here
 # shellcheck disable=SC2016  # (expanded by the stand-in)
 stub curl 'o=; for a; do [ "$prev" = -o ] && o=$a; prev=$a; done; u=${@: -1}
-case $u in */proton-ge-custom/releases/latest) f='"$t"'/srv/ge.json ;; */releases/latest) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
+case $u in */proton-ge-custom/releases\?*) f='"$t"'/srv/ge.json ;; */releases\?*) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
 [ -f "$f" ] || exit 22; if [ -n "$o" ]; then cp "$f" "$o"; else cat "$f"; fi'
 out=$(run --list)
-[[ $out == $'proton\tGE-Proton\tGE-Proton11-6\tGE-Proton11-12' ]] || fail "Proton's newest not listed: $out"
+[[ $out == $'proton\tGE-Proton\tGE-Proton11-6\tGE-Proton11-12' ]] ||
+    fail "Proton's newest release 3 days old or more not listed (or a newer one, or a pre-release, taken): $out"
+# A newer one there already (put in by you): the older not downloaded beside it
+mkdir "$tools/GE-Proton11-13"
+[[ -z $(run --list) ]] || fail "an older Proton listed with a newer one there: $(run --list)"
+rmdir "$tools/GE-Proton11-13"
 # A download not matching its checksum: refused, nothing removed
 cp "$t/srv/GE-Proton11-12-x86_64.sha512sum" "$t/good"
 # (its first digit changed for another, whatever it was)
@@ -163,13 +177,13 @@ tar -cJf "$t/srv/dwproton-11.0-17-x86_64.tar.xz" -C "$t/srv" dwproton-11.0-17-x8
 (cd "$t/srv" && sha512sum dwproton-11.0-17-x86_64.tar.xz >dwproton-11.0-17-x86_64.sha512sum)
 dw=https://dawn.wine/dawn-winery/dwproton/releases/download/dwproton-11.0-17
 cat >"$t/srv/dw.json" <<J
-{"tag_name": "dwproton-11.0-17", "assets": [
+[{"tag_name": "dwproton-11.0-17", "published_at": "2026-01-01T00:00:00Z", "draft": false, "prerelease": false, "assets": [
  {"browser_download_url": "$dw/dwproton-11.0-17-x86_64.sha512sum"},
- {"browser_download_url": "$dw/dwproton-11.0-17-x86_64.tar.xz"}]}
+ {"browser_download_url": "$dw/dwproton-11.0-17-x86_64.tar.xz"}]}]
 J
 # shellcheck disable=SC2016
 stub curl 'o=; for a; do [ "$prev" = -o ] && o=$a; prev=$a; done; u=${@: -1}
-case $u in */dwproton/releases/latest) f='"$t"'/srv/dw.json ;; */releases/latest) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
+case $u in */dwproton/releases\?*) f='"$t"'/srv/dw.json ;; */releases\?*) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
 [ -f "$f" ] || exit 22; if [ -n "$o" ]; then cp "$f" "$o"; else cat "$f"; fi'
 stub notify-send 'echo "$*" >>'"$t"'/notified'
 out=$(run --list)
@@ -348,7 +362,7 @@ fresh=$t/steam-fresh
 mkdir -p "$fresh"
 # shellcheck disable=SC2016  # (expanded by the stand-in)
 stub curl 'o=; for a; do [ "$prev" = -o ] && o=$a; prev=$a; done; u=${@: -1}
-case $u in */proton-ge-custom/releases/latest) f='"$t"'/srv/ge.json ;; */releases/latest) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
+case $u in */proton-ge-custom/releases\?*) f='"$t"'/srv/ge.json ;; */releases\?*) exit 22 ;; *) f='"$t"'/srv/${u##*/} ;; esac
 [ -f "$f" ] || exit 22; if [ -n "$o" ]; then cp "$f" "$o"; else cat "$f"; fi'
 out=$(HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$fresh "$here/.local/bin/update-kinds" --list | grep GE-Proton || true)
 [[ -z $out ]] || fail "GE-Proton listed for a Steam never run: $out"
