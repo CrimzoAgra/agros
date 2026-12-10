@@ -28,6 +28,7 @@ PROGRAMS = {
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
     "caelestia": "caelestia-cli", "loginctl": "systemd",
+    "vlc": "vlc",  # (shell.json's general.apps.playback)
     # (the widgets' GPU meter: only with NVIDIA's driver loaded, which brings it)
     "nvidia-smi": "optional:nvidia-utils",
     # (its login start is off by default: agros-welcome --system installs it with a Logitech device plugged in)
