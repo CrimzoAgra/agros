@@ -707,7 +707,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     `agros-greeter`'s `run`, as its install, which runs before the installer makes the account, couldn't name one);
     with more than one account (uid 1000 and up, a login shell), or the last one gone, the person
     pill by the session's opens a list of them (the wallpaper and colours stay the last one's). Each shown by its full
-    name (GECOS's first field, `accounts`) where it has one, logged in with its login name. The session pill opens
+    name (GECOS's first field, `accounts`) where it has one, logged in with its login name. "Caps Lock is on" under the
+    password while any keyboard's Caps Lock light is (`/sys/class/leds/*::capslock`, read as it comes up and after each
+    key in the password). The session pill opens
     the sessions' list the same way: above the pill, the current one ticked, picked with a click or the arrow keys and
     Enter, closed by Esc or a click elsewhere. Only the sessions that work are listed (`sessionList`): the ones uwsm
     starts and another desktop's own; plain Hyprland, which exits straight back to the login screen, left out, its
