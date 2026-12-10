@@ -839,11 +839,11 @@
     },
     {
       "id": "launcher",
-      "title": "Launcher",
+      "title": "App menu",
       "icon": "apps",
       "groups": [
         {
-          "title": "Super menu",
+          "title": "App menu",
           "settings": [
             {
               "key": "caelestia-shell.launcher.showOnHover",
@@ -945,7 +945,7 @@
     },
     {
       "id": "session",
-      "title": "Lock and session",
+      "title": "Lock and power menu",
       "icon": "lock",
       "groups": [
         {
@@ -1006,12 +1006,12 @@
           ]
         },
         {
-          "title": "Session menu",
+          "title": "Power menu",
           "settings": [
             {
               "key": "caelestia-shell.session.enabled",
-              "label": "Session menu",
-              "description": "Power off, reboot, log out (Super+Shift+L... see Shortcuts)."
+              "label": "Power menu",
+              "description": "Log out, sleep, restart, shut down: Ctrl+Alt+Del, or the keys set in Shortcuts."
             },
             {
               "key": "caelestia-shell.session.vimKeybinds",
@@ -1020,7 +1020,7 @@
             {
               "key": "caelestia-shell.general.showOverFullscreen",
               "label": "Over fullscreen apps and games",
-              "description": "The session menu and launcher open over a fullscreen game or video."
+              "description": "The power menu and the app menu open over a fullscreen game or video."
             }
           ]
         }

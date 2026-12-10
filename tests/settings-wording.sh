@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # What Settings says: AgrOS's notes on Caelestia's options shown under their rows (the manual says they are), and none
 # pointing at a separate Caelestia Settings app (there's one Settings); Caelestia's workspace group shortcuts named by
-# what they do on AgrOS (screen N with two or more screens)
+# what they do on AgrOS (screen N with two or more screens); one name per thing: the app menu, the power menu, quick
+# settings, in Settings' labels and the Features page's switches
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -43,5 +44,18 @@ want = {"kbGoToWs": "Go to workspace", "kbGoToWsGroup": "Go to screen N", "kbMov
         "kbLauncher": "App menu", "kbSession": "Power menu"}
 for k, w in want.items():
     assert got.get(k, "").startswith(w), (k, got.get(k))
+P
+python3 -I - "$here" <<'P' || fail "an old name in what Settings shows"
+import json, re, subprocess, sys
+here = sys.argv[1]
+schema = json.load(open(f"{here}/.local/share/dots-settings/schema.json", encoding="utf-8"))
+texts = [p["title"] for p in schema["pages"]] + [g.get("title", "") for p in schema["pages"] for g in p["groups"]]
+texts += [s.get(k, "") for p in schema["pages"] for g in p["groups"] for s in g.get("settings", []) for k in ("label", "description")]
+texts += [v.get("note", "") for v in schema["caelestia-managed"].values()]
+texts += [f["label"] for f in json.loads(subprocess.run(["python3", "-I", f"{here}/.local/share/caelestia-overlay/patch.py", "--list"],
+                                                        capture_output=True, text=True).stdout)]
+old = re.compile(r"super menu|session menu|utilities panel|\blauncher\b(?! entr)|lock and session", re.I)
+bad = [t for t in texts if old.search(t) and "store launcher" not in t.lower()]
+assert not bad, bad
 P
 echo "ok settings-wording"
