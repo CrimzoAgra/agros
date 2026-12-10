@@ -203,6 +203,9 @@ With the Windows ones they replace in brackets:
   gives it only to signed-in users; checked against the package's checksum)
 - HP Deskjet 1050 J410: HP's Linux driver (HPLIP), printing and scanning; add the printer in Print Settings once it's
   plugged in, scan with Document Scanner
+- Other scanners: SANE's driverless backend (`sane-airscan`: eSCL and WSD, what network and most recent USB scanners
+  speak) and `ipp-usb` (IPP over USB, started by udev when such a device is plugged in), so Document Scanner finds them
+  with no driver
 - balenaEtcher (Rufus), and Phone Link: scrcpy, your Android phone's screen on the computer (USB debugging on, phone
   plugged in; its screen off while mirrored, kept awake, 20 Mbit/s)
 - WhatsApp, Outlook, Teams and OneDrive: use the web versions
