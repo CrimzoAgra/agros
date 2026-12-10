@@ -194,8 +194,32 @@ hl.window_rule({ match = { tag = "game" }, no_anim = true })
 -- ...but a game takes the focus when it opens and when it goes fullscreen: focus goes on a click here, so Steam's window
 -- (it shows when Lutris starts a game while Steam runs) kept it behind the game, and a Wine game gets mouse movement only
 -- while focused: the camera didn't turn
+-- On the screen it was started from (windows.lua's dots.note_input): the one game-hdr passed it (AGROS_GAME_SCREEN,
+-- Steam's and Lutris's games), else, for one started otherwise (Faugus, a shortcut), the screen last clicked within
+-- the minute before; not the one the pointer went to while it loaded. Moved there before it goes fullscreen (it does
+-- on the screen it's on), onto that screen's workspace shown
+local function game_screen(win)
+    local env = proc(win.pid, "environ")
+    local want = env and ("\0" .. env):match("%zAGROS_GAME_SCREEN=([^%z]+)")
+    local last = dots.last_input
+    if not want and last and os.time() - last.at <= 60 then want = last.screen end
+    return want
+end
+local function place_game(win)
+    local want = game_screen(win)
+    if not want or (win.monitor and win.monitor.name == want) then return end
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local ws = m.active_workspace
+        if m.name == want and ws and (ws.id or 0) > 0 then
+            hl.dispatch(hl.dsp.window.move({ workspace = ws.id, follow = false, window = win }))
+            return
+        end
+    end
+end
 local function focus_game(win)
-    if dots.is_game(win) then hl.dispatch(hl.dsp.focus({ window = win })) end
+    if not dots.is_game(win) then return end
+    place_game(win)
+    hl.dispatch(hl.dsp.focus({ window = win }))
 end
 hl.on("window.open", focus_game)
 -- Only on the workspace you're on: the floating/tiling switch re-sends a game's fullscreen state, which took you to it.

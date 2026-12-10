@@ -29,6 +29,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 HOME = os.path.expanduser("~")
 SELF = f"{HOME}/.local/bin/game-hdr"
@@ -59,6 +60,21 @@ def wanted() -> bool:
     return setting("games.hdr", True)
 
 
+LAST_INPUT = f"{os.environ.get('XDG_RUNTIME_DIR', '/tmp')}/agros-last-input"
+
+
+def launch_screen() -> str | None:
+    """The screen the game was started from: the one last clicked on (or Super pressed on) in the 2 minutes before,
+    as Hyprland noted it (user/windows.lua: Play in Steam or Lutris, the dock, the Super menu), else the focused one"""
+    try:
+        name, when = open(LAST_INPUT).read().split()
+        if 0 <= time.time() - float(when) <= 120:
+            return name
+    except (OSError, ValueError):
+        pass
+    return focused_screen()
+
+
 def focused_screen() -> str | None:
     try:
         out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
@@ -77,9 +93,11 @@ def env_for(cmd: list[str], env: dict) -> dict:
         return env
     if "MANGOHUD" not in env and setting("games.mangohud", False):
         env = {**env, "MANGOHUD": "1"}
+    screen = launch_screen()
+    if screen and "AGROS_GAME_SCREEN" not in env:
+        env = {**env, "AGROS_GAME_SCREEN": screen}  # (where the game's window goes: user/apps.lua)
     if not wanted() or any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")):
         return env
-    screen = focused_screen()
     if not screen or not load("dots-settings").supports_hdr(screen):
         return env
     return {**env, **HDR_ENV}

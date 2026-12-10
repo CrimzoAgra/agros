@@ -22,6 +22,8 @@ printf '#!/bin/sh\necho "[{\\"name\\":\\"DP-1\\",\\"focused\\":$([ "$FOCUS" = DP
 # (steam-start: Lutris's Steam runner, its environment printed)
 printf '#!/bin/sh\nenv\n' >"$t/bin/steam-start"
 chmod +x "$t/bin/"*
+mkdir -p "$t/run"
+export XDG_RUNTIME_DIR=$t/run  # (the screen last clicked on: none, unless a check below writes one)
 hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
     local f=$1; shift
     env -u PROTON_ENABLE_HDR -u PROTON_ENABLE_WAYLAND "$@" HOME="$home" FOCUS="$f" SYSFS="$t/sys" PATH="$t/bin:$PATH" \
@@ -29,6 +31,15 @@ hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
 }
 [[ $(hdr DP-2) == "1 wayland" ]] || fail "a game on an HDR screen not started in HDR: $(hdr DP-2)"
 [[ $(hdr DP-1) == "-" ]] || fail "a game on an SDR screen started in HDR: $(hdr DP-1)"
+# The screen it was started from (last clicked on, in the 2 minutes before: Hyprland's note), not the focused one: HDR
+# decided for it, and the screen passed on to the game (AGROS_GAME_SCREEN: its window goes there)
+screen() { env -u AGROS_GAME_SCREEN HOME="$home" FOCUS="$1" SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" sh -c 'echo "${AGROS_GAME_SCREEN:--} ${PROTON_ENABLE_HDR:--}"'; }
+[[ $(screen DP-1) == "DP-1 -" ]] || fail "no click noted: not the focused screen passed on: $(screen DP-1)"
+echo "DP-2 $(date +%s)" >"$t/run/agros-last-input"
+[[ $(screen DP-1) == "DP-2 1" ]] || fail "started from the HDR screen, the pointer since on the other: $(screen DP-1)"
+echo "DP-2 $(($(date +%s) - 600))" >"$t/run/agros-last-input"
+[[ $(screen DP-1) == "DP-1 -" ]] || fail "a click 10 minutes before taken for where it was started: $(screen DP-1)"
+rm "$t/run/agros-last-input"
 [[ $(hdr DP-2 PROTON_ENABLE_HDR=0) == "0" ]] || fail "a game kept in SDR by its launch options put in HDR: $(hdr DP-2 PROTON_ENABLE_HDR=0)"
 echo '{"games.hdr": false}' >"$home/.config/dots/settings.json"
 [[ $(hdr DP-2) == "-" ]] || fail "games.hdr off, a game still put in HDR"
