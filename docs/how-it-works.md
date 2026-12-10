@@ -1244,8 +1244,9 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/bin/claude`**: Claude Code in the terminal (the CLI inside the editor's extension; without it, the next
   `claude` on PATH), for what the extension can't do, like `/plugin`. Its plugins (installed by `agros-welcome`,
   `CLAUDE_PLUGINS` in `.local/bin/agros-welcome`): [ponytail](https://github.com/DietrichGebert/ponytail) (minimal code;
-  needs Node.js) and Addy Osmani's [agent-skills](https://github.com/addyosmani/agent-skills), each at its repo's latest
-  version (not pinned: what they are at your first login). `.local/bin/claude-notify`: a notification when it finishes
+  needs Node.js) and Addy Osmani's [agent-skills](https://github.com/addyosmani/agent-skills), their marketplaces pinned to
+  a commit (`owner/repo#<sha>`, as `_dots=` pins Caelestia; the pin moved by hand once the new commit is read;
+  agent-skills' plugin entry names its own repo with no commit, so that plugin still comes from its head). `.local/bin/claude-notify`: a notification when it finishes
   an answer (its Stop hook, added to `~/.claude/settings.json` by `agros-welcome` too)
 - **`.local/share/firefox/`**: the LibreWolf settings Firefox Sync doesn't carry (`settings.js`: privacy, new tab,
   theme, toolbar layout, sidebar; add a `user_pref` line to keep another; its values refreshed from your profile by
