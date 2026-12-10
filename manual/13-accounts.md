@@ -35,9 +35,9 @@ No stick? `agros-personal` opens each app for you to sign in instead.
 
 Each person gets an account of their own, with their own desktop, settings, apps' logins and pen drive. To add one,
 open **Settings → People** as an administrator, type their login name (lowercase, like `anna`) in **Add a person**
-and press Enter: a window asks whether they're an administrator (who can install updates and apps and change the whole PC)
-and for their password. The same page makes someone an administrator or not, and removes an account (with its files:
-you type their name to confirm).
+and press Enter: a window asks for their full name (the login screen shows it; you can leave it out), whether they're
+an administrator (who can install updates and apps and change the whole PC) and for their password. The same page
+makes someone an administrator or not, and removes an account (with its files: you type their name to confirm).
 
 The login screen then lists both accounts, by their full names: click the person button next to the session's to pick
 one. The new account's first login runs AgrOS Welcome for it, as yours did. Updates are the whole computer's: they

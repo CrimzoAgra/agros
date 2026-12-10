@@ -895,9 +895,9 @@ def users_groups(group):
     term = ("setsid -f foot -T {title} sh -c '\"$0\" {verb} \"$1\"; echo; read -rp \"Enter closes this window \" _' "
             + shlex.quote(users) + ' "$VALUE"')
     rows.append({"key": "users.add", "label": "Add a person", "icon": "person_add",
-                 "description": "Their login name (lowercase, like anna), then Enter: a terminal asks whether they're an "
-                                "administrator and for their password. They log in with the person button on the login "
-                                "screen.",
+                 "description": "Their login name (lowercase, like anna), then Enter: a terminal asks for their full name, "
+                                "whether they're an administrator and their password. They log in with the person button "
+                                "on the login screen.",
                  "type": "text", "default": "", "placeholder": "login name", "pattern": "([a-z_][a-z0-9_-]{0,31})?",
                  "format": "lowercase letters, digits, - and _", "get": "true",
                  "set": '[ -z "$VALUE" ] || ' + term.format(title="'AgrOS: add a person'", verb="add")})
