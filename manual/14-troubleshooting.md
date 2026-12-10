@@ -50,6 +50,13 @@ to undo), `agros-adopt-settings` in a terminal copies AgrOS's settings over your
 files it would replace). Each file of yours it replaces is saved first in `~/agros-settings-backup-<date>/`, under the
 same path. Log out and back in afterwards.
 
+## The USB stick seems stuck while it starts
+
+Started from the USB stick, AgrOS shows its splash (on some graphics cards a black screen) for a minute or two before
+the live desktop comes up; longer from an older stick or a USB 2 port. Give it that before deciding it's stuck. Still
+nothing after about 5 minutes: see the ISO's
+[Troubleshooting](https://github.com/CrimzoAgra/agros-iso/blob/main/manual/06-troubleshooting.md#booting).
+
 ## Windows' clock is wrong after using AgrOS
 
 Windows keeps the computer's clock in local time, Linux in UTC, so each would move it by your time zone. When Windows
