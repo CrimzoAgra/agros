@@ -254,6 +254,65 @@
               "apply": "hypr"
             }
           ]
+        },
+        {
+          "title": "Accessibility",
+          "settings": [
+            {
+              "key": "caelestia-vars.cursorSize",
+              "label": "Pointer size",
+              "description": "How big the mouse pointer is, in pixels (24 is the usual size). X11 apps and games follow from the next login.",
+              "type": "number",
+              "integer": true,
+              "min": 16,
+              "max": 96,
+              "step": 8,
+              "default": 24,
+              "apply": "hypr"
+            },
+            {
+              "key": "access.text_scale",
+              "label": "App text size",
+              "description": "How big the text is in apps (GTK and Qt ones, as each opens again). The shell's own text is under Wallpaper & style.",
+              "type": "choice",
+              "default": "1",
+              "apply": "hypr",
+              "options": [
+                {
+                  "value": "1",
+                  "label": "100%"
+                },
+                {
+                  "value": "1.1",
+                  "label": "110%"
+                },
+                {
+                  "value": "1.25",
+                  "label": "125%"
+                },
+                {
+                  "value": "1.5",
+                  "label": "150%"
+                },
+                {
+                  "value": "1.75",
+                  "label": "175%"
+                },
+                {
+                  "value": "2",
+                  "label": "200%"
+                }
+              ]
+            },
+            {
+              "key": "access.reduce_motion",
+              "label": "Reduce motion",
+              "description": "No animations: windows, workspaces and the shell's panels show and go at once.",
+              "type": "bool",
+              "default": false,
+              "apply": "hypr"
+            }
+          ]
         }
       ]
     },

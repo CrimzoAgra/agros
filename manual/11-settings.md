@@ -85,6 +85,12 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
   black. Press Done to keep them, Esc to cancel.
 - **Gamma** and **Colour**: how the desktop's dark tones and colours are shown in HDR.
 
+## Accessibility
+
+**Mouse & keyboard > Accessibility** has a bigger **Pointer size**, a bigger **App text size** for GTK and Qt apps
+(each app as it opens again; the shell's own text size is under **Wallpaper & style**) and **Reduce motion**, which
+turns the animations of windows, workspaces and the shell's panels off.
+
 ## Keyboard layout
 
 Your layout is the one you picked in the installer. Change it under **Mouse & keyboard** in Settings: pick it from

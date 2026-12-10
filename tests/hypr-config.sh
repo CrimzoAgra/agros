@@ -371,6 +371,9 @@ grep -qx 'no_hardware_cursors 2' <<<"$(SYSFS=$t/sys-nvidia GAME_FOCUSED=1 run_co
     fail "tearing allowed on NVIDIA"
 rm -f "$t/config-keys"
 GAME_FOCUSED=1 run_config '' 0 >/dev/null; grep -qx 'general.allow_tearing' "$t/config-keys" || fail "tearing not allowed elsewhere"
+# Reduce motion (Settings' Accessibility): Hyprland's animations set (off) once more than without it
+anims() { rm -f "$t/config-keys"; run_config "$1" 0 >/dev/null; grep -cx 'animations.enabled' "$t/config-keys" || true; }
+(($(anims 'return { ["access.reduce_motion"] = true }') == $(anims '') + 1)) || fail "Reduce motion left Hyprland's animations on"
 good='return { ["keys.windows_next"] = { "ALT + TAB" }, ["keys.minimise"] = { "SUPER + M", "SUPER + DOWN" },
   ["keys.screenshot"] = {}, ["windows.cascade"] = true, ["windows.titlebars"] = true, ["windows.focus"] = "hover",
   ["nightlight"] = true, ["caelestia-keys.kbTerminal"] = { "SUPER + RETURN" }, ["caelestia-keys.kbGoToWs"] = { "ALT" } }'

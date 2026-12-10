@@ -501,6 +501,11 @@ hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/mouse-dpi") end)
 hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/nightlight") end)
 hl.exec_cmd("~/.local/bin/nightlight")  -- (at Hyprland's first load, before it's ready, it does nothing: the start's run)
 
+-- The Settings app's Accessibility (pointer size, app text size, reduce motion) where this config can't reach: the
+-- pointer at once, GTK's and Qt's settings, Caelestia's animations (~/.local/bin/accessibility), the same way
+hl.on("hyprland.start", function() hl.exec_cmd("~/.local/bin/accessibility") end)
+hl.exec_cmd("~/.local/bin/accessibility")
+
 -- ...and keep it there when Caelestia (the tray) restarts or crashes; Spotify shows its window when the tray goes away.
 -- tray-keeper also brings back tray icons apps like Proton VPN don't re-add themselves
 hl.on("hyprland.start", function() hl.exec_cmd("systemctl --user start tray-keeper") end)  -- a service: restarted if it crashes
