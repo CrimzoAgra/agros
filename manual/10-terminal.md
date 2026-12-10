@@ -13,9 +13,10 @@
 | `agros-personal` | Restore your accounts from the pen drive |
 | `agros-personal --save` | Save your accounts to the pen drive |
 | `agros-check` | Check that everything is working (see [Troubleshooting](14-troubleshooting.md)) |
+| `agros-report` | One file of AgrOS's logs for a bug report (see [Troubleshooting](14-troubleshooting.md#still-stuck)) |
 
-AgrOS's own commands (`agros-personal`, `agros-welcome`, `agros-links`, `agros-each-user`, `agros-check`) say what
-they do and what they take with `--help`.
+AgrOS's own commands (`agros-personal`, `agros-welcome`, `agros-links`, `agros-each-user`, `agros-check`,
+`agros-report`) say what they do and what they take with `--help`.
 
 ## Tools that come with it
 

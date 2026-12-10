@@ -8,12 +8,12 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 mkdir -p "$t/home" "$t/lib/bin"
 # (anything a command runs past its options: a mark that it ran)
-for c in hyprctl systemctl notify-send getent pacman flatpak qs caelestia flock; do stub "$c" "touch '$t/ran-$c'"; done
+for c in hyprctl systemctl notify-send getent pacman flatpak qs caelestia flock journalctl curl pacman-conf lspci; do stub "$c" "touch '$t/ran-$c'"; done
 # agros-check's old name (a home's copy of desktop.lua from before still runs it): agros-check itself
 out=$(env -i HOME="$t/home" PATH="$t/bin:/usr/bin:/bin" AGROS_LIB="$t/lib" bash "$here/.local/bin/dotfiles-check" --help 2>&1) ||
     fail "dotfiles-check --help failed: $out"
 [[ $out == *"agros-check --notify"* ]] || fail "dotfiles-check isn't agros-check: $out"
-for c in agros-links agros-each-user agros-welcome agros-check agros-personal; do
+for c in agros-links agros-each-user agros-welcome agros-check agros-personal agros-report agros-news restart-needed; do
     for h in --help -h; do
         out=$(env -i HOME="$t/home" PATH="$t/bin:/usr/bin:/bin" AGROS_LIB="$t/lib" bash "$here/.local/bin/$c" "$h" 2>&1) ||
             fail "$c $h failed: $out"

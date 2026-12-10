@@ -1284,6 +1284,11 @@ brings each change; nothing to run by hand).
     its row is hovered): system and AUR apps, firmware, Flatpaks, AppImages, Proton builds, developer tools
   - A list that couldn't be made (`update-apps --list` failed, or hung for 10 minutes) says so, not "Everything is up
     to date"
+  - "Report a problem" (below the list): `agros-report` makes `~/agros-report-<date>.tar.gz` (`agros-check`'s
+    findings, the last 2 runs of `/var/log/auto-update.log` where the account can read it, this start's and the last
+    one's `journalctl -p warning`, `caelestia-start.log`, `hyprctl version`, the installed `[agros]` packages, the GPU
+    and kernel; none of the home's files), says what it holds, then the page opens the issues page
+    (`.github/ISSUE_TEMPLATE/problem.md` asks for that file)
   - With AgrOS's own packages (`agros-*`) waiting, "What's new in AgrOS" under the system's rows: the changes since
     the release installed (`agros-news`: CI's `agros-news` beside the `[agros]` repo, `ci/news.sh`, the subjects of the
     last 200 commits on `main` that change something on a machine, by release; newer than `agros-system`'s
