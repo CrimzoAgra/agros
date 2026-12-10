@@ -94,6 +94,24 @@ ShellRoot {
     property bool passwordSent // this attempt's password went to its password prompt
     property string pamMessage // what PAM last said during this attempt (an account locked for N minutes...)
     property bool answering // another prompt (a code...) waits for what's typed next
+    // Caps Lock on, said under the password: the keyboards' Caps Lock lights (/sys/class/leds, as the compositor sets
+    // them), looked at as the screen comes up and after each key in the password
+    property bool capsLock
+
+    // capsOn: the lights' brightness values, one a line → any of them lit (tests/greeter-users.sh runs this function)
+    function capsOn(text: string): bool {
+        return text.split(/\s+/).some(v => parseInt(v) > 0);
+    }
+
+    Process {
+        id: capsCheck
+
+        running: true
+        command: ["sh", "-c", "cat /sys/class/leds/*::capslock/brightness 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root.capsLock = root.capsOn(text)
+        }
+    }
 
     function login(): void {
         if (busy || !password)
@@ -216,6 +234,23 @@ ShellRoot {
         }
     }
 
+    // sessionList: the sessions' lines (name, command, desktop, a tab between) as [{ name, exec, desktop }], the ones
+    // that work only: started by uwsm, and another desktop's own (one no uwsm session starts). Plain Hyprland exits
+    // straight away, back to this screen: left out, its uwsm twin named "AgrOS" and first. None with no command (it
+    // would launch nothing). (tests/greeter-sessions.sh runs this function)
+    function sessionList(text: string): var {
+        const all = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
+            const [name, exec, desktop] = l.split("\t");
+            return { name, exec, desktop: desktop || name.split(" ")[0] };
+        }).filter(x => x.exec.trim());
+        const uwsm = x => x.exec.trim().startsWith("uwsm ");
+        const byUwsm = all.filter(uwsm).map(x => x.desktop);
+        const list = all.filter(x => uwsm(x) || !byUwsm.includes(x.desktop)).map(x => uwsm(x) && x.desktop === "Hyprland" ? { name: "AgrOS", exec: x.exec, desktop: x.desktop } : x);
+        const rank = x => x.name === "AgrOS" ? 0 : uwsm(x) ? 1 : 2;
+        list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+        return list;
+    }
+
     // failureText: greetd's failure text, which is PAM's raw code ("pam_authenticate: AUTH_ERR"), in words; anything
     // else as it came (tests/greeter-failure.sh runs this function)
     function failureText(message: string): string {
@@ -234,23 +269,6 @@ ShellRoot {
         };
         return words[code] ?? message;
     }
-    // sessionList: the sessions' lines (name, command, desktop, a tab between) as [{ name, exec, desktop }], the ones
-    // that work only: started by uwsm, and another desktop's own (one no uwsm session starts). Plain Hyprland exits
-    // straight away, back to this screen: left out, its uwsm twin named "AgrOS" and first. None with no command (it
-    // would launch nothing). (tests/greeter-sessions.sh runs this function)
-    function sessionList(text: string): var {
-        const all = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
-            const [name, exec, desktop] = l.split("\t");
-            return { name, exec, desktop: desktop || name.split(" ")[0] };
-        }).filter(x => x.exec.trim());
-        const uwsm = x => x.exec.trim().startsWith("uwsm ");
-        const byUwsm = all.filter(uwsm).map(x => x.desktop);
-        const list = all.filter(x => uwsm(x) || !byUwsm.includes(x.desktop)).map(x => uwsm(x) && x.desktop === "Hyprland" ? { name: "AgrOS", exec: x.exec, desktop: x.desktop } : x);
-        const rank = x => x.name === "AgrOS" ? 0 : uwsm(x) ? 1 : 2;
-        list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-        return list;
-    }
-
 
     // Entrance, macOS-like: the password pill comes down onto the screen from in front of it (bigger and out of focus,
     // as if close to you, shrinking and sharpening into place, slowing gradually), then the rest in turn from the centre
@@ -639,6 +657,7 @@ ShellRoot {
                             root.message = "";
                         }
                         onAccepted: root.login()
+                        Keys.onReleased: capsCheck.running = true
                         Component.onCompleted: forceActiveFocus()
 
                         // Text cursor in the accent colour (the default one is dark, so it didn't show), blinking
@@ -729,12 +748,13 @@ ShellRoot {
                     renderType: Text.NativeRendering
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredHeight: 22 * card.s
-                    text: root.message
+                    // (the error first; else Caps Lock on, in the hint's colour)
+                    text: root.message || (root.capsLock ? "Caps Lock is on" : "")
                     opacity: root.fallOpacity(1)
                     scale: root.fallScale(1)
                     layer.enabled: root.introT(1) < 1
                     layer.effect: MultiEffect { blurEnabled: true; blur: root.fallBlur(1); blurMax: 48 }
-                    color: root.error
+                    color: root.message ? root.error : root.fgVariant
                     font.family: root.font
                     font.pixelSize: 15 * card.s
                 }

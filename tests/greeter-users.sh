@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The login screen's person pill: shown with more than one account, and with one when the last account to log in (the
 # theme's) is gone (deleted or renamed: its name kept, every login failed, and nothing to pick the one left). Its
-# visible expression run by node. The accounts shown by their full names (GECOS), logged in with their login names
+# visible expression run by node. The accounts shown by their full names (GECOS), logged in with their login names, and
+# the Caps Lock hint read from the keyboards' lights
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -24,4 +25,11 @@ grep -q 'text: root.shownName(root.user)' "$qml" && grep -q 'label: root.shownNa
     fail "the account shown by its login name, not its full name"
 grep -q 'root.chooseUser(root.users\[i\]);' "$qml" || fail "the account list's pick isn't the login name"
 grep -q 'Greetd.createSession(user);' "$qml" || fail "the session not created for the login name"
+# Caps Lock: any keyboard's light on
+fn=$(sed -n '/^    function capsOn(text: string): bool {$/,/^    }$/p' "$qml" | sed 's/(text: string): bool {/(text) {/')
+[[ -n $fn ]] || fail "capsOn not found in shell.qml"
+out=$(node -e "$fn
+console.log([capsOn(''), capsOn('0\\n'), capsOn('0\\n1\\n'), capsOn('255')].join(' '))")
+[[ $out == "false false true true" ]] || fail "Caps Lock read from the lights (none; off; one of two on; 255): $out"
+grep -q 'text: root.message || (root.capsLock ? "Caps Lock is on" : "")' "$qml" || fail "the Caps Lock hint isn't shown"
 echo "ok greeter-users"
