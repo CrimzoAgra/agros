@@ -240,7 +240,7 @@ if [[ ${1:-} == --firmware-note ]]; then
     # (one the EFI partition has no room for, the shutdown found: said once, as that)
     cmp -s "$au/firmware" "$au/firmware-noroom" && title="Firmware update can't be installed" \
         text="$names: the boot partition (EFI) is too small for it. It isn't tried again until a newer one comes"
-    if "$each_user" --notify-wait -a Updates -i preferences-desktop "$title" "$text"; then
+    if "$each_user" --notify-wait -a AgrOS -i preferences-desktop "$title" "$text"; then
         cp "$au/firmware" "$au/firmware-told"
         echo "firmware update said: $names"
     fi
@@ -988,7 +988,7 @@ for user in "${users[@]}"; do
         env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
         /usr/lib/agros/bin/update-kinds --boot flatpak appimage proton dev 3>"$notes" || apps_ok=0
     head -n 5 "$notes" | while IFS=$'\t' read -r icon title text; do
-        [[ -n $title ]] && "$each_user" --notify --user "$user" -a Updates -i "$icon" "$title" "$text"
+        [[ -n $title ]] && "$each_user" --notify --user "$user" -a AgrOS -i "$icon" "$title" "$text"
     done
     rm -f "$notes"
     bundles "$each_user" --as "$user"

@@ -679,7 +679,7 @@ grep -q 'update-kinds --boot' "$t/calls" || fail "the apps skipped on a mark fro
 # A new Proton (update-kinds' notice, on fd 3): said on that user's desktop once they're logged in, by its own unit
 next_day; : >"$t/calls"
 KINDS_NOTE=$'steam\tNew Proton: GE-Proton11-12\tRestart Steam' "$t/auto-update" || fail "the boot with a Proton notice failed"
-grep -qx "notify-later --user $(id -un) -a Updates -i steam New Proton: GE-Proton11-12 Restart Steam" "$t/calls" ||
+grep -qx "notify-later --user $(id -un) -a AgrOS -i steam New Proton: GE-Proton11-12 Restart Steam" "$t/calls" ||
     fail "the Proton notice not handed to agros-each-user --notify: $(cat "$t/calls")"
 # Each user's commands not reading the list of users (their stdin elsewhere): two users, both run
 next_day; : >"$t/calls"; : >"$t/log"

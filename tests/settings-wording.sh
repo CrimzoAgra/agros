@@ -62,7 +62,8 @@ old = re.compile(r"super menu|session menu|utilities panel|\blauncher\b(?! entr)
 bad = [t for t in texts if old.search(t) and "store launcher" not in t.lower()]
 assert not bad, bad
 P
-bad=$(grep -nE -- '-a (Dotfiles|Hyprland|Hyprbars|Caelestia)\b' "$here"/.local/bin/* || true)
+bad=$(grep -nE -- '-a "?(Dotfiles|Hyprland|Hyprbars|Caelestia|Updates|AppImage|Steam)\b|"-a", "(AppImage|Steam)"' \
+    "$here"/.local/bin/* "$here"/packages/agros-system/auto-update || true)
 [[ -z $bad ]] || fail "AgrOS's notifications not sent as AgrOS: $bad"
 # The manual's map of Settings: pages as they are (no "Lock and session" page, no separate Caelestia Settings app, Lutris
 # not preset at login), one name each, paths written with →
