@@ -46,7 +46,9 @@ stay where you are.
 
 ### More than one screen
 
-Each screen has its own ten workspaces, and they move together: Super+3 shows workspace 3 on every screen. When you
+Each screen has its own ten workspaces, and they move together: Super+3 shows workspace 3 on every screen. A game
+opens on the screen you started it from (where you clicked Play, or opened the app menu), even if the pointer has moved
+to another screen while it loads. When you
 unplug a screen, its windows move to the screen that's left; plug it back in and they go home.
 
 On a laptop with another screen connected, closing the lid turns the laptop's own screen off instead of sleeping.

@@ -964,8 +964,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   NVIDIA drivers from 610 on (620 too; until a series NVIDIA fixed it in, `fixed_in`). Only applied where that's the case: adds itself to the game's Steam launch options when Steam
   starts (`steam-start`),
   and builds the fixed shader from the game's own files
-- **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper: when the game
-  opens on the focused screen and that screen takes HDR (its EDID's HDR metadata, read as the Settings app does), it
+- **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper. A game opens on
+  the screen it was started from: the one last clicked on, or Super pressed on, in the 2 minutes before (Play in
+  Steam or Lutris, the dock, the Super menu; `user/windows.lua`'s `dots.note_input` writes it to
+  `$XDG_RUNTIME_DIR/agros-last-input`), else the focused one. That screen is passed to the game (`AGROS_GAME_SCREEN`),
+  and `user/apps.lua` moves the game's window there as it opens (onto that screen's shown workspace, before it goes
+  fullscreen), not to the screen the pointer went to while it loaded; a game started otherwise (Faugus, a shortcut)
+  goes to the screen last clicked within the minute before. When that screen takes HDR (its EDID's HDR metadata, read
+  as the Settings app does), it
   starts with Proton's Wayland driver and HDR (`PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 DXVK_HDR=1`; XWayland has
   no HDR); elsewhere as it is. A game whose launch options set either already is left alone (`PROTON_ENABLE_HDR=0`
   keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it

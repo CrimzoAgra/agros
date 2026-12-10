@@ -149,6 +149,7 @@ vm_keys(hl.get_active_window())  -- (VMware already focused when the config load
 -- it back as it closes to the last window, on whichever screen, the pointer left where it was: the next Super opened
 -- the launcher on the other screen. Not over a fullscreen window (a game keeps its screen)
 hl.bind("SUPER_L", function()
+    if dots.note_input then dots.note_input() end  -- (an app started from the Super menu: from that screen, windows.lua)
     local p, active = hl.get_cursor_pos(), hl.get_active_window()
     if not p or active and (active.fullscreen or 0) ~= 0 then return end
     for _, m in ipairs(hl.get_monitors() or {}) do

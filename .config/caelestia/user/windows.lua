@@ -221,8 +221,25 @@ hl.config({ general = { resize_on_border = true, extend_border_grab_area = 6 } }
 -- while handling the click, after this bind). Not right away: the active window isn't always the one under the pointer
 -- (just after Alt+Tab, with the pointer still on another window), and that one went to the front instead
 hl.bind("mouse:272", function()
+    dots.note_input()
     hl.timer(function() raise(hl.get_active_window()) end, { timeout = 1, type = "oneshot" })
 end, { non_consuming = true })
+
+-- The screen you last clicked on (or pressed Super on: keys.lua), as "<screen> <time>": a game opens on the screen it
+-- was started from (Play in Steam or Lutris, the dock, the Super menu), not the one the pointer has gone to while it
+-- loaded. In $XDG_RUNTIME_DIR/agros-last-input for game-hdr, which starts Steam's and Lutris's games: it passes the
+-- screen on to the game (AGROS_GAME_SCREEN) and decides HDR for that screen; apps.lua moves the game there
+dots.last_input = nil
+function dots.note_input()
+    local m = hl.get_monitor_at_cursor and hl.get_monitor_at_cursor()
+    if not (m and m.name) then return end
+    dots.last_input = { screen = m.name, at = os.time() }
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/agros-last-input", "w")
+    if f then
+        f:write(m.name, " ", dots.last_input.at, "\n")
+        f:close()
+    end
+end
 
 -- Windows' fade in (Hyprland hides the rest of a workspace behind a fullscreen window, and fades it back in when that
 -- one goes: the bare desktop showed first). Off while Alt+Tab leaves a fullscreen game, on again a moment later, as

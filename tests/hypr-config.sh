@@ -1110,6 +1110,33 @@ local function focused_on_fullscreen()
 end
 check("a game going fullscreen: focused", focused_on_fullscreen(), true)
 check("the same game fullscreen again: not focused again", focused_on_fullscreen(), false)
+-- A game opens on the screen it was started from: the one last clicked on (Play), not the one the pointer went to while
+-- it loaded; on its shown workspace there. Started on the screen it opens on, or a click minutes before: left where it is
+do
+    local two = { { name = "DP-1", id = 0, active_workspace = ws(1) }, { name = "HDMI-A-1", id = 1, active_workspace = ws(14) } }
+    local saved_screens, saved_focus, saved_time = SCREENS, FOCUS, os.time
+    SCREENS, FOCUS = two, 2
+    for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
+    FOCUS = 1
+    local function opened()
+        local g = { address = "0xplace", class = "steam_app_1", title = "G", floating = true, fullscreen = 0, pid = -1,
+                    tags = { "game*" }, workspace = ws(1), monitor = two[1], at = { x = 0, y = 0 }, size = { x = 800, y = 600 } }
+        WINDOWS, sent = { g }, {}
+        fire("window.open", g)
+        for _, d in ipairs(sent) do
+            if d[1] == "window.move" and (d[2] or {}).window == g then return d[2].workspace end
+        end
+        return "not moved"
+    end
+    check("a game started from the other screen: moved to it, its shown workspace", opened(), 14)
+    os.time = function() return saved_time() + 300 end
+    check("a click 5 minutes before the game opened: left where it opened", opened(), "not moved")
+    os.time = saved_time
+    FOCUS = 1
+    for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
+    check("a game started from the screen it opens on: not moved", opened(), "not moved")
+    SCREENS, FOCUS, WINDOWS, sent = saved_screens, saved_focus, {}, {}
+end
 WINDOWS = {}
 -- A pinned window (picture in picture) focused over a game: the game not minimised for it
 local pip = { address = "0xpip2", class = "mpv", workspace = ws(1), fullscreen = 0, floating = true, pinned = true, tags = {} }
