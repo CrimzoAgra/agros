@@ -1891,8 +1891,9 @@ brings each change; nothing to run by hand).
   rebuilds the boot entries when the screens changed (a rebuild that fails, `/boot` full: the options put back, tried
   again at the next boot)
 - **`agros-nvidia`**: loads the NVIDIA driver from the start of the boot (in the initramfs, which CachyOS's
-  `chwd` leaves it out of): about 2 s sooner, with the boot splash on it. Installed by `agros-welcome --system` when
-  there's an NVIDIA card (PCI vendor 10de, a display controller)
+  `chwd` leaves it out of): about 2 s sooner, with the boot splash on it. Installed by the installer when there's an
+  NVIDIA card (PCI vendor 10de, a display controller: agros-iso's greetd step), and by `agros-welcome --system` for a
+  card added later
 - **The boot images** after `agros-boot`, `agros-splash` or `agros-nvidia` is installed, updated or removed: made again
   once, after the transaction, by mkinitcpio's own pacman hook, which
   watches `usr/lib/initcpio/*`: `agros-boot` ships a file there (`plymouth-title-font`), `agros-nvidia` and
