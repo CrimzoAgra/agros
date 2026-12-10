@@ -1165,11 +1165,13 @@
         },
         {
           "title": "Lutris (applies the next time Lutris starts)",
-          "from": "lutris"
+          "from": "lutris",
+          "folded": true
         },
         {
           "title": "Shell (Caelestia)",
-          "from": "caelestia"
+          "from": "caelestia",
+          "folded": true
         }
       ]
     },

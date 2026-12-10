@@ -19,7 +19,8 @@ page.
   tray) and **Shortcuts** (every shortcut: click **+** next to one and press the new keys; one used twice shows in
   red; the fixed ones at the bottom can't be changed, but show so you don't pick their keys)
 - **System**: **Updates** (see [Updates](12-updates.md)), **Features** (low input lag in games, how games and their
-  launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one),
+  launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one: click
+  a list's heading to open it),
   **Services** (notifications, the weather place, clock and units), **Language & region**, **People** (the accounts on
   this PC: add or remove a person, make one an administrator), **Advanced** (every other option the shell has) and
   **About**

@@ -26,7 +26,7 @@ ColumnLayout {
     property list<string> skipKeys
     // (not the settings on another of AgrOS's pages: Advanced's, which lists Caelestia's options)
     property bool skipListed
-    // (a group with more rows than this starts closed, its header opening it; -1: none)
+    // (a group with more rows than this starts closed, its header opening it; -1: none but those "folded" in the schema)
     property int foldOver: -1
     // (a group's title as shown, by its title in the schema: "Each screen's own" for the wallpapers')
     property var retitle: ({})
@@ -52,6 +52,7 @@ ColumnLayout {
                 if (shown.length)
                     out.push({
                         title: g.title ?? "",
+                        folded: g.folded === true,
                         keys: shown.filter(s => !s.sub).map(s => s.key),
                         subs
                     });
@@ -111,7 +112,8 @@ ColumnLayout {
                         required property int index
                         readonly property var keys: root.groups.find(g => g.title === modelData)?.keys ?? []
                         readonly property var subs: root.groups.find(g => g.title === modelData)?.subs ?? []
-                        readonly property bool folds: root.foldOver >= 0 && keys.length > root.foldOver
+                        // (or the schema's "folded": the Features page's long lists of the overlays' changes)
+                        readonly property bool folds: root.groups.find(g => g.title === modelData)?.folded || root.foldOver >= 0 && keys.length > root.foldOver
                         property bool open: !folds
 
                         Layout.fillWidth: true
