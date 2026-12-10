@@ -226,12 +226,33 @@ EOF
     # Each one has to work, or the save stops and the last one on the drive stays: only the group's last tar counted, so
     # an unreadable file still said "Saved" over it. (tar's 1, a file that changed while read, still saved, isn't one)
     tar_ok() { tar "$@"; (($? <= 1)); }
+    # How much has gone in so far, on one line that updates each second: GBs into gpg said nothing for minutes. Only
+    # once gpg reads (past a few MB: before that, its passphrase prompt is up and the pipe full), then the total
+    saved_so_far() {
+        python3 -I -c '
+import sys, time
+src, dst, say = sys.stdin.buffer, sys.stdout.buffer, sys.stderr
+size = lambda n: f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB"
+n, last = 0, 0.0
+try:
+    while chunk := src.read(1 << 20):
+        dst.write(chunk)
+        n += len(chunk)
+        if n > 4e6 and time.monotonic() - last >= 1:
+            say.write(f"\r  {size(n)} so far…"); say.flush()
+            last = time.monotonic()
+    dst.flush()
+except BrokenPipeError:  # (gpg stopped: cancelled, its own error said)
+    sys.exit(1)
+say.write(f"\r  {size(n)} read in all\n")
+'
+    }
     if {
         { ((${#paths[@]} == 0)) || tar_ok -C "$HOME" "${skip[@]}" -cf - "${paths[@]}"; } &&
             { ((${#lw[@]} == 0)) || tar_ok -C "$prof" "${skip[@]}" --transform 's,^,librewolf/,' -cf - "${lw[@]}"; } &&
             { ((${#games[@]} == 0)) || tar_ok -C "$HOME" -cf - "${games[@]}"; } &&
             tar_ok -C "$staged" -cf - "${onstage[@]}"
-    } | personal_gpg --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+    } | saved_so_far | personal_gpg --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
         -o "$drive/$PERSONAL_FILE.new"; then
         mv "$drive/$PERSONAL_FILE.new" "$drive/$PERSONAL_FILE"
         sync
