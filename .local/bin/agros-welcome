@@ -13,10 +13,13 @@ st=${XDG_STATE_HOME:-$HOME/.local/state}/agros
 # The shared helpers and AgrOS's other programs beside this, not links agros-links may not have added yet
 helpers=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")") qs_running=$helpers/qs-running
 
-# Claude Code's plugins, as "GitHub repo of its marketplace|plugin@marketplace"
+# Claude Code's plugins, as "GitHub repo of its marketplace#commit|plugin@marketplace". Pinned to a commit, as _dots=
+# pins Caelestia (a marketplace's head is whatever its owner pushed last, put in every new account): the pin moved by
+# hand, once the new commit is read. (agent-skills' plugin entry names its own repo with no commit: its plugin still
+# comes from that repo's head)
 CLAUDE_PLUGINS=(
-    "DietrichGebert/ponytail|ponytail@ponytail"              # minimal code: justifies each line first (needs node)
-    "addyosmani/agent-skills|agent-skills@addy-agent-skills" # Addy Osmani's engineering skills
+    "DietrichGebert/ponytail#5ddd8bd725208d5dfdc83d716c796c63b61108d3|ponytail@ponytail"              # minimal code (needs node)
+    "addyosmani/agent-skills#57d90c8b288b6d87787e6451f24af6e095ef4488|agent-skills@addy-agent-skills" # Addy Osmani's skills
 )
 # Apps for hardware, only when a device of that USB vendor is plugged in (or paired over Bluetooth), as
 # "name|packages|vendor ids". OpenTabletDriver turns off the kernel's own pen drivers (a convertible's pen stopped
