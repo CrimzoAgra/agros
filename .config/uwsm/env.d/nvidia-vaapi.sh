@@ -14,6 +14,13 @@ if [ -e /usr/lib/dri/nvidia_drv_video.so ]; then
         export LIBVA_DRIVER_NAME=nvidia
         export NVD_BACKEND=direct
         export MOZ_DISABLE_RDD_SANDBOX=1
+        # No AV1 in LibreWolf (librewolf.overrides.cfg reads this) on a card that can't decode it: before Ampere (Turing,
+        # e.g. an RTX 2060, and older: PCI device ids below 0x2200), where YouTube's AV1 played on the CPU
+        _dev=$(cat "/sys/bus/pci/devices/$("$_nv" --id 2>/dev/null)/device" 2>/dev/null)
+        case $_dev in
+            0x[0-9a-fA-F]*) if [ $((_dev)) -lt $((0x2200)) ]; then export AGROS_NO_AV1=1; fi ;;
+        esac
+        unset _dev
     fi
     unset _nv
 fi
