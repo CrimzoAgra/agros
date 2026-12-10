@@ -323,7 +323,8 @@ Windows, Sound & network), each with a button to its whole page.
     HDR (tagged `hdr`) is shown on one; hdr-pattern's `hide` gives it back after a calibration.
   - a `get` / `set` shell command (the window mode, the wallpaper and colour scheme through the `caelestia` command,
     the keyboard layout through `localectl`); `options_cmd` lists a choice's options from a command (fonts, schemes,
-    wallpapers, the screens)
+    wallpapers, the screens); `only_if`, a shell command: the setting is there only while it exits 0 (hibernation's
+    switch, `agros-hibernate battery`: only on a PC with a battery)
 - Pages:
   - **Windows**: floating or tiling, focus on click or hover, cascading, title bars
   - **Mouse and keyboard**: mouse DPI (the mouse's own, through Solaar: `.local/bin/mouse-dpi`, also at login; Solaar
@@ -410,7 +411,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     swipes up and down open none (`user/workspaces.lua`)
   - Caelestia's own Alt+Tab (window cycling), Print (full screenshot), float and maximise keys off, as `user/` binds
     those keys
-  - Sleep (Super+Shift+L) suspends when the PC can't hibernate (CachyOS's default zram-only swap), not nothing
+  - Sleep (Super+Shift+L) suspends when the PC can't hibernate (CachyOS's default zram-only swap), not nothing;
+    with `agros-hibernate` on (below) it suspends, then hibernates
   - Super+W opens LibreWolf (Caelestia's is Firefox, which AgrOS leaves out); the Bibata pointer (Caelestia's
     sweet-cursors isn't installed)
   - In a VMware VM (`vmwgfx` loaded, as the login screen and the shim's drop-in tell it) without `agros-vmware`'s
@@ -586,7 +588,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     pop-up when the shell starts or the sound device changes; a critical battery, and the session menu's Hibernate
     (unless `shell.json`'s `session.commands.hibernate` sets another command), hibernate where the system can and
     suspend where it can't (`systemctl hibernate || systemctl suspend`): an AgrOS install has no swap to hibernate into
-    (zram only), where Caelestia's call did nothing and the laptop died; no warnings about a missing account picture
+    (zram only) until `agros-hibernate` is on, where Caelestia's call did nothing and the laptop died; no warnings about a missing account picture
     (`~/.face`). The power menu top to bottom Log out, Sleep, (its picture,) Restart, Shut down, Shut down in its own
     colour and the others alike (the focused one took it: Log out, focused as it opens, read as coloured; the focus
     shows as a rounder shape), and on Restart and Shut down a download mark while an update the boot downloaded waits to
@@ -1713,6 +1715,54 @@ brings each change; nothing to run by hand).
   are underway (N%)", pacman's packages, of those its dry run counts, the first 85, its hooks the rest, 100 once
   done), and the
   shutdown splash is Plymouth's own (`plymouth-poweroff`/`-reboot`)
+- **`.local/bin/agros-secureboot`** (an administrator's, opt-in; `tests/agros-secureboot.sh`): Secure Boot on, for a PC
+  that also runs Windows games whose anti-cheat wants it, as CachyOS's guide (Secure Boot setup, GRUB) does it. It
+  checks everything first and refuses, with nothing changed, where something's off: not an administrator (`sudo` asked
+  for an administrator's account), legacy BIOS or 32-bit UEFI, no GRUB (`boot-loader`), a snapshot booted from the
+  menu, GRUB's program on the EFI partition not one (`EFI/<name>/grubx64.efi`), Secure Boot already on with keys it
+  didn't make, Setup Mode off (read from the firmware's `SetupMode` variable; how to enter it is said: the firmware's
+  settings, `systemctl reboot --firmware-setup`, Custom mode and its keys cleared, ASUS/MSI/Gigabyte notes). sbctl is
+  installed only after a yes (`pacman -S --needed sbctl`; no dependency of a package), and nothing changes before a
+  second yes, which warns about BitLocker's recovery key (Windows asks once when the keys change) and snapshots from
+  before (their kernels unsigned). Then: GRUB installed again in its own folder, `--modules="tpm"
+  --disable-shim-lock` (no shim); sbctl's keys made (`create-keys`, unless `status --json` says they're there); GRUB
+  and every `/boot/vmlinuz-*` signed with `sign -s` (kept in sbctl's list: its pacman hook, `sign-all` after each
+  transaction, and its mkinitcpio post hook, for a new kernel, keep them signed at updates), not CachyOS's `-eac`
+  kernel (CachyOS signs it; signing it again breaks Easy Anti-Cheat); the firmware's fallback `EFI/BOOT/BOOTX64.EFI`
+  replaced by the new GRUB and signed only where it was the same file as the old GRUB (kept as `.agros-orig`), any
+  other left alone; fwupd's EFI program signed beside it (`-o ...signed`). The keys go in last, always with
+  Microsoft's (`enroll-keys -m`: without them Windows and the graphics card's own firmware wouldn't start): a step
+  that fails stops before it, so Secure Boot is still off and AgrOS starts as before. `/var/lib/agros/secureboot`
+  notes it was done; run again with Secure Boot on, it only signs anything unsigned. Undo, said at every stop: Secure
+  Boot off in the firmware (its "restore factory keys" puts the firmware's own back). `--status`: Secure Boot,
+  Setup Mode, the note, sbctl, kernel lockdown, and as root sbctl's own status and `verify`. The boots after an update
+  (`boot-trial`, `01_agros-trial`), a rollback (the snapshot's own `/boot`) and snapshots from the menu (grub-btrfs,
+  the snapshot's `/boot` too) boot the same files sbctl signs in place, so a snapshot taken after it holds signed
+  kernels; one from before doesn't, and boots only with Secure Boot off. A kernel locked down (`lockdown=`, or a
+  kernel that locks itself down under Secure Boot) can't hibernate: `--status` shows the lockdown, and
+  `agros-hibernate` refuses there
+- **`.local/bin/agros-hibernate`** (an administrator's, opt-in; Settings' switch under Lock and session > Idle and
+  sleep, shown only with a battery: `only_if`; `tests/agros-hibernate.sh`): hibernation on a laptop, which CachyOS's
+  zram-only swap can't do (the sleep's `suspend-then-hibernate` and a critical battery's hibernate fell back to
+  suspend, and a laptop asleep in a bag ran flat). `enable`: a Btrfs subvolume `@swap` at the filesystem's top (beside
+  `@`, not in it: Snapper's root snapshots never include it, Btrfs can't snapshot a subvolume holding an active swap
+  file, and `boot-rollback` swaps `@` alone), marked AgrOS's (`.agros-hibernate`), mounted at `/swap` by its own fstab
+  line; a swap file the size of the memory (`btrfs filesystem mkswapfile`), in fstab and in use with a priority below
+  zram's (10, or one under zram's where that's lower: zram stays the swap used first, and systemd's hibernation skips
+  zram); `resume=UUID=<root fs> resume_offset=<btrfs inspect-internal map-swapfile -r>` in
+  `/etc/default/grub.d/90-agros-hibernate.cfg` (CachyOS's `grub-mkconfig` reads that folder after `/etc/default/grub`:
+  added to `GRUB_CMDLINE_LINUX`, so `boot-video-mode`'s line stays its own) and GRUB's menu made again; a systemd boot
+  image (CachyOS's) resumes by itself, a busybox one gets the `resume` hook before `filesystems` from
+  `/etc/mkinitcpio.conf.d/92-agros-hibernate.conf` (the images made again only then). Refused, nothing changed: not
+  an administrator, no battery (a mouse's, `scope` Device, doesn't count), not Btrfs, a snapshot booted, no GRUB, a
+  kernel locked down or without `disk` in `/sys/power/state`, a swap of the PC's own (a partition: it already
+  hibernates), a `@swap` with files not AgrOS's, less free space than the file and 5 GiB. A step that fails undoes
+  the ones before. `disable` takes it all out (the swap file out of use first: if `swapoff` can't, nothing else is
+  touched), `status` says what's set (exit 0: on). A rollback to a system from before it leaves `@swap` (outside the
+  root) but not its fstab lines or drop-in: hibernation off, `enable` reuses the subvolume and `disable` deletes it.
+  Snapshots booted from the menu get no `resume=` (grub-btrfs reads `/etc/default/grub` alone), but systemd's
+  `HibernateLocation` EFI variable still resumes an image there into the system it came from. `boot-trial`'s counted
+  entries carry this boot's options, `resume=` too
 - **`agros-boot`** also: the shutdown and restart splash upright on a rotated screen. Plymouth turns a screen only by
   the panel orientation the kernel gives it, and NVIDIA's driver gives none, so it drew a portrait screen's splash on
   its side. `monitors.lua` notes each screen's size and turn (`~/.local/state/agros/screens`); at shutdown
