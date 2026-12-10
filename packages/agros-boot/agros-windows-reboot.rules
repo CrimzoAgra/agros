@@ -1,0 +1,7 @@
+// agros-boot: a user at the machine (a local, active session) may start agros-windows-reboot.service, which sets the
+// next boot to Windows for the power menu's "Restart into Windows" (Esc in the boot menu does the same, by hand)
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("unit") == "agros-windows-reboot.service" &&
+        action.lookup("verb") == "start" && subject.local && subject.active)
+        return polkit.Result.YES;
+});

@@ -11,7 +11,8 @@ to right:
   unpin it or force-quit it
 - **The tray**: click the arrow to open it
 - **The clock**, then **status icons** (sound, network, Bluetooth, battery) that open their panels on hover
-- **The power button**: log out, shut down, sleep and restart (**Super+L** locks the screen)
+- **The power button**: log out, shut down, sleep and restart, and restart into Windows if it's on this computer
+  (**Super+L** locks the screen)
 
 Right-click an empty part of the bar for the Task Manager and the floating/tiling switch.
 

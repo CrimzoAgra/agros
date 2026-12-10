@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Sets the next boot, that one only, to Windows: the power menu's "Restart into Windows" starts it (as root, through
+# agros-windows-reboot.service, which polkit lets a user at the machine start), then restarts as Restart does. The
+# firmware's Windows Boot Manager as the next boot (efibootmgr --bootnext): GRUB can't write its environment on Btrfs,
+# where /boot/grub is, so grub-reboot's choice was never cleared there, and every boot after went to Windows. Without
+# one (Windows in BIOS mode, or no UEFI), GRUB's own entry once (grub-reboot), only where /boot/grub isn't on Btrfs.
+# Neither, or no Windows in the boot menu (boot-menu's note, /var/lib/agros/windows-entry): exit 1, nothing set.
+#   windows-reboot   (no options)
+# (AGROS_ROOT: another root, the tests' throwaway one)
+set -uo pipefail
+r=${AGROS_ROOT:-}
+[[ $# -eq 0 ]] || { echo "windows-reboot: no options (it sets the next boot to Windows)" >&2; exit 2; }
+note=$r/var/lib/agros/windows-entry
+[[ -s $note ]] || { echo "No Windows in the boot menu (boot-menu found none)"; exit 1; }
+title=$(<"$note")
+if [[ -d $r/sys/firmware/efi ]] && command -v efibootmgr >/dev/null; then
+    # (the first active one: "Boot0002* Windows Boot Manager	HD(...)")
+    num=$(sed -n '/^Boot[0-9A-Fa-f]\{4\}\* Windows Boot Manager/{s/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p;q}' <<<"$(efibootmgr 2>/dev/null)")
+    if [[ -n $num ]]; then
+        efibootmgr -q -n "$num" && { echo "Next boot: Windows Boot Manager (Boot$num)"; exit 0; }
+        echo "!! The firmware refused Windows as the next boot"
+        exit 1
+    fi
+fi
+if [[ $(findmnt -no FSTYPE -T "$r/boot/grub" 2>/dev/null) == btrfs ]]; then
+    echo "!! No Windows Boot Manager in the firmware, and GRUB can't keep a one-time choice on Btrfs: pick Windows in the boot menu (Esc)"
+    exit 1
+fi
+grub-reboot "$title" && { echo "Next boot: $title (GRUB)"; exit 0; }
+echo "!! GRUB's next boot couldn't be set"
+exit 1

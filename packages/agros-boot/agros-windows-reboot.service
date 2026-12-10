@@ -1,0 +1,8 @@
+# agros-boot: the next boot, that one only, to Windows (windows-reboot), for the power menu's "Restart into Windows",
+# which starts this (polkit: 50-agros-windows-reboot.rules lets a user at the machine) and then restarts
+[Unit]
+Description=Boot Windows next time
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/agros/windows-reboot

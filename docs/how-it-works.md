@@ -1696,7 +1696,14 @@ brings each change; nothing to run by hand).
   once (`/var/lib/agros/rtc-local`): in UTC each system moved the other's clock by the time zone
 - **`agros-boot`**: hidden boot menu (GRUB only): straight into the system, Esc in the first second shows
   the menu (Windows and snapshots listed; its entries named AgrOS, `GRUB_DISTRIBUTOR=AgrOS`, and the snapshots' submenu
-  "AgrOS snapshots", grub-btrfs's `GRUB_BTRFS_SUBMENUNAME`, on a CachyOS that AgrOS was added to too). No motherboard wait before the boot loader (`efibootmgr -t 0`; F11 still
+  "AgrOS snapshots", grub-btrfs's `GRUB_BTRFS_SUBMENUNAME`, on a CachyOS that AgrOS was added to too). Windows in the
+  menu (os-prober's entry, `--class windows`): its title noted in `/var/lib/agros/windows-entry` (readable by all; the
+  menu is root's), and the power menu shows **Restart into Windows** under Restart (`windows_restart` in the overlay):
+  `agros-windows-reboot.service` (polkit's `50-agros-windows-reboot.rules` lets a local, active user start it) runs
+  `windows-reboot`, which sets the next boot only, then the button restarts. The firmware's Windows Boot Manager as
+  `BootNext` (`efibootmgr -n`), not `grub-reboot`: GRUB can't write its environment on Btrfs, so a one-time choice was
+  never cleared and every boot after went to Windows; `grub-reboot` only without one and off Btrfs (BIOS), else refused
+  and said. No motherboard wait before the boot loader (`efibootmgr -t 0`; F11 still
   opens its boot menu). An update that changes `boot-menu` applies its settings again, over any of yours (one that
   doesn't change it leaves them): `boot-menu` notes each run in `/var/lib/agros/boot-menu.sum` (its checksum; empty when
   it failed, so the next update runs it again). With the boot loader not set up yet (the installer's package step: no

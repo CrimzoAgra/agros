@@ -102,15 +102,16 @@ printf '%s\n' 'GRUB_TIMEOUT_STYLE=menu' 'GRUB_TIMEOUT=5' "GRUB_CMDLINE_LINUX_DEF
 printf '%s\n' 'GRUB_TIMEOUT_STYLE=hidden' 'GRUB_TIMEOUT=1' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash video=HDMI-A-1:1920x1080@60 quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=false'" \
     'GRUB_DISABLE_OS_PROBER=false' 'GRUB_THEME=/usr/share/grub/themes/agros/theme.txt' 'GRUB_DISTRIBUTOR=AgrOS' 'GRUB_DEFAULT=0' >"$r/etc/default/grub"
 mkdir -p "$r/var/lib/agros" && echo 5 >"$r/var/lib/agros/efi-timeout"
-# (the snapshots' submenu named AgrOS's in grub-btrfs's config)
+# (the snapshots' submenu named AgrOS's in grub-btrfs's config, and Windows noted for the power menu)
 mkdir -p "$r/etc/default/grub-btrfs" && echo '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"' >"$r/etc/default/grub-btrfs/config.agros-orig"
-echo 'GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"' >"$r/etc/default/grub-btrfs/config"
+echo 'GRUB_BTRFS_SUBMENUNAME="AgrOS snapshots"' >"$r/etc/default/grub-btrfs/config"; echo Windows >"$r/var/lib/agros/windows-entry"
 rm -f "$t/calls"; pac pre_remove >/dev/null
 want=$(printf '%s\n' 'GRUB_TIMEOUT_STYLE=menu' 'GRUB_TIMEOUT=5' "GRUB_CMDLINE_LINUX_DEFAULT='nowatchdog splash'" '#GRUB_DISABLE_OS_PROBER=false' \
     'GRUB_THEME="/usr/share/grub/themes/cachyos/theme.txt"' 'GRUB_DISTRIBUTOR="CachyOS"' '#GRUB_DEFAULT=0')
 [[ $(cat "$r/etc/default/grub") == "$want" ]] || fail "GRUB's settings not put back: $(cat "$r/etc/default/grub")"
 [[ $(cat "$r/etc/default/grub-btrfs/config") == '#GRUB_BTRFS_SUBMENUNAME="Arch Linux snapshots"' && ! -e $r/etc/default/grub-btrfs/config.agros-orig ]] ||
     fail "the snapshots' submenu name not put back: $(cat "$r/etc/default/grub-btrfs/config")"
+[[ ! -e $r/var/lib/agros/windows-entry ]] || fail "removal left the note of Windows (the power menu's button with it)"
 rm -r "$r/etc/default/grub-btrfs"
 [[ ! -e $r/etc/default/grub.agros-orig && ! -e $stamp && ! -e $r/var/lib/agros/efi-timeout ]] || fail "removal left its notes"
 [[ $(calls | grep -c grub-mkconfig) == 1 ]] && grep -qx 'efibootmgr -q -t 5' <<<"$(calls)" || fail "removal's calls: $(calls)"
