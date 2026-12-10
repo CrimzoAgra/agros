@@ -6,6 +6,10 @@ Run `agros-check` in a terminal. It checks the desktop's settings, AgrOS's chang
 be running is, and tells you what's wrong. It also runs by itself 30 seconds after you log in, and only sends a
 notification when it finds something.
 
+It also warns when the disk is almost full (less than 10 GB and less than a tenth of it free), saying what takes room
+that it knows of: the system's snapshots and Steam's games. **Disk Usage Analyzer** in the app menu shows the rest.
+An update needs room to install.
+
 ## The bar or widgets look wrong
 
 Press **Ctrl+Super+Alt+R** to restart the shell.
