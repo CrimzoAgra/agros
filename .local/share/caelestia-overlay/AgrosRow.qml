@@ -109,6 +109,16 @@ ConnectedRect {
                     wrapMode: Text.Wrap
                 }
 
+                // (AgrOS's note on one of Caelestia's options, the schema's caelestia-managed: where AgrOS relies on it)
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.setting?.note ?? ""
+                    color: Colours.palette.m3outline
+                    font: Tokens.font.label.small
+                    wrapMode: Text.Wrap
+                }
+
                 // (a shortcut another action has too)
                 StyledText {
                     readonly property var others: {

@@ -1343,7 +1343,7 @@
   "caelestia-managed": {
     "caelestia-shell.launcher.favouriteApps": {
       "readonly": true,
-      "note": "Pinned from the Super menu (its > Pin to Super menu)."
+      "note": "Set with the heart on an app in the app menu, or its Pin action (type > in the app menu)."
     },
     "caelestia-shell.launcher.actions": {
       "note": "AgrOS adds Update apps and the two Pin actions here: keep them in the list."
@@ -1355,7 +1355,7 @@
       "note": "AgrOS's logo (agros-logo)."
     },
     "caelestia-shell.services.weatherLocation": {
-      "note": "Also set by the place picker in Caelestia's own Settings app (its Language & region page, not this app), and the time zone can follow it."
+      "note": "Also set by the place picker on Language & region, where the time zone can follow it."
     },
     "caelestia-shell.general.idle.timeouts": {
       "note": "AgrOS's: screen off after 10 minutes, sleep after 30 (5 and 15 on battery)."

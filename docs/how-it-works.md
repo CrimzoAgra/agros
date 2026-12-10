@@ -304,7 +304,8 @@ Windows, Sound & network), each with a button to its whole page.
     removes drops out of the page that named it. Back to the
     default is AgrOS's own value where `/etc/skel/.config/caelestia/shell.json` has one, else the option is left out of
     your file (so Caelestia's default, and an update's new one, apply). A few options AgrOS relies on carry a note
-    (`caelestia-managed` in the schema), the Super menu's pins can only be changed from the Super menu
+    (`caelestia-managed` in the schema), shown under the row's description; the app menu's pins can only be changed
+    from the app menu
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
