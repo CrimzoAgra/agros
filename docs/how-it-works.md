@@ -32,7 +32,11 @@ Laptop settings and lighting are in a separate repo: **legion-control-linux**.
    extensions and Claude Code's plugins. One notification of its own says so as it goes: "Setting up your apps…" (low
    urgency) as it starts, replaced (`notify-send -r`, only while the same notification server is up: Caelestia numbers
    its notifications from 1 again when it restarts) by "AgrOS is ready", or by what didn't finish; nothing at a later
-   login that only makes the offer again.
+   login that only makes the offer again. LibreWolf's step comes first (opened in the first minutes, its settings
+   waited for the next login); offline (`nmcli networking connectivity check`, as the installer's), the downloads wait
+   for the internet, said in that notification, checked every 5 s for up to 10 minutes and going on the moment it's
+   back; LibreWolf open, its step runs again once it's closed (up to 15 minutes). Still offline or open after that: at
+   the next login.
 3. **The one thing you run:** its notification offers *Restore accounts*. Plug in your pen drive and click it, or
    run `agros-personal` ([Your accounts](#your-accounts)). The offer comes back at each login until it's answered
    (`~/.local/state/agros/offered`); an account set up before it did (its `done` there, without the `offer-sent` mark

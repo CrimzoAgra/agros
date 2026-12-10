@@ -15,8 +15,9 @@ for c in flatpak-bundle-update lutris-library caelestia-overlay caelestia-restar
     printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/$c"
 done
 # (the button picked: $t/pick; the buttons offered: $t/actions; sudo's answer: $t/sudo-rc; the terminal runs its
-# command, its output kept, then "end"; the setup's own notifications, with no buttons, let through)
+# command, its output kept, then "end"; the setup's own notifications, with no buttons, let through; online)
 printf '#!/bin/sh\ncase "$*" in *" -A "*) ;; *) exit 0 ;; esac\nfor a; do case $a in *=*) echo "$a" ;; esac; done >"%s/actions"\ncat "%s/pick"\n' "$t" "$t" >"$sb/notify-send"
+printf '#!/bin/sh\necho full\n' >"$sb/nmcli"
 printf '#!/bin/sh\nexit "$(cat "%s/sudo-rc")"\n' "$t" >"$sb/sudo"
 printf '#!/bin/sh\nshift 2\n"$@" >>"%s/term" 2>&1 </dev/null\necho end >>"%s/term"\n' "$t" "$t" >"$sb/foot"
 chmod +x "$sb"/* "$h"/.local/bin/*
