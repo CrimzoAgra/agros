@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Settings' Features page: no switch that takes Settings' own working away (its AgrOS pages, this page among them, or
-# its opening at a page), one an older Settings saved off still on
+# its opening at a page), one an older Settings saved off still on; the overlays' long lists of changes start folded
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -21,4 +21,14 @@ print(*sorted(g["turned_off"]()))
 P
 )
 [[ $off == dock ]] || fail "turned off by an older Settings' choice: $off (only the dock's should be)"
+# The Features page's groups of the overlays' changes (~75 Caelestia's, Lutris's) folded, as Advanced's are
+python3 -I - "$here/.local/share/dots-settings/schema.json" <<'P' || fail "the Features page's change lists aren't folded"
+import json, sys
+page = next(p for p in json.load(open(sys.argv[1], encoding="utf-8"))["pages"] if p["id"] == "features")
+froms = {g["from"]: g.get("folded") for g in page["groups"] if "from" in g}
+assert froms == {"lutris": True, "caelestia": True}, froms
+P
+grep -q 'folded: g.folded === true' "$here/.local/share/caelestia-overlay/AgrosSections.qml" &&
+    grep -q 'property bool folds: root.groups.find(g => g.title === modelData)?.folded ||' \
+        "$here/.local/share/caelestia-overlay/AgrosSections.qml" || fail "AgrosSections.qml ignores a group's \"folded\""
 echo "ok settings-features"
