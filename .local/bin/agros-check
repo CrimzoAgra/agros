@@ -270,7 +270,7 @@ if ((${#notes[@]})); then
     seen="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-check-hypr-notified"
     # (only with an update of it to say: another note alone sent this too, for a version said before)
     if [[ ${1:-} == --notify && -n $hypr_new && $(cat "$seen" 2>/dev/null) != "$hypr_new" ]]; then
-        "$helpers/notify-when-up" -u low -a Dotfiles -i preferences-desktop "Caelestia's Hyprland config has an update" \
+        "$helpers/notify-when-up" -u low -a AgrOS -i preferences-desktop "Caelestia's Hyprland config has an update" \
             "Run caelestia-hypr-refresh: those files only (no system update); one you've edited is kept, its new version beside it as .new" &&
             { mkdir -p "${seen%/*}"; echo "$hypr_new" >"$seen"; }
     fi

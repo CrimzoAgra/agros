@@ -2,7 +2,7 @@
 # What Settings says: AgrOS's notes on Caelestia's options shown under their rows (the manual says they are), and none
 # pointing at a separate Caelestia Settings app (there's one Settings); Caelestia's workspace group shortcuts named by
 # what they do on AgrOS (screen N with two or more screens); one name per thing: the app menu, the power menu, quick
-# settings, in Settings' labels and the Features page's switches
+# settings, in Settings' labels and the Features page's switches; AgrOS's own notifications sent as AgrOS
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -58,4 +58,6 @@ old = re.compile(r"super menu|session menu|utilities panel|\blauncher\b(?! entr)
 bad = [t for t in texts if old.search(t) and "store launcher" not in t.lower()]
 assert not bad, bad
 P
+bad=$(grep -nE -- '-a (Dotfiles|Hyprland|Hyprbars|Caelestia)\b' "$here"/.local/bin/* || true)
+[[ -z $bad ]] || fail "AgrOS's notifications not sent as AgrOS: $bad"
 echo "ok settings-wording"
