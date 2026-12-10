@@ -38,8 +38,8 @@ window asks whether they're an administrator (who can install updates and apps a
 password. The same page makes someone an administrator or not, and removes an account (with its files: you type
 their name to confirm).
 
-The login screen then lists both accounts: click the person button next to the session's to pick one. The new
-account's first login runs AgrOS Welcome for it, as yours did. Updates are the whole computer's: they happen at boot
-and shutdown whoever logs in, and only administrators are offered **Update now**, Settings → Updates' **Update all**
-and the hardware apps. When an automatic update goes wrong, the warning after login tells another account to ask an
-administrator to run Updates.
+The login screen then lists both accounts, by their full names: click the person button next to the session's to pick
+one. The new account's first login runs AgrOS Welcome for it, as yours did. Updates are the whole computer's: they
+happen at boot and shutdown whoever logs in, and only administrators are offered **Update now**, Settings → Updates'
+**Update all** and the hardware apps. When an automatic update goes wrong, the warning after login tells another account
+to ask an administrator to run Updates.

@@ -26,6 +26,22 @@ ShellRoot {
     // opens their list (in the system's account order; the wallpaper and colours stay the last one's)
     property var users: []
     property string chosenUser
+    // Their full names (the account's GECOS name, its first field), by login name: shown in place of the login name
+    // where there's one (the login name still the one logged in with)
+    property var fullNames: ({})
+
+    function shownName(login: string): string {
+        return fullNames[login] || login;
+    }
+
+    // accounts: getent passwd's lines → the people who can log in (uid 1000 and up, a login shell), as [{ login, name }]
+    // (name: the full name, "" when the account has none). (tests/greeter-users.sh runs this function)
+    function accounts(text: string): var {
+        return text.split("\n").map(l => l.split(":")).filter(f => {
+            const uid = parseInt(f[2]);
+            return f.length >= 7 && uid >= 1000 && uid < 60000 && !/(nologin|false)$/.test(f[6]);
+        }).map(f => ({ login: f[0], name: f[4].split(",")[0].trim() }));
+    }
 
     function chooseUser(name: string): void {
         if (busy || name === user || !users.includes(name))
@@ -127,10 +143,13 @@ ShellRoot {
         running: true
         command: ["getent", "passwd"]
         stdout: StdioCollector {
-            onStreamFinished: root.users = text.split("\n").map(l => l.split(":")).filter(f => {
-                const uid = parseInt(f[2]);
-                return f.length >= 7 && uid >= 1000 && uid < 60000 && !/(nologin|false)$/.test(f[6]);
-            }).map(f => f[0])
+            onStreamFinished: {
+                const list = root.accounts(text);
+                const names = {};
+                list.forEach(a => names[a.login] = a.name);
+                root.fullNames = names;
+                root.users = list.map(a => a.login);
+            }
         }
     }
 
@@ -215,6 +234,23 @@ ShellRoot {
         };
         return words[code] ?? message;
     }
+    // sessionList: the sessions' lines (name, command, desktop, a tab between) as [{ name, exec, desktop }], the ones
+    // that work only: started by uwsm, and another desktop's own (one no uwsm session starts). Plain Hyprland exits
+    // straight away, back to this screen: left out, its uwsm twin named "AgrOS" and first. None with no command (it
+    // would launch nothing). (tests/greeter-sessions.sh runs this function)
+    function sessionList(text: string): var {
+        const all = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
+            const [name, exec, desktop] = l.split("\t");
+            return { name, exec, desktop: desktop || name.split(" ")[0] };
+        }).filter(x => x.exec.trim());
+        const uwsm = x => x.exec.trim().startsWith("uwsm ");
+        const byUwsm = all.filter(uwsm).map(x => x.desktop);
+        const list = all.filter(x => uwsm(x) || !byUwsm.includes(x.desktop)).map(x => uwsm(x) && x.desktop === "Hyprland" ? { name: "AgrOS", exec: x.exec, desktop: x.desktop } : x);
+        const rank = x => x.name === "AgrOS" ? 0 : uwsm(x) ? 1 : 2;
+        list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+        return list;
+    }
+
 
     // Entrance, macOS-like: the password pill comes down onto the screen from in front of it (bigger and out of focus,
     // as if close to you, shrinking and sharpening into place, slowing gradually), then the rest in turn from the centre
@@ -234,23 +270,6 @@ ShellRoot {
     }
 
     // Out of focus while close to you, sharpening as it comes down
-    // sessionList: the sessions' lines (name, command, desktop, a tab between) as [{ name, exec, desktop }], the ones
-    // that work only: started by uwsm, and another desktop's own (one no uwsm session starts). Plain Hyprland exits
-    // straight away, back to this screen: left out, its uwsm twin named "AgrOS" and first. None with no command (it
-    // would launch nothing). (tests/greeter-sessions.sh runs this function)
-    function sessionList(text: string): var {
-        const all = text.trim().split("\n").filter(l => l.includes("\t")).map(l => {
-            const [name, exec, desktop] = l.split("\t");
-            return { name, exec, desktop: desktop || name.split(" ")[0] };
-        }).filter(x => x.exec.trim());
-        const uwsm = x => x.exec.trim().startsWith("uwsm ");
-        const byUwsm = all.filter(uwsm).map(x => x.desktop);
-        const list = all.filter(x => uwsm(x) || !byUwsm.includes(x.desktop)).map(x => uwsm(x) && x.desktop === "Hyprland" ? { name: "AgrOS", exec: x.exec, desktop: x.desktop } : x);
-        const rank = x => x.name === "AgrOS" ? 0 : uwsm(x) ? 1 : 2;
-        list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-        return list;
-    }
-
     function fallBlur(n: int): real {
         return Math.pow(1 - introT(n), 3);
     }
@@ -528,7 +547,7 @@ ShellRoot {
                 Text {
                     renderType: Text.NativeRendering
                     Layout.alignment: Qt.AlignHCenter
-                    text: root.user
+                    text: root.shownName(root.user)
                     opacity: root.fallOpacity(1)
                     scale: root.fallScale(1)
                     layer.enabled: root.introT(1) < 1
@@ -748,7 +767,7 @@ ShellRoot {
                 // (one account left but the last one to log in deleted or renamed: its list, to pick the one left)
                 visible: root.users.length > 1 || root.users.length > 0 && !root.users.includes(root.user)
                 icon: "person"
-                label: root.user
+                label: root.shownName(root.user)
                 trailing: "unfold_more"
                 onClicked: picker.toggle("user", userPill)
             }
@@ -783,7 +802,7 @@ ShellRoot {
             property string kind // "session", "user", or "" when closed
             property Item pill
             property int highlighted
-            readonly property var items: kind === "session" ? root.sessions.map(s => s.name) : kind === "user" ? root.users : []
+            readonly property var items: kind === "session" ? root.sessions.map(s => s.name) : kind === "user" ? root.users.map(u => root.shownName(u)) : []
             readonly property int current: kind === "session" ? root.sessionIdx : root.users.indexOf(root.user)
 
             function toggle(k: string, p: Item): void {
@@ -806,7 +825,7 @@ ShellRoot {
                 if (kind === "session")
                     root.sessionIdx = i;
                 else if (kind === "user")
-                    root.chooseUser(items[i]);
+                    root.chooseUser(root.users[i]); // (the login name: the list shows full names)
                 close();
             }
 
