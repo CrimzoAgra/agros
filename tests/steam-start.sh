@@ -38,7 +38,7 @@ pg="pgrep -u $(id -u) -x steam"
     fail "Steam closed, opened with its window: $(run --window steam://store)"
 stub pgrep "exit 0" "$t/bin"
 [[ $(run steam://rungameid/42) == "$pg"$'\nsteam -silent steam://rungameid/42' ]] || fail "Steam running: $(run steam://rungameid/42)"
-[[ $(run --window) == "$pg"$'\nsteam' ]] || fail "Steam running, its window: $(run --window)"
+[[ $(run --window) == "$pg"$'\nsteam ' ]] || fail "Steam running, its window: $(run --window)"
 
 # Steam's launcher entry: its main one and every action through steam-start --window, Steam's own id and icon, hidden
 # without the system's Steam (Flathub's has its own entry)
