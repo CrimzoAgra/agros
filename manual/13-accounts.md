@@ -5,13 +5,13 @@ app again, carry your logins on a pen drive.
 
 ## Saving them (before reinstalling)
 
-Plug in a USB stick and run:
+Plug in a USB stick and open **Save accounts to a pen drive** from the app menu, or run:
 
 ```bash
 agros-personal --save
 ```
 
-Close your apps first. It saves your logins into one file on the stick, encrypted with a passphrase you choose. Without
+Close your apps first. It shows how much it has read as it goes. It saves your logins into one file on the stick, encrypted with a passphrase you choose. Without
 that passphrase, a lost stick gives nothing away. Save again every so often, because logins expire.
 
 It covers your LibreWolf profile (bookmarks, passwords, extensions), Discord, Spotify, Nuvio, Proton VPN, Steam,
@@ -22,7 +22,8 @@ GB, so use a stick with room for it.
 
 ## Restoring them (after installing)
 
-Click **Restore accounts** in the notification after your first login, or run `agros-personal`. Plug in the stick
+Click **Restore accounts** in the notification after your first login (or open it from the app menu), or run
+`agros-personal`. Plug in the stick
 and type your passphrase. Everything goes straight back where it belongs, and anything it replaces is backed up first.
 Lutris and Proton VPN, open in the tray as they are after logging in (if you added them to Startup),
 are closed for it (it asks first). Proton VPN's account comes back, but not its start at login: it starts at login

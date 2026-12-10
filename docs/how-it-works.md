@@ -1191,6 +1191,11 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/share/applications/equibop.desktop`**: Equibop shown as Discord (name, description, icon)
 - **`.local/share/applications/phone-link.desktop`**: scrcpy shown as Phone Link, no terminal, with
   `--turn-screen-off --disable-screensaver --stay-awake --video-bit-rate=20M`; scrcpy's own two entries hidden
+- **`.local/share/applications/agros-*.desktop`**: AgrOS's everyday actions in the app menu, not only in a terminal or
+  the first login's notification: Save accounts to a pen drive (`agros-personal --save`, which shows how much it has
+  read as it goes), Restore accounts (`agros-personal`), Install hardware apps (`agros-welcome --system`), Check my
+  system (`agros-check`), each in a foot window that stays open until Enter, as the first login's buttons; AgrOS
+  manual opens `manual/` on GitHub (`gio open`). The first login's notifications point to them
 - **`.local/bin/keyring-default`**: makes the "login" keyring (unlocked by your login password) the default, moving
   passwords over from another one
 - **`.config/xdg-desktop-portal/hyprland-portals.conf`**: no "keep the screen on" portal: GTK's, the only one, needs a

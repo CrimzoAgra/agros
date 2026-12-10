@@ -21,6 +21,9 @@ Press **Super**, type, and press Enter. Typing what an app is finds it too ("ter
 the apps whose name matches. Pinned favourites come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
+AgrOS's own actions are there too: **AgrOS manual** (this manual), **Save accounts to a pen drive**, **Restore
+accounts**, **Install hardware apps** and **Check my system**.
+
 ## Notifications
 
 Pop-ups appear in the corner. To see older ones, move the pointer to the top edge of the screen above them, or press

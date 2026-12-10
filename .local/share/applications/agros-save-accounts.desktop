@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Save accounts to a pen drive
+Comment=Puts this PC's logins, keys and browser profile on your pen drive, encrypted with a passphrase (agros-personal --save)
+Exec=foot -T "AgrOS: save your accounts" bash -c "agros-personal --save; echo; read -rp 'Enter closes this window ' _"
+Icon=document-save
+Terminal=false
+Categories=Utility;Archiving;
+Keywords=backup;accounts;logins;pen drive;usb;agros-personal;
