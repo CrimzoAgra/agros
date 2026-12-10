@@ -988,7 +988,9 @@ for user in "${users[@]}"; do
         env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
         /usr/lib/agros/bin/update-kinds --boot flatpak appimage proton dev 3>"$notes" || apps_ok=0
     head -n 5 "$notes" | while IFS=$'\t' read -r icon title text; do
-        [[ -n $title ]] && "$each_user" --notify --user "$user" -a AgrOS -i "$icon" "$title" "$text"
+        # (Steam's "restart Steam" sent as Steam, the owner's choice: clicking it brings Steam up; the rest as AgrOS)
+        app=AgrOS; [[ $icon == steam ]] && app=Steam
+        [[ -n $title ]] && "$each_user" --notify --user "$user" -a "$app" -i "$icon" "$title" "$text"
     done
     rm -f "$notes"
     bundles "$each_user" --as "$user"

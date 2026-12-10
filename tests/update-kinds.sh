@@ -144,7 +144,8 @@ run proton >/dev/null
 stub notify-send 'echo "$*" >>'"$t"'/notified'
 mkdir "$tools/GE-Proton11-1"; rm -rf "$tools/GE-Proton11-12-x86_64"; : >"$t/notified"
 : "$(STEAM_RUNS=1 run proton 5>&1 >/dev/null)"
-grep -q "New Proton: GE-Proton11-12-x86_64" "$t/notified" || fail "test setup: Updates' Steam notice not sent: $(cat "$t/notified")"
+grep -q -- "-a Steam -i steam New Proton: GE-Proton11-12-x86_64" "$t/notified" ||
+    fail "Updates' Steam notice not sent, or not as Steam: $(cat "$t/notified")"
 rm -rf "$tools/GE-Proton11-12-x86_64"; : >"$t/notified"
 : "$(STEAM_RUNS=1 run --boot proton 3>"$t/boot-notes" 5>&1 >/dev/null)"
 [[ $(cat "$t/boot-notes") == $'steam\tNew Proton: GE-Proton11-12-x86_64\tRestart Steam to pick it in a game\'s settings' && ! -s $t/notified ]] ||
