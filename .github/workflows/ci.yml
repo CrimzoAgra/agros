@@ -51,8 +51,23 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Shellcheck's tool (and Python, for the tests' pipefail lint)
-        run: pacman -Sy --noconfirm --needed shellcheck python >/dev/null
+      - name: Python, for the tests' pipefail lint
+        run: pacman -Sy --noconfirm --needed python >/dev/null
+      # Shellcheck at a fixed release, its sum checked, never Arch's latest: Arch's moved to 0.12 on 2026-12-07 and its
+      # new warnings failed lint on code that hadn't changed, nothing published for two days. Raised on purpose, in a
+      # change that fixes what the new one finds (its version and sum here; the test job's tests run the same one)
+      - &shellcheck
+        name: Shellcheck, a fixed release
+        env:
+          SC_VERSION: v0.12.0
+          SC_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+        run: |
+          curl -fsSL --retry 8 --retry-delay 15 -o /tmp/shellcheck.tar.xz \
+            "https://github.com/koalaman/shellcheck/releases/download/$SC_VERSION/shellcheck-$SC_VERSION.linux.x86_64.tar.xz"
+          echo "$SC_SHA256  /tmp/shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/shellcheck.tar.xz -C /tmp
+          install -Dm755 "/tmp/shellcheck-$SC_VERSION/shellcheck" /usr/local/bin/shellcheck
+          shellcheck --version
       # (the same script as the pre-push hook, .githooks/pre-push)
       - name: Shellcheck (AgrOS's own scripts and package scripts, the tests)
         run: ci/lint.sh
@@ -147,7 +162,7 @@ jobs:
           # Hyprland unit, agros-vmware's drop-in checked beside it), squashfs-tools (appimage-open reads an AppImage with
           # it), dash (nvidia-vaapi runs its sh file in a strict POSIX shell too) and desktop-file-utils (desktop-entries
           # validates the launchers; both only when there, said nowhere): the tests that check against them
-          pkgs=(git jq python python-yaml python-gobject python-xlib python-secretstorage gnupg shellcheck sudo libnotify fish
+          pkgs=(git jq python python-yaml python-gobject python-xlib python-secretstorage gnupg sudo libnotify fish
             procps-ng util-linux which diffutils pacman-contrib file gtk3 thunar lua lutris nodejs qt6-declarative hyprland
             base-devel mkinitcpio grub bubblewrap passt xdg-desktop-portal-hyprland uwsm squashfs-tools dash desktop-file-utils)
           # (a machine id: without one systemd's install hooks warn that /etc isn't set up)
@@ -178,6 +193,8 @@ jobs:
           fi
           [ -c /dev/net/tun ] || { mkdir -p /dev/net && mknod /dev/net/tun c 10 200; }
           chmod 666 /dev/net/tun
+      # (lint's shellcheck: the tests that run it on the scripts they make check what lint does)
+      - *shellcheck
       # (no token left in .git/config: the checkout is the ci user's, and this job runs what the repo job built)
       - uses: actions/checkout@v7
         with:

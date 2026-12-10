@@ -4,7 +4,7 @@
 # (a branch name or an issue's title pasted into bash: passed through env: instead, as each one does), each job a
 # time limit (a hang stopped, not run on to GitHub's 6 hours), and each curl there tried again (--retry), as is
 # each sync through CachyOS's mirror list, of the published [agros] from Pages, and each git fetch from GitHub. And
-# ci.yml's per-package gating (below)
+# ci.yml's per-package gating and its shellcheck at a fixed release (below)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -250,6 +250,30 @@ for j in jobs:
     gone = sorted(above(j) & skipped)
     if gone:
         bad.append("%s: skipped on every green run (its if: has no status function, and %s is skipped)" % (j, ", ".join(gone)))
+for b in bad:
+    print(b)
+sys.exit(1 if bad else 0)
+PY
+# Shellcheck at a fixed release, its sum checked, in lint and in the tests alike: Arch's newest (pacman -S shellcheck)
+# moved to 0.12 on 2026-12-07 and failed lint on unchanged code, nothing published for two days
+python3 - "$here"/.github/workflows/ci.yml <<'PY' || fail "ci.yml's shellcheck: see above"
+import re, sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+bad = []
+for jn in ("lint", "test"):
+    steps = jobs[jn]["steps"]
+    pinned = [s for s in steps if "SC_SHA256" in (s.get("env") or {})]
+    if not pinned:
+        bad.append(f"{jn}: no shellcheck at a fixed release")
+    for s in pinned:
+        if not re.fullmatch(r"v[0-9.]+", str(s["env"].get("SC_VERSION", ""))) or \
+                not re.fullmatch(r"[0-9a-f]{64}", s["env"]["SC_SHA256"]) or "sha256sum -c" not in s["run"]:
+            bad.append(f"{jn}: shellcheck's release or its sum not checked")
+    for s in steps:
+        for line in s.get("run", "").splitlines():
+            if re.search(r"pacman .*-S", line) and re.search(r"\bshellcheck\b", line) or \
+                    re.search(r"pkgs=\(.*\bshellcheck\b", line):
+                bad.append(f"{jn}: shellcheck from pacman, Arch's newest: {line.strip()}")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)
