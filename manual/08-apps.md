@@ -33,7 +33,7 @@ Everything here comes installed, listed next to the Windows app it replaces.
 | **balenaEtcher** | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
 | **AntiMicroX**: a controller as keyboard and mouse | JoyToKey |
-| **Document Scanner** and printing (HP printers included) | HP Smart |
+| **Document Scanner** (most network and USB scanners, with no driver) and printing (HP printers included) | HP Smart |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |
 

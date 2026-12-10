@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=23
+pkgver=24
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -59,6 +59,7 @@ depends=(
     etcher-bin                          # Rufus
     scrcpy android-tools android-udev   # Phone Link
     cups cups-pk-helper hplip sane simple-scan system-config-printer  # HP Deskjet 1050: printing and scanning
+    sane-airscan ipp-usb                # every other network or USB scanner (driverless: eSCL, WSD; IPP over USB)
     obsidian                            # OneNote
     pinta                               # Paint
     localsend                           # Nearby Sharing: files to a phone or another PC on the same network
