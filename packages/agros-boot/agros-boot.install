@@ -80,10 +80,17 @@ pre_remove() {
     # The menu's settings boot-menu set back to the ones before it (its grub.agros-orig): only those, the rest of the
     # file may have changed since (its kernel options: by boot-video-mode, above)
     if [[ -f $g.agros-orig && -f $g ]]; then
-        for key in GRUB_TIMEOUT_STYLE GRUB_TIMEOUT GRUB_DEFAULT GRUB_SAVEDEFAULT GRUB_DISABLE_OS_PROBER GRUB_THEME; do
+        for key in GRUB_TIMEOUT_STYLE GRUB_TIMEOUT GRUB_DEFAULT GRUB_SAVEDEFAULT GRUB_DISABLE_OS_PROBER GRUB_THEME GRUB_DISTRIBUTOR; do
             _restore "$g" $key=
         done
         rm -f "$g.agros-orig"
+        remake=1
+    fi
+    # (the snapshots' submenu's name too, in grub-btrfs's config)
+    local gb=$_r/etc/default/grub-btrfs/config
+    if [[ -f $gb.agros-orig && -f $gb ]]; then
+        _restore "$gb" GRUB_BTRFS_SUBMENUNAME=
+        rm -f "$gb.agros-orig"
         remake=1
     fi
     # (GRUB still pointed at AgrOS's theme, about to go, with no grub.agros-orig to restore: back to CachyOS's, if it's there)

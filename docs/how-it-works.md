@@ -1695,14 +1695,15 @@ brings each change; nothing to run by hand).
   the system's time with `hwclock --systohc`; in the installer its own hwclock step writes it, after the package step),
   once (`/var/lib/agros/rtc-local`): in UTC each system moved the other's clock by the time zone
 - **`agros-boot`**: hidden boot menu (GRUB only): straight into the system, Esc in the first second shows
-  the menu (Windows and snapshots listed). No motherboard wait before the boot loader (`efibootmgr -t 0`; F11 still
+  the menu (Windows and snapshots listed; its entries named AgrOS, `GRUB_DISTRIBUTOR=AgrOS`, and the snapshots' submenu
+  "AgrOS snapshots", grub-btrfs's `GRUB_BTRFS_SUBMENUNAME`, on a CachyOS that AgrOS was added to too). No motherboard wait before the boot loader (`efibootmgr -t 0`; F11 still
   opens its boot menu). An update that changes `boot-menu` applies its settings again, over any of yours (one that
   doesn't change it leaves them): `boot-menu` notes each run in `/var/lib/agros/boot-menu.sum` (its checksum; empty when
   it failed, so the next update runs it again). With the boot loader not set up yet (the installer's package step: no
   `/boot/grub/grub.cfg`) it changes nothing; the installer's own step runs it once GRUB is set up, so
   `grub.agros-orig` is CachyOS's settings, not the grub package's own file. Removing it puts back the settings it
   changed from the copies kept before AgrOS (`grub.agros-orig`: timeout, menu, default entry,
-  theme, `quiet`), takes out the `video=` options it set (in the form it writes, `video=<screen>:<W>x<H>@<Hz>`; your
+  theme, the entries' name, `quiet`; grub-btrfs's `config.agros-orig`: the submenu's name), takes out the `video=` options it set (in the form it writes, `video=<screen>:<W>x<H>@<Hz>`; your
   others stay), the quiet boot's options below that weren't there before AgrOS, the splash and the motherboard's wait
   (where it noted the one before)
 - **`agros-boot`** also: an update that leaves the PC unable to start the desktop undone by itself. The shutdown's
