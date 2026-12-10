@@ -535,6 +535,49 @@ def lock_tint():
     return {rel: s}
 
 
+def windows_restart():
+    """The power menu's "Restart into Windows" (Windows' four panes), under Restart, where the boot menu has Windows
+    (agros-boot's boot-menu notes its entry in /var/lib/agros/windows-entry, watched): the next boot, that one only, set
+    to Windows by agros-windows-reboot.service (polkit lets a user at the machine start it), then the restart as
+    Restart's; not set (no Windows Boot Manager, GRUB on Btrfs), said in a notification and no restart. Dual-booters
+    reached Windows only with Esc in the boot menu's 1 s"""
+    menu = "modules/session/Content.qml"
+    m = read(menu)
+    m = swap(m, "        KeyNavigation.up: reboot\n    }\n",
+             "        KeyNavigation.up: windows.visible ? windows : reboot\n    }\n", "the power menu's Shut down")
+    m = swap(m, "        KeyNavigation.up: hibernate\n        KeyNavigation.down: shutdown\n    }\n", """        KeyNavigation.up: hibernate
+        KeyNavigation.down: windows.visible ? windows : shutdown
+    }
+
+    // caelestia-overlay (windows_restart): Restart into Windows, where the boot menu has it
+    SessionButton {
+        id: windows
+
+        visible: root.windowsEntry !== ""
+        icon: "window"
+        command: ["sh", "-c", "systemctl start agros-windows-reboot.service && exec systemctl reboot; notify-send -a AgrOS -i dialog-warning 'Restart into Windows' 'Windows could not be set as the next boot: pick it in the boot menu (Esc as the PC starts).'"]
+        updates: root.updateReady
+
+        KeyNavigation.up: reboot
+        KeyNavigation.down: shutdown
+    }
+""", "the power menu's Restart")
+    m = insert(m, "    property bool firmwareReady\n", """
+    // caelestia-overlay (windows_restart): Windows' entry in the boot menu, as boot-menu notes it ("": none)
+    property string windowsEntry
+
+    FileView {
+        path: "/var/lib/agros/windows-entry"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.windowsEntry = text().trim()
+        onLoadFailed: root.windowsEntry = ""
+    }
+""", before=False)
+    return {menu: m}
+
+
 def lock_instant_fail():
     # A wrong password on the lock screen said at once, not after about 2 s: nodelay on the pam_unix and pam_faillock
     # lines (each asks for that delay) in the lock's own PAM config (Caelestia's assets/pam.d/passwd, which its
@@ -3866,6 +3909,7 @@ FEATURES = (
     ("lock screen text cursor", lock_cursor),
     ("critical battery hibernates, or suspends where it can't", battery_suspend),
     ("the power menu: log out, sleep, restart, shut down, Shut down in its colour, an update's mark", power_menu),
+    ("the power menu: Restart into Windows, where the boot menu has it", windows_restart),
     ("lock screen: a wrong password said at once", lock_instant_fail),
     ("Scroll Lock icon", scroll_lock),
     ("tray A-Z", tray_az),
@@ -3960,6 +4004,7 @@ NEEDS = {"bar_side": ("split_windows",), "utilities_still": ("split_windows",), 
          "window_peek": ("dock", "workspace_preview")}
 # (changes built on one of mine: off with it; the four windows' files, the weather's minute retry)
 NEEDS |= {"panel_keys": ("split_windows",), "weather_geocode_retry": ("weather_shared",)}
+NEEDS |= {"windows_restart": ("power_menu",)}  # (its anchors are power_menu's order)
 # ...and features that need every one of a list: off when any of them is off or skipped
 NEEDS_ALL = {"split_windows": tuple(f.__name__ for f in SPLIT_NEEDS), "tray_over_dock": ("tray_click", "bar_menu")}
 

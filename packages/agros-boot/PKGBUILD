@@ -38,6 +38,10 @@ package() {
         install -Dm644 plymouth-shutdown.conf "$pkgdir/usr/lib/systemd/system/plymouth-$_unit.service.d/agros-shutdown-splash.conf"
     done
     install -Dm755 boot-loader "$pkgdir/usr/lib/agros/boot-loader"
+    # The power menu's "Restart into Windows": the next boot set by root, started by a user at the machine (polkit)
+    install -Dm755 windows-reboot "$pkgdir/usr/lib/agros/windows-reboot"
+    install -Dm644 agros-windows-reboot.service "$pkgdir/usr/lib/systemd/system/agros-windows-reboot.service"
+    install -Dm644 agros-windows-reboot.rules "$pkgdir/usr/share/polkit-1/rules.d/50-agros-windows-reboot.rules"
     install -Dm755 "$_root/system/boot-video-mode" "$pkgdir/usr/lib/agros/boot-video-mode/boot-video-mode"
     install -Dm644 "$_root/.local/share/caelestia-greeter/screenmode.py" "$pkgdir/usr/lib/agros/boot-video-mode/screenmode.py"
     install -Dm644 boot-video-mode.service "$pkgdir/usr/lib/systemd/system/boot-video-mode.service"

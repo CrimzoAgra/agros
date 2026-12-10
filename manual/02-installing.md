@@ -50,8 +50,9 @@ In the installer, choose **Install alongside** and drag the divider to share the
 or, for space you freed in Windows, **Replace a partition** and click the free space. AgrOS uses the small boot
 partition Windows already has.
 
-Afterwards AgrOS starts straight away, with no menu. To start Windows, press **Esc** as the computer starts: the
-boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows does (see
+Afterwards AgrOS starts straight away, with no menu. To start Windows, open the power menu and click **Restart into
+Windows** (the four-pane window, under Restart): the computer restarts into Windows that once. Or press **Esc** as the
+computer starts: the boot menu lists it (and the snapshots). Both keep the same clock: AgrOS sets it the way Windows does (see
 [Troubleshooting](14-troubleshooting.md#windows-clock-is-wrong-after-using-agros) for Windows on another drive).
 
 ### Secure Boot, for Windows games

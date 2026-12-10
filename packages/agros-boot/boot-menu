@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Hides the boot menu: boots AgrOS straight away, press Esc during boot to show the menu
-# (Windows and the auto-update snapshots are listed there; its entries named AgrOS, not CachyOS). Also takes away the
+# (Windows and the auto-update snapshots are listed there; its entries named AgrOS, not CachyOS). Windows found there:
+# noted for the power menu's "Restart into Windows" (windows-reboot). Also takes away the
 # motherboard's own 1 s wait before the boot loader (its boot menu key, e.g. F11, still works): a second less of
 # the motherboard's start-up, when the graphics card's fans run at full speed.
 # Run by agros-boot's install (/usr/lib/agros/boot-menu), by AgrOS's installer once GRUB is set up (agros-iso's
@@ -102,6 +103,20 @@ boot_menu() {
     # full /boot right then left a menu cut short, GRUB's rescue prompt at the next boot)
     grub-mkconfig -o "$r/boot/grub/grub.cfg.agros-new" && mv -f "$r/boot/grub/grub.cfg.agros-new" "$r/boot/grub/grub.cfg" ||
         { rm -f "$r/boot/grub/grub.cfg.agros-new" "$r/boot/grub/grub.cfg.agros-new.new"; false; }
+    windows_note
+}
+
+# Windows in the menu (os-prober's entry, --class windows): its title noted in /var/lib/agros/windows-entry, readable by
+# everyone (the menu itself is root's alone), for the power menu's "Restart into Windows" button and windows-reboot;
+# none: the note gone, and the button with it
+windows_note() {
+    local note=$r/var/lib/agros/windows-entry title
+    title=$(sed -n "/^menuentry '[^']*' --class windows /{s/^menuentry '\([^']*\)'.*/\1/p;q}" "$r/boot/grub/grub.cfg")
+    if [[ -n $title ]]; then
+        mkdir -p "${note%/*}" && printf '%s\n' "$title" >"$note.new" && chmod 644 "$note.new" && mv -f "$note.new" "$note"
+    else
+        rm -f "$note"
+    fi
 }
 
 boot_menu

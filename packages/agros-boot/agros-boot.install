@@ -86,13 +86,14 @@ pre_remove() {
         rm -f "$g.agros-orig"
         remake=1
     fi
-    # (the snapshots' submenu's name too, in grub-btrfs's config)
+    # (the snapshots' submenu's name too, in grub-btrfs's config; and the note of Windows for the power menu)
     local gb=$_r/etc/default/grub-btrfs/config
     if [[ -f $gb.agros-orig && -f $gb ]]; then
         _restore "$gb" GRUB_BTRFS_SUBMENUNAME=
         rm -f "$gb.agros-orig"
         remake=1
     fi
+    rm -f "$_r/var/lib/agros/windows-entry"
     # (GRUB still pointed at AgrOS's theme, about to go, with no grub.agros-orig to restore: back to CachyOS's, if it's there)
     if grep -q '^GRUB_THEME=/usr/share/grub/themes/agros/' "$g" 2>/dev/null; then
         if [[ -f $_r/usr/share/grub/themes/cachyos/theme.txt ]]; then
