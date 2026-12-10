@@ -284,7 +284,8 @@
             {
               "key": "nightlight",
               "label": "Night light",
-              "description": "Warmer screens at night: from sunset to sunrise where your PC finds you on the network, or the hours below.",
+              "description": "Warmer screens at night: from sunset to sunrise where the weather is (or where your PC finds you on the network), or the hours below.",
+              "description_cmd": "nightlight --unplaced",
               "type": "bool",
               "default": false,
               "apply": "hypr"

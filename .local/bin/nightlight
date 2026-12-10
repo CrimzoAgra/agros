@@ -3,19 +3,46 @@
 # all. Run by Hyprland at its start and at each config reload (user/apps.lua), which a change in Settings makes: the
 # light follows at once, gammastep restarted only when its settings changed (a restart fades the screens anew).
 #   nightlight          on, off or changed as Settings says
+#   nightlight --unplaced  "Location unknown: ..." when it's on for sunset to sunrise with no place to go by (Settings
+#                       shows it under the switch: dots-settings' description_cmd)
 # Settings: nightlight (on/off), nightlight.warmth (the night's colour temperature, K: lower is warmer),
 # nightlight.from and nightlight.to (HH:MM: fixed hours, half an hour's fade after each; either empty: sunset to sunrise,
 # from where your PC finds you, as ~/.config/gammastep/config.ini says). That file stays yours: its lines are the base,
-# these settings put over them in a copy (in $XDG_RUNTIME_DIR) that gammastep is started with
+# these settings put over them in a copy (in $XDG_RUNTIME_DIR) that gammastep is started with. Sunset and sunrise are
+# where the weather is (Caelestia's place: its "lat,lon", or where its last forecast was for, ~/.cache/caelestia/
+# agros-weather.json: a town name or your connection's place), as location-provider=manual; geoclue only with no such
+# place (it finds nothing offline or on a desktop with no Wi-Fi, and gammastep then waits untinted, saying nothing);
+# your own location-provider=manual kept
 set -uo pipefail
 settings=${DOTS_SETTINGS_FILE:-$HOME/.config/dots/settings.json}
 base=${XDG_CONFIG_HOME:-$HOME/.config}/gammastep/config.ini
 conf=${XDG_RUNTIME_DIR:-/tmp}/agros-nightlight.ini
-# (before Hyprland's ready, its first config load: nothing to tint yet; its start runs this again)
-hyprctl -j monitors >/dev/null 2>&1 || exit 0
 get() { jq -r --arg k "$1" 'if has($k) then .[$k] | tostring else empty end' "$settings" 2>/dev/null; }
 running() { pgrep -x -u "$(id -u)" gammastep >/dev/null; }
 stop() { pkill -x -u "$(id -u)" gammastep 2>/dev/null; rm -f "$conf"; }
+# place: the weather's place as "lat,lon", or nothing
+place() {
+    local shell=${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/shell.json cache=${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/agros-weather.json
+    local num='-?[0-9]+(\.[0-9]+)?' loc
+    loc=$(jq -r '.services.weatherLocation // "" | tostring' "$shell" 2>/dev/null | tr -d ' ')
+    if [[ ! $loc =~ ^$num,$num$ ]]; then
+        # (the forecast's own place, for this setting: the one it was fetched for)
+        loc=$(jq -r --arg l "$(jq -r '.services.weatherLocation // ""' "$shell" 2>/dev/null)" \
+            'select(.setting == $l) | "\(.data.latitude),\(.data.longitude)"' "$cache" 2>/dev/null)
+    fi
+    [[ $loc =~ ^$num,$num$ ]] && echo "$loc"
+}
+# (your own location-provider=manual: its place is yours)
+manual() { grep -qE '^[[:space:]]*location-provider[[:space:]]*=[[:space:]]*manual' "$base" 2>/dev/null; }
+if [[ ${1:-} == --unplaced ]]; then
+    [[ $(get nightlight) == true ]] || exit 0
+    hhmm='^([01]?[0-9]|2[0-3]):[0-5][0-9]$'
+    [[ $(get nightlight.from) =~ $hhmm && $(get nightlight.to) =~ $hhmm ]] && exit 0
+    manual || [[ -n $(place) ]] || echo "Location unknown: set From and To, or a weather place (Language & region)."
+    exit 0
+fi
+# (before Hyprland's ready, its first config load: nothing to tint yet; its start runs this again)
+hyprctl -j monitors >/dev/null 2>&1 || exit 0
 [[ $(get nightlight) == true ]] || { running && stop; exit 0; }
 warmth=$(get nightlight.warmth) from=$(get nightlight.from) to=$(get nightlight.to)
 [[ $warmth =~ ^[0-9]+(\.[0-9]+)?$ ]] && warmth=${warmth%.*} || warmth=4000
@@ -27,12 +54,20 @@ new=$(
         printf '[general]\nlocation-provider=geoclue2\nadjustment-method=wayland\ntemp-day=6500\nfade=1\n'
 )
 lines="temp-night=$warmth"
+at=
+manual || at=$(place)
+if [[ -n $at ]]; then
+    # (your provider and any place of yours out; the weather's place in)
+    new=$(sed -E '/^[[:space:]]*(location-provider|lat|lon)[[:space:]]*=/d' <<<"$new")
+    lines+=$'\n'"location-provider=manual"
+fi
 if [[ $from =~ $hhmm && $to =~ $hhmm ]]; then
     # (each a half hour's change from the time set: gammastep takes a time or a range)
     lines+=$'\n'"dusk-time=$from-$(date -d "$from 30 min" +%H:%M)"$'\n'"dawn-time=$to-$(date -d "$to 30 min" +%H:%M)"
 fi
 new=$(awk -v add="$lines" '{ print } /^\[general\][[:space:]]*$/ && !done { print add; done = 1 }
     END { if (!done) { print "[general]"; print add } }' <<<"$new")
+[[ -z $at ]] || new+=$'\n'"[manual]"$'\n'"lat=${at%,*}"$'\n'"lon=${at#*,}"
 if running && [[ -f $conf && $(cat "$conf") == "$new" ]]; then exit 0; fi
 running && stop
 printf '%s\n' "$new" >"$conf"

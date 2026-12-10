@@ -675,8 +675,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   it the location. It turns the screens warmer after sunset (6500 K by day, 4000 K at night by default, faded in). Its location comes from geoclue (Arch's: Wi-Fi networks and then the IP, looked up on BeaconDB, its
   default since Mozilla's service closed; nothing to set). `agros-system`'s `/etc/geoclue/conf.d/90-agros.conf` lets
   gammastep have it without the agent asking at every login. Without a location (offline, nothing found) gammastep
-  waits, untinted, and isn't restarted; there's no fallback on purpose (the weather location is often a town far away
-  or empty): to set it by hand, `location-provider=manual` and a `[manual]` section with `lat=` and `lon=`
+  waited, untinted, saying nothing; so where the weather has a place (Caelestia's `services.weatherLocation` as
+  `lat,lon`, or the place its last forecast was for with that same setting, `~/.cache/caelestia/agros-weather.json`'s
+  `data.latitude` / `.longitude`: a town's, or the connection's when it's automatic) the copy has
+  `location-provider=manual` and a `[manual]` section with it instead of geoclue (a weather place changed applies at
+  the next reload or login). With neither, the row says "Location unknown: set From and To..." (`nightlight
+  --unplaced`, the schema's `description_cmd`). Your own `location-provider=manual` in `config.ini` always wins
 - **`.local/bin/timezone-auto`**: Settings > Language & region > "Set the time zone automatically" (Caelestia's
   Settings app, `nexus-time-block.qml`; on while `~/.local/state/agros/timezone-auto` is there; off by default). Its
   zone comes from Caelestia's weather location: `lat,lon` through Open-Meteo's forecast (`timezone=auto`), a town

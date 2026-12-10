@@ -30,6 +30,7 @@ any other given Hidden=true, as GNOME's startup settings do it); "from":
 except those hypr-vars.lua turns off (its other keys are their defaults), which reads your changes back as
 caelestia-keys.<variable>.
 A "keys" setting is a list of shortcuts ("SUPER + M"; a modifier alone for Caelestia's "mod + 0-9" ones).
+"description_cmd": a command whose output, if any, the app shows after the description (a warning).
 Kinds of setting ("type"): bool, choice (its "options", or "options_cmd": a command listing them, one per line, "value"
 or "value<TAB>label"; "open": a value not listed is kept), keys, number ("min", "max", "step", "integer"), text
 ("pattern": a regular expression the whole value must match, "format": how it's said when it doesn't), json
@@ -1051,6 +1052,10 @@ def schema(live=True, lists=True):
                     s["options"] = options_from(s["options_cmd"]) if live and lists else []
                 if s["key"] == "input.mouse_dpi" and live:
                     s.update(mouse_dpi_note())
+                if "description_cmd" in s and live and lists:
+                    # (what it prints, if anything, added to what it does: the night light's "Location unknown")
+                    note = subprocess.run(["sh", "-c", s["description_cmd"]], capture_output=True, text=True).stdout
+                    s["description"] = " ".join(x for x in (s.get("description", ""), note.strip()) if x)
                 kept.append(s)
             group["settings"] = kept
     # An option on a page of its own too: its constraints (range, choices) hold in "All Caelestia options" as well, so
