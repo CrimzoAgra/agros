@@ -591,5 +591,85 @@ PageBase {
                 }
             }
         }
+
+        // Report a problem: agros-report's file in the home (AgrOS's logs, none of your files), then AgrOS's issues page
+        // opened to attach it to
+        ConnectedRect {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.large - parent.spacing
+            visible: !root.showLog
+            first: true
+            last: true
+            implicitHeight: reportRow.implicitHeight + Tokens.padding.medium * 2
+
+            RowLayout {
+                id: reportRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Tokens.padding.largeIncreased
+                anchors.rightMargin: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.medium
+
+                MaterialIcon {
+                    text: "bug_report"
+                    color: Colours.palette.m3onSurfaceVariant
+                    fontStyle: Tokens.font.icon.medium
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "Report a problem"
+                        font: Tokens.font.body.small
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: reportProc.running ? "Collecting AgrOS's logs…"
+                            : reportProc.saved ? `Saved ${reportProc.saved}: attach it to the issue`
+                            : reportProc.failed ? "The report couldn't be made (run agros-report in a terminal to see why)"
+                            : "Saves AgrOS's logs to one file in your home folder (none of your files), then opens the issues page"
+                        color: Colours.palette.m3outline
+                        font: Tokens.font.label.small
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                IconTextButton {
+                    type: ButtonBase.Tonal
+                    text: "Make a report"
+                    icon: "description"
+                    disabled: reportProc.running
+                    onClicked: {
+                        reportProc.saved = "";
+                        reportProc.failed = false;
+                        reportProc.running = true;
+                    }
+                }
+            }
+
+            Process {
+                id: reportProc
+
+                property string saved
+                property bool failed
+
+                command: [`${Quickshell.env("HOME")}/.local/bin/agros-report`]
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const m = text.match(/^Report saved: (.+)$/m);
+                        reportProc.saved = m ? m[1].replace(Quickshell.env("HOME"), "~") : "";
+                        reportProc.failed = !m;
+                        if (m)
+                            Qt.openUrlExternally("https://github.com/CrimzoAgra/agros/issues/new/choose");
+                    }
+                }
+            }
+        }
     }
 }

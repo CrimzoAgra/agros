@@ -3,6 +3,7 @@
 # (nothing waiting before the check), under the pointer, takes no click for a moment (a double-click on "Check again"
 # started an install); a version cut off shows whole while hovered; "Restart" after an update asks for a second click,
 # and while a restart waits (restart-needed) is the main button, its reason said; what's new under AgrOS's rows;
+# "Report a problem" makes agros-report's file, then opens the issues page (only once it's saved);
 # the log's errors red, but not one mirror's missing file (the next mirror had it). And the launchers that open it
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -38,6 +39,12 @@ grep -q '(root.restartWhy !== "" && root.phase !== "updating")' <<<"$restart" &&
     fail "\"Restart\" not shown, or not the main button, while a restart waits"
 grep -q 'root.restartWhy ? `Restart to finish installing (${root.restartWhy})`' "$qml" || fail "the restart's reason not said"
 [[ $(grep -c 'restartProc.running = true' "$qml") == 2 ]] || fail "restart-needed not asked when the page opens and after an update"
+# "Report a problem": agros-report, the file it saved said, the issues page opened only then
+report=$(sed -n '/^        \/\/ Report a problem/,$p' "$qml")
+grep -q 'command: \[`${Quickshell.env("HOME")}/.local/bin/agros-report`\]' <<<"$report" &&
+    grep -q 'const m = text.match(/^Report saved: (.+)$/m);' <<<"$report" &&
+    grep -q 'Qt.openUrlExternally("https://github.com/CrimzoAgra/agros/issues/new/choose")' <<<"$(grep -A1 'if (m)$' <<<"$report")" &&
+    grep -q '"Report saved: $out"' "$here/.local/bin/agros-report" || fail "\"Report a problem\" doesn't run agros-report, or opens the issues page without its file"
 # A version too long for its column (cut at the end: 2.44+r50+g1848099f063e-3 → 2.44+r78+g…) shows whole while its row
 # is hovered
 grep -q 'Layout.maximumWidth: hover.hovered ? row.width - 120 : 260' <<<"$(grep -B6 \

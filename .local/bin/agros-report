@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# agros-report: one file to attach to a bug report, ~/agros-report-<date>.tar.gz (Settings' Updates page's "Report a
+# problem" runs it, then opens AgrOS's issues page). It holds agros-check's findings, the last 2 runs of the automatic
+# update's log (/var/log/auto-update.log, where this account can read it: an administrator's), this start's and the
+# last one's warnings and errors from the system's log (journalctl -p warning), the desktop shell's start log
+# (caelestia-start.log), Hyprland's version, AgrOS's packages and their versions, the graphics card and the kernel.
+# None of your files: what it says, its last line the file made
+#   agros-report         make it
+# (AUTO_UPDATE_LOG, AGROS_REPORT_DIR: the tests')
+set -uo pipefail
+case ${1:-} in
+    '') ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
+    *) echo "agros-report: unknown option $1 (agros-report --help)" >&2; exit 2 ;;
+esac
+helpers=$(dirname "$(readlink -f "$0")")  # (agros-check, beside this)
+name=agros-report-$(date +%Y-%m-%d-%H%M%S)
+out=${AGROS_REPORT_DIR:-$HOME}/$name.tar.gz
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+d=$tmp/$name
+mkdir "$d"
+# (each with a time limit: a report that hangs on one part helps no one)
+timeout 60 "$helpers/agros-check" >"$d/agros-check.txt" 2>&1
+[[ -s $d/agros-check.txt ]] || echo "(agros-check found nothing wrong)" >>"$d/agros-check.txt"
+# The automatic update's last 2 runs (each from its "===== <date> <mode> =====" line; "===== done" ends one's part)
+log=${AUTO_UPDATE_LOG:-/var/log/auto-update.log}
+if [[ -r $log ]]; then
+    awk 'function run() { return /^===== / && !/^===== done / } NR == FNR { runs += run(); next } run() { n++ } n > runs - 2' \
+        "$log" "$log" >"$d/auto-update.log"
+else
+    echo "($log can't be read by this account: an administrator's report has it)" >"$d/auto-update.log"
+fi
+timeout 60 journalctl -b 0 -p warning --no-pager -o short-iso -n 5000 >"$d/journal-this-start.txt" 2>&1
+timeout 60 journalctl -b -1 -p warning --no-pager -o short-iso -n 5000 >"$d/journal-last-start.txt" 2>&1
+cp "${XDG_STATE_HOME:-$HOME/.local/state}/agros/caelestia-start.log" "$d/caelestia-start.log" 2>/dev/null ||
+    echo "(no caelestia-start.log)" >"$d/caelestia-start.log"
+{
+    echo "== AgrOS"; grep -E '^(VERSION_ID|BUILD_ID)=' /etc/os-release 2>/dev/null
+    echo "== Kernel"; uname -r
+    echo "== Hyprland"; timeout 10 hyprctl version 2>&1
+    echo "== Graphics"; lspci -nnk 2>/dev/null | grep -EA3 'VGA|3D|Display'
+    # ([agros]'s packages installed: "agros <name> <version> [installed]", or "[installed: <version>]" where another's)
+    echo "== AgrOS's packages"; pacman -Sl agros 2>/dev/null | awk '$4 == "[installed]" { print $2, $3 } $4 == "[installed:" { print $2, $5 }' | tr -d ']'
+} >"$d/system.txt" 2>&1
+cat >"$d/README.txt" <<EOF
+AgrOS report, $(date '+%F %H:%M')
+  agros-check.txt        what agros-check finds wrong
+  auto-update.log        the automatic update's last 2 runs
+  journal-this-start.txt this start's warnings and errors from the system's log
+  journal-last-start.txt the last start's
+  caelestia-start.log    the desktop shell's start log
+  system.txt             AgrOS's version and packages, the kernel, Hyprland's version, the graphics card
+None of your files. The logs can name your account, this computer, networks and devices: look through them first if
+that matters to you.
+EOF
+tar -czf "$out" -C "$tmp" "$name" || { echo "!! The report couldn't be written to $out"; exit 1; }
+sed -n '2,7p' "$d/README.txt" | sed 's/^  /- /'
+sed -n '8,9p' "$d/README.txt"
+echo "Attach it to an issue: https://github.com/CrimzoAgra/agros/issues/new/choose"
+echo "Report saved: $out"

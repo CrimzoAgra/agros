@@ -35,6 +35,20 @@ it, see [If an update goes wrong](12-updates.md#if-an-update-goes-wrong).
 Starting and shutting down show only the splash, no text. What happened is kept in the system's log: `journalctl -b
 -p err` lists this start-up's errors, `journalctl -b -1 -p err` the last session's (its shutdown too). Pressing **Esc**
 on the splash shows the text as it goes.
+The **Logs** app (in the app menu) shows the same log in a window, by start-up, with a search.
+
+## Getting a file back from a rolled-back system
+
+When a failed update was undone by itself, the failed system is kept for 30 days beside the restored one. To copy a
+file out of it: `sudo mount -o subvolid=5 "$(findmnt -no SOURCE / | sed 's/\[.*//')" /mnt`, then the file is under
+`/mnt/@.agros-broken-<date>/` (copy it, then `sudo umount /mnt`).
+
+## Put AgrOS's desktop settings back
+
+If the desktop's settings are in a mess (an account made before AgrOS was installed, or settings you changed and want
+to undo), `agros-adopt-settings` in a terminal copies AgrOS's settings over yours, after asking (`--list` shows which
+files it would replace). Each file of yours it replaces is saved first in `~/agros-settings-backup-<date>/`, under the
+same path. Log out and back in afterwards.
 
 ## Windows' clock is wrong after using AgrOS
 
@@ -72,4 +86,9 @@ mouse.vusb.useBasicMouse = "TRUE"
 
 ## Still stuck?
 
-[Open an issue](https://github.com/CrimzoAgra/agros/issues).
+Make a report: in Settings → **Updates**, **Report a problem**, **Make a report** (or `agros-report` in a terminal).
+It saves one file in your home folder, `agros-report-<date>.tar.gz`, with what AgrOS knows went wrong: `agros-check`'s
+findings, the automatic update's last runs, this start's and the last one's warnings, the shell's start log, and which
+AgrOS, Hyprland, kernel and graphics card you have. None of your files (the logs can name your account, computer and
+networks). Then [open an issue](https://github.com/CrimzoAgra/agros/issues/new/choose) (Settings opens the page for
+you) and attach the file.
