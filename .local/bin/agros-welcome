@@ -508,7 +508,7 @@ offer() {
     [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] && admin=1
     text="Restore accounts: plug in your pen drive to bring back your logins, keys and browser profile."
     [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it."
-    text+=" Later: run agros-personal${admin:+, or agros-welcome --system for the hardware apps}."
+    text+=" Later: Restore accounts${admin:+ and Install hardware apps} are in the app menu, as is the AgrOS manual."
     setsid -f bash -c '
         sys=()
         [[ -z $4 ]] || sys=(-A system="Hardware apps")
@@ -554,7 +554,7 @@ for s in "${steps[@]}"; do [[ -e $st/done-$s ]] || all_done=; done
 rm -f "$st/setup-running"
 # (the setup's notification, replaced: said apart from the offer, sent before the steps)
 if [[ -n $all_done ]]; then
-    note normal "AgrOS is ready" "Your apps are set up."
+    note normal "AgrOS is ready" "Your apps are set up. The AgrOS manual is in the app menu."
 else
     note normal "AgrOS setup" "Some of the setup didn't finish: it's tried again at the next login (details: $st/welcome.log)." dialog-warning
 fi
