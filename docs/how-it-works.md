@@ -1256,8 +1256,9 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.config/librewolf/librewolf/librewolf.overrides.cfg`**: LibreWolf keeps cookies, logins and history when it closes
   (it erases them on every quit by default), allows the Firefox account and Sync, and tells sites the desktop's dark
   mode (Firefox's fingerprinting protection, all of it but that, instead of Resist Fingerprinting, which always says
-  light). Video decoded on the graphics card (VA-API), and no AV1 (the desktop's RTX 2060 can't decode it, so YouTube
-  sends VP9; on every machine). No built-in VPN (`browser.ipProtection.enabled`, its "VPN BETA" toolbar button):
+  light). Video decoded on the graphics card (VA-API), and no AV1 where the NVIDIA card decoding it can't (before
+  Ampere: PCI device id below 0x2200, e.g. an RTX 2060; `AGROS_NO_AV1`, set by `uwsm/env.d/nvidia-vaapi.sh`, read with
+  AutoConfig's `getenv`), so YouTube sends VP9 there. No built-in VPN (`browser.ipProtection.enabled`, its "VPN BETA" toolbar button):
   Proton VPN is the VPN; set with `pref`, not `defaultPref`, so it's off at every start in a profile that had it on too.
   No "PDFs just got easier" bar over PDFs. The default browser
 - **`.config/mimeapps.list`**: default apps for file types (pictures in gThumb, videos and music in VLC, text in
