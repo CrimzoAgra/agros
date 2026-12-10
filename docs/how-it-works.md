@@ -1397,8 +1397,13 @@ brings each change; nothing to run by hand).
 - **`.local/bin/update-apps`**: updates everything (system and AUR apps with `paru` through the upstream gate, then each
   kind `update-kinds` runs: firmware with fwupd, Flatpaks, AppImages, Proton builds, developer tools), like at
   boot. `--list` is what Settings' Updates page shows (`update-kinds --list`); every 6 hours (`update-check.timer`) it checks,
-  and when updates are waiting a notification's "Update now" opens Settings' Updates page and starts (an admin's, in `wheel`:
-  an account that can't sudo isn't offered it, nor `agros-welcome`'s system part, and `update-apps` itself refuses it;
+  and when updates are waiting a notification's "Update now" opens Settings' Updates page and starts; while an update
+  waits for a restart to take effect (`restart-needed`: the running kernel's modules gone from `/usr/lib/modules`, or a
+  newer build of the same kernel, its `pkgbase`, beside them; NVIDIA's loaded module, `/sys/module/nvidia/version`,
+  another version than `nvidia-utils`), each check says so too, a low-urgency notification to every account, until
+  the PC restarts; `update-apps` says it last, and Settings' Updates page in its header ("Restart to finish installing
+  (new kernel)") with "Restart" its main button, looked at when the page opens and after each update. "Update now"
+  is an admin's (in `wheel`: an account that can't sudo isn't offered it, nor `agros-welcome`'s system part, and `update-apps` itself refuses it;
   the boot's update covers it). Not on a snapshot booted from the menu, nor the live USB (said; the check offers
   nothing there). Not on a battery nearly empty (`battery-low`, the boot update's check too: below 15%,
   discharging). AgrOS's own update code first: once its `paru -Sy` has synced the lists, a newer `agros-scripts` or

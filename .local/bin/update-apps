@@ -8,7 +8,9 @@
 #                         aur, firmware, flatpak, appimage, proton or dev; offline when the package servers
 #                         can't be reached)
 #   update-apps --check   if updates are waiting, a notification whose "Update now" opens Settings' Updates page and
-#                         starts (update-check.timer); the same updates aren't announced twice
+#                         starts (update-check.timer); the same updates aren't announced twice. And while an update
+#                         waits for a restart to take effect (restart-needed: a new kernel or graphics driver), a
+#                         low-urgency notification saying so, at each check until the PC restarts
 #   update-apps --check-now   check and always say the result in a notification; clicking it opens Settings' Updates.
 #                         Returns as soon as the check is done (the Super menu's button spins until then)
 #   (both checks hand the page what they found, a file: it shows that list at once, not checking again; Caelestia's
@@ -194,6 +196,11 @@ if [[ ${1:-} == --check-now ]]; then
 fi
 
 if [[ ${1:-} == --check ]]; then
+    # (every account's: the restart is anyone's to do)
+    if why=$("$helpers/restart-needed"); then
+        "$helpers/notify-when-up" -u low -a Updates -i system-reboot "Restart to finish installing" \
+            "Installed and waiting for a restart: $why"
+    fi
     # (an admin's only: another account's "Update now" only failed)
     admin || exit 0
     ! snapshot || exit 0
@@ -403,10 +410,14 @@ qt_rebuild "$changes" || status=1
 "$helpers/update-kinds" firmware flatpak appimage proton dev || status=1
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/update-apps-notified"
 echo
+# What only takes effect after a restart (restart-needed: a new kernel, a new graphics driver), said last, where it's
+# seen (Settings' Updates page says it in its header too)
+restart=
+why=$("$helpers/restart-needed") && restart=" Restart to finish installing ($why)." && echo "${restart# }"
 # In a terminal: wait, so the output can be read (the Updates app shows it itself), saying how it went as the Updates
 # app does: "Done." under a step that failed (its error scrolled away above) read as everything updated
 if [[ -t 0 ]]; then
-    if ((status)); then read -rsn1 -p "Finished, with problems (see above). Press any key to close."
-    else read -rsn1 -p "Done. Press any key to close."; fi
+    if ((status)); then read -rsn1 -p "Finished, with problems (see above).$restart Press any key to close."
+    else read -rsn1 -p "Done.$restart Press any key to close."; fi
 fi
 exit $status
