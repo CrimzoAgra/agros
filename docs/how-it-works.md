@@ -2148,6 +2148,23 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   only be seen once 60 days pass with no commit; until then the status issue's "not seen for 3 days" is what says a
   schedule stopped.
 
+#### Pulling back a bad release or ISO
+
+- **A bad `[agros]` release**: revert the commit on `main` (`git revert <commit>`, pushed), then start CI by hand
+  (Actions, CI, Run workflow: `workflow_dispatch`) if the push doesn't. The revert is a new commit, so its packages count
+  one more (`r<commits>`) and every machine takes them as an update; never push `main` back to the old commit (the
+  count would go down, machines keep the newer bad build, and `ci/newer.sh` refuses to publish over it). An AUR
+  package's bad build: its line in `ci/republish.txt` makes the rebuild go out as its next release.
+- **A bad ISO**: stop agros-iso's nightly build first (Actions, ISO, Disable workflow), then put the last good ISO back as
+  the download: from SourceForge (project `agros-iso`, every ISO kept with its `.sha256` and `.sig`) copy the previous
+  `agros-*.iso` and its two files to Cloudflare R2 as `agros-latest.iso`, `agros-latest.iso.sha256` and
+  `agros-latest.iso.sig`, the same names agros-iso's Upload to R2 step writes (`rclone copyto <file> r2:<bucket>/<name>`,
+  with that step's `Content-Disposition` header so the download keeps its real name). Check the `.sig` with `gpg
+  --verify` against `ci/agros.asc` first. Turn the workflow on again once the fix is on `main`.
+- **Machines that already installed it**: the shutdown's install is watched (`boot-trial`, above) and brings back the
+  system from before it by itself when the desktop doesn't start; otherwise users go back by the manual's snapshot steps
+  (`manual/12-updates.md`, "If an update goes wrong").
+
 ## Troubleshooting
 
 - **The login screen broke**: Ctrl+Alt+F2, log in, `sudo login-reset` (a text login; `sudo login-reset --back` undoes
