@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Settings' Accessibility (Mouse and keyboard > Accessibility) where Hyprland's config can't reach: the pointer's size
+# in Hyprland at once and in GTK apps, the apps' text size (GTK and Qt) and Caelestia's own animations with Reduce
+# motion. Run by Hyprland at its start and at each config reload (user/apps.lua), which a change in Settings makes.
+#   accessibility       apply what changed in Settings since the last time
+# Settings: caelestia-vars.cursorSize (the pointer's size: also Caelestia's XCURSOR_SIZE for Hyprland's apps, and
+# uwsm/env.d/cursor.sh's for X11 ones), access.text_scale (1 is the apps' own size), access.reduce_motion (Hyprland's
+# animations off in hypr-user.lua; Caelestia's here, its appearance.anim.durations.scale). Each is changed only when its
+# setting changed since this last ran (~/.local/state/agros/accessibility): left at its defaults, nothing of yours is
+# touched (a text size set in another tool stays)
+set -uo pipefail
+settings=${DOTS_SETTINGS_FILE:-$HOME/.config/dots/settings.json}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/agros/accessibility
+shell=${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/shell.json
+qt=${XDG_CONFIG_HOME:-$HOME/.config}/qtengine/config.json
+helpers=$(dirname "$(readlink -f "$0")")
+get() { jq -r --arg k "$1" 'if has($k) then .[$k] | tostring else empty end' "$settings" 2>/dev/null; }
+# (Hyprland not ready yet, its first config load: its start runs this again)
+hyprctl -j monitors >/dev/null 2>&1 || exit 0
+size=$(get caelestia-vars.cursorSize) scale=$(get access.text_scale) motion=$(get access.reduce_motion)
+[[ $size =~ ^[0-9]+$ ]] && ((size >= 8 && size <= 256)) || size=24
+[[ $scale =~ ^[0-9]+(\.[0-9]+)?$ ]] || scale=1
+[[ $motion == true ]] || motion=false
+# What was applied last (the defaults before the first time)
+last_size=24 last_scale=1 last_motion=false
+# shellcheck disable=SC1090  # (this script's own state: three assignments)
+[[ -f $state ]] && . <(grep -E '^last_(size|scale|motion)=[0-9a-z.]+$' "$state")
+if [[ $size != "$last_size" ]]; then
+    hyprctl setcursor "${XCURSOR_THEME:-Bibata-Modern-Ice}" "$size" >/dev/null
+    gsettings set org.gnome.desktop.interface cursor-size "$size"
+fi
+if [[ $scale != "$last_scale" ]]; then
+    gsettings set org.gnome.desktop.interface text-scaling-factor "$scale"
+    # Qt (qtengine's fonts): each size from what it is now, as it would be at the apps' own size, times the new one
+    [[ -f $qt ]] && "$helpers/json-edit" "$qt" --indent 4 --argjson from "$last_scale" --argjson to "$scale" '
+        def sized: if type == "number" and . > 0 then (. / $from * $to | round) else . end;
+        if .theme.font.size then .theme.font.size |= sized else . end
+        | if .theme.fontFixed.size then .theme.fontFixed.size |= sized else . end'
+fi
+if [[ $motion != "$last_motion" ]]; then
+    # On: Caelestia's animations a hundredth as long (none to the eye). Off: its
+    # own speed back (the option left out, as AgrOS ships no value for it)
+    if [[ $motion == true ]]; then
+        "$helpers/json-edit" "$shell" --indent 4 '.appearance.anim.durations.scale = 0.01'
+    else
+        "$helpers/json-edit" "$shell" --indent 4 'del(.appearance.anim.durations.scale)'
+    fi
+fi
+mkdir -p "${state%/*}"
+printf 'last_size=%s\nlast_scale=%s\nlast_motion=%s\n' "$size" "$scale" "$motion" >"$state"

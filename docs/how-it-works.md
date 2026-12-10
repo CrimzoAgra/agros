@@ -356,7 +356,16 @@ Windows, Sound & network), each with a button to its whole page.
     `localectl` (it asks for the password; the login screen and Scroll Lock's keymap follow it, from the Hyprland
     reload). The rows run `.local/bin/agros-keymap` (`get`, `set`, `set2`, `variant`, `options`, `variants`), the one
     reading of `00-keyboard.conf` (Scroll Lock's keymap uses it too): each layout keeps its own variant ("pt,us" with
-    "nodeadkeys,"), the variants offered are the first layout's (`tests/agros-keymap.sh`)
+    "nodeadkeys,"), the variants offered are the first layout's (`tests/agros-keymap.sh`). Accessibility: the pointer's
+    size (Caelestia's `cursorSize` variable, so its `env.lua` gives Hyprland's apps `XCURSOR_SIZE`; uwsm's
+    `env.d/cursor.sh` reads it from `settings.json` for X11 apps at login), the apps' text size (`access.text_scale`)
+    and Reduce motion (`access.reduce_motion`: `hypr-user.lua` turns Hyprland's animations off).
+    `.local/bin/accessibility` (`user/apps.lua`, at Hyprland's start and every load, as the night light) applies what
+    the config can't: `hyprctl setcursor` and GTK's `cursor-size` at once, GTK's `text-scaling-factor` and qtengine's
+    font sizes (`~/.config/qtengine/config.json`, each from its size at 100%), and Caelestia's
+    `appearance.anim.durations.scale` (0.01 while on, taken out again when off). Each only when its setting changed
+    since it last ran (`~/.local/state/agros/accessibility`): at the defaults nothing is touched
+    (`tests/accessibility.sh`)
   - **Screens**: each connected screen (Hyprland's list) by its full description (by its connector's name for one
     with none: a VM's screen has no EDID, so VMware's Virtual-1 has no make, model or serial): on or off, resolution
     and refresh rate, scale (only those giving the mode a whole size in pixels, as Hyprland needs), position, and the

@@ -86,6 +86,10 @@ hl.config({ input = {
     },
 } })
 
+-- Reduce motion (the Settings app's Mouse and keyboard > Accessibility): no window or workspace animations
+-- (Caelestia's own: ~/.local/bin/accessibility)
+if dots.setting("access.reduce_motion") == true then hl.config({ animations = { enabled = false } }) end
+
 -- Each on its own: one that errors (a Hyprland update renamed something it uses) loses only itself, not the ones after
 -- it, and says so (a notification once the desktop is up; hyprctl configerrors has the rest)
 local function load(name)
