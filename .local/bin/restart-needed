@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# restart-needed: whether an update installed something that only takes effect after a restart, and what: prints "new
+# kernel", "new graphics driver" or "new kernel and graphics driver" and exits 0; nothing and exit 1 when none (Settings'
+# Updates page after an update, update-apps at its end and its 6-hourly check). The kernel: the running one's modules
+# gone from /usr/lib/modules (pacman replaced them), or a newer build of the same kernel (its pkgbase) installed beside
+# them. The graphics driver: NVIDIA's loaded module another version than the nvidia-utils installed
+#   restart-needed
+# (RESTART_NEEDED_ROOT: the tests' root, for /proc/sys/kernel/osrelease, /usr/lib/modules and /sys/module/nvidia)
+set -uo pipefail
+case ${1:-} in
+    '') ;;
+    -h | --help) sed -n '2,${/^#/!q;s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
+    *) echo "restart-needed: unknown option $1 (restart-needed --help)" >&2; exit 2 ;;
+esac
+r=${RESTART_NEEDED_ROOT:-}
+mods=$r/usr/lib/modules
+new=()
+# (uname -r's: the running kernel's release)
+if run=$(cat "$r/proc/sys/kernel/osrelease" 2>/dev/null) && [[ -n $run ]]; then
+    if [[ ! -d $mods/$run ]]; then
+        new+=(kernel)
+    elif base=$(cat "$mods/$run/pkgbase" 2>/dev/null) && [[ -n $base ]]; then
+        for d in "$mods"/*/; do
+            d=${d%/}
+            [[ $d != "$mods/$run" && -f $d/vmlinuz && $(cat "$d/pkgbase" 2>/dev/null) == "$base" ]] || continue
+            new+=(kernel)
+            break
+        done
+    fi
+fi
+if loaded=$(cat "$r/sys/module/nvidia/version" 2>/dev/null) && [[ -n $loaded ]]; then
+    have=$(pacman -Q nvidia-utils 2>/dev/null | awk '{ print $2 }')
+    have=${have#*:}
+    [[ -z $have || ${have%-*} == "$loaded" ]] || new+=("graphics driver")
+fi
+((${#new[@]})) || exit 1
+if ((${#new[@]} == 2)); then echo "new kernel and graphics driver"; else echo "new ${new[0]}"; fi

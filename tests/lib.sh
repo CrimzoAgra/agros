@@ -33,6 +33,9 @@ export AGROS_GATE=$t/agros-gate.conf AGROS_GATE_CACHE=$t/agros-approved AGROS_GA
     AGROS_ARCH_OK=$t/agros-arch-ok
 # Nor its /etc's .pacnew files (agros-check's note, as a notification that waited for a server the tests don't have)
 export AGROS_ETC=$t/etc
+# Nor its running kernel and driver against what's installed (restart-needed: on CI's container, the host's kernel and
+# Arch's modules, a restart said needed after every update a test ran, and a notification waiting for a server)
+export RESTART_NEEDED_ROOT=$t/no-root
 # No __pycache__ left in the checkout by the Python a test loads: a python3 first on PATH, with -B (the tests'
 # python3 -I ignores the variable)
 export PYTHONDONTWRITEBYTECODE=1

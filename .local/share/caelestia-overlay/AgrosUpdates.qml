@@ -46,6 +46,9 @@ PageBase {
     property bool failed: false
     property bool listFailed: false // the list couldn't be made (update-apps missing or broken): not "nothing to update"
     property var news: [] // what's new in the AgrOS release waiting (agros-news: the changes since the installed one)
+    // What an update installed that only takes effect after a restart ("new kernel", "new graphics driver":
+    // restart-needed), looked at when the page opens and after each update; "" when none
+    property string restartWhy: ""
     // An admin's (wheel) alone can install them (update-apps uses sudo): another account sees the list, told so, and
     // no "Update all", which only failed (the boot's update installs them all the same)
     property bool admin: true
@@ -114,6 +117,7 @@ PageBase {
         AgrosSettings.updatesList = "";
         AgrosSettings.updatesStart = false;
         follow(false);
+        restartProc.running = true;
     }
 
     ColumnLayout {
@@ -161,6 +165,15 @@ PageBase {
             command: ["setpriv", "--pdeathsig", "TERM", "timeout", "1m", `${Quickshell.env("HOME")}/.local/bin/agros-news`]
             stdout: StdioCollector {
                 onStreamFinished: root.news = text.split("\n").filter(l => l.trim().length > 0)
+            }
+        }
+
+        Process {
+            id: restartProc
+
+            command: [`${Quickshell.env("HOME")}/.local/bin/restart-needed`]
+            stdout: StdioCollector {
+                onStreamFinished: root.restartWhy = text.trim()
             }
         }
 
@@ -230,6 +243,7 @@ PageBase {
                 root.phase = "done";
                 root.items = []; // the list from before the update: not offered again while what's left is looked up
                 listProc.running = true; // what's left, if anything
+                restartProc.running = true; // a restart it needs
             }
         }
 
@@ -302,6 +316,7 @@ PageBase {
                             Layout.fillWidth: true
                             text: root.phase === "updating" ? (root.step || "Starting") + (root.step === "Flatpaks" ? " (system ones may ask for your password)" : "")
                                 : root.phase === "done" && root.failed ? "Something didn't update; the details are below"
+                                : root.restartWhy ? `Restart to finish installing (${root.restartWhy})`
                                 : root.phase === "done" ? "All done"
                                 : !root.admin && root.pending.length ? "An administrator has to install these updates"
                                 : "System, AUR apps, firmware, Flatpaks, AppImages, Proton and developer tools"
@@ -335,13 +350,14 @@ PageBase {
                         }
                     }
 
-                    // After an update: restart for what only takes effect then (a kernel, a driver). Asks for a second
-                    // click, as it appears where "Update all" was, under the pointer, and closes everything
+                    // After an update, and while one waits for a restart to take effect (a new kernel, a driver:
+                    // restartWhy, the main button then): restart. Asks for a second click, as it appears where "Update
+                    // all" was, under the pointer, and closes everything
                     IconTextButton {
-                        type: root.pending.length === 0 ? ButtonBase.Filled : ButtonBase.Tonal
+                        type: root.restartWhy || root.pending.length === 0 ? ButtonBase.Filled : ButtonBase.Tonal
                         text: confirm.running ? "Click again to restart" : "Restart"
                         icon: "restart_alt"
-                        visible: root.phase === "done"
+                        visible: root.phase === "done" || (root.restartWhy !== "" && root.phase !== "updating")
                         onVisibleChanged: confirm.stop()
                         onClicked: {
                             if (confirm.running)
@@ -358,7 +374,7 @@ PageBase {
                     }
 
                     IconTextButton {
-                        type: ButtonBase.Filled
+                        type: root.restartWhy ? ButtonBase.Tonal : ButtonBase.Filled
                         text: "Update all"
                         icon: "download"
                         visible: root.admin && root.pending.length > 0 || root.phase === "updating"

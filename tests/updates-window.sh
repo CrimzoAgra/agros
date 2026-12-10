@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Settings' Updates page (caelestia-overlay's AgrosUpdates.qml): "Update all", appearing where "Check again" was
 # (nothing waiting before the check), under the pointer, takes no click for a moment (a double-click on "Check again"
-# started an install); a version cut off shows whole while hovered; "Restart" after an update asks for a second click;
+# started an install); a version cut off shows whole while hovered; "Restart" after an update asks for a second click,
+# and while a restart waits (restart-needed) is the main button, its reason said; what's new under AgrOS's rows;
 # the log's errors red, but not one mirror's missing file (the next mirror had it). And the launchers that open it
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -19,7 +20,7 @@ all=$(button 'text: "Update all"')
     fail "\"Update all\" takes a click as soon as it appears, under the pointer that clicked \"Check again\""
 # "Restart", shown after an update where "Update all" was, under the pointer: reboots only on a second click
 restart=$(button 'icon: "restart_alt"')
-{ grep -q 'visible: root.phase === "done"' <<<"$restart" &&
+{ grep -q 'visible: root.phase === "done" ||' <<<"$restart" &&
     grep -q 'if (confirm.running)' <<<"$restart" && grep -q '"systemctl", "reboot"' <<<"$restart" &&
     grep -q 'confirm.restart();' <<<"$restart"; } || fail "\"Restart\" reboots on a single click, or isn't there after an update"
 # "What's new": agros-news asked only with AgrOS's own packages in the list, shown under the system's rows as plain text
@@ -29,6 +30,14 @@ grep -q 'if (root.items.some(i => i.kind === "system" && i.name.startsWith("agro
 news=$(sed -n '/What.s new in AgrOS.s own packages/,/^            }$/p' "$qml")
 grep -q 'model: root.news' <<<"$news" && grep -q 'textFormat: Text.PlainText' <<<"$news" &&
     grep -q 'group.modelData.kinds.includes("system")' <<<"$news" || fail "what's new not under the system's rows, as plain text"
+# A restart an update needs (restart-needed: a new kernel, a graphics driver), looked at when the page opens and after each
+# update: said in the header ("Restart to finish installing (new kernel)") and "Restart" the main button, shown then
+# whether or not an update just ran (not while one runs)
+grep -q '(root.restartWhy !== "" && root.phase !== "updating")' <<<"$restart" &&
+    grep -q 'type: root.restartWhy || root.pending.length === 0 ? ButtonBase.Filled' <<<"$restart" ||
+    fail "\"Restart\" not shown, or not the main button, while a restart waits"
+grep -q 'root.restartWhy ? `Restart to finish installing (${root.restartWhy})`' "$qml" || fail "the restart's reason not said"
+[[ $(grep -c 'restartProc.running = true' "$qml") == 2 ]] || fail "restart-needed not asked when the page opens and after an update"
 # A version too long for its column (cut at the end: 2.44+r50+g1848099f063e-3 → 2.44+r78+g…) shows whole while its row
 # is hovered
 grep -q 'Layout.maximumWidth: hover.hovered ? row.width - 120 : 260' <<<"$(grep -B6 \

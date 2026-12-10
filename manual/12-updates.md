@@ -74,6 +74,10 @@ on a laptop below 15% battery and unplugged: plug the charger in first. An accou
 the list, with "An administrator has to install these updates", and no **Update all**
 (its updates are installed at boot and shutdown all the same).
 
+A new kernel or graphics driver only takes effect once the computer restarts: after such an update the page says
+"Restart to finish installing" and why, with **Restart** as its main button, and a quiet notification repeats it every
+few hours until you restart.
+
 When AgrOS itself has an update, **What's new in AgrOS** under the system's list says what changed since the version
 you have. Which version you have: `grep VERSION_ID /etc/os-release` in a terminal (`r` and a number that goes up with
 each release).

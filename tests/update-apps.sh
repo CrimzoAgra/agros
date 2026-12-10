@@ -66,6 +66,16 @@ rm -rf "$t/opened" "${t:?}/run" "$t/bin/qs"
 rm -f "$seen"; stub id 'echo users'; stub notify-send 'echo sent >>"'"$t"'/sent"'
 check
 [[ ! -e $t/sent ]] || fail "\"Update now\" offered to an account that can't sudo"
+# A restart waiting (restart-needed: here the running kernel's modules gone): said by every check, low urgency, to every
+# account (the restart is anyone's to do); none waiting, nothing
+mkdir -p "$t/rr/proc/sys/kernel" && echo 9.9.9-1-cachyos >"$t/rr/proc/sys/kernel/osrelease"
+stub notify-send 'echo "$*" >>"'"$t"'/restart-said"'
+for _ in 1 2; do RESTART_NEEDED_ROOT=$t/rr check; done
+[[ $(grep -c -- "-u low .*Restart to finish installing .*new kernel" "$t/restart-said" 2>/dev/null) == 2 ]] ||
+    fail "a restart waiting not said at each check: $(cat "$t/restart-said" 2>/dev/null)"
+rm "$t/restart-said"; check
+[[ ! -e $t/restart-said ]] || fail "a restart said with none waiting: $(cat "$t/restart-said")"
+stub notify-send 'echo sent >>"'"$t"'/sent"'
 # ...nor an update tried there (it failed at sudo, part of the way in): said, a failure
 stub paru 'echo "paru $*" >>"'"$t"'/paru"'
 out=$(HOME=$t/home XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" \
@@ -348,6 +358,10 @@ echo Charging >"$t/ps/BAT0/status"
 HOME=$t/home XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" \
     </dev/null >/dev/null 2>&1 || true
 grep -q -- " -Su --noconfirm$" "$t/paru" || fail "not updated on a low battery that's charging: $(cat "$t/paru" 2>/dev/null)"
+# (and a restart its update needs, a new kernel, said at its end: the Updates page's log, the terminal)
+out=$(RESTART_NEEDED_ROOT=$t/rr HOME=$t/home XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH \
+    "$here/.local/bin/update-apps" </dev/null 2>&1) || true
+[[ $out == *"Restart to finish installing (new kernel)." ]] || fail "the restart a new kernel needs not said at the end: $out"
 rm -r "$t/ps"
 # A booted snapshot (its root an overlay in RAM) or the live USB: nothing updated (gone at the next boot), said, a
 # failure for the Updates app; and no update offered by --check
