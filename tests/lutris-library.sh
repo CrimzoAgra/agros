@@ -7,8 +7,10 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 export HOME=$t XDG_DATA_HOME=$t/.local/share XDG_CACHE_HOME=$t/.cache XDG_CONFIG_HOME=$t/.config
-# Steam installed on the system: a stand-in first on the PATH (its Launchers entry opens it, no install)
-mkdir -p "$t/bin" && printf '#!/bin/sh\n' >"$t/bin/steam" && chmod +x "$t/bin/steam" && export PATH="$t/bin:$PATH"
+# Steam installed on the system: a stand-in first on the PATH (its Launchers entry opens it, no install); no Flathub's
+# (a stand-in flatpak without it: this machine's own may have it)
+mkdir -p "$t/bin" && printf '#!/bin/sh\n' >"$t/bin/steam" && printf '#!/bin/sh\nexit 1\n' >"$t/bin/flatpak" &&
+    chmod +x "$t/bin/steam" "$t/bin/flatpak" && export PATH="$t/bin:$PATH"
 mkdir -p "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
 python3 -I - <<'P'
 import gi
@@ -88,7 +90,8 @@ AGROS_SKEL=$t/skel run
 [[ $(cat "$t/.local/share/lutris/coverart/bundled-only.png" 2>/dev/null) == bundled ]] || { echo "FAIL: a bundled cover not copied in"; exit 1; }
 [[ ! -e $t/.local/share/lutris/coverart/mine.jpg && $(cat "$t/.local/share/lutris/coverart/mine.png") == yours ]] ||
     { echo "FAIL: a bundled cover taken over one you have"; exit 1; }
-# Only Flathub's Steam (a stand-in flatpak, no steam on the PATH): its entry installed too, opening it with flatpak
+# Flathub's Steam (a stand-in flatpak with it, no steam on the PATH; with the system's too, the same): its entry
+# installed too, opening it with flatpak
 rm -rf "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
 mkdir -p "$t/flat" && ln -s "$(command -v python3)" "$t/flat/python3"
 printf '#!/bin/sh\n[ "$*" = "info com.valvesoftware.Steam" ]\n' >"$t/flat/flatpak" && chmod +x "$t/flat/flatpak"

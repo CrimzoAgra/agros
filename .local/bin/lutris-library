@@ -378,12 +378,11 @@ print(f"{len(hide)} hidden, {len(unhide)} shown again")
 LAUNCHERS = {"ea-app": "EA App", "ubisoft-connect": "Ubisoft Connect", "battlenet": "Battle.net",
              "epic-games-store": "Epic Games Store", "gog-galaxy": "GOG Galaxy",
              "rockstar-games-launcher": "Rockstar Games Launcher", "steam": "Steam"}
-# Steam installed on the system (a package), else Flathub's: its entry opens it, not lutris.net's installs
-# (Flatpak, Windows)
+# Flathub's Steam when it's installed (as steam-start has it), else the system's (a package): its entry opens it, not
+# lutris.net's installs (Flatpak, Windows)
 steam_game = {"exe": shutil.which("steam")}
 flatpak = shutil.which("flatpak")
-if not steam_game["exe"] and flatpak and subprocess.run([flatpak, "info", "com.valvesoftware.Steam"],
-                                                        capture_output=True).returncode == 0:
+if flatpak and subprocess.run([flatpak, "info", "com.valvesoftware.Steam"], capture_output=True).returncode == 0:
     steam_game = {"exe": flatpak, "args": "run com.valvesoftware.Steam"}
 with db:
     db.execute("INSERT OR IGNORE INTO categories (name) VALUES ('Launchers')")

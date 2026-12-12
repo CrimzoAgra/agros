@@ -14,8 +14,8 @@ import re
 ROOTS = ["~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
          "~/.var/app/com.valvesoftware.Steam/data/Steam"]
 STEAM = next((p for p in map(os.path.expanduser, ROOTS) if os.path.isdir(p)), None)
-# The system's alone (None with Flathub's): launch options naming a wrapper in /usr/lib/agros, which Flathub's sandbox
-# doesn't see (every game failed to start)
+# The system's alone (None with Flathub's): nvidia-shader-fix's launch options name a wrapper in /usr/lib/agros, which
+# Flathub's sandbox doesn't see (every game failed to start); game-hdr puts a copy of itself in there instead
 SYSTEM = STEAM if STEAM == os.path.expanduser(ROOTS[0]) else None
 # Tools Steam installs like games
 TOOLS = re.compile(r"^(Proton\b|Steam Linux Runtime|Steamworks Common|SteamVR\b)")

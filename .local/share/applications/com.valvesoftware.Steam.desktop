@@ -1,0 +1,7 @@
+# Flathub's Steam's own entry, hidden: AgrOS's steam.desktop starts it (steam-start: its games get AgrOS's launch
+# options), so the menu has one Steam, the dock's pin and its window found by the same id either way
+[Desktop Entry]
+Type=Application
+Name=Steam
+Exec=steam-start --window %U
+Hidden=true

@@ -1,11 +1,11 @@
 # Steam's own entry (the app menu's, the dock's, steam:// links'), started through steam-start: every new game gets
 # AgrOS's launch options (HDR, MangoHud, Steam's default Proton) as Steam starts and as it closes. Steam's window opens,
-# as with its own entry; same name, icon and actions (their names in English only)
+# as with its own entry; same name, icon and actions (their names in English only). The system's Steam or Flathub's
+# (steam-start picks), whose own entry, com.valvesoftware.Steam.desktop, AgrOS hides: one Steam in the menu
 [Desktop Entry]
 Name=Steam
 Comment=Your Steam games and store
 Exec=steam-start --window %U
-TryExec=/usr/bin/steam
 Icon=steam
 Terminal=false
 Type=Application

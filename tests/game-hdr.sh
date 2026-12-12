@@ -119,4 +119,37 @@ echo '{"games.hdr": false}' >"$home/.config/dots/settings.json"
 HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
 [[ $(default) == proton-cachyos-slr ]] || fail "games.hdr off, Steam's default changed anyway"
 rm "$home/.config/dots/settings.json"
+# Flathub's Steam: the same launch options, this and dots-settings copied into its sandbox's home where they lead in
+# there (its ~/.local/bin); its default Proton the same
+fh=$t/flathub fsteam=$t/flathub/.var/app/com.valvesoftware.Steam/.local/share/Steam
+mkdir -p "$fsteam/steamapps" "$fsteam/userdata/1/config"
+cp "$steam/steamapps/appmanifest_100.acf" "$fsteam/steamapps/"
+printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' >"$fsteam/userdata/1/config/localconfig.vdf"
+HOME=$fh python3 "$here/.local/bin/game-hdr" --install
+grep -qF "\"$fh/.local/bin/game-hdr %command%\"" "$fsteam/userdata/1/config/localconfig.vdf" ||
+    fail "Flathub's Steam's games without it: $(cat "$fsteam/userdata/1/config/localconfig.vdf")"
+for f in game-hdr dots-settings; do
+    cmp -s "$here/.local/bin/$f" "$fh/.var/app/com.valvesoftware.Steam/.local/bin/$f" && [[ -x $fh/.var/app/com.valvesoftware.Steam/.local/bin/$f ]] ||
+        fail "$f not copied into Flathub's Steam's sandbox"
+done
+# ...where there's no hyprctl: the focused screen asked of Hyprland's socket
+python3 -I - "$here/.local/bin/game-hdr" "$t" <<'P' || fail "with no hyprctl, the focused screen not asked of Hyprland's socket"
+import importlib.machinery, importlib.util, os, socket, sys, threading
+loader = importlib.machinery.SourceFileLoader("gh", sys.argv[1])
+gh = importlib.util.module_from_spec(importlib.util.spec_from_loader("gh", loader))
+loader.exec_module(gh)
+os.environ.update(XDG_RUNTIME_DIR=sys.argv[2], HYPRLAND_INSTANCE_SIGNATURE="sig")
+os.makedirs(f"{sys.argv[2]}/hypr/sig", exist_ok=True)
+server = socket.socket(socket.AF_UNIX)
+server.bind(f"{sys.argv[2]}/hypr/sig/.socket.sock")
+server.listen()
+def answer():
+    c, _ = server.accept()
+    assert c.recv(100) == b"j/monitors"
+    c.sendall(b'[{"name": "DP-1", "focused": false}, {"name": "DP-2", "focused": true}]')
+    c.close()
+threading.Thread(target=answer, daemon=True).start()
+gh.shutil.which = lambda name: None
+assert gh.focused_screen() == "DP-2", gh.focused_screen
+P
 echo "ok game-hdr"

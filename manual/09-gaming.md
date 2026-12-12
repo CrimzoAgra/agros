@@ -13,6 +13,8 @@ Windows games run through Proton, without you setting anything up:
 - **On Steam**, install and play as on Windows. A game Steam hasn't marked as working on Linux may show no Play
   button: in its **Properties**, **Compatibility**, tick **Force the use of a specific Steam Play compatibility
   tool**.
+  Steam from App Store (Flathub's) works the same: once it's installed, the menu's Steam opens it instead, with
+  AgrOS's HDR and MangoHud in its games too.
 - **On another store** (EA, Ubisoft, Epic, GOG, Battle.net, Rockstar), use Lutris, below.
 - **A game with its own installer** (an `.exe`): double-click it, and it runs through Proton. Once it's installed, the
   game is in the app menu like any other app (from the shortcut its installer makes).

@@ -395,6 +395,11 @@ def steam_game_running() -> bool:
     return any(b"SteamLaunch" in cmdline(pid) for pid in own_pids())
 
 
+def flathub_steam() -> bool:
+    return bool(shutil.which("flatpak")) and subprocess.run(["flatpak", "info", "com.valvesoftware.Steam"],
+                                                            capture_output=True).returncode == 0
+
+
 def steam_running() -> bool:
     return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "steam"], stdout=subprocess.DEVNULL).returncode == 0
 
@@ -417,8 +422,8 @@ def close_steam(game: dict) -> None:
             return
         if steam_game_running():
             return
-        # (the system's Steam, else Flathub's: the same process name, but no steam command)
-        steam = ["steam"] if shutil.which("steam") else ["flatpak", "run", "com.valvesoftware.Steam"]
+        # (Flathub's Steam when it's installed, as steam-start has it, else the system's: the same process name)
+        steam = ["flatpak", "run", "com.valvesoftware.Steam"] if flathub_steam() else ["steam"]
         subprocess.Popen([*steam, "-shutdown"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
 

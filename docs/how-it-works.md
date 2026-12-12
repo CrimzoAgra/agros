@@ -972,7 +972,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   links') is AgrOS's `.local/share/applications/steam.desktop`, the same id, name, icon and actions as Steam's own,
   running `steam-start --window` (its window, not the tray): started from there, Steam got neither the shader fix nor
   `game-hdr`. Both run before Steam starts and again once it has closed (in its scope, after it), so a game installed
-  meanwhile gets them before its next start
+  meanwhile gets them before its next start. Flathub's Steam (`com.valvesoftware.Steam`) when it's installed, before
+  the system's (the package stays, unused): started the same way through `flatpak run`, its sandbox first let see what
+  `game-hdr` reads in there (`flatpak override --user`: `xdg-config/dots`, `xdg-run/hypr`,
+  `xdg-run/agros-last-input`, that file made first if it isn't there yet: a file is only seen in there if it was as
+  Steam started). Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
+  Steam; `game-focus` closes it and Lutris's Steam entry opens it through `flatpak` too
 - **`.local/bin/nvidia-shader-fix`**: fixes Cyberpunk 2077 crashing at startup on Turing GPUs (RTX 20xx, GTX 16xx) with
   NVIDIA drivers from 610 on (620 too; until a series NVIDIA fixed it in, `fixed_in`). Only applied where that's the case: adds itself to the game's Steam launch options when Steam
   starts (`steam-start`),
@@ -992,7 +997,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   no HDR); elsewhere as it is. A game whose launch options set either already is left alone (`PROTON_ENABLE_HDR=0`
   keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it
   with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed: before it starts and after it closes)
-  puts it in every installed game's Steam launch options beside `nvidia-shader-fix`'s (each left where it is, not
+  puts it in every installed game's Steam launch options (Flathub's Steam's too: there it copies itself and
+  `dots-settings` into the sandbox's home, `~/.var/app/com.valvesoftware.Steam/.local/bin`, where the launch options'
+  `~/.local/bin/game-hdr` leads in there; with no `hyprctl` in there it asks Hyprland's socket for the focused screen) beside `nvidia-shader-fix`'s (each left where it is, not
   swapped at every start), and as Lutris's
   command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
   Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves.

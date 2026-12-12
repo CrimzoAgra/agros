@@ -9,22 +9,32 @@
 # wrapper to every game's (HDR, MangoHud) and Steam's default Proton; again once Steam has closed, for the games
 # installed meanwhile (Steam rewrites its settings as it closes: only then are they this one's to change). Steam runs in
 # a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games inside.
-# game-focus closes it again once its games are closed, if it's only in its tray
+# game-focus closes it again once its games are closed, if it's only in its tray. Flathub's Steam the same (game-hdr
+# copies itself into its sandbox; the shader fix is the system's only)
 if [ "${1:-}" = --window ]; then
     shift
 else
     set -- -silent "$@"
 fi
-# Flathub's Steam instead of the system's: started as it is (its own sandbox and scope; the shader fix is for the system's)
-if ! command -v steam >/dev/null; then
-    flatpak info com.valvesoftware.Steam >/dev/null 2>&1 && exec flatpak run com.valvesoftware.Steam "$@"
+# Flathub's Steam when it's installed (the system's package, beside it, left unused), else the system's
+if flatpak info com.valvesoftware.Steam >/dev/null 2>&1; then
+    run="flatpak run com.valvesoftware.Steam"
+elif command -v steam >/dev/null; then
+    run=steam
+else
     exit 0
 fi
 # Already running: it takes the arguments (and the shader fix needs Steam closed)
-pgrep -u "$(id -u)" -x steam >/dev/null && exec steam "$@"
+pgrep -u "$(id -u)" -x steam >/dev/null && exec $run "$@"
 bin=$(dirname "$(readlink -f "$0")")
+# (Flathub's: its sandbox let see what game-hdr reads in there: Settings, the screen last clicked, made now if it isn't
+# there yet (a file is only seen in there if it was as Steam started), and Hyprland's socket)
+if [ "$run" != steam ]; then
+    : >>"${XDG_RUNTIME_DIR:-/tmp}/agros-last-input"
+    flatpak override --user --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro \
+        --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam
+fi
 "$bin/nvidia-shader-fix" --install
 "$bin/game-hdr" --install
-# (the second round in the scope with Steam, so nothing of this is left waiting outside it)
 exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
-    sh -c 'steam "$@"; "$0/nvidia-shader-fix" --install; "$0/game-hdr" --install' "$bin" "$@"
+    sh -c 'run=$1; shift; $run "$@"; "$0/nvidia-shader-fix" --install; "$0/game-hdr" --install' "$bin" "$run" "$@"

@@ -96,7 +96,8 @@ if not alive(str(epic.pid)): fail("closed while a new Steam launch of the game l
 gf.close_launcher(dict(game, run=b"run-a", gid="4242", reapers=[int(reaper)]))
 epic.wait(timeout=5)
 gf.hypr = lambda *a: json.dumps(clients) if a[:1] == ("clients",) else ""
-# Steam: no Steam game left, its window not open: shut down
+# Steam: no Steam game left, its window not open: shut down (the system's here; Flathub's below)
+gf.flathub_steam = lambda: False
 clients = [{"address": "0x2", "pid": 1, "class": "steam", "workspace": {"id": 1}, "tags": []}]
 gf.close_steam({"prefix": b"", "steam": True})
 if started: fail("Steam closed with its window open")
@@ -117,12 +118,10 @@ clients = []
 steam_up = False
 gf.close_steam({"prefix": b"", "steam": True})
 if started: fail("steam -shutdown run with no Steam running (it would start Steam)")
-# Flathub's Steam (the same process name, no steam command): shut down through flatpak
+# Flathub's Steam (the same process name), installed: shut down through flatpak, the system's left alone
 steam_up = True
-which = gf.shutil.which
-gf.shutil.which = lambda name: None
+gf.flathub_steam = lambda: True
 gf.close_steam({"prefix": b"", "steam": True})
-gf.shutil.which = which
 if started != [["flatpak", "run", "com.valvesoftware.Steam", "-shutdown"]]: fail(f"Flathub's Steam not closed: {started}")
 started.clear()
 steam_up = False

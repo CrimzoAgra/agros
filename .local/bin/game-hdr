@@ -19,7 +19,9 @@
                          gives Steam's overlay (Shift+Tab, in-game purchases) the mouse and keyboard under Proton's
                          Wayland driver, which CachyOS's Proton leaves without any. Only while the default is CachyOS's
                          Proton, none, or the one this set last (~/.local/state/agros/steam-default-proton): one you
-                         picked stays, and so does a game's own
+                         picked stays, and so does a game's own. Flathub's Steam the same, this copied into its sandbox
+                         for its launch options (sandbox()); in there it reads Settings, the screen last clicked and
+                         Hyprland's socket, which steam-start lets it see
 """
 import glob
 import importlib.machinery
@@ -27,6 +29,8 @@ import re
 import importlib.util
 import json
 import os
+import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -78,7 +82,14 @@ def launch_screen() -> str | None:
 
 def focused_screen() -> str | None:
     try:
-        out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
+        if shutil.which("hyprctl"):
+            out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
+        else:  # (in Flathub's Steam: no hyprctl, Hyprland's socket asked directly; steam-start lets it see it)
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(3)
+                s.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock")
+                s.sendall(b"j/monitors")
+                out = b"".join(iter(lambda: s.recv(65536), b""))
         return next((m["name"] for m in json.loads(out) if m.get("focused")), None)
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         return None
@@ -154,13 +165,29 @@ def default_proton(root: str) -> None:
     print(f"game-hdr: Steam's default Proton is now {newest} (was {current or 'none'})")
 
 
+def sandbox() -> None:
+    """Flathub's Steam: this and dots-settings (its HDR reading) copied into its sandbox's home, where the launch options'
+    path (SELF) leads in there (its ~ is ~/.var/app/com.valvesoftware.Steam: this home's ~/.local/bin, or
+    /usr/lib/agros, isn't seen in there)"""
+    bin_dir = os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    for name in ("game-hdr", "dots-settings"):
+        src, dest = f"{HERE}/{name}", f"{bin_dir}/{name}"
+        if not os.path.exists(dest) or open(src, "rb").read() != open(dest, "rb").read():
+            shutil.copy(src, dest + ".tmp")
+            os.chmod(dest + ".tmp", 0o755)
+            os.replace(dest + ".tmp", dest)
+
+
 def install() -> None:
     fix, steam = load("nvidia-shader-fix"), load("steam-installed-games")
-    if steam.SYSTEM and wanted():
-        default_proton(steam.SYSTEM)
+    if steam.STEAM and steam.STEAM != steam.SYSTEM:
+        sandbox()
+    if steam.STEAM and wanted():
+        default_proton(steam.STEAM)
     # (any manifest, Steam's tools left out: one still downloading gets it too)
-    games = [appid for appid, _, _ in steam.games() if appid] if steam.SYSTEM else []
-    for conf in glob.glob(f"{glob.escape(steam.SYSTEM)}/userdata/*/config/localconfig.vdf") if games else []:
+    games = [appid for appid, _, _ in steam.games() if appid] if steam.STEAM else []
+    for conf in glob.glob(f"{glob.escape(steam.STEAM)}/userdata/*/config/localconfig.vdf") if games else []:
         text = open(conf, encoding="utf-8").read()
         new = text
         for appid in games:
