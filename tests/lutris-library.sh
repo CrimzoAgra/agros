@@ -91,10 +91,20 @@ AGROS_SKEL=$t/skel run
 [[ ! -e $t/.local/share/lutris/coverart/mine.jpg && $(cat "$t/.local/share/lutris/coverart/mine.png") == yours ]] ||
     { echo "FAIL: a bundled cover taken over one you have"; exit 1; }
 # Flathub's Steam (a stand-in flatpak with it, no steam on the PATH; with the system's too, the same): its entry
-# installed too, opening it with flatpak
-rm -rf "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
+# installed too, opening it with flatpak; the one made for the system's before, Flathub's installed since, opening
+# Flathub's now (the system's set itself up again, empty), the rest of its settings kept
 mkdir -p "$t/flat" && ln -s "$(command -v python3)" "$t/flat/python3"
 printf '#!/bin/sh\n[ "$*" = "info com.valvesoftware.Steam" ]\n' >"$t/flat/flatpak" && chmod +x "$t/flat/flatpak"
+steamyml=$(python3 -Ic 'import sqlite3, sys; print(sqlite3.connect(sys.argv[1]).execute("SELECT configpath FROM games WHERE slug = '"'steam'"'").fetchone()[0])' "$t/.local/share/lutris/pga.db")
+steamyml=$t/.local/share/lutris/games/$steamyml.yml
+printf 'system:\n  env:\n    MINE: "1"\n' >>"$steamyml"
+PATH=$t/flat:$PATH run
+python3 -I - "$steamyml" "$t/flat/flatpak" <<'P' || { echo "FAIL: the entry made for the system's Steam doesn't open Flathub's installed since: $(cat "$steamyml")"; exit 1; }
+import sys, yaml
+config = yaml.safe_load(open(sys.argv[1]))
+assert config == {"game": {"exe": sys.argv[2], "args": "run com.valvesoftware.Steam"}, "system": {"env": {"MINE": "1"}}}, config
+P
+rm -rf "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
 PATH=$t/flat run
 python3 -I - "$t/.local/share/lutris/pga.db" "$t/flat/flatpak" <<'P' || { echo "FAIL: with only Flathub's Steam its entry isn't installed opening it"; exit 1; }
 import os, sqlite3, sys, yaml

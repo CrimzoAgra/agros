@@ -43,6 +43,7 @@ from lutris.database.services import ServiceGameCollection  # noqa: E402
 from lutris.services.lutris import sync_media  # noqa: E402
 from lutris.services.steam import SteamCover, SteamGame, SteamService  # noqa: E402
 from lutris.util.steam.appmanifest import AppManifest, get_appmanifests  # noqa: E402
+from lutris.util.yaml import read_yaml_from_file, write_yaml_to_file  # noqa: E402
 from lutris.util.log import logger  # noqa: E402
 from lutris.util.steam import config as steam_config  # noqa: E402
 from lutris.util.strings import slugify  # noqa: E402
@@ -399,6 +400,14 @@ with db:
                 config = write_game_config("steam-system", {"game": steam_game})
                 db.executemany("UPDATE games SET installed = 1, runner = 'linux', platform = 'Linux', configpath = ? "
                                "WHERE id = ?", [(config, i) for i in todo])
+            # (one made here before, opening another Steam: the system's, Flathub's installed since; else it opened the
+            # system's, which set itself up again, empty)
+            for (config,) in db.execute("SELECT configpath FROM games WHERE slug = 'steam' AND installed = 1 AND "
+                                        "configpath LIKE 'steam-system-%'").fetchall():
+                path = os.path.join(settings.CONFIG_DIR, f"games/{config}.yml")
+                game_config = read_yaml_from_file(path)
+                if game_config and game_config.get("game") != steam_game:
+                    write_yaml_to_file({**game_config, "game": steam_game}, path)
         db.executemany("INSERT INTO games_categories (game_id, category_id) VALUES (?, ?)",
                        [(i, launchers) for i in ids if i not in listed])
         db.executemany("DELETE FROM games_categories WHERE game_id = ? AND category_id = ?", [(i, category) for i in ids])
