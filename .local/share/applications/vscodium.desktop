@@ -1,9 +1,10 @@
 # VSCodium's own entry with its logo without the white circle (.local/share/icons/hicolor/scalable/apps/vscodiumlogo.svg; no dash in the name: Qt shortens "a-b" to "a" and found Papirus's)
+# (Chromium's colour management off on its commands, as for every Chromium-based app: washed out on an HDR screen)
 [Desktop Entry]
 Name=Code Editor
 Comment=VSCodium · write and edit code
 GenericName=Text Editor
-Exec=/usr/bin/codium %F
+Exec=/usr/bin/codium --disable-features=WaylandWpColorManagerV1 %F
 TryExec=/usr/bin/codium
 Icon=vscodiumlogo
 Type=Application
@@ -16,5 +17,5 @@ Keywords=codium;vscode;VSCodium;
 
 [Desktop Action new-empty-window]
 Name=New Empty Window
-Exec=/usr/bin/codium --new-window %F
+Exec=/usr/bin/codium --disable-features=WaylandWpColorManagerV1 --new-window %F
 Icon=vscodiumlogo

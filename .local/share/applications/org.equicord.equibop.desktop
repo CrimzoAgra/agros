@@ -1,4 +1,5 @@
-# Equibop (its Flatpak) shown as Discord: its name, description and icon (a copy of its Flatpak's entry; this one wins)
+# Equibop (its Flatpak) shown as Discord: its name, description and icon (a copy of its Flatpak's entry; this one wins); Chromium's colour
+# management off on its command, as for every Chromium-based app (washed out on an HDR screen)
 [Desktop Entry]
 Name=Discord
 GenericName=Internet Messenger
@@ -7,7 +8,7 @@ Type=Application
 Categories=Network;InstantMessaging;Chat;
 Keywords=vencord;electron;chat;equibop
 MimeType=x-scheme-handler/discord;
-Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=startequibop --file-forwarding org.equicord.equibop @@u %U @@
+Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=startequibop --file-forwarding org.equicord.equibop --disable-features=WaylandWpColorManagerV1 @@u %U @@
 Icon=discord
 StartupWMClass=equibop
 X-Flatpak=org.equicord.equibop

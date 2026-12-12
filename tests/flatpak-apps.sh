@@ -44,6 +44,16 @@ printf '[Desktop Entry]\nX-AgrOS-Startup=true\nX-AgrOS-Startup-Mode=normal\nName
     >"$h/.config/autostart/proton.vpn.app.gtk.desktop"
 # (Obsidian's Flatpak has settings of its own already: kept)
 mkdir -p "$h/.var/app/md.obsidian.Obsidian/config/obsidian" && echo flat >"$h/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"
+# (the Flatpaks' files, by flatpak info --show-location: Chromium-based ones (a resources.pak) whose launcher reads a
+# flags file, Spotify's and Obsidian's, and Proton Pass's, which reads none; Calculator's, not Chromium's)
+mkapp() {  # <id> <command> <launcher's text> [chromium]
+    mkdir -p "$t/loc/$1/files/bin"; echo "command=$2" >"$t/loc/$1/metadata"; printf '%s\n' "$3" >"$t/loc/$1/files/bin/$2"
+    [[ -z ${4:-} ]] || : >"$t/loc/$1/files/resources.pak"
+}
+mkapp com.spotify.Client spotify 'grep -v "^#" "${XDG_CONFIG_HOME}/spotify-flags.conf"' 1
+mkapp md.obsidian.Obsidian obsidian.sh 'export OBSIDIAN_USER_ARGS_FILE="${XDG_CONFIG_HOME}/obsidian/user-flags.conf"' 1
+mkapp me.proton.Pass start-proton-pass 'zypak-wrapper "/app/proton-pass/Proton Pass" "$@"' 1
+mkapp org.gnome.Calculator gnome-calculator 'cat "$XDG_CONFIG_HOME/calc-flags.conf"'
 # (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install; every
 # call noted. dconf: Task Manager's and Photos' settings)
 cat >"$sb/flatpak" <<S
@@ -52,6 +62,8 @@ echo "\$*" >>"$t/calls"
 last=\$(eval echo \\\${\$#})
 case "\$1 \$2" in
 "remote-add --system") [ -z "\${NO_SYSTEM:-}" ] ;;
+"list --app") cat "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
+"info --show-location") echo "$t/loc/\$3" ;;
 "info --system") grep -qx "\$3" "$t/installed-system" 2>/dev/null ;;
 "info --user") grep -qx "\$3" "$t/installed-user" 2>/dev/null ;;
 info*) grep -qx "\$2" "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
@@ -115,9 +127,13 @@ lwf=$v/io.gitlab.librewolf-community/.librewolf
     [[ $(grep -c '^\[Install' "$lwf/profiles.ini") == 1 && $(grep -A1 '^\[InstallAA67A15BF0F93AE3\]' "$lwf/profiles.ini") == $'[InstallAA67A15BF0F93AE3]\nDefault=abc.default-release' ]] && [[ $(python3 -I -c 'import configparser,sys; c=configparser.RawConfigParser(); c.read(sys.argv[1]); print(*[c[s]["Path"] for s in c.sections() if c[s].get("Default") == "1"])' "$lwf/profiles.ini") == abc.default-release ]] &&
     [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg1 ]] || fail "LibreWolf's profile not carried over as the Flatpak's: $(ls -A "$lwf"; cat "$lwf/profiles.ini")"
 [[ $(cat "$lwn/installs.ini") == *abc.default-release* ]] || fail "the package's own profiles changed"
-# Spotify: Chromium's colour management off in its flags file (washed out in HDR), a flag of yours there kept
-[[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>/dev/null) == --disable-features=WaylandWpColorManagerV1 ]] ||
-    fail "Spotify's flags not written: $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>&1)"
+# Chromium's colour management off (washed out in HDR) in the flags file each Chromium-based Flatpak's launcher reads;
+# none written for one that reads none (app-names: its menu entry), nor for an app that isn't Chromium's
+fl=--disable-features=WaylandWpColorManagerV1
+[[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>/dev/null) == "$fl" &&
+    $(cat "$v/md.obsidian.Obsidian/config/obsidian/user-flags.conf" 2>/dev/null) == "$fl" ]] ||
+    fail "Chromium's flag not in Spotify's or Obsidian's flags file: $(cat "$v"/*/config/*flags.conf "$v"/*/config/*/*flags.conf 2>&1)"
+[[ -z $(find "$v/me.proton.Pass" "$v/org.gnome.Calculator" -name '*flags.conf' 2>/dev/null) ]] || fail "a flags file written for an app that doesn't read one"
 # Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
 a=$h/.config/autostart
 [[ ! -e $a/proton.vpn.app.gtk.desktop && -f $a/com.protonvpn.www.desktop &&

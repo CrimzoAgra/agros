@@ -7,7 +7,9 @@
 # Done by an entry of AgrOS's in ~/.local/share/applications over the app's own (marked X-AgrOS-Names, made again when
 # the app's changes, removed when it's gone or needs none). An entry there that isn't one of these (yours, AgrOS's own
 # copies, Lutris's and Steam's games) is never replaced: only a game's with no description at all gets "Game", which
-# the menu showed its name twice for
+# the menu showed its name twice for. A Chromium-based Flatpak whose launcher reads no flags file (Proton Pass,
+# Equibop...) gets Chromium's own colour management off on its command here (washed out on an HDR screen: Chromium
+# drew its own HDR picture over Hyprland's); one that reads a flags file gets it there (flatpak-apps)
 import configparser
 import glob
 import json
@@ -22,6 +24,8 @@ SYSTEM = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").spli
     f"{DATA_HOME}/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
 MINE = f"{DATA_HOME}/applications"
 MARK = "X-AgrOS-Names"
+CHROMIUM_FLAG = "--disable-features=WaylandWpColorManagerV1"
+FLATPAK_APPS = [f"{os.environ.get('FLATPAK_SYSTEM_DIR') or '/var/lib/flatpak'}/app", f"{DATA_HOME}/flatpak/app"]
 
 # id: (the name it gets, the app's own name for its description, what it does). A plainer name only where the app's
 # own says nothing of what it is; brands people look for by name (Steam, Spotify, LibreOffice) keep theirs
@@ -106,9 +110,35 @@ def wanted(app_id, e):
     return name, desc
 
 
-def override(src, app_id, e, name, desc):
+def needs_flag(e, seen={}):
+    """A Chromium-based Flatpak's entry (Electron's, CEF's: a resources.pak in its files) whose launcher reads no flags
+    file: Chromium's flag goes on its command"""
+    fid = e.get("X-Flatpak", "")
+    if fid not in seen:
+        loc = next((f"{b}/{fid}/current/active" for b in FLATPAK_APPS if fid and os.path.isdir(f"{b}/{fid}/current/active")), None)
+        chromium = bool(loc) and any(set(files) & {"resources.pak", "libcef.so", "chrome_100_percent.pak"}
+                                     for root, _, files in os.walk(f"{loc}/files") if root.count(os.sep) - loc.count(os.sep) <= 6)
+        launcher = ""
+        if chromium:
+            try:
+                cmd = re.search(r"^command=(.+)$", open(f"{loc}/metadata", encoding="utf-8").read(), re.M)
+                launcher = open(f"{loc}/files/bin/{cmd.group(1)}", encoding="utf-8", errors="replace").read() if cmd else ""
+            except OSError:
+                pass
+        seen[fid] = chromium and not re.search(r"XDG_CONFIG_HOME\}?/[\w./-]*flags\.conf", launcher)
+    return seen[fid]
+
+
+def flagged(line, fid):
+    """An Exec line with Chromium's flag after the Flatpak's id (its own arguments then)"""
+    if CHROMIUM_FLAG in line:
+        return line
+    return re.sub(rf"(\s{re.escape(fid)})(?=\s|$)", rf"\1 {CHROMIUM_FLAG}", line, count=1)
+
+
+def override(src, app_id, e, name, desc, flag=False):
     """The app's entry with our name, description and search words: its own names in other languages dropped (they
-    would show instead), the rest as it is"""
+    would show instead), the rest as it is; Chromium's flag on its commands (flag)"""
     keywords = [k for k in e.get("Keywords", "").split(";") if k]
     if e.get("Name") and e["Name"] != name and e["Name"] not in keywords:
         keywords.append(e["Name"])
@@ -124,7 +154,7 @@ def override(src, app_id, e, name, desc):
             continue
         if section == "[Desktop Entry]" and re.match(r"(Name|Comment|Keywords)(\[[^]]*\])?\s*=|" + MARK, s):
             continue
-        out.append(line)
+        out.append(flagged(line, e["X-Flatpak"]) if flag and s.startswith("Exec=") else line)
     return "\n".join(out) + "\n"
 
 
@@ -164,10 +194,10 @@ def build():
         e = entry(src)
         if not e or e.get("Type") != "Application" or "true" in (e.get("NoDisplay"), e.get("Hidden")) or is_hidden(app_id):
             continue
-        w = wanted(app_id, e)
-        if not w:
+        w, flag = wanted(app_id, e), needs_flag(e)
+        if not w and not flag:
             continue
-        text = override(src, app_id, e, *w)
+        text = override(src, app_id, e, *(w or (e.get("Name", ""), e.get("Comment", ""))), flag=flag)
         kept.add(dest)
         if not os.path.exists(dest) or open(dest, encoding="utf-8").read() != text:
             write(dest, text)
