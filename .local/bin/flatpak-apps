@@ -166,6 +166,14 @@ librewolf_overrides() {
     cmp -s "$cfg" "$to" || { mkdir -p "${to%/*}" && cp "$cfg" "$to"; }
 }
 
+# Spotify: Chromium's own colour management off (its flags file, which its Flatpak reads; yours in it kept). On an HDR
+# screen it did its own HDR picture on top of Hyprland's, and Spotify looked washed out. Each run, while it's installed
+spotify_flags() {
+    installed com.spotify.Client || return 0
+    local f=$HOME/.var/app/com.spotify.Client/config/spotify-flags.conf flag=--disable-features=WaylandWpColorManagerV1
+    grep -qxF -- "$flag" "$f" 2>/dev/null || { mkdir -p "${f%/*}" && echo "$flag" >>"$f"; }
+}
+
 todo=() names=() moving=()
 for a in "${apps[@]}"; do
     IFS='|' read -r id name _ <<<"$a"
@@ -183,7 +191,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; spotify_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -215,6 +223,7 @@ for a in "${todo[@]}"; do
 done
 equibop_theme || { failed+=("Discord's theme"); ok=1; }
 librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
+spotify_flags || { failed+=("Spotify's settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")
     notify-send -a AgrOS -i dialog-warning "Some apps didn't move to Flatpaks" "${list%, }: tried again at the next login" 2>/dev/null || true

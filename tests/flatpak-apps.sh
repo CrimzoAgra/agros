@@ -115,6 +115,9 @@ lwf=$v/io.gitlab.librewolf-community/.librewolf
     [[ $(grep -c '^\[Install' "$lwf/profiles.ini") == 1 && $(grep -A1 '^\[InstallAA67A15BF0F93AE3\]' "$lwf/profiles.ini") == $'[InstallAA67A15BF0F93AE3]\nDefault=abc.default-release' ]] && [[ $(python3 -I -c 'import configparser,sys; c=configparser.RawConfigParser(); c.read(sys.argv[1]); print(*[c[s]["Path"] for s in c.sections() if c[s].get("Default") == "1"])' "$lwf/profiles.ini") == abc.default-release ]] &&
     [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg1 ]] || fail "LibreWolf's profile not carried over as the Flatpak's: $(ls -A "$lwf"; cat "$lwf/profiles.ini")"
 [[ $(cat "$lwn/installs.ini") == *abc.default-release* ]] || fail "the package's own profiles changed"
+# Spotify: Chromium's colour management off in its flags file (washed out in HDR), a flag of yours there kept
+[[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>/dev/null) == --disable-features=WaylandWpColorManagerV1 ]] ||
+    fail "Spotify's flags not written: $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>&1)"
 # Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
 a=$h/.config/autostart
 [[ ! -e $a/proton.vpn.app.gtk.desktop && -f $a/com.protonvpn.www.desktop &&
@@ -136,7 +139,10 @@ fa || fail "the second run failed"
 : >"$t/calls"; : >"$t/notes"; fa || fail "a run with nothing to do failed"
 ! grep -q '^install .*flathub [a-z]*\.[a-z]' "$t/calls" || [[ $(grep '^install' "$t/calls") == *Gtk3theme* ]] || fail "something installed with nothing to do"
 [[ ! -s $t/notes ]] || fail "something said with nothing to do: $(cat "$t/notes")"
+echo --mine >"$v/com.spotify.Client/config/spotify-flags.conf"
 echo cfg2 >"$lwn/librewolf.overrides.cfg"; fa || fail "a run with nothing to install failed"
+[[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf") == $'--mine\n--disable-features=WaylandWpColorManagerV1' ]] ||
+    fail "Spotify's flags, yours there, not kept with AgrOS's: $(cat "$v/com.spotify.Client/config/spotify-flags.conf")"
 [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg2 ]] || fail "AgrOS's changed LibreWolf overrides not where its Flatpak reads them"
 # LibreWolf open (its package): not installed nor its profile copied, at the next login instead
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"

@@ -196,7 +196,8 @@ With the Windows ones they replace in brackets:
 
 - CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
 - Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
-- Spotify (a Flatpak, `flatpak-apps`, system-wide: one installed for you alone before is moved)
+- Spotify (a Flatpak, `flatpak-apps`, system-wide: one installed for you alone before is moved; Chromium's colour
+  management off in its `spotify-flags.conf`, as on an HDR screen it drew its own HDR picture over Hyprland's: washed out)
 - LibreWolf (a Flatpak, `flatpak-apps`: its profile carried over, the package install's claim on it dropped so the
   Flatpak takes it; AgrOS's overrides copied where it reads them at each login; `agros-welcome` sets up a new one's
   after the Flatpaks, started headless with `flatpak run --die-with-parent`); Nuvio and ArtCraft Launcher (Flatpaks
