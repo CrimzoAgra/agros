@@ -23,6 +23,11 @@ mkdir -p "$sb" "$h/.config/libreoffice/4/user" "$h/.config/qBittorrent" "$h/.loc
 echo profile >"$h/.config/libreoffice/4/user/registrymodifications.xcu"
 echo torrents >"$h/.local/share/qBittorrent/BT_backup/a.torrent"; echo conf >"$h/.config/qBittorrent/qBittorrent.conf"
 echo mine >"$h/.config/obsidian/obsidian.json"
+# (your defaults, the dock's pins and the menu's favourites naming the packages' entries)
+mkdir -p "$h/.config/quickshell/sidedock" "$h/.config/caelestia"
+printf '[Default Applications]\nimage/png=org.gnome.gthumb.desktop;swappy.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
+echo '["thunar", "obsidian", "localsend"]' >"$h/.config/quickshell/sidedock/pins.json"
+echo '{"launcher": {"favouriteApps": ["libreoffice-writer", "^foot$"]}, "z": 1}' >"$h/.config/caelestia/shell.json"
 # (Obsidian's Flatpak has settings of its own already: kept)
 mkdir -p "$h/.var/app/md.obsidian.Obsidian/config/obsidian" && echo flat >"$h/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"
 # (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install; every
@@ -66,6 +71,12 @@ v=$h/.var/app
     fail "dconf settings not carried over into the Flatpaks' settings files: $(cat "$v"/*/config/glib-2.0/settings/keyfile 2>&1)"
 grep -qx org.libreoffice.LibreOffice "$t/installed-system" && ! grep -q . "$t/installed-user" && grep -qx org.gnome.Calculator "$t/installed-system" ||
     fail "not installed system-wide, or one for you alone not moved: $(cat "$t/installed-system") / $(cat "$t/installed-user")"
+grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeapps.list" &&
+    grep -qx 'application/pdf=org.libreoffice.LibreOffice.draw.desktop;' "$h/.config/mimeapps.list" ||
+    fail "your defaults not moved to the Flatpaks' entries: $(cat "$h/.config/mimeapps.list")"
+[[ $(jq -c . "$h/.config/quickshell/sidedock/pins.json") == '["thunar","md.obsidian.Obsidian","org.localsend.localsend_app"]' &&
+    $(jq -c . "$h/.config/caelestia/shell.json") == '{"launcher":{"favouriteApps":["org.libreoffice.LibreOffice.writer","^foot$"]},"z":1}' ]] ||
+    fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
 done_file=$h/.local/state/agros/flatpak-apps
 grep -qx org.libreoffice.LibreOffice "$done_file" && grep -qx org.gnome.Weather "$done_file" && ! grep -qx org.gnome.Maps "$done_file" ||
     fail "the apps done not noted, or a failed one noted: $(cat "$done_file")"

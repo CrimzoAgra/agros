@@ -39,6 +39,27 @@ apps=(
     "io.github.benjamimgois.goverlay|Game Overlay|$config/goverlay|config/goverlay"
     "io.github.kolunmi.Bazaar|App Store"
 )
+# The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
+# dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it
+declare -A renamed=(
+    [org.libreoffice.LibreOffice]="libreoffice-startcenter=org.libreoffice.LibreOffice libreoffice-writer=org.libreoffice.LibreOffice.writer libreoffice-calc=org.libreoffice.LibreOffice.calc libreoffice-impress=org.libreoffice.LibreOffice.impress libreoffice-draw=org.libreoffice.LibreOffice.draw libreoffice-math=org.libreoffice.LibreOffice.math libreoffice-base=org.libreoffice.LibreOffice.base"
+    [md.obsidian.Obsidian]="obsidian=md.obsidian.Obsidian"
+    [org.localsend.localsend_app]="localsend=org.localsend.localsend_app"
+    [me.proton.Pass]="proton-pass=me.proton.Pass"
+    [org.gnome.gThumb]="org.gnome.gthumb=org.gnome.gThumb"
+)
+edit=$(dirname "$(readlink -f "$0")")/json-edit
+rename_ids() {
+    local pair old new mime=$config/mimeapps.list pins=$config/quickshell/sidedock/pins.json shell=$config/caelestia/shell.json
+    for pair in $1; do
+        old=${pair%%=*} new=${pair#*=}
+        [[ -f $mime ]] && sed -i "s/\([=;]\)${old//./\\.}\.desktop;/\1$new.desktop;/g" "$mime"
+        [[ -f $pins ]] && "$edit" "$pins" --arg o "$old" --arg n "$new" 'if type == "array" then map(if . == $o then $n else . end) else . end'
+        [[ -f $shell ]] && "$edit" "$shell" --indent 4 --arg o "$old" --arg n "$new" \
+            'if (.launcher.favouriteApps | type) == "array" then .launcher.favouriteApps |= map(if . == $o then $n else . end) else . end'
+    done
+    return 0
+}
 mkdir -p "$state" && touch "$done_file"
 installed() { flatpak info "$@" >/dev/null 2>&1; }
 # (system-wide where Flatpak lets this user, else for this user: the same answer for every app)
@@ -105,6 +126,7 @@ for a in "${todo[@]}"; do
         [[ -d $from && ! -e $to ]] || continue
         mkdir -p "$(dirname "$to")" && cp -a "$from" "$to" || { failed+=("$name's settings"); ok=1; }
     done
+    rename_ids "${renamed[$id]:-}"
     echo "$id" >>"$done_file"
 done
 if ((${#failed[@]})); then

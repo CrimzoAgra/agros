@@ -1027,7 +1027,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   qBittorrent's Qt doesn't follow. Run by `agros-welcome`'s Flatpak step and `agros-scripts`' `flatpak-apps.service` at
   each login (a home from before: the update took the packages away, `agros-retired`); one that failed is tried again
   at the next. `amoled-apps` themes LocalSend's and Obsidian's Flatpak settings (the package's in a home not moved yet);
-  pictures open in gThumb's Flatpak (`mimeapps.list`: `org.gnome.gThumb`); Task
+  pictures open in gThumb's Flatpak (`mimeapps.list`: `org.gnome.gThumb`); a Flatpak whose menu entry's name isn't
+  its package's (LibreOffice's, Obsidian's, LocalSend's, Proton Pass's, gThumb's) is put in its place in your default
+  apps (`mimeapps.list`), the dock's pins and the Super menu's favourites as it's installed; Task
   Manager (Ctrl+Shift+Esc, the bar's menu) starts by its menu entry (`gtk-launch`: a Flatpak has no `missioncenter`)
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
