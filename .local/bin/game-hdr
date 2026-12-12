@@ -22,6 +22,8 @@
                          picked stays, and so does a game's own. Flathub's Steam the same, this copied into its sandbox
                          for its launch options (sandbox()); in there it reads Settings, the screen last clicked and
                          Hyprland's socket, which steam-start lets it see
+  game-hdr --epic        the Epic Games Launcher's Flatpak the same, through a shim of AgrOS's in its Proton runtimes
+                         (no MangoHud there: the Flatpak can't load Flatpak's Vulkan layers), on the latest GE-Proton
 """
 import glob
 import importlib.machinery
@@ -165,18 +167,81 @@ def default_proton(root: str) -> None:
     print(f"game-hdr: Steam's default Proton is now {newest} (was {current or 'none'})")
 
 
-def sandbox() -> None:
-    """Flathub's Steam: this and dots-settings (its HDR reading) copied into its sandbox's home, where the launch options'
-    path (SELF) leads in there (its ~ is ~/.var/app/com.valvesoftware.Steam: this home's ~/.local/bin, or
-    /usr/lib/agros, isn't seen in there)"""
-    bin_dir = os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/bin")
-    os.makedirs(bin_dir, exist_ok=True)
+def put(dest: str, text: bytes) -> None:
+    """dest, executable, with text, written only when it differs (whole, then swapped in)"""
+    if os.path.exists(dest) and open(dest, "rb").read() == text:
+        return
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest + ".tmp", "wb") as f:
+        f.write(text)
+    os.chmod(dest + ".tmp", 0o755)
+    os.replace(dest + ".tmp", dest)
+
+
+def copy_into(folder: str) -> None:
+    """This and dots-settings (its HDR reading) into a Flatpak's folder, where its sandbox runs them"""
     for name in ("game-hdr", "dots-settings"):
-        src, dest = f"{HERE}/{name}", f"{bin_dir}/{name}"
-        if not os.path.exists(dest) or open(src, "rb").read() != open(dest, "rb").read():
-            shutil.copy(src, dest + ".tmp")
-            os.chmod(dest + ".tmp", 0o755)
-            os.replace(dest + ".tmp", dest)
+        put(f"{folder}/{name}", open(f"{HERE}/{name}", "rb").read())
+
+
+def sandbox() -> None:
+    """Flathub's Steam: copied into its sandbox's home, where the launch options' path (SELF) leads in there (its ~ is
+    ~/.var/app/com.valvesoftware.Steam: this home's ~/.local/bin, or /usr/lib/agros, isn't seen in there)"""
+    copy_into(os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/bin"))
+
+
+# The Epic Games Launcher's Flatpak: no launch options, and its games get none of its environment. Its hook puts the
+# shim EGL_UMU_SHIM names as each of its Proton runtimes' `proton` (the launcher starts a game through that, then umu):
+# this one, which starts the game through game-hdr, as Steam's are, then the Flatpak's own shim, a copy beside it in the
+# runtime's folder (it finds its files from where it is), told to skip its hook (that would put its own back over this).
+# Marked egl-umu-shim: the hook takes a `proton` without the mark for a Proton of its own and moves it aside
+EPIC = "com.epicgames.launcher"
+EPIC_SHIM = b"""#!/bin/bash
+# AgrOS's egl-umu-shim wrapper (game-hdr --epic): the game through game-hdr, then the Flatpak's own shim
+here=$(cd "$(dirname "$0")" && pwd) real=/app/libexec/epic-games-launcher/umu-proton-shim
+agros=$here/../../../../agros
+cmp -s "$real" "$here/proton.agros-shim" || install -m 0755 "$real" "$here/proton.agros-shim" || exit 1
+# (what game-hdr reads, from the launcher's environment when the game's lacks it)
+for v in XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE; do
+    [ -n "${!v}" ] && continue
+    pid=$PPID
+    for _ in 1 2 3 4 5 6; do
+        [ -n "$pid" ] && [ "$pid" -gt 1 ] || break
+        val=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n "s/^$v=//p" | head -n1)
+        [ -n "$val" ] && { export "$v=$val"; break; }
+        pid=$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$pid/status" 2>/dev/null)
+    done
+done
+case $1 in
+    run | waitforexitandrun | runinprefix)
+        [ -f "$agros/game-hdr" ] && command -v python3 >/dev/null &&
+            exec python3 "$agros/game-hdr" env EGL_UMU_SHIM_FRESH=1 "$here/proton.agros-shim" "$@" ;;
+esac
+EGL_UMU_SHIM_FRESH=1 exec "$here/proton.agros-shim" "$@"
+"""
+
+
+def epic() -> None:
+    """The Epic Games Launcher's Flatpak, when it's installed: this, dots-settings and the shim in its data folder, and
+    its settings (flatpak override --user): the shim; its games on the latest GE-Proton (umu's GE-Proton, as Lutris's
+    ge-proton); what game-hdr reads let in (Settings, the screen last clicked, made now if it isn't there yet: a file is
+    only seen in there if it was as the launcher started, Hyprland's socket); ~/Games and the games drives. Each login (flatpak-apps), the launcher
+    reading them as it starts"""
+    try:
+        if subprocess.run(["flatpak", "info", EPIC], capture_output=True).returncode != 0:
+            return
+    except OSError:
+        return
+    data = os.path.expanduser(f"~/.var/app/{EPIC}/data/agros")
+    copy_into(data)
+    put(f"{data}/egl-shim", EPIC_SHIM)
+    open(LAST_INPUT, "a").close()
+    # (and where its games go: ~/Games, its own default, which its sandbox otherwise has no room for, and the games
+    # drives, /run/media, agros-drives': as Steam's)
+    subprocess.run(["flatpak", "override", "--user", f"--env=EGL_UMU_SHIM={data}/egl-shim", "--env=EGL_PROTON_PIN=GE-Proton",
+                    "--filesystem=xdg-config/dots:ro", "--filesystem=xdg-run/hypr:ro",
+                    "--filesystem=xdg-run/agros-last-input:ro", "--filesystem=~/Games:create", "--filesystem=/run/media",
+                    EPIC], check=True)
 
 
 def install() -> None:
@@ -208,6 +273,8 @@ def install() -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["--install"]:
         install()
+    elif sys.argv[1:] == ["--epic"]:
+        epic()
     elif len(sys.argv) > 1:
         cmd = sys.argv[1:]
         os.execvpe(cmd[0], cmd, env_for(cmd, dict(os.environ)))

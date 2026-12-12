@@ -252,12 +252,13 @@ end, { non_consuming = true })
 
 -- The screen a game was last started from, as "<screen> <time>": a click anywhere but an ordinary app's window (the
 -- bar and its dock and tray menu, the Super menu, the desktop: the shell's, drawn on no window), or in a launcher's
--- (Steam, Lutris, Faugus, Heroic, a store's launcher: the one under the pointer or focused by the click), or Super
--- pressed there (keys.lua: the Super menu opens on that screen). A click in any other window doesn't count: one on the
+-- (Steam, Lutris, Faugus, Heroic, Epic's Flatpak, a store's launcher: the one under the pointer or focused by the
+-- click), or Super pressed there (keys.lua: the Super menu opens on that screen). A click in any other window doesn't count: one on the
 -- other screen while the game loaded (the browser there) took it, and the game opened under the pointer. In
 -- $XDG_RUNTIME_DIR/agros-last-input for game-hdr, which starts Steam's and Lutris's games: it passes the screen on to
 -- the game (AGROS_GAME_SCREEN) and decides HDR for that screen; apps.lua moves the game there
-local launchers = { steam = true, ["net.lutris.Lutris"] = true, ["faugus-launcher"] = true, heroic = true }
+local launchers = { steam = true, ["net.lutris.Lutris"] = true, ["faugus-launcher"] = true, heroic = true,
+    EpicGamesLauncher = true }
 function dots.is_launcher(w)
     if not (w and w.class) or dots.is_game and dots.is_game(w) then return false end
     if launchers[w.class] then return true end
