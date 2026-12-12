@@ -1029,7 +1029,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   Launchers (one installed before is Lutris's alone: AgrOS's sync of its games and its tray menu, `epic-tray`, are
   gone). `lutris-library.path` reruns it when the Flatpak's `installations.jsonl` changes. A game's window there has
   the class `steam_app_<its Epic namespace>` (umu's game id): `apps.lua` tags it `game`, which Caelestia's rule (digits
-  or `default`) misses, and the dock finds its app by the prefix its menu entry names, before the Flatpak it runs in
+  or `default`) misses, and the dock finds its app by the prefix its menu entry names, before the Flatpak it runs in.
+  Its menu entry's icon is taken from the game's own `.exe` (`agros_egs_<app>`): Lutris's for an Epic game is Epic's logo
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it

@@ -253,7 +253,8 @@ EPIC_INSTALLS = os.path.expanduser("~/.var/app/com.epicgames.launcher/data/com.e
 EPIC_SLUG = "-epic-flatpak"  # (its installer_slug's end: this one's entries)
 
 
-def epic_flatpak_installs():
+def epic_flatpak_records():
+    """The Epic Flatpak's finished installs, by artifact id (its installations.jsonl's records)"""
     found = {}
     try:
         lines = open(EPIC_INSTALLS, encoding="utf-8").read().splitlines()
@@ -266,6 +267,11 @@ def epic_flatpak_installs():
             continue
         if isinstance(r, dict) and r.get("complete") and r.get("artifactId") and r.get("namespace") and r.get("itemId"):
             found[r["artifactId"]] = r
+    return found
+
+
+def epic_flatpak_installs():
+    found = epic_flatpak_records()
     names = {a: n for a, n in db.execute("SELECT appid, name FROM service_games WHERE service = 'egs'")}
     exe = shutil.which("flatpak") or "/usr/bin/flatpak"
     added = removed = 0
@@ -512,9 +518,19 @@ def entry_details(game_id, slug, service, appid, runner):
         except Exception as e:  # noqa: BLE001 (a game whose config is broken: its entry anyway, Lutris's icon name)
             logger.error("%s: %s", slug, e)
     elif service == "egs" and runner == "linux" and appid:
-        # One the Epic Flatpak runs: the prefix its Proton makes for it (by the artifact id), found before the Flatpak is
+        # One the Epic Flatpak runs: the prefix its Proton makes for it (by the artifact id), found before the Flatpak is;
+        # its icon taken from its own .exe (agros_egs_<app>): Lutris's for an Epic game is Epic's logo
         keys["X-AgrOS-WinePrefix"] = os.path.realpath(os.path.join(os.path.dirname(EPIC_INSTALLS),
                                                                    "compat/compatdata", appid, "pfx"))
+        r = epic_flatpak_records().get(appid) or {}
+        if r.get("dir") and r.get("launchExecutable"):
+            exe = os.path.join(r["dir"], r["launchExecutable"])
+            keys["X-AgrOS-WineExe"] = os.path.basename(exe)
+            path = os.path.join(settings.ICON_PATH, f"agros_egs_{appid}.png")
+            if not os.path.exists(path) and os.path.isfile(exe) and extract_exe_icon(exe, path):
+                system.update_desktop_icons()
+            if os.path.exists(path):
+                icon = f"agros_egs_{appid}"
     return icon, keys
 
 

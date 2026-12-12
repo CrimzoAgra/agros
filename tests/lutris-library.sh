@@ -232,7 +232,7 @@ wait
 ej=$t/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2/installations.jsonl
 mkdir -p "${ej%/*}"
 printf '%s\n' '{"version":1,"entries":0}' \
-    '{"complete":true,"dir":"/g/Game","namespace":"ns","itemId":"it","artifactId":"game","platform":"Windows"}' \
+    '{"complete":true,"dir":"/g/Game","namespace":"ns","itemId":"it","artifactId":"game","platform":"Windows","launchExecutable":"Bin/Game.exe"}' \
     '{"complete":false,"dir":"/g/Syn","namespace":"ns","itemId":"i2","artifactId":"synced","platform":"Windows"}' >"$ej"
 run
 python3 -I - "$t/.local/share/lutris/pga.db" <<'P' || { echo "FAIL: the Epic Flatpak's installed game not installed in Lutris through it"; exit 1; }
@@ -245,9 +245,14 @@ game = yaml.safe_load(open(os.path.expanduser(f"~/.local/share/lutris/games/{con
 assert runner == "linux" and game["args"] == ("run com.epicgames.launcher "
                                               "com.epicgames.launcher://apps/ns%3Ait%3Agame?action=launch&silent=true"), game
 P
-# ...its menu entry naming the prefix the Flatpak's Proton makes for it: its window is in Epic's sandbox (app-for-window)
-grep -qx "X-AgrOS-WinePrefix=$(realpath -m "${ej%/*}/compat/compatdata/game/pfx")" "$apps"/net.lutris.epic-game-*.desktop ||
-    { echo "FAIL: the Epic Flatpak's game's entry doesn't name its prefix"; exit 1; }
+# ...its menu entry naming the prefix the Flatpak's Proton makes for it and its .exe (its window is in Epic's sandbox:
+# app-for-window), its icon the one taken from its .exe (agros_egs_<app>), not Lutris's (Epic's logo)
+mkdir -p "$t/.local/share/icons/hicolor/128x128/apps" && touch "$t/.local/share/icons/hicolor/128x128/apps/agros_egs_game.png"
+run
+e=$(cat "$apps"/net.lutris.epic-game-*.desktop)
+grep -qx "X-AgrOS-WinePrefix=$(realpath -m "${ej%/*}/compat/compatdata/game/pfx")" <<<"$e" &&
+    grep -qx 'X-AgrOS-WineExe=Game.exe' <<<"$e" && grep -qx 'Icon=agros_egs_game' <<<"$e" ||
+    { echo "FAIL: the Epic Flatpak's game's entry lacks its prefix, .exe or own icon: $e"; exit 1; }
 printf '%s\n' '{"version":1,"entries":0}' >"$ej"
 run
 [[ $(python3 -Ic 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).execute("SELECT installed, coalesce(runner, '"'-'"') FROM games WHERE service = '"'egs'"' AND service_id = '"'game'"'").fetchone())' "$t/.local/share/lutris/pga.db") == "0 -" ]] ||
