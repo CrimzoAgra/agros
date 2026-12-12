@@ -102,6 +102,9 @@ hl.on("window.open", function(win)
         hl.dispatch(hl.dsp.window.tag({ tag = "+game", window = win }))
     end
 end)
+-- A game umu runs with a game id that isn't a number (the Epic Flatpak's: umu-<the game's Epic namespace>) has the class
+-- steam_app_<that id>, which Caelestia's game rule (digits, or default) misses
+hl.window_rule({ match = { class = "^steam_app_\\w*[a-z]\\w*$" }, tag = "+game" })
 -- A store launcher's windows tagged store_launcher: under Proton they get the games' class and with it Caelestia's game
 -- tag, which took their title bar (titlebars.lua gives it back by this tag: a launcher is a window like any other). The
 -- windows already open at a config load too

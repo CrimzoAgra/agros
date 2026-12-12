@@ -23,12 +23,13 @@ Scope {
 
     property var asked: ({})
     property var answers: ({})
-    // Classes several apps' windows share: told apart by their process (app-for-window: a Lutris game's prefix)
-    readonly property var shared: ["steam_app_default"]
+    // Classes told apart by their process (app-for-window: a game's Wine prefix): Proton's that aren't a Steam game's,
+    // steam_app_default (every Lutris game) and umu's other ids (the Epic Flatpak's: steam_app_<the game's namespace>)
+    readonly property var shared: /^steam_app_\w*[a-z]\w*$/
 
     function windowId(ipc: var): string {
         const cls = ipc?.class === "org.quickshell" ? "desktop-settings" : ipc?.class ?? "";
-        return shared.includes(cls) && ipc?.pid > 0 ? `${cls}@${ipc.pid}` : cls;
+        return shared.test(cls) && ipc?.pid > 0 ? `${cls}@${ipc.pid}` : cls;
     }
 
     function appEntry(id: string): var {

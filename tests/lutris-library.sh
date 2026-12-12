@@ -245,6 +245,9 @@ game = yaml.safe_load(open(os.path.expanduser(f"~/.local/share/lutris/games/{con
 assert runner == "linux" and game["args"] == ("run com.epicgames.launcher "
                                               "com.epicgames.launcher://apps/ns%3Ait%3Agame?action=launch&silent=true"), game
 P
+# ...its menu entry naming the prefix the Flatpak's Proton makes for it: its window is in Epic's sandbox (app-for-window)
+grep -qx "X-AgrOS-WinePrefix=$(realpath -m "${ej%/*}/compat/compatdata/game/pfx")" "$apps"/net.lutris.epic-game-*.desktop ||
+    { echo "FAIL: the Epic Flatpak's game's entry doesn't name its prefix"; exit 1; }
 printf '%s\n' '{"version":1,"entries":0}' >"$ej"
 run
 [[ $(python3 -Ic 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).execute("SELECT installed, coalesce(runner, '"'-'"') FROM games WHERE service = '"'egs'"' AND service_id = '"'game'"'").fetchone())' "$t/.local/share/lutris/pga.db") == "0 -" ]] ||

@@ -2,8 +2,8 @@
 # app-for-window <class> <pid>: the app file (its id, no ".desktop") a window belongs to, when its class names none
 # Quickshell finds (org.cachyos.cachyos-pi with StartupWMClass=cachyos-pi; Java, Wine, script apps). So the dock, the
 # switcher and the bar show the app's own icon, the one the Super menu shows. Prints nothing when no app fits. By, in
-# order: the class's last part against each app's id and StartupWMClass; a Flatpak's app id; a Lutris game's Wine prefix
-# (lutris-library's entries name it: under Proton all their windows have one class); the window's program (its
+# order: the class's last part against each app's id and StartupWMClass; a Lutris game's Wine prefix (lutris-library's
+# entries name it: under Proton all their windows have one class); a Flatpak's app id; the window's program (its
 # executable, or the script or .exe a runtime runs) against each app's Exec. Apps the menu shows win over hidden ones
 import os
 import re
@@ -124,16 +124,13 @@ def wine_prefix(pid):
 def main(cls, pid):
     every = list(apps())
     ids = {a[0] for a in every}
-    # Best first: by class, then the Flatpak's id, then a Lutris game's prefix, then by program; within each, apps the
+    # Best first: by class, then a Lutris game's prefix, then the Flatpak's id, then by program; within each, apps the
     # menu shows first
     for shown in (True, False):
         for app, wmclass, _, visible, _, _, _ in every:
             if visible == shown and cls and (tail(app) == tail(cls) or wmclass and tail(wmclass) == tail(cls)):
                 return app
     if pid:
-        fp = flatpak(pid)
-        if fp in ids:
-            return fp
         names = set(window_programs(pid))
         # A Lutris game under Wine (lutris-library's entries name its prefix and .exe): every one's window has the class
         # steam_app_default under Proton. Games sharing their store launcher's prefix: the one whose .exe runs, else
@@ -143,6 +140,10 @@ def main(cls, pid):
                 for app, _, _, _, _, wprefix, wexe in every if prefix and wprefix == prefix]
         if fits:
             return min(fits)[2]
+        # (after the prefix: a game the Epic Flatpak runs is in its sandbox, its window the game's, not Epic's)
+        fp = flatpak(pid)
+        if fp in ids:
+            return fp
         # (several apps run one program, LibreOffice's: the one run plainly, Start Center, not Calc's --calc)
         fits = [(not visible, length, app) for app, _, exe, visible, length, _, _ in every if exe & names]
         if fits:

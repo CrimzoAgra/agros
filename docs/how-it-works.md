@@ -555,7 +555,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       and the whole column was redrawn every frame of the sidebar's every opening and closing, ~50 to 80 frames, for a
       shape above the screen, only its blob's faint edge along the top showing it; settled, the same width)
     - A window's icon found by one lookup for the bar, the dock and Alt+Tab (`.config/quickshell/common/WindowApps.qml`:
-      Quickshell's, else `.local/bin/app-for-window`: the class's last part, a Flatpak's id, the window's program)
+      Quickshell's, else `.local/bin/app-for-window`: the class's last part, a game's Wine prefix, a Flatpak's id, the
+      window's program)
     - Right-clicking the empty bar between the workspaces and the tray (not on the dock) opens a menu (`BarMenu.qml`)
       with Task Manager (Mission Center) and the floating/tiling switch; it closes when the mouse moves away along the
       bar
@@ -902,8 +903,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - The only window buttons there are: GTK apps (LibreWolf included, and any installed later) draw none (the GTK button
     layout, set by `agros-welcome`), VSCodium's are hidden (`window.controlsStyle`); Steam, which can't turn its own
     off, gets no bar
-  - None on fullscreen windows or games (the `game` tag: Proton's `steam_app_<id>`, Lutris's, gamescope's and native
-    Steam games; often borderless over the whole screen), X11 menus and pop-ups (Caelestia's `xwl_popup` tag, Wine's
+  - None on fullscreen windows or games (the `game` tag: Proton's `steam_app_<id>`, Lutris's, the Epic Flatpak's,
+    gamescope's and native Steam games; often borderless over the whole screen), X11 menus and pop-ups (Caelestia's `xwl_popup` tag, Wine's
     included), nor apps with their own buttons (Steam, Proton VPN)
   - The hyprbars plugin with my patch (`.local/share/hyprbars/hyprbars.patch`: hover highlight, restore icon,
     un-maximise on drag, square buttons; it also hooks Hyprland's drag start, for any window, bar or not: a drag of a
@@ -1026,7 +1027,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   and not installed again once the Flatpak no longer has it; lutris-overlay's `egs_flatpak` makes Lutris's Install
   open its install there (`?action=install`), not Lutris's own Windows Epic launcher, which is no longer offered under
   Launchers (one installed before is Lutris's alone: AgrOS's sync of its games and its tray menu, `epic-tray`, are
-  gone). `lutris-library.path` reruns it when the Flatpak's `installations.jsonl` changes
+  gone). `lutris-library.path` reruns it when the Flatpak's `installations.jsonl` changes. A game's window there has
+  the class `steam_app_<its Epic namespace>` (umu's game id): `apps.lua` tags it `game`, which Caelestia's rule (digits
+  or `default`) misses, and the dock finds its app by the prefix its menu entry names, before the Flatpak it runs in
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
@@ -1303,8 +1306,8 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/share/github-release/lib.sh`**: a GitHub release's x86_64 file and its checksum, when the release has any
   (`appimage-update`, `flatpak-bundle-update`)
 - **`.local/bin/app-for-window`**: the app a window belongs to when its class names none Quickshell finds (Java, Wine
-  and script apps, a Flatpak's id): by the class's last part, the Flatpak's id, then the window's program against each
-  app's `Exec`. So the dock, the switchers and the bar show the app's own icon
+  and script apps, a Flatpak's id): by the class's last part, a game's Wine prefix (one `lutris-library`'s entry names),
+  the Flatpak's id, then the window's program against each app's `Exec`. So the dock, the switchers and the bar show the app's own icon
   (`.config/quickshell/common/WindowApps.qml`, the overlay's)
 
 ## Tray apps and startup

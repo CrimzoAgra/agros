@@ -511,6 +511,10 @@ def entry_details(game_id, slug, service, appid, runner):
                 keys["X-AgrOS-WineExe"] = os.path.basename(exe.replace("\\", "/"))
         except Exception as e:  # noqa: BLE001 (a game whose config is broken: its entry anyway, Lutris's icon name)
             logger.error("%s: %s", slug, e)
+    elif service == "egs" and runner == "linux" and appid:
+        # One the Epic Flatpak runs: the prefix its Proton makes for it (by the artifact id), found before the Flatpak is
+        keys["X-AgrOS-WinePrefix"] = os.path.realpath(os.path.join(os.path.dirname(EPIC_INSTALLS),
+                                                                   "compat/compatdata", appid, "pfx"))
     return icon, keys
 
 
