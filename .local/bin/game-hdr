@@ -64,11 +64,12 @@ LAST_INPUT = f"{os.environ.get('XDG_RUNTIME_DIR', '/tmp')}/agros-last-input"
 
 
 def launch_screen() -> str | None:
-    """The screen the game was started from: the one last clicked on (or Super pressed on) in the 2 minutes before,
-    as Hyprland noted it (user/windows.lua: Play in Steam or Lutris, the dock, the Super menu), else the focused one"""
+    """The screen the game was started from: where a launcher's window was last clicked (Play in Steam or Lutris) or
+    Super pressed (the Super menu) in the 5 minutes before, as Hyprland noted it (user/windows.lua; a click anywhere
+    else doesn't count: the other screen's browser while it loaded), else the focused one"""
     try:
         name, when = open(LAST_INPUT).read().split()
-        if 0 <= time.time() - float(when) <= 120:
+        if 0 <= time.time() - float(when) <= 300:
             return name
     except (OSError, ValueError):
         pass

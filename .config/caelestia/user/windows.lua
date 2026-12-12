@@ -221,14 +221,28 @@ hl.config({ general = { resize_on_border = true, extend_border_grab_area = 6 } }
 -- while handling the click, after this bind). Not right away: the active window isn't always the one under the pointer
 -- (just after Alt+Tab, with the pointer still on another window), and that one went to the front instead
 hl.bind("mouse:272", function()
-    dots.note_input()
-    hl.timer(function() raise(hl.get_active_window()) end, { timeout = 1, type = "oneshot" })
+    hl.timer(function()
+        local w = hl.get_active_window()
+        raise(w)
+        if dots.is_launcher(w) then dots.note_input() end
+    end, { timeout = 1, type = "oneshot" })
 end, { non_consuming = true })
 
--- The screen you last clicked on (or pressed Super on: keys.lua), as "<screen> <time>": a game opens on the screen it
--- was started from (Play in Steam or Lutris, the dock, the Super menu), not the one the pointer has gone to while it
--- loaded. In $XDG_RUNTIME_DIR/agros-last-input for game-hdr, which starts Steam's and Lutris's games: it passes the
--- screen on to the game (AGROS_GAME_SCREEN) and decides HDR for that screen; apps.lua moves the game there
+-- The screen a game was last started from, as "<screen> <time>": a click in a launcher's window (Steam, Lutris,
+-- Faugus, Heroic, a store's launcher: the one focused by the click, as raise() above finds it) or Super pressed there
+-- (keys.lua: the Super menu opens on that screen). Any other click doesn't count: one on the other screen while the
+-- game loaded (the browser there) took it, and the game opened under the pointer. In $XDG_RUNTIME_DIR/agros-last-input
+-- for game-hdr, which starts Steam's and Lutris's games: it passes the screen on to the game (AGROS_GAME_SCREEN) and
+-- decides HDR for that screen; apps.lua moves the game there
+local launchers = { steam = true, ["net.lutris.Lutris"] = true, ["faugus-launcher"] = true, heroic = true }
+function dots.is_launcher(w)
+    if not (w and w.class) or dots.is_game and dots.is_game(w) then return false end
+    if launchers[w.class] then return true end
+    for _, t in ipairs(w.tags or {}) do
+        if t == "store_launcher" or t == "store_launcher*" then return true end
+    end
+    return false
+end
 dots.last_input = nil
 function dots.note_input()
     local m = hl.get_monitor_at_cursor and hl.get_monitor_at_cursor()

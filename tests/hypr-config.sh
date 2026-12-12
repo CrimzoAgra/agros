@@ -1110,14 +1110,21 @@ local function focused_on_fullscreen()
 end
 check("a game going fullscreen: focused", focused_on_fullscreen(), true)
 check("the same game fullscreen again: not focused again", focused_on_fullscreen(), false)
--- A game opens on the screen it was started from: the one last clicked on (Play), not the one the pointer went to while
--- it loaded; on its shown workspace there. Started on the screen it opens on, or a click minutes before: left where it is
+-- A game opens on the screen it was started from: where a launcher was last clicked (Play in Steam), not the screen the
+-- pointer went to while it loaded, even with a click there meanwhile (the browser: not a launcher); on its shown
+-- workspace there. Started on the screen it opens on, or from a launcher clicked minutes before: left where it is
 do
     local two = { { name = "DP-1", id = 0, active_workspace = ws(1) }, { name = "HDMI-A-1", id = 1, active_workspace = ws(14) } }
     local saved_screens, saved_focus, saved_time = SCREENS, FOCUS, os.time
-    SCREENS, FOCUS = two, 2
-    for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
-    FOCUS = 1
+    local steam = { address = "0xsteamwin", class = "steam", title = "Steam", tags = {}, workspace = ws(14), monitor = two[2] }
+    local browser = { address = "0xbrowser", class = "librewolf", title = "X", tags = {}, workspace = ws(1), monitor = two[1] }
+    local function click(screen, win)
+        FOCUS, ACTIVE = screen, win
+        for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
+    end
+    SCREENS = two
+    click(2, steam)
+    click(1, browser)
     local function opened()
         local g = { address = "0xplace", class = "steam_app_1", title = "G", floating = true, fullscreen = 0, pid = -1,
                     tags = { "game*" }, workspace = ws(1), monitor = two[1], at = { x = 0, y = 0 }, size = { x = 800, y = 600 } }
@@ -1128,14 +1135,14 @@ do
         end
         return "not moved"
     end
-    check("a game started from the other screen: moved to it, its shown workspace", opened(), 14)
+    check("a game started from Steam on the other screen, the browser clicked here since: moved to Steam's screen", opened(), 14)
     os.time = function() return saved_time() + 300 end
-    check("a click 5 minutes before the game opened: left where it opened", opened(), "not moved")
+    check("Steam clicked 5 minutes before the game opened: left where it opened", opened(), "not moved")
     os.time = saved_time
-    FOCUS = 1
-    for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
+    steam.monitor = two[1]
+    click(1, steam)
     check("a game started from the screen it opens on: not moved", opened(), "not moved")
-    SCREENS, FOCUS, WINDOWS, sent = saved_screens, saved_focus, {}, {}
+    SCREENS, FOCUS, ACTIVE, WINDOWS, sent = saved_screens, saved_focus, nil, {}, {}
 end
 WINDOWS = {}
 -- A pinned window (picture in picture) focused over a game: the game not minimised for it

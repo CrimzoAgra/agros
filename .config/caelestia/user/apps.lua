@@ -195,14 +195,14 @@ hl.window_rule({ match = { tag = "game" }, no_anim = true })
 -- (it shows when Lutris starts a game while Steam runs) kept it behind the game, and a Wine game gets mouse movement only
 -- while focused: the camera didn't turn
 -- On the screen it was started from (windows.lua's dots.note_input): the one game-hdr passed it (AGROS_GAME_SCREEN,
--- Steam's and Lutris's games), else, for one started otherwise (Faugus, a shortcut), the screen last clicked within
--- the minute before; not the one the pointer went to while it loaded. Moved there before it goes fullscreen (it does
+-- Steam's and Lutris's games), else, for one started otherwise (Faugus, a shortcut), the screen a launcher was last
+-- clicked on (or Super pressed) in the 2 minutes before; not the one the pointer went to while it loaded. Moved there before it goes fullscreen (it does
 -- on the screen it's on), onto that screen's workspace shown
 local function game_screen(win)
     local env = proc(win.pid, "environ")
     local want = env and ("\0" .. env):match("%zAGROS_GAME_SCREEN=([^%z]+)")
     local last = dots.last_input
-    if not want and last and os.time() - last.at <= 60 then want = last.screen end
+    if not want and last and os.time() - last.at <= 120 then want = last.screen end
     return want
 end
 local function place_game(win)
