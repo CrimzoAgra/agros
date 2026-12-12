@@ -1,5 +1,5 @@
 [Unit]
-Description=Make an app's line icon when it's installed (app-icons)
+Description=Name and theme an app when it's installed (app-names, app-icons)
 
 [Path]
 # The menu's folders: packages, yours (Lutris's and Steam's games too), Flatpaks; and Steam's game icons, made after

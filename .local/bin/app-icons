@@ -1,31 +1,41 @@
 #!/usr/bin/python3 -I
-# app-icons [--force] [--sheet FILE]: every app's icon as a line drawing in the app's own colour, the AgrOS-Lines-Dark and
-# AgrOS-Lines-Light icon themes in ~/.local/share/icons (Caelestia's CLI sets the one for the light or dark scheme:
-# cli.json's theme.iconThemeDark/Light). Each one inherits Papirus, so everything but the apps' icons stays Papirus's.
-# Made from the icon each app's menu entry names, as the desktop finds it (Papirus first, then hicolor, then pixmaps),
-# for any app installed, now or later (app-icons.path runs this again when an app comes or goes). An icon made from
-# the same file as last time is left; one no app names any more is removed. --force: all made again. --sheet FILE: a
-# picture of each app's icon and its lines (to look at them), nothing written to the themes
-import colorsys
+# app-icons [--force] [--sheet FILE]: every app's icon themed as Caelestia's colours have it, as Android's themed icons:
+# the icon redrawn in two tones of the wallpaper's colour (its dark parts one, its light parts the other) on a rounded
+# tile, the AgrOS-Themed icon theme in ~/.local/share/icons (Caelestia's command sets it, light or dark: cli.json's
+# theme.iconThemeDark/Light). It inherits Papirus, so everything but the apps' icons stays Papirus's. Made from the
+# icon each app's menu entry names, as the desktop finds it (Papirus first, then hicolor, then pixmaps), for any app
+# installed, now or later (app-icons.path runs this again when an app comes or goes), and in the colours of the scheme
+# in use (~/.local/state/caelestia/scheme.json: amoled-apps, Caelestia's hook after each scheme change, runs it again).
+# One made from the same file in the same colours is left; one no app names any more is removed. Then state.json in
+# the theme: its icons and a version that changes with any of them, which the shell's icons load by (WindowApps.qml's
+# iconSource: Quickshell keeps an icon it loaded by name, a redrawn one only showed after a restart). --force: all
+# made again. --sheet FILE: a picture of each app's icon and its themed one, nothing written to the theme
 import configparser
 import glob
+import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw
 
-VERSION = 1      # (raised when the drawing changes: every icon made again)
-BIG = 256        # (drawn at this size, saved at half: smooth lines)
+VERSION = 2      # (raised when the drawing changes: every icon made again)
 OUT = 128
 HOME = os.path.expanduser("~")
 DATA_HOME = os.environ.get("XDG_DATA_HOME") or f"{HOME}/.local/share"
+STATE_HOME = os.environ.get("XDG_STATE_HOME") or f"{HOME}/.local/state"
 DATA_DIRS = [DATA_HOME] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + [
     f"{DATA_HOME}/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
-THEMES = {"AgrOS-Lines-Dark": ("Papirus-Dark", "dark"), "AgrOS-Lines-Light": ("Papirus-Light", "light")}
+THEME = "AgrOS-Themed"
+ROOT = f"{DATA_HOME}/icons/{THEME}"
+# (Caelestia's dark default, for a home with no scheme yet)
+DEFAULT = {"primary": "bdc4ee", "primaryContainer": "495174", "onPrimaryContainer": "dee2ff"}
+# shortcut: the tile is a rounded square of fixed corners, not Caelestia's rounding setting; read it if that's changed
+TILE, RADIUS, GLYPH = 0.94, 0.28, 0.68  # (of the icon: the tile's size, its corners', the icon's on it)
 
 
 def dirs():
@@ -53,7 +63,7 @@ def app_icons():
             except (configparser.Error, KeyError, UnicodeDecodeError):
                 continue
             icon = e.get("Icon", "").strip()
-            # shortcut: an icon given as a file path can't be themed by name (HP's Device Manager), it stays as it is
+            # shortcut: an icon given as a file path can't be themed by name, it stays as it is
             if e.get("Type") == "Application" and icon and "/" not in icon:
                 icons.setdefault(icon, e.get("Name", icon))
     return icons
@@ -80,104 +90,62 @@ def source(name):
     return None
 
 
-def load(path):
-    """The icon as RGBA floats, BIG square, centred"""
+def load(path, size):
+    """The icon as RGBA, fitted in a size square, centred"""
     if path.endswith(".svg"):
-        png = subprocess.run(["rsvg-convert", "-a", "-w", str(BIG), "-h", str(BIG), path], capture_output=True).stdout
+        png = subprocess.run(["rsvg-convert", "-a", "-w", str(size), "-h", str(size), path], capture_output=True).stdout
         im = Image.open(io.BytesIO(png))
     else:
         im = Image.open(path)
     im = im.convert("RGBA")
-    # (a little room around it: an icon to its edges, as a round one, kept its outline whole)
-    fit = round(BIG * 0.92)
-    im = im.resize((max(1, round(im.width * fit / max(im.size))), max(1, round(im.height * fit / max(im.size)))),
+    im = im.resize((max(1, round(im.width * size / max(im.size))), max(1, round(im.height * size / max(im.size)))),
                    Image.LANCZOS)
-    canvas = Image.new("RGBA", (BIG, BIG))
-    canvas.paste(im, ((BIG - im.width) // 2, (BIG - im.height) // 2))
+    canvas = Image.new("RGBA", (size, size))
+    canvas.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
     return canvas
 
 
-def colour(a, mode):
-    """The app's colour: the hue most of its coloured pixels have, made readable on the scheme's background (grey when
-    it has none)"""
-    rgb, al = a[..., :3], a[..., 3]
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    w = np.nan_to_num(al * (mx - mn) / (mx + 1e-6) * (mx > 0.2))
-    keep = w > 0.08
-    if w[keep].sum() < 30:
-        return (0.88, 0.88, 0.9) if mode == "dark" else (0.28, 0.28, 0.32)
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    d = mx - mn + 1e-6
-    hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) / 6
-    bins = (hue[keep] * 24).astype(int) % 24
-    top = np.bincount(bins, weights=w[keep], minlength=24).argmax()
-    sel = bins == top
-    c = (rgb[keep][sel] * w[keep][sel, None]).sum(0) / w[keep][sel].sum()
-    h, s, v = colorsys.rgb_to_hsv(*c)
-    return colorsys.hsv_to_rgb(h, max(s, 0.5), max(v, 0.88)) if mode == "dark" else \
-        colorsys.hsv_to_rgb(h, max(s, 0.6), min(v, 0.55))
+def scheme():
+    """(mode, {tile, dark, light}): the scheme in use's colours as 0-255 RGB, for its mode. The tile its primary
+    container; the icon's dark parts darker than the tile, its light parts lighter (dark mode: the tile halved and its
+    on-primary-container; light: on-primary-container and the tile most of the way to white), so both stand out"""
+    try:
+        with open(f"{STATE_HOME}/caelestia/scheme.json") as f:
+            s = json.load(f)
+        c, mode = s["colours"], s.get("mode", "dark")
+        rgb = {k: tuple(int(c[k][i:i + 2], 16) for i in (0, 2, 4)) for k in DEFAULT}
+    except (OSError, ValueError, KeyError, TypeError):
+        mode = "dark"
+        rgb = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in DEFAULT.items()}
+    tile = rgb["primaryContainer"]
+    if mode == "light":
+        return mode, {"tile": tile, "dark": rgb["onPrimaryContainer"], "light": tuple(round(v + (255 - v) * 0.75) for v in tile)}
+    return "dark", {"tile": tile, "dark": tuple(round(v * 0.45) for v in tile), "light": rgb["onPrimaryContainer"]}
 
 
-def shift(m, dy, dx):
-    return np.roll(np.roll(m, dy, 0), dx, 1)
+def draw(path, tones):
+    """The icon on its tile, in the two tones: its own light and dark, stretched so each icon uses both (its darkest
+    twentieth one tone, its lightest the other), its shapes kept"""
+    big = OUT * 2
+    tile = Image.new("RGBA", (big, big))
+    pad = round(big * (1 - TILE) / 2)
+    ImageDraw.Draw(tile).rounded_rectangle((pad, pad, big - pad - 1, big - pad - 1), round(big * TILE * RADIUS),
+                                           fill=tones["tile"] + (255,))
+    glyph = round(big * TILE * GLYPH)
+    a = np.asarray(load(path, glyph)).astype(float) / 255
+    lum, al = a[..., :3] @ [0.3, 0.59, 0.11], a[..., 3]
+    vis = al > 0.5
+    lo, hi = (np.percentile(lum[vis], 5), np.percentile(lum[vis], 95)) if vis.any() else (0.0, 1.0)
+    # (an icon of one colour, ArtCraft's blue A: all of it the light tone, not its edges' noise stretched)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1)[..., None] if hi - lo > 0.12 else np.ones(lum.shape + (1,))
+    dark, light = np.array(tones["dark"]) / 255, np.array(tones["light"]) / 255
+    rgb = dark + (light - dark) * t
+    g = Image.fromarray((np.dstack([rgb, al]) * 255).round().astype("uint8"))
+    tile.alpha_composite(g, ((big - glyph) // 2, (big - glyph) // 2))
+    return tile.resize((OUT, OUT), Image.LANCZOS)
 
 
-def lines(im):
-    """The icon's edges, outline and inside, as one thin line each (Canny's: the strongest gradient across the edge,
-    the weak ones only where they join a strong one), drawn as a stroke: a 0-1 mask, BIG"""
-    a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.6))).astype(float) / 255
-    chans = [a[..., 3]] + [a[..., i] * a[..., 3] for i in range(3)]
-    gx = gy = mag = None
-    for z in chans:
-        k = np.pad(z, 1, mode="edge")
-        x = (k[:-2, 2:] + 2 * k[1:-1, 2:] + k[2:, 2:]) - (k[:-2, :-2] + 2 * k[1:-1, :-2] + k[2:, :-2])
-        y = (k[2:, :-2] + 2 * k[2:, 1:-1] + k[2:, 2:]) - (k[:-2, :-2] + 2 * k[:-2, 1:-1] + k[:-2, 2:])
-        m = np.hypot(x, y)
-        if mag is None:
-            gx, gy, mag = x, y, m
-        else:
-            more = m > mag
-            gx, gy, mag = np.where(more, x, gx), np.where(more, y, gy), np.maximum(m, mag)
-    # (thin: only the ridge of each edge, across its direction)
-    ang = (np.rad2deg(np.arctan2(gy, gx)) + 180) % 180
-    q = np.select([(ang < 22.5) | (ang >= 157.5), ang < 67.5, ang < 112.5], [0, 1, 2], 3)
-    steps = {0: (0, 1), 1: (1, 1), 2: (1, 0), 3: (1, -1)}
-    ridge = np.zeros_like(mag, bool)
-    for k, (dy, dx) in steps.items():
-        ridge |= (q == k) & (mag >= shift(mag, dy, dx)) & (mag >= shift(mag, -dy, -dx))
-    mag = np.where(ridge, mag, 0)
-    # (in Sobel units after the blur: a step of about a fifth in colour or coverage is a line, a tenth one that joins it)
-    strong, weak = mag >= 0.7, mag >= 0.3
-    while True:
-        grown = strong.copy()
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                grown |= shift(strong, dy, dx)
-        grown &= weak
-        if (grown == strong).all():
-            break
-        strong = grown
-    mask = Image.fromarray((strong * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5))
-    return np.asarray(mask.filter(ImageFilter.GaussianBlur(0.9))).astype(float) / 255
-
-
-def draw(path, mode):
-    im = load(path)
-    a = np.asarray(im).astype(float) / 255
-    c = colour(a, mode)
-    m = lines(im)
-    out = np.zeros((BIG, BIG, 4))
-    out[..., :3] = np.array(c)
-    out[..., 3] = m
-    return Image.fromarray((out * 255).round().astype("uint8")).resize((OUT, OUT), Image.LANCZOS)
-
-
-def write_theme(root, name, inherits):
-    os.makedirs(f"{root}/{OUT}x{OUT}/apps", exist_ok=True)
-    text = (f"[Icon Theme]\nName={name}\nComment=AgrOS: each app's icon as lines in its own colour (app-icons)\n"
-            f"Inherits={inherits},hicolor\nDirectories={OUT}x{OUT}/apps\n\n[{OUT}x{OUT}/apps]\nSize={OUT}\n"
-            "MinSize=8\nMaxSize=512\nContext=Applications\nType=Scalable\n")
-    path = f"{root}/index.theme"
+def write_text(path, text):
     if not os.path.exists(path) or open(path).read() != text:
         with open(path + ".tmp", "w") as f:
             f.write(text)
@@ -186,67 +154,73 @@ def write_theme(root, name, inherits):
 
 def build(force=False):
     icons = app_icons()
-    made = 0
-    for theme, (inherits, mode) in THEMES.items():
-        root = f"{DATA_HOME}/icons/{theme}"
-        write_theme(root, theme, inherits)
-        stamp_file = f"{root}/.app-icons.json"
-        try:
-            stamps = json.load(open(stamp_file))
-        except (OSError, ValueError):
-            stamps = {}
-        new = {}
-        for name in icons:
-            src = source(name)
-            if not src:
-                continue
-            key = f"{VERSION} {src} {os.stat(src).st_mtime_ns}"
-            dest = f"{root}/{OUT}x{OUT}/apps/{name}.png"
-            if not force and stamps.get(name) == key and os.path.exists(dest):
-                new[name] = key
-                continue
-            try:
-                img = draw(src, mode)
-            except Exception as e:  # (one icon that can't be read: the others still made)
-                print(f"app-icons: {name}: {e}", file=sys.stderr)
-                continue
-            img.save(dest + ".tmp.png")
-            os.replace(dest + ".tmp.png", dest)
+    mode, tones = scheme()
+    os.makedirs(f"{ROOT}/{OUT}x{OUT}/apps", exist_ok=True)
+    # (the line icons of before: gone)
+    for old in ("AgrOS-Lines-Dark", "AgrOS-Lines-Light"):
+        shutil.rmtree(f"{DATA_HOME}/icons/{old}", ignore_errors=True)
+    inherits = "Papirus-Light" if mode == "light" else "Papirus-Dark"
+    write_text(f"{ROOT}/index.theme",
+               f"[Icon Theme]\nName={THEME}\nComment=AgrOS: each app's icon in the wallpaper's colours (app-icons)\n"
+               f"Inherits={inherits},hicolor\nDirectories={OUT}x{OUT}/apps\n\n[{OUT}x{OUT}/apps]\nSize={OUT}\n"
+               "MinSize=8\nMaxSize=512\nContext=Applications\nType=Scalable\n")
+    try:
+        with open(f"{ROOT}/.stamps.json") as f:
+            stamps = json.load(f)
+    except (OSError, ValueError):
+        stamps = {}
+    colours = " ".join("%02x%02x%02x" % tones[k] for k in ("tile", "dark", "light"))
+    new, made = {}, 0
+    for name in icons:
+        src = source(name)
+        if not src:
+            continue
+        key = f"{VERSION} {src} {os.stat(src).st_mtime_ns} {colours}"
+        dest = f"{ROOT}/{OUT}x{OUT}/apps/{name}.png"
+        if not force and stamps.get(name) == key and os.path.exists(dest):
             new[name] = key
-            made += 1
-        for name in set(stamps) - set(new):
-            try:
-                os.remove(f"{root}/{OUT}x{OUT}/apps/{name}.png")
-            except OSError:
-                pass
-        with open(stamp_file + ".tmp", "w") as f:
-            json.dump(new, f, indent=0, sort_keys=True)
-        os.replace(stamp_file + ".tmp", stamp_file)
-        # (an icon cache older than the new files would hide them)
-        if os.path.exists(f"{root}/icon-theme.cache"):
-            subprocess.run(["gtk-update-icon-cache", "-q", "-f", "-t", root], check=False)
+            continue
+        try:
+            img = draw(src, tones)
+        except Exception as e:  # (one icon that can't be read: the others still made)
+            print(f"app-icons: {name}: {e}", file=sys.stderr)
+            continue
+        img.save(dest + ".tmp.png")
+        os.replace(dest + ".tmp.png", dest)
+        new[name] = key
+        made += 1
+    for name in set(stamps) - set(new):
+        try:
+            os.remove(f"{ROOT}/{OUT}x{OUT}/apps/{name}.png")
+        except OSError:
+            pass
+    write_text(f"{ROOT}/.stamps.json", json.dumps(new, indent=0, sort_keys=True))
+    # (last: the shell reloads its icons when this changes, by then all drawn)
+    version = hashlib.sha1(json.dumps(new, sort_keys=True).encode()).hexdigest()[:12]
+    write_text(f"{ROOT}/state.json", json.dumps({"version": version, "dir": f"{ROOT}/{OUT}x{OUT}/apps",
+                                                 "icons": {n: True for n in sorted(new)}}))
+    # (an icon cache older than the new files would hide them)
+    if os.path.exists(f"{ROOT}/icon-theme.cache"):
+        subprocess.run(["gtk-update-icon-cache", "-q", "-f", "-t", ROOT], check=False)
     return made
 
 
 def sheet(path):
     icons = sorted(app_icons().items(), key=lambda kv: kv[1].lower())
+    _, tones = scheme()
     cols, cell = 10, 150
     rows = (len(icons) + cols - 1) // cols
-    out = Image.new("RGB", (cols * cell, rows * cell * 2), (22, 22, 28))
-    light = Image.new("RGB", (cols * cell, rows * cell), (238, 238, 242))
+    out = Image.new("RGB", (cols * cell, rows * cell * 2), (14, 14, 18))
     for i, (name, _) in enumerate(icons):
         src = source(name)
         if not src:
             continue
         x, y = (i % cols) * cell + 11, (i // cols) * cell * 2
-        orig = load(src).resize((OUT, OUT), Image.LANCZOS)
+        orig = load(src, OUT)
         out.paste(orig, (x, y + 8), orig)
-        d = draw(src, "dark")
+        d = draw(src, tones)
         out.paste(d, (x, y + cell), d)
-        lt = draw(src, "light")
-        light.paste(lt, (x, (i // cols) * cell + 11), lt)
     out.save(path)
-    light.save(os.path.splitext(path)[0] + "-light.png")
 
 
 if __name__ == "__main__":

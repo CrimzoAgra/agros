@@ -4,7 +4,7 @@
     },
     "theme": {
         "postHook": "~/.local/bin/amoled-apps",
-        "iconThemeDark": "AgrOS-Lines-Dark",
-        "iconThemeLight": "AgrOS-Lines-Light"
+        "iconThemeDark": "AgrOS-Themed",
+        "iconThemeLight": "AgrOS-Themed"
     }
 }

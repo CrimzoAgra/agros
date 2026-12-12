@@ -22,10 +22,11 @@ Press **Super**, type, and press Enter. Typing what an app is finds it too ("ter
 the apps whose name matches. Pinned favourites come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
-Every app's icon, in the menu, the dock and Alt+Tab, is drawn the same way: as lines in the app's own colour. Apps
-you install later get theirs within a few seconds. To go back to the full-colour icons, set `"iconThemeDark":
-"Papirus-Dark"` and `"iconThemeLight": "Papirus-Light"` under `"theme"` in `~/.config/caelestia/cli.json`; they
-apply at the next colour change.
+Every app's icon, in the menu, the dock and Alt+Tab, is drawn the same way, in your wallpaper's colours: the icon in
+two tones on a rounded tile, as Android's themed icons. They change with the wallpaper, a few seconds after the rest,
+and apps you install later get theirs too. To go back to the apps' own icons, set `"iconThemeDark": "Papirus-Dark"`
+and `"iconThemeLight": "Papirus-Light"` under `"theme"` in `~/.config/caelestia/cli.json`; they apply at the next
+colour change.
 
 Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
 app's own name at the start of its description (Thunar, gThumb, Mission Center); typing either finds it.

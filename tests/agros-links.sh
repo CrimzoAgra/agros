@@ -189,17 +189,17 @@ echo '{"auto-create-shortcuts": "False"}' >"$fc"; run
 [[ $(jq -r '."auto-create-shortcuts"' "$fc") == False ]] || fail "Faugus's auto-create-shortcuts turned on again"
 rm -f "$mark"; echo 'not json' >"$fc"; run
 [[ $(cat "$fc") == 'not json' && ! -e $mark ]] || fail "a Faugus config jq can't read changed or marked done"
-# The line icons: AgrOS-Lines in a cli.json from before, once, its own settings kept; in dark mode the theme in use, if
+# The themed icons: AgrOS-Themed in a cli.json from before, once, its own settings kept; in dark mode the theme in use, if
 # Caelestia's Papirus-Dark, changed for Qt and GTK; a cli.json naming its own icon theme, or a theme of the user's in
 # use, left alone
-cli=$h/caelestia/cli.json qt=$h/qtengine/config.json mark=$t/home/.local/state/agros/app-line-icons
+cli=$h/caelestia/cli.json qt=$h/qtengine/config.json mark=$t/home/.local/state/agros/app-themed-icons
 mkdir -p "${qt%/*}" "$t/home/.local/state/caelestia"
 echo '{"mode": "dark"}' >"$t/home/.local/state/caelestia/scheme.json"
 rm -f "$mark"; echo '{"theme": {"postHook": "x"}}' >"$cli"; echo '{"theme": {"iconTheme": "Papirus-Dark", "a": 1}}' >"$qt"
 printf "'Papirus-Dark'" >"$t/dconf-icon"; run
-[[ $(jq -c .theme "$cli") == '{"postHook":"x","iconThemeDark":"AgrOS-Lines-Dark","iconThemeLight":"AgrOS-Lines-Light"}' ]] ||
+[[ $(jq -c .theme "$cli") == '{"postHook":"x","iconThemeDark":"AgrOS-Themed","iconThemeLight":"AgrOS-Themed"}' ]] ||
     fail "the line icon themes not added to cli.json, or its settings lost: $(cat "$cli")"
-[[ $(jq -c .theme "$qt") == '{"iconTheme":"AgrOS-Lines-Dark","a":1}' && $(cat "$t/dconf-icon") == "'AgrOS-Lines-Dark'" ]] ||
+[[ $(jq -c .theme "$qt") == '{"iconTheme":"AgrOS-Themed","a":1}' && $(cat "$t/dconf-icon") == "'AgrOS-Themed'" ]] ||
     fail "the line icons not put in use for Qt and GTK: $(cat "$qt") $(cat "$t/dconf-icon")"
 echo '{}' >"$cli"; run
 [[ $(jq -c . "$cli") == '{}' ]] || fail "the line icon themes added again"

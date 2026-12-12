@@ -1,5 +1,5 @@
 [Unit]
-Description=The app menu's names, descriptions and line icons, uniform (app-names, app-icons)
+Description=The app menu's names, descriptions and themed icons (app-names, app-icons)
 
 [Service]
 Type=oneshot

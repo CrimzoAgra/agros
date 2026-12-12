@@ -26,8 +26,11 @@ def apply_colours(colours, mode):
         json.dump({"colours": colours, "mode": mode, "config": get_config(), "terms": gen_sequences(colours)}, f)
 P
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
-run() { rm -f "$t/out"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
+# (systemctl: what it was asked kept in $t/systemctl, never the real one)
+mkdir -p "$t/stub" && printf '#!/bin/sh\necho "$*" >>%q\n' "$t/systemctl" >"$t/stub/systemctl" && chmod +x "$t/stub/systemctl"
+run() { rm -f "$t/out"; PATH=$t/stub:$PATH HOME=$t/home XDG_CONFIG_HOME=$t/home/.config OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
 run dark
+grep -qx -- '--user start --no-block app-icons.service' "$t/systemctl" || fail "the app icons not redrawn after a scheme change: $(cat "$t/systemctl" 2>/dev/null)"
 [[ -f $t/out ]] || fail "unset AMOLED in dark mode: the apps not themed again"
 got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
 [[ $got == '["000000","000000","000000","121216","1e1e1e","b4c5ff","dark",null,false]' ]] ||

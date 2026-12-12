@@ -1005,17 +1005,22 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   the launcher's `hiddenApps`, or needs none), its names in other languages dropped (they'd show instead). An entry
   there that isn't one of these (yours, AgrOS's own copies, Lutris's and Steam's games) is never replaced; a game's with
   no description gets `Comment=Game` (the menu showed its name twice). Run by `app-icons.service`, before `app-icons`
-- **`.local/bin/app-icons`**: every app's icon as a line drawing in the app's own colour, the `AgrOS-Lines-Dark` and
-  `AgrOS-Lines-Light` icon themes in `~/.local/share/icons`, which inherit Papirus (so folders and the rest stay
-  Papirus's). From the icon each menu entry names, as the desktop finds it (Papirus, then hicolor, then pixmaps):
-  edges found as in Canny (the strongest step across each, weak ones kept only where they join a strong one), in
-  colour and coverage both, drawn as a thin stroke; coloured by the hue most of its coloured pixels have, light on the
-  dark theme and dark on the light one. One made from the same file is left; one no app names is removed; an icon
-  given as a path (HP's Device Manager) can't be themed by name and stays. `agros-scripts`' `app-icons.service` runs
-  it at login and `app-icons.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games,
-  Flatpaks, Steam's game icons). Caelestia's command sets the theme for the scheme's mode (`cli.json`'s
-  `theme.iconThemeDark/Light`, put in a `cli.json` from before once by `agros-links`); `--sheet FILE` draws each
-  app's icon and its lines into a picture
+- **`.local/bin/app-icons`**: every app's icon themed in Caelestia's colours, as Android's themed icons: the icon
+  redrawn in two tones on a rounded tile in the scheme's primary container (its dark parts darker than the tile, its
+  light parts lighter: dark mode the container at 45% and on-primary-container, light mode on-primary-container and the
+  container most of the way to white; an icon of one colour all the light tone), the `AgrOS-Themed` icon theme in
+  `~/.local/share/icons`, which inherits Papirus of the scheme's mode (folders and the rest stay Papirus's). From the
+  icon each menu entry names, as the desktop finds it (Papirus, then hicolor, then pixmaps); an icon given as a path
+  can't be themed by name and stays. One made from the same file in the same colours is left; one no app names is
+  removed. `agros-scripts`' `app-icons.service` (`app-names`, then this) runs at login, `app-icons.path` whenever the
+  menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks, Steam's game icons), and
+  `amoled-apps` (Caelestia's post hook) after each scheme change. Caelestia's command sets the theme (`cli.json`'s
+  `theme.iconThemeDark/Light`, put in a `cli.json` from before once by `agros-links`). Quickshell keeps an icon it
+  loaded by name (a redrawn one showed only after a restart, and a new theme name didn't load either), so the shell's
+  app icons (the dock and its popout, the Super menu, the Alt+Tab switcher) load the drawn file itself, by
+  `WindowApps.qml`'s `iconSource`, with the version from the theme's `state.json` (written last: by then all drawn), so
+  they reload with each redraw; Caelestia's other icons (the bar's workspaces, notifications) follow at the next start.
+  `--sheet FILE` draws each app's icon and its themed one into a picture
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
   on and the installer offered no "Erase disk" for it) mounts each internal partition with a Linux filesystem

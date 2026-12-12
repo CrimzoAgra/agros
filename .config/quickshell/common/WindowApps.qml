@@ -16,6 +16,9 @@ import Quickshell.Io
 //   Quickshell apps are started with a class of their own) is the Settings launcher entry's (desktop-settings)
 //   iconName(id): its icon name, for Quickshell.iconPath; a Steam game with no shortcut its icon from Steam's cache
 //   (steam_icon_<id>, game-focus makes it), else Steam's; "" when nothing fits
+//   iconSource(name, fallback): what to show for an icon name: the app's themed icon (app-icons: its file, with the
+//   theme's version, so a new wallpaper's colours load; Quickshell keeps an icon it loaded by name, a redrawn one only
+//   showed after a restart), else Quickshell.iconPath's
 // By Quickshell's own lookup, else ~/.local/bin/app-for-window (the class's last part, a Flatpak's id, the window's
 // program), asked once per class: what uses this shows the app's icon once the answer is in
 Scope {
@@ -54,6 +57,30 @@ Scope {
             asker.createObject(root, { cls: id, command: ["timeout", "5", `${Quickshell.env("HOME")}/.local/bin/app-for-window`, cls, String(pid)] });
         }
         return null;
+    }
+
+    // The themed icons app-icons drew (its state.json: their folder, names and version), read again when it's rewritten
+    property var themed: null
+    FileView {
+        path: `${Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"}/icons/AgrOS-Themed/state.json`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.themed = JSON.parse(text());
+            } catch (e) {
+                root.themed = null;
+            }
+        }
+        onLoadFailed: root.themed = null
+    }
+
+    function iconSource(name: string, fallback: string): string {
+        const t = themed;
+        if (name && t?.icons?.[name])
+            return `file://${t.dir}/${encodeURIComponent(name)}.png?v=${t.version}`;
+        return Quickshell.iconPath(name ?? "", fallback);
     }
 
     function iconName(id: string): string {
