@@ -28,7 +28,6 @@ apps=(
     "org.gnome.Weather|Weather"
     "org.gnome.Maps|Maps"
     "org.gnome.Snapshot|Camera"
-    "org.gnome.Characters|Characters"
     "org.gnome.TextEditor|Text Editor|dconf:/org/gnome/TextEditor/|"
     "org.gnome.gThumb|Photos|dconf:/org/gnome/gthumb/|"
     "io.missioncenter.MissionCenter|Task Manager|dconf:/io/missioncenter/MissionCenter/|"

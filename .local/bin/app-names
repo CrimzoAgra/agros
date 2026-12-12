@@ -57,7 +57,6 @@ KNOWN = {
     "io.github.Faugus.faugus-launcher": ("Windows Programs", "Faugus", "run a Windows program"),
     # (the name kept, the description AgrOS's)
     "org.gnome.Calculator": (None, None, "Do sums"),
-    "org.gnome.Characters": (None, None, "Find and copy emoji and symbols"),
     "org.gnome.clocks": (None, None, "World clocks, alarms, stopwatch and timer"),
     "org.gnome.DiskUtility": (None, None, "Format, partition or check a drive"),
     "org.gnome.font-viewer": (None, None, "See and install fonts"),
