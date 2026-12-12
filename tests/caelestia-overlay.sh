@@ -410,7 +410,7 @@ comps=$(grep -cE '^ {8}Component \{$' <<<"$complist")
 # a change needs held until Nexus closes; dots-settings's other pages folded into Nexus's own, without what Nexus sets
 { grep -q 'AgrosHome {}' <<<"$complist" &&
     [[ $(grep -m1 -oE 'label: [^,]+' < <(awk '/readonly property list<var> pages/,/^    \]/' "$n/PageRegistry.qml")) == 'label: "Home"' ]] &&
-    grep -q 'AgrosDisplay {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosUpdates {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosTools {}' "$n/PageCompRegistry.qml" &&
+    grep -q 'AgrosDisplay {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosUpdates {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosTools {}' "$n/PageCompRegistry.qml" && grep -q 'AgrosManual {}' "$n/PageCompRegistry.qml" &&
     grep -q 'pageId: "keys"' "$n/PageCompRegistry.qml" &&
     grep -qF 'PageRegistry.pages.findIndex(p => p.icon === ({ appearance: "palette", network: "wifi", bluetooth: "devices_other", audio: "volume_up" })[root.queuedMode])' "$dst/modules/bar/popouts/Wrapper.qml" &&
     grep -q 'AgrosKeyCapture {' "$n/Nexus.qml" && grep -q 'Component.onDestruction: AgrosSettings.flush()' "$n/Nexus.qml" &&
@@ -427,7 +427,7 @@ grep -qE 'readonly property var covered: \[.*"bar\.persistent".*\]' "$n/common/A
 # The pages in AgrOS's groups (Home; Look & feel; Devices; Apps & shortcuts; System), the components moved with them
 # (each page's component still the one after it was), a title over each group, the search keeping what it finds
 icons=$(awk '/readonly property list<var> pages/,/^    \]/' "$n/PageRegistry.qml" | grep -oE '^ {12}icon: "[a-z_]+"' | sed -E 's/.*"(.*)"/\1/' | tr '\n' ' ')
-[[ $icons == "home palette select_window dock_to_bottom monitor volume_up mouse devices_other wifi apps rocket_launch keyboard update handyman auto_awesome build globe group tune info " ]] ||
+[[ $icons == "home palette select_window dock_to_bottom monitor volume_up mouse devices_other wifi apps rocket_launch keyboard update handyman auto_awesome build globe group tune menu_book info " ]] ||
     fail "Nexus's pages not in AgrOS's groups: $icons"
 want='AgrosHome{} WallpaperAndStyle{} pageId:"windows" PanelsPage{} AgrosDisplay{} pageId:"caelestia" '
 [[ $(grep -E 'AgrosHome \{\}|WallpaperAndStyle \{\}|pageId: "windows"|PanelsPage \{\}|AgrosDisplay \{\}|pageId: "caelestia"' <<<"$complist" | tr -d ' ' | tr '\n' ' ') == "$want" ]] ||

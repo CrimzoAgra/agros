@@ -25,8 +25,8 @@ bar checks for updates.
 Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
 app's own name at the start of its description (Thunar, gThumb, Mission Center); typing either finds it.
 
-**Check my system** is there too. AgrOS's other actions are on Settings' **AgrOS** page: **Save accounts to a pen
-drive**, **Restore accounts**, **Install hardware apps** and the **AgrOS manual** (this manual).
+**Check my system** is there too. AgrOS's other actions run inside Settings, on its **AgrOS** page: **Save accounts to
+a pen drive**, **Restore accounts** and **Install hardware apps**. This manual is in Settings too, on its **Manual** page.
 
 ## Notifications
 

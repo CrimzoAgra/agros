@@ -11,7 +11,8 @@ for c in qs caelestia hyprctl gsettings systemctl pacman flatpak codium librewol
     printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml\nexit 0\n' >"$sb/$c"
 done
 cp -R "$here/.local/bin/." "$h/.local/bin/"
-for c in flatpak-bundle-update lutris-library caelestia-overlay caelestia-restart agros-personal; do
+# (askpass: the password dialog, as the stand-in terminal has no terminal to ask in)
+for c in flatpak-bundle-update lutris-library caelestia-overlay caelestia-restart agros-personal askpass; do
     printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/$c"
 done
 # (the button picked: $t/pick; the buttons offered: $t/actions; sudo's answer: $t/sudo-rc; the terminal runs its

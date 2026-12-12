@@ -40,6 +40,16 @@ run
 [[ $(cat "$t/home/.local/share/applications/new.desktop") == agros ]] || fail "a new launcher entry not copied in"
 [[ ! -e $t/home/.local/share/lutris ]] || fail "Lutris's covers copied in by agros-links"
 rm "$t/home/.local/share/applications/new.desktop"
+# The old entries of the actions now in Settings (accounts, hardware apps, the manual) taken away; one whose command you
+# changed kept
+a=$t/home/.local/share/applications
+printf '[Desktop Entry]\nExec=foot -T "AgrOS: your accounts" bash -c "agros-personal; echo"\n' >"$a/agros-restore-accounts.desktop"
+printf '[Desktop Entry]\nExec=gio open https://github.com/CrimzoAgra/agros/blob/main/manual/01-welcome.md\n' >"$a/agros-manual.desktop"
+printf '[Desktop Entry]\nExec=my-own-thing\n' >"$a/agros-hardware-apps.desktop"
+run
+[[ ! -e $a/agros-restore-accounts.desktop && ! -e $a/agros-manual.desktop ]] || fail "the old entries of the actions in Settings kept"
+grep -q my-own-thing "$a/agros-hardware-apps.desktop" || fail "an entry whose command you changed taken away"
+rm "$a/agros-hardware-apps.desktop"
 
 # An account not made from /etc/skel: LibreWolf's settings (agros-welcome applies them, or counts the step done with
 # nothing applied) and Caelestia's wallpaper (a link) come in too; yours left as they are

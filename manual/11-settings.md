@@ -20,11 +20,12 @@ page.
   tray) and **Shortcuts** (every shortcut: click **+** next to one and press the new keys; one used twice shows in
   red; the fixed ones at the bottom can't be changed, but show so you don't pick their keys)
 - **System**: **Updates** (see [Updates](12-updates.md)), **AgrOS** (save or restore your accounts, see
-  [Your accounts](13-accounts.md); install the hardware apps; the AgrOS manual), **Features** (low input lag in games, how games and their
+  [Your accounts](13-accounts.md); install the hardware apps or VMware Workstation; each runs right there, its
+  progress below, and a dialog asks for a password or passphrase), **Features** (low input lag in games, how games and their
   launchers behave, and each of AgrOS's changes to the desktop and Lutris, which you can turn off one by one: click
   a list's heading to open it), **Services** (notifications, the media player, volume, the battery warning),
   **Language & region** (the weather place and units, the date, time and time zone), **People** (the accounts on this
-  PC: an administrator adds or removes a person, makes one an administrator), **Advanced** (every other option the
+  PC: an administrator adds or removes a person, makes one an administrator), **Manual** (this manual), **Advanced** (every other option the
   shell has) and **About**
 
 A setting you've changed has a ↺ button that puts it back as AgrOS set it; not the ones kept by the system or by

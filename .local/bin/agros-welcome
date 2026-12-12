@@ -2,9 +2,10 @@
 # AgrOS's first login (agros-welcome.service, once per account): what a package can't do because it's per user, or
 # can't be redistributed, then the offer to bring your accounts back from your pen drive.
 #   agros-welcome            your account's part, at your first login (the service runs it; again by hand is fine)
-#   agros-welcome --system   the system's part, with sudo, in a terminal it opens itself: the apps for hardware
-#                            that's plugged in (Razer, Logitech, Moza, tablets, the Legion's camera switch, the
-#                            NVIDIA driver loaded early), and VMware Workstation if you say yes when it asks
+#   agros-welcome --system   the system's part, with sudo (with no terminal, Settings' AgrOS page: a password
+#                            dialog): the apps for hardware that's plugged in (Razer, Logitech, Moza, tablets, the
+#                            Legion's camera switch, the NVIDIA driver loaded early), and VMware Workstation if you say
+#                            yes when it asks (in a terminal)
 #   agros-welcome --vmware   VMware Workstation alone (its license forbids passing it on, so it's built here from the
 #                            AUR)
 # Log: ~/.local/state/agros/welcome.log
@@ -66,7 +67,10 @@ vmware_part() {
     echo "VMware Workstation (built from the AUR: a few minutes)"
     # shellcheck disable=SC2046  # (package names)
     pacman -S --needed --noconfirm $(kernel_headers) >/dev/null
-    if sudo -u "$user" paru -S --needed --noconfirm --skipreview vmware-keymaps vmware-workstation; then
+    # (no terminal: paru's own sudo given the run's password, askpass's)
+    local ask=()
+    [[ -n ${SUDO_ASKPASS:-} ]] && ask=(--preserve-env=SUDO_ASKPASS,AGROS_ASKPASS_FILE)
+    if sudo -u "$user" "${ask[@]}" paru -S --needed --noconfirm --skipreview ${SUDO_ASKPASS:+--sudoflags -A} vmware-keymaps vmware-workstation; then
         modprobe -a vmw_vmci vmmon 2>/dev/null || echo "!! VMware's kernel modules didn't load: restart before using it"
         systemctl enable --now vmware-networks.path vmware-usbarbitrator.path || echo "!! VMware's services couldn't be turned on"
     else
@@ -123,9 +127,26 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     esac
 fi
 if [[ ${1:-} == --system || ${1:-} == --vmware ]] && [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-    if [[ $EUID -ne 0 ]]; then
+    if [[ $EUID -ne 0 && -t 0 ]]; then
         echo "Installing apps for the whole computer needs root: sudo asks for your password."
         exec sudo "$0" "$1"
+    fi
+    # No terminal (Settings' AgrOS page): your password once, in a dialog (askpass), checked, then kept for this run in a
+    # file only you can read in your runtime folder (RAM), which askpass hands each sudo (VMware's build sudoes again,
+    # as you); gone when the run ends
+    if [[ $EUID -ne 0 ]]; then
+        pass_file=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/agros-welcome-pass.XXXXXX") || { echo "!! Couldn't start: no room for the run's files"; exit 1; }
+        trap 'rm -f "$pass_file"' EXIT
+        ok=
+        for _ in 1 2 3; do
+            pw=$("$helpers/askpass" "Your password, to install apps for the whole computer") || { echo "Not installed: no password given."; exit 1; }
+            if printf '%s\n' "$pw" | sudo -S -p '' -v 2>/dev/null; then ok=1; break; fi
+        done
+        [[ $ok ]] || { echo "Not installed: the password was wrong three times."; exit 1; }
+        printf '%s\n' "$pw" >"$pass_file"
+        unset pw
+        SUDO_ASKPASS=$helpers/askpass AGROS_ASKPASS_FILE=$pass_file sudo -A --preserve-env=SUDO_ASKPASS,AGROS_ASKPASS_FILE "$0" "$1"
+        exit
     fi
     if [[ $1 == --vmware ]]; then
         vmware_part && echo "Done."
@@ -513,7 +534,7 @@ offer() {
     [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] && admin=1
     text="Restore accounts: plug in your pen drive to bring back your logins, keys and browser profile."
     [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it."
-    text+=" Later: Restore accounts${admin:+ and Install hardware apps} are in Settings → AgrOS, as is the AgrOS manual."
+    text+=" Later: Restore accounts${admin:+ and Install hardware apps} are in Settings → AgrOS, and the AgrOS manual in Settings → Manual."
     setsid -f bash -c '
         sys=()
         [[ -z $4 ]] || sys=(-A system="Hardware apps")
@@ -559,7 +580,7 @@ for s in "${steps[@]}"; do [[ -e $st/done-$s ]] || all_done=; done
 rm -f "$st/setup-running"
 # (the setup's notification, replaced: said apart from the offer, sent before the steps)
 if [[ -n $all_done ]]; then
-    note normal "AgrOS is ready" "Your apps are set up. The AgrOS manual is in Settings → AgrOS."
+    note normal "AgrOS is ready" "Your apps are set up. The AgrOS manual is in Settings → Manual."
 else
     note normal "AgrOS setup" "Some of the setup didn't finish: it's tried again at the next login (details: $st/welcome.log)." dialog-warning
 fi

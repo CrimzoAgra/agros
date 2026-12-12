@@ -279,8 +279,11 @@ Windows, Sound & network), each with a button to its whole page.
   another; the main screen, night light, each screen's mode, scale, rotation and wallpaper), Mouse & keyboard,
   Features, Startup, Windows and Shortcuts (each a page of the schema, `AgrosPage.qml`), and Updates
   (`AgrosUpdates.qml`, in Nexus's placeholder: what's waiting and "Update all", run as a systemd user unit so a shell
-  restart doesn't stop it), and AgrOS (`AgrosTools.qml`: save and restore accounts, the hardware apps for an
-  administrator, the manual; each a button starting its menu entry, hidden from the Super menu). What's left of the schema's other pages, what Nexus doesn't set itself, is added at the end
+  restart doesn't stop it), AgrOS (`AgrosTools.qml`: save and restore accounts, the hardware apps and VMware for an
+  administrator, each run there as Updates' is: in a systemd user unit of its own, `agros-tools`, its output in
+  `$XDG_RUNTIME_DIR/agros-tools.log`, followed; with no terminal, `agros-welcome --system` asks the password in a
+  dialog, `askpass`, and gpg its passphrase in its own) and Manual (`AgrosManual.qml`: the manual's chapters, offline,
+  from `~/.local/share/agros-manual`, which agros-scripts installs; a link to another chapter opens it there). What's left of the schema's other pages, what Nexus doesn't set itself, is added at the end
   of Nexus's Wallpaper & style, Panels and Services pages (`AgrosSections.qml`). One control per kind of setting
   (`AgrosRow.qml`): a switch, buttons for a few short choices or a menu for more, a spin box or a slider, a text field,
   shortcuts as chips (+ records one, over the whole window: `AgrosKeyCapture.qml`), pictures. Changes are saved at
@@ -1283,12 +1286,10 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/share/applications/equibop.desktop`**: Equibop shown as Discord (name, description, icon)
 - **`.local/share/applications/phone-link.desktop`**: scrcpy shown as Phone Link, no terminal, with
   `--turn-screen-off --disable-screensaver --stay-awake --video-bit-rate=20M`; scrcpy's own two entries hidden
-- **`.local/share/applications/agros-*.desktop`**: AgrOS's everyday actions, not only in a terminal or the first
-  login's notification (all but Check my system hidden from the app menu, NoDisplay, and started by Settings' AgrOS
-  page, `AgrosTools.qml`): Save accounts to a pen drive (`agros-personal --save`, which shows how much it has
-  read as it goes), Restore accounts (`agros-personal`), Install hardware apps (`agros-welcome --system`), Check my
-  system (`agros-check`), each in a foot window that stays open until Enter, as the first login's buttons; AgrOS
-  manual opens `manual/` on GitHub (`gio open`). The first login's notifications point to Settings' AgrOS page
+- **`.local/share/applications/agros-check.desktop`**: Check my system (`agros-check`) in the app menu, in a foot
+  window that stays open until Enter, as the first login's buttons. AgrOS's other actions (saving and restoring
+  accounts, the hardware apps, the manual) are Settings' AgrOS and Manual pages, with no entries of their own
+  (`agros-links` takes an older home's away); the first login's notifications point there
 - **`.local/bin/keyring-default`**: makes the "login" keyring (unlocked by your login password) the default, moving
   passwords over from another one
 - **`.config/xdg-desktop-portal/hyprland-portals.conf`**: no "keep the screen on" portal: GTK's, the only one, needs a

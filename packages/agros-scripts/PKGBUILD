@@ -34,6 +34,9 @@ package() {
         cp -R --no-preserve=ownership ".local/share/$d" "$pkgdir/usr/lib/agros/share/"
         ln -s "/usr/lib/agros/share/$d" "$skel/share/$d"
     done
+    # The manual, offline: Settings' Manual page reads it (agros-links links it into each home, as the folders above)
+    cp -R --no-preserve=ownership manual "$pkgdir/usr/lib/agros/share/agros-manual"
+    ln -s /usr/lib/agros/share/agros-manual "$skel/share/agros-manual"
     find "$pkgdir/usr/lib/agros" -name __pycache__ -prune -exec rm -rf {} +
     # The links each login adds (programs that came with an update since the account was made), and the settings an
     # update changed: before the desktop starts, which runs them through those links and reads those settings

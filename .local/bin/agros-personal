@@ -253,7 +253,7 @@ say.write(f"\r  {size(n)} read in all\n")
             { ((${#games[@]} == 0)) || tar_ok -C "$HOME" -cf - "${games[@]}"; } &&
             tar_ok -C "$staged" -cf - "${onstage[@]}"
     } | saved_so_far | personal_gpg --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
-        -o "$drive/$PERSONAL_FILE.new"; then
+        --yes -o "$drive/$PERSONAL_FILE.new"; then
         mv "$drive/$PERSONAL_FILE.new" "$drive/$PERSONAL_FILE"
         sync
     else
@@ -375,7 +375,8 @@ EOF
 }
 
 personal_sign_in() {
-    [[ -t 0 ]] || { echo "Signing in needs a terminal."; return 1; }
+    # (no terminal: Settings' AgrOS page, which can't answer its questions)
+    [[ -t 0 ]] || { echo "Plug in the pen drive with your accounts and try again, or open each app and sign in to it."; return 1; }
     personal_weather
     local app name cmd r
     for app in "${PERSONAL_APPS[@]}"; do
