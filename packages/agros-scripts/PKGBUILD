@@ -10,7 +10,8 @@ arch=('any')
 url='https://github.com/CrimzoAgra/agros'
 license=('GPL-3.0-or-later')
 depends=('bash' 'python' 'python-gobject' 'jq' 'libnotify' 'git' 'curl' 'util-linux'
-    'xorg-xrandr')  # (xwayland-primary)
+    'xorg-xrandr'  # (xwayland-primary)
+    'python-numpy' 'python-pillow' 'librsvg')  # (app-icons)
 _root=$(realpath "${startdir}/../..")
 # The data folders that are code (the rest of ~/.local/share is settings: agros-hyprland-settings)
 _share=(caelestia-overlay lutris-overlay dots-settings github-release hyprbars
@@ -44,6 +45,11 @@ package() {
     install -Dm644 "$startdir/agros-drives.service" "$pkgdir/usr/lib/systemd/user/agros-drives.service"
     ln -s ../agros-drives.service "$pkgdir/usr/lib/systemd/user/default.target.wants/agros-drives.service"
     # Caelestia's first start got ready while the desktop starts (caelestia-start --prepare)
+    local u
+    for u in app-icons.service app-icons.path; do
+        install -Dm644 "$startdir/$u" "$pkgdir/usr/lib/systemd/user/$u"
+        ln -s "../$u" "$pkgdir/usr/lib/systemd/user/default.target.wants/$u"
+    done
     install -Dm644 "$startdir/caelestia-prepare.service" "$pkgdir/usr/lib/systemd/user/caelestia-prepare.service"
     install -d "$pkgdir/usr/lib/systemd/user/graphical-session-pre.target.wants"
     ln -s ../caelestia-prepare.service \

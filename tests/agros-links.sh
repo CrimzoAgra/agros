@@ -22,6 +22,9 @@ cat >"$t/stub/pacman" <<'S'
 exec /usr/bin/pacman "$@"
 S
 printf '#!/bin/sh\nexit 0\n' >"$t/stub/flatpak"
+# (dconf: the icon theme kept in $t/dconf-icon, never the real one's)
+printf '#!/bin/sh\n[ "$1" = read ] && { cat %q 2>/dev/null; exit 0; }\n[ "$1" = write ] && printf %%s "$3" >%q\n' \
+    "$t/dconf-icon" "$t/dconf-icon" >"$t/stub/dconf"
 chmod +x "$t/stub/"*
 run() {
     PATH=$t/stub:$PATH HOME=$t/home XDG_STATE_HOME=$t/home/.local/state XDG_CACHE_HOME=$t/home/.cache AGROS_PACMAN_DB=$t/pacman \
@@ -186,6 +189,27 @@ echo '{"auto-create-shortcuts": "False"}' >"$fc"; run
 [[ $(jq -r '."auto-create-shortcuts"' "$fc") == False ]] || fail "Faugus's auto-create-shortcuts turned on again"
 rm -f "$mark"; echo 'not json' >"$fc"; run
 [[ $(cat "$fc") == 'not json' && ! -e $mark ]] || fail "a Faugus config jq can't read changed or marked done"
+# The line icons: AgrOS-Lines in a cli.json from before, once, its own settings kept; in dark mode the theme in use, if
+# Caelestia's Papirus-Dark, changed for Qt and GTK; a cli.json naming its own icon theme, or a theme of the user's in
+# use, left alone
+cli=$h/caelestia/cli.json qt=$h/qtengine/config.json mark=$t/home/.local/state/agros/app-line-icons
+mkdir -p "${qt%/*}" "$t/home/.local/state/caelestia"
+echo '{"mode": "dark"}' >"$t/home/.local/state/caelestia/scheme.json"
+rm -f "$mark"; echo '{"theme": {"postHook": "x"}}' >"$cli"; echo '{"theme": {"iconTheme": "Papirus-Dark", "a": 1}}' >"$qt"
+printf "'Papirus-Dark'" >"$t/dconf-icon"; run
+[[ $(jq -c .theme "$cli") == '{"postHook":"x","iconThemeDark":"AgrOS-Lines-Dark","iconThemeLight":"AgrOS-Lines-Light"}' ]] ||
+    fail "the line icon themes not added to cli.json, or its settings lost: $(cat "$cli")"
+[[ $(jq -c .theme "$qt") == '{"iconTheme":"AgrOS-Lines-Dark","a":1}' && $(cat "$t/dconf-icon") == "'AgrOS-Lines-Dark'" ]] ||
+    fail "the line icons not put in use for Qt and GTK: $(cat "$qt") $(cat "$t/dconf-icon")"
+echo '{}' >"$cli"; run
+[[ $(jq -c . "$cli") == '{}' ]] || fail "the line icon themes added again"
+rm -f "$mark"; echo '{"theme": {"iconTheme": "Mine"}}' >"$cli"; echo '{"theme": {"iconTheme": "Papirus-Dark"}}' >"$qt"
+printf "'Papirus-Dark'" >"$t/dconf-icon"; run
+[[ $(jq -c .theme "$cli") == '{"iconTheme":"Mine"}' && $(jq -r .theme.iconTheme "$qt") == Papirus-Dark && -e $mark ]] ||
+    fail "a cli.json's own icon theme replaced, or the line icons put in use over it: $(cat "$cli") $(cat "$qt")"
+rm -f "$mark"; echo '{}' >"$cli"; echo '{"theme": {"iconTheme": "Tela"}}' >"$qt"; printf "'Tela'" >"$t/dconf-icon"; run
+[[ $(jq -r .theme.iconTheme "$qt") == Tela && $(cat "$t/dconf-icon") == "'Tela'" ]] ||
+    fail "an icon theme of the user's own in use replaced: $(cat "$qt") $(cat "$t/dconf-icon")"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows

@@ -22,6 +22,11 @@ Press **Super**, type, and press Enter. Typing what an app is finds it too ("ter
 the apps whose name matches. Pinned favourites come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
+Every app's icon, in the menu, the dock and Alt+Tab, is drawn the same way: as lines in the app's own colour. Apps
+you install later get theirs within a few seconds. To go back to the full-colour icons, set `"iconThemeDark":
+"Papirus-Dark"` and `"iconThemeLight": "Papirus-Light"` under `"theme"` in `~/.config/caelestia/cli.json`; they
+apply at the next colour change.
+
 AgrOS's own actions are there too: **AgrOS manual** (this manual), **Save accounts to a pen drive**, **Restore
 accounts**, **Install hardware apps** and **Check my system**.
 

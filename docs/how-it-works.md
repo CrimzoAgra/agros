@@ -996,6 +996,17 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu. Also the one reading of Steam's
   folders (the system's, else Flathub's), its libraries and their games' manifests (Steam's tools left out), loaded as
   a module by `nvidia-shader-fix`, `game-hdr`, `agros-drives` and `lutris-library`
+- **`.local/bin/app-icons`**: every app's icon as a line drawing in the app's own colour, the `AgrOS-Lines-Dark` and
+  `AgrOS-Lines-Light` icon themes in `~/.local/share/icons`, which inherit Papirus (so folders and the rest stay
+  Papirus's). From the icon each menu entry names, as the desktop finds it (Papirus, then hicolor, then pixmaps):
+  edges found as in Canny (the strongest step across each, weak ones kept only where they join a strong one), in
+  colour and coverage both, drawn as a thin stroke; coloured by the hue most of its coloured pixels have, light on the
+  dark theme and dark on the light one. One made from the same file is left; one no app names is removed; an icon
+  given as a path (HP's Device Manager) can't be themed by name and stays. `agros-scripts`' `app-icons.service` runs
+  it at login and `app-icons.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games,
+  Flatpaks, Steam's game icons). Caelestia's command sets the theme for the scheme's mode (`cli.json`'s
+  `theme.iconThemeDark/Light`, put in a `cli.json` from before once by `agros-links`); `--sheet FILE` draws each
+  app's icon and its lines into a picture
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
   on and the installer offered no "Erase disk" for it) mounts each internal partition with a Linux filesystem

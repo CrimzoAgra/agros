@@ -1,0 +1,15 @@
+[Unit]
+Description=Make an app's line icon when it's installed (app-icons)
+
+[Path]
+# The menu's folders: packages, yours (Lutris's and Steam's games too), Flatpaks; and Steam's game icons, made after
+# their entries (steam-icon)
+PathChanged=/usr/share/applications
+PathChanged=%h/.local/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+PathChanged=%h/.local/share/icons/hicolor/32x32/apps
+Unit=app-icons.service
+
+[Install]
+WantedBy=default.target

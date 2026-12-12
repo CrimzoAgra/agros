@@ -3,6 +3,8 @@
         "extraArgs": ["-fallback-cpu-encoding", "yes"]
     },
     "theme": {
-        "postHook": "~/.local/bin/amoled-apps"
+        "postHook": "~/.local/bin/amoled-apps",
+        "iconThemeDark": "AgrOS-Lines-Dark",
+        "iconThemeLight": "AgrOS-Lines-Light"
     }
 }
