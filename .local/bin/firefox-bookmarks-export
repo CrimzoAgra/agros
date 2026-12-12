@@ -26,7 +26,9 @@ SKIP_FOLDERS = {"Mozilla Firefox"}
 
 
 def profile_dir() -> str:
-    for base in (f"{HOME}/.config/librewolf/librewolf", f"{HOME}/.librewolf"):
+    # (its Flatpak's first, the package's after: the profile a home had before it moved, until then)
+    for base in (f"{HOME}/.var/app/io.gitlab.librewolf-community/.librewolf", f"{HOME}/.config/librewolf/librewolf",
+                 f"{HOME}/.librewolf"):
         ini = configparser.ConfigParser()
         if not ini.read(f"{base}/profiles.ini"):
             continue

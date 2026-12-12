@@ -14,7 +14,7 @@ btop
 antimicrox
 baobab
 # (Flatpaks now, flatpak-apps: App Store the one place for your own apps; Fonts and Connections not, no need of them;
-# Equibop and Proton VPN too)
+# Equibop, Proton VPN and LibreWolf too)
 libreoffice-fresh
 obsidian
 qbittorrent
@@ -38,3 +38,4 @@ goverlay
 bazaar
 equibop-bin
 proton-vpn-gtk-app
+librewolf

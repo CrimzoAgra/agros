@@ -285,15 +285,26 @@ claude_notify_hook() {
     return 0
 }
 
+# LibreWolf: its Flatpak (flatpak-apps installs it, in the flatpaks step), started in the background with no window
+# (headless); ended with this (--die-with-parent: ending flatpak run alone left LibreWolf running in its sandbox)
+LIBREWOLF_ID=io.gitlab.librewolf-community
+librewolf_headless() { flatpak run --die-with-parent "$LIBREWOLF_ID" --headless about:blank; }
+
 # LibreWolf's settings (.local/share/firefox/settings.js) into its profile, once per profile: started once in the
-# background when it has none yet
+# background when it has none yet. Not installed: tried again at the next login (its install failed), unless you
+# removed it (flatpak-apps' list of the ones done)
 librewolf_setup() {
     local settings="$HOME/.local/share/firefox/settings.js" prof pid
-    command -v librewolf >/dev/null && [[ -f $settings ]] || return 0
+    [[ -f $settings ]] || return 0
+    if ! flatpak info "$LIBREWOLF_ID" >/dev/null 2>&1; then
+        grep -qxF "$LIBREWOLF_ID" "$st/flatpak-apps" 2>/dev/null && return 0
+        echo "!! LibreWolf isn't installed yet: its settings are applied at the next login"
+        return 1
+    fi
     pgrep -u "$UID" -x librewolf >/dev/null && { echo "LibreWolf is open: its settings are applied at the next login"; return 1; }
     prof=$("$helpers/firefox-bookmarks-export" --profile 2>/dev/null)
     if [[ -z $prof ]]; then
-        librewolf --headless about:blank >/dev/null 2>&1 &
+        librewolf_headless >/dev/null 2>&1 &
         pid=$!
         for _ in $(seq 30); do
             sleep 1
@@ -356,7 +367,7 @@ librewolf_addons() {
     done
     ((${#got[@]})) || return "$failed"
     echo 'user_pref("extensions.autoDisableScopes", 14);' >>"$prof/prefs.js"
-    librewolf --headless about:blank >/dev/null 2>&1 &
+    librewolf_headless >/dev/null 2>&1 &
     pid=$!
     for _ in $(seq 30); do
         sleep 1
@@ -551,19 +562,15 @@ trap 'rm -f "$st/setup-running"' EXIT
 # (all done before, only the offer left unanswered: nothing to say about the setup)
 [[ -e $st/done ]] && quiet=1
 note low "Setting up your apps…" "AgrOS is getting your apps ready: you can use the desktop meanwhile."
-# LibreWolf's first: opened in the first minutes, its settings waited for the next login. Offline, or LibreWolf open:
-# again once the internet is back, or once it's closed (below)
-lw_later=
-if ! online; then lw_later=1
-elif ! step librewolf librewolf_setup && librewolf_open; then lw_later=1; fi
 step others others
 # The downloads wait for the internet (no network at the first login: every one of them failed, until the next login)
 [[ -e $st/done-librewolf && -e $st/done-flatpaks && -e $st/done-vscodium ]] || wait_online
-if [[ -n $lw_later ]]; then
+step flatpaks flatpaks
+# LibreWolf's settings once its Flatpak is in (the flatpaks step): opened meanwhile, again once it's closed
+if ! step librewolf librewolf_setup && librewolf_open; then
     wait_librewolf_closed
     step librewolf librewolf_setup
 fi
-step flatpaks flatpaks
 step vscodium vscodium_setup
 # All of them done: not run at login any more (agros-welcome.service). One that failed (offline, LibreWolf open) keeps it
 # coming back until it works: the service used to stop at done-vscodium, written even when the Flatpaks had failed

@@ -113,7 +113,7 @@ def write(path, text):
 # LibreWolf: your theme's backgrounds black (the tab strip, toolbars, address bar, menus, sidebar, new tab page), its
 # accents and text kept. In each profile's chrome/userChrome.css and userContent.css, and its user.js turning those on:
 # only a block between these marks, taken out with AMOLED off (yours around it kept). Seen from LibreWolf's next start
-LIBREWOLF = ("~/.config/librewolf/librewolf", "~/.librewolf")
+LIBREWOLF = ("~/.var/app/io.gitlab.librewolf-community/.librewolf", "~/.config/librewolf/librewolf", "~/.librewolf")
 MARK, END = "/* amoled-apps: AMOLED black (Settings' look.amoled), taken out with it off */", "/* amoled-apps: end */"
 LIBREWOLF_CHROME = """:root {
   --lwt-accent-color: #000 !important;

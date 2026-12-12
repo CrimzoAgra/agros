@@ -67,7 +67,7 @@ PERSONAL_MOVED=(".config/equibop=.var/app/org.equicord.equibop/config/equibop"
 
 # Without the drive: these opened one after the other for you to sign in
 PERSONAL_APPS=(
-    "LibreWolf: your Firefox account (Sync brings back bookmarks, passwords, history, extensions)|librewolf about:preferences#sync"
+    "LibreWolf: your Firefox account (Sync brings back bookmarks, passwords, history, extensions)|flatpak run io.gitlab.librewolf-community about:preferences#sync"
     "Discord (Equibop)|flatpak run org.equicord.equibop"
     "Spotify|flatpak run com.spotify.Client"
     "Nuvio|flatpak run com.nuvio.media.desktop"

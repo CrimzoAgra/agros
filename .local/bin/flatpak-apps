@@ -38,6 +38,7 @@ apps=(
     "io.github.kolunmi.Bazaar|App Store"
     "org.equicord.equibop|Discord|$config/equibop|config/equibop"
     "com.protonvpn.www|Proton VPN|$config/Proton/VPN|config/Proton/VPN"
+    "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
 # dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it; one you start at
@@ -51,6 +52,7 @@ declare -A renamed=(
     [org.gnome.gThumb]="org.gnome.gthumb=org.gnome.gThumb"
     [org.equicord.equibop]="equibop=org.equicord.equibop"
     [com.protonvpn.www]="proton.vpn.app.gtk=com.protonvpn.www"
+    [io.gitlab.librewolf-community]="librewolf=io.gitlab.librewolf-community"
 )
 edit=$(dirname "$(readlink -f "$0")")/json-edit settings=$(dirname "$(readlink -f "$0")")/dots-settings
 rename_ids() {
@@ -116,6 +118,45 @@ equibop_theme() {
     "$edit" "$set" '.enabledThemes = ((.enabledThemes // []) + ["caelestia.theme.css"] | unique)'
 }
 
+# LibreWolf: its profiles copied from the package's (below) are the package's install's (profiles.ini's [Install<hash>],
+# installs.ini, by where it's installed): the Flatpak, installed elsewhere, made a new empty one. That claim dropped
+# and the profile it named made the default, which a new install takes for its own. Right after the copy, once
+librewolf_claim() {
+    python3 -I - "$1" <<'PY'
+import configparser, os, sys
+root = sys.argv[1]
+ini = os.path.join(root, "profiles.ini")
+if not os.path.isfile(ini):
+    sys.exit(0)
+c = configparser.RawConfigParser()
+c.optionxform = str
+c.read(ini)
+installs = [s for s in c.sections() if s.startswith("Install")]
+if not installs:
+    sys.exit(0)
+used = c.get(installs[0], "Default", fallback=None)
+for s in installs:
+    c.remove_section(s)
+for s in (s for s in c.sections() if s.startswith("Profile")):
+    c.remove_option(s, "Default")
+    if used and c.get(s, "Path", fallback=None) == used:
+        c.set(s, "Default", "1")
+with open(ini + ".new", "w") as f:
+    c.write(f, space_around_delimiters=False)
+os.replace(ini + ".new", ini)
+if os.path.exists(os.path.join(root, "installs.ini")):
+    os.remove(os.path.join(root, "installs.ini"))
+PY
+}
+# ...and AgrOS's changes to its defaults (librewolf.overrides.cfg: in ~/.config/librewolf/librewolf, where AgrOS's
+# updates change it) where the Flatpak reads them, its profiles' folder: copied over when they differ. Each run
+librewolf_overrides() {
+    local id=io.gitlab.librewolf-community cfg=$config/librewolf/librewolf/librewolf.overrides.cfg
+    installed "$id" && [[ -f $cfg ]] || return 0
+    local to=$HOME/.var/app/$id/.librewolf/librewolf.overrides.cfg
+    cmp -s "$cfg" "$to" || { mkdir -p "${to%/*}" && cp "$cfg" "$to"; }
+}
+
 todo=() names=() moving=()
 for a in "${apps[@]}"; do
     IFS='|' read -r id name _ <<<"$a"
@@ -131,7 +172,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -153,13 +194,16 @@ for a in "${todo[@]}"; do
             continue
         fi
         to=$HOME/.var/app/$id/${pairs[i + 1]}
-        [[ -d $from && ! -e $to ]] || continue
-        mkdir -p "$(dirname "$to")" && cp -a "$from" "$to" || { failed+=("$name's settings"); ok=1; }
+        # (an empty folder counts as none: Flatpak makes the ones an app keeps, LibreWolf's .librewolf, at its start)
+        [[ -d $from ]] && { [[ ! -e $to ]] || [[ -d $to && -z $(ls -A "$to") ]]; } || continue
+        mkdir -p "$to" && cp -a "$from"/. "$to"/ || { failed+=("$name's settings"); ok=1; }
     done
+    [[ $id == io.gitlab.librewolf-community ]] && { librewolf_claim "$HOME/.var/app/$id/.librewolf" || { failed+=("$name's profile"); ok=1; }; }
     rename_ids "${renamed[$id]:-}"
     echo "$id" >>"$done_file"
 done
 equibop_theme || { failed+=("Discord's theme"); ok=1; }
+librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")
     notify-send -a AgrOS -i dialog-warning "Some apps didn't move to Flatpaks" "${list%, }: tried again at the next login" 2>/dev/null || true

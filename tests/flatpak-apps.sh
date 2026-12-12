@@ -32,6 +32,12 @@ mkdir -p "$h/.config/quickshell/sidedock" "$h/.config/caelestia"
 printf '[Default Applications]\nimage/png=org.gnome.gthumb.desktop;swappy.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
 echo '["thunar", "obsidian", "localsend"]' >"$h/.config/quickshell/sidedock/pins.json"
 echo '{"launcher": {"favouriteApps": ["libreoffice-writer", "^foot$"]}, "z": 1}' >"$h/.config/caelestia/shell.json"
+# (LibreWolf's profiles, its real one claimed by the package's install, the default an empty one; AgrOS's overrides
+# beside them; the Flatpak's folder for them there, empty, as Flatpak makes it)
+lwn=$h/.config/librewolf/librewolf; mkdir -p "$lwn/abc.default-release" "$lwn/zzz.default" "$h/.var/app/io.gitlab.librewolf-community/.librewolf"
+echo 'user_pref("x", 1);' >"$lwn/abc.default-release/prefs.js"; echo cfg1 >"$lwn/librewolf.overrides.cfg"
+printf '[Profile0]\nName=default-release\nIsRelative=1\nPath=abc.default-release\n\n[Install6C1CE26D3274EA5B]\nDefault=abc.default-release\nLocked=1\n\n[Profile1]\nName=default\nIsRelative=1\nPath=zzz.default\nDefault=1\n' >"$lwn/profiles.ini"
+printf '[6C1CE26D3274EA5B]\nDefault=abc.default-release\nLocked=1\n' >"$lwn/installs.ini"
 # (Proton VPN started at login, opened normally: its package's autostart entry)
 mkdir -p "$h/.config/autostart"
 printf '[Desktop Entry]\nX-AgrOS-Startup=true\nX-AgrOS-Startup-Mode=normal\nName=Proton VPN\nExec=protonvpn-app\nTryExec=protonvpn-app\nIcon=x\n' \
@@ -100,6 +106,13 @@ e=$v/org.equicord.equibop/config/equibop
     fail "Caelestia's theme not turned on in Equibop: $(cat "$e/settings/settings.json")"
 grep -q -- 'override --user --filesystem=xdg-config/equibop/themes:ro --talk-name=org.freedesktop.secrets org.equicord.equibop' "$t/calls" ||
     fail "Equibop's Flatpak can't read its theme or the keyring"
+# LibreWolf: its profiles in the Flatpak's folder (empty there: none of its own), the package install's claim dropped and
+# the profile it used the default (a new install takes that one); AgrOS's overrides with them
+lwf=$v/io.gitlab.librewolf-community/.librewolf
+[[ $(cat "$lwf/abc.default-release/prefs.js" 2>/dev/null) == 'user_pref("x", 1);' && ! -e $lwf/installs.ini ]] &&
+    ! grep -q '^\[Install' "$lwf/profiles.ini" && [[ $(python3 -I -c 'import configparser,sys; c=configparser.RawConfigParser(); c.read(sys.argv[1]); print(*[c[s]["Path"] for s in c.sections() if c[s].get("Default") == "1"])' "$lwf/profiles.ini") == abc.default-release ]] &&
+    [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg1 ]] || fail "LibreWolf's profile not carried over as the Flatpak's: $(ls -A "$lwf"; cat "$lwf/profiles.ini")"
+[[ $(cat "$lwn/installs.ini") == *abc.default-release* ]] || fail "the package's own profiles changed"
 # Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
 a=$h/.config/autostart
 [[ ! -e $a/proton.vpn.app.gtk.desktop && -f $a/com.protonvpn.www.desktop &&
@@ -112,7 +125,8 @@ grep -q '^install .*org.gnome.Weather$' "$t/calls" && fail "one you had already 
 grep -q -- '--filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro' "$t/calls" && grep -q 'install .*org.gtk.Gtk3theme.adw-gtk3-dark' "$t/calls" ||
     fail "Flatpaks not given Caelestia's GTK colours and theme: $(cat "$t/calls")"
 grep -q "Some apps didn't move to Flatpaks|Maps: tried again" "$t/notes" || fail "a failed one not said: $(cat "$t/notes")"
-# Again: only the failed one; one you removed since (LibreOffice) not put back; then nothing at all, nothing said
+# Again: only the failed one; one you removed since (LibreOffice) not put back; then nothing at all, nothing said; AgrOS's
+# LibreWolf overrides, changed by an update, copied over again
 sed -i '/^org.libreoffice.LibreOffice$/d' "$t/installed-system"; : >"$t/calls"; : >"$t/notes"
 fa || fail "the second run failed"
 [[ $(grep -c '^install .*flathub org\.\|^install .*flathub io\.\|^install .*flathub com\.\|^install .*flathub md\.\|^install .*flathub me\.' "$t/calls") == 1 ]] &&
@@ -120,6 +134,8 @@ fa || fail "the second run failed"
 : >"$t/calls"; : >"$t/notes"; fa || fail "a run with nothing to do failed"
 ! grep -q '^install .*flathub [a-z]*\.[a-z]' "$t/calls" || [[ $(grep '^install' "$t/calls") == *Gtk3theme* ]] || fail "something installed with nothing to do"
 [[ ! -s $t/notes ]] || fail "something said with nothing to do: $(cat "$t/notes")"
+echo cfg2 >"$lwn/librewolf.overrides.cfg"; fa || fail "a run with nothing to install failed"
+[[ $(cat "$lwf/librewolf.overrides.cfg") == cfg2 ]] || fail "AgrOS's changed LibreWolf overrides not where its Flatpak reads them"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_SYSTEM=1 fa || fail "a standard account's run failed"

@@ -40,7 +40,7 @@ CAELESTIA = {
     "gammastep": "gammastep", "mpris-proxy": "bluez-utils", "hyprpicker": "hyprpicker", "wpctl": "wireplumber",
     "pkill": "procps-ng", "ydotool": "ydotool", "cliphist": "cliphist", "notify-send": "libnotify",
     # (thunar: AgrOS's, .local/bin, which runs the package's: us-wording)
-    "codium": "vscodium", "librewolf": "librewolf",
+    "codium": "vscodium",
 }
 if dots:
     PROGRAMS.update(CAELESTIA)
@@ -212,7 +212,7 @@ for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("
 
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from; flatpak-apps': its list)
-ENTRIES = {"librewolf": "librewolf", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
+ENTRIES = {"io.gitlab.librewolf-community": "flatpak-apps:io.gitlab.librewolf-community", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
            "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "vlc": "vlc",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()

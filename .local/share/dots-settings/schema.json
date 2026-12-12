@@ -1283,7 +1283,7 @@
               "description": "Opens web links, and web pages saved on the PC.",
               "type": "choice",
               "open": true,
-              "default": "librewolf.desktop",
+              "default": "io.gitlab.librewolf-community.desktop",
               "mime": "browser"
             },
             {
@@ -1328,7 +1328,7 @@
               "description": "Opens PDF documents.",
               "type": "choice",
               "open": true,
-              "default": "librewolf.desktop",
+              "default": "io.gitlab.librewolf-community.desktop",
               "mime": "pdf"
             },
             {

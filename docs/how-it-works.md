@@ -197,7 +197,10 @@ With the Windows ones they replace in brackets:
 - CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
 - Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
 - Spotify (Flatpak, for your user) with Spicetify (Caelestia's theme in your colours, marketplace)
-- LibreWolf; Nuvio and ArtCraft Launcher (Flatpaks from their GitHub releases)
+- LibreWolf (a Flatpak, `flatpak-apps`: its profile carried over, the package install's claim on it dropped so the
+  Flatpak takes it; AgrOS's overrides copied where it reads them at each login; `agros-welcome` sets up a new one's
+  after the Flatpaks, started headless with `flatpak run --die-with-parent`); Nuvio and ArtCraft Launcher (Flatpaks
+  from their GitHub releases)
 - Bazaar (Microsoft Store): Flathub's apps to browse and install, Flatpaks only (the system's packages stay with pacman
   and AgrOS's update gate; what it installs is updated with the other Flatpaks, at boot). Its service only runs when
   it's opened (D-Bus activated); it opens `.flatpakref` files and `appstream://` links
@@ -1347,8 +1350,10 @@ helper a package update just brought works before `agros-links` has linked it), 
   new tab's background picture (`newtab-wallpaper.png`: the fox and stars over black waves). Your bookmarks
   aren't here: they travel in your LibreWolf profile on the pen drive (`agros-personal`).
   `.local/bin/firefox-bookmarks-export` writes them to a `bookmarks.html` LibreWolf can import, by hand; its `--profile`
-  finds the LibreWolf profile's folder for `agros-welcome`, `agros-personal` and `dotfiles-sync`
-- **`.config/librewolf/librewolf/librewolf.overrides.cfg`**: LibreWolf keeps cookies, logins and history when it closes
+  finds the LibreWolf profile's folder for `agros-welcome`, `agros-personal` and `dotfiles-sync` (its Flatpak's,
+  `~/.var/app/io.gitlab.librewolf-community/.librewolf`, first; the package's after)
+- **`.config/librewolf/librewolf/librewolf.overrides.cfg`** (copied by `flatpak-apps` into its Flatpak's profiles
+  folder, where it reads it): LibreWolf keeps cookies, logins and history when it closes
   (it erases them on every quit by default), allows the Firefox account and Sync, and tells sites the desktop's dark
   mode (Firefox's fingerprinting protection, all of it but that, instead of Resist Fingerprinting, which always says
   light). Video decoded on the graphics card (VA-API), and no AV1 where the NVIDIA card decoding it can't (before

@@ -2,7 +2,7 @@
 local vars = {
     -- The pointer: Bibata (Caelestia's sweet-cursors isn't installed)
     cursorTheme = "Bibata-Modern-Ice",
-    browser = "librewolf",  -- Super+W: Caelestia's is Firefox, which AgrOS leaves out (LibreWolf instead)
+    browser = "gtk-launch io.gitlab.librewolf-community",  -- Super+W: Caelestia's is Firefox, which AgrOS leaves out (LibreWolf, its Flatpak, instead)
     -- Its sound settings key: Sound Mixer by its menu entry (its Flatpak has no pwvucontrol command, flatpak-apps)
     audioSettings = "gtk-launch com.saivert.pwvucontrol",
     -- Every window solid, alike for all, with no blur behind (apps.lua; the terminal's black solid too, amoled-apps):

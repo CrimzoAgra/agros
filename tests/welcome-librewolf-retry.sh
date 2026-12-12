@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agros-welcome's LibreWolf step: offline at the first login, its theme (Lagoon, from addons.mozilla.org) didn't
+# agros-welcome's LibreWolf step (its Flatpak, started headless through flatpak run): offline at the first login, its theme (Lagoon, from addons.mozilla.org) didn't
 # download and the step still counted as done, never tried again. Now it's tried again at the next login (the settings
 # not applied a second time), a third failure in a row counted as done; online, the theme is put in and turned on
 set -euo pipefail
@@ -13,10 +13,20 @@ echo 'user_pref("agros.test", true);' >"$h/.local/share/firefox/settings.js"
 printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"   # (no LibreWolf open)
 printf '#!/bin/sh\nexit 1\n' >"$sb/curl"    # (offline)
 printf '#!/bin/sh\nexit 0\n' >"$sb/librewolf"
+# (flatpak: LibreWolf's Flatpak installed unless $t/not-installed; its run the librewolf stand-in, given its arguments)
+printf '#!/bin/sh\ncase $1 in\ninfo) [ ! -e %q ] ;;\nrun) shift; while [ "${1#-}" != "$1" ]; do shift; done; shift; exec %q "$@" ;;\nesac\n' \
+    "$t/not-installed" "$sb/librewolf" >"$sb/flatpak"
 chmod +x "$sb"/*
 run() { HOME=$h PATH=$sb:$PATH bash -c 'source "$1"; librewolf_setup' _ "$here/.local/bin/agros-welcome" >/dev/null 2>&1; }
 applied() { grep -c '^user_pref("agros.test"' "$prof/prefs.js"; }
 
+# Its Flatpak not installed yet (its install failed): tried again at the next login; removed by you (flatpak-apps'
+# list of the ones done): nothing to do
+touch "$t/not-installed"
+run && fail "LibreWolf's Flatpak not installed, yet its step counted as done"
+mkdir -p "$h/.local/state/agros" && echo io.gitlab.librewolf-community >"$h/.local/state/agros/flatpak-apps"
+run || fail "LibreWolf removed by you, yet its step failed"
+rm "$t/not-installed" "$h/.local/state/agros/flatpak-apps"
 mkdir -p "$h/.local/state/caelestia" && echo '{"mode": "dark"}' >"$h/.local/state/caelestia/scheme.json"
 run && fail "offline, the LibreWolf step counted as done: its theme never tried again"
 grep -q -- '--toolbar-background-color: #000' "$prof/chrome/userChrome.css" 2>/dev/null ||

@@ -137,7 +137,7 @@ def ask_to_run(src: str) -> bool:
 def clashing_entry(app: str, install_only: bool) -> str:
     """Another launcher entry with this id ("" when none): a file of yours in ~/.local/share/applications (not one this
     made), which this would write over; else, opening a file, an installed app's (an AppImage naming itself
-    librewolf.desktop would take LibreWolf's place in the menu, the dock and as the default browser). Installing
+    io.gitlab.librewolf-community.desktop would take LibreWolf's place in the menu, the dock and as the default browser). Installing
     (appimage-update), a system package's copy is removed instead (remove_package_copy)"""
     mine = f"{ENTRIES}/{app}.desktop"
     if os.path.exists(mine):
