@@ -187,27 +187,6 @@ if [[ ! -e $mark ]]; then
     jq -e 'type == "object"' "$faugus" >/dev/null 2>&1 &&
         "$(dirname "$(readlink -f "$0")")/json-edit" "$faugus" --indent 4 '.["auto-create-shortcuts"] = "True"' && touch "$mark"
 fi
-# The apps' icons in the wallpaper's colours (app-icons): the AgrOS-Themed theme, which Caelestia's command sets for
-# the light and dark scheme (cli.json's theme.iconThemeDark/Light). A cli.json from before gets it once, only
-# where it names no icon theme of its own; and the theme in use now changed too, for GTK and Qt, where it's still
-# Caelestia's Papirus (else only from the next scheme change). They fall back on Papirus: an icon not made yet looks
-# as before. No cli.json, or one jq can't read: next login
-cli=$HOME/.config/caelestia/cli.json mark=$state/app-themed-icons
-if [[ ! -e $mark && -f $cli ]] && jq -e 'type == "object"' "$cli" >/dev/null 2>&1; then
-    "$(dirname "$(readlink -f "$0")")/json-edit" "$cli" --indent 4 '.theme //= {} |
-        if .theme.iconTheme or .theme.iconThemeDark or .theme.iconThemeLight then .
-        else .theme.iconThemeDark = "AgrOS-Themed" | .theme.iconThemeLight = "AgrOS-Themed" end' && touch "$mark"
-    case $(jq -r '.mode // empty' "${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/scheme.json" 2>/dev/null) in
-        dark) m=Dark ;; light) m=Light ;; *) m= ;;
-    esac
-    if [[ -n $m && $(jq -r ".theme.iconTheme$m // empty" "$cli") == AgrOS-Themed ]]; then
-        qt=$HOME/.config/qtengine/config.json
-        jq -e ".theme.iconTheme == \"Papirus-$m\"" "$qt" >/dev/null 2>&1 &&
-            "$(dirname "$(readlink -f "$0")")/json-edit" "$qt" --indent 4 ".theme.iconTheme = \"AgrOS-Themed\""
-        [[ $(dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null) == "'Papirus-$m'" ]] &&
-            dconf write /org/gnome/desktop/interface/icon-theme "'AgrOS-Themed'"
-    fi
-fi
 # VSCodium starts on a new empty window, not on the last one without a folder (window.restoreWindows): a Claude Code
 # tab left open there came back at every start and asked again whether to trust your home folder (Claude Code never
 # keeps that answer for home). Its settings.json is yours (copied in once, never updated), so one from before gets the

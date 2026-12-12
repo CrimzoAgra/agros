@@ -149,11 +149,6 @@ def launcher():
     if "id: favouriteIcon" not in s:
         raise LookupError("favouriteIcon")
     s = append_block(s, own("appitem-block.qml"))
-    # Its icon the themed one (app-icons', through Icons.windowApps' iconSource: reloaded when it's redrawn in a new
-    # wallpaper's colours), Caelestia's own lookup until that has loaded
-    s = swap(s, 'source: Quickshell.iconPath(root.modelData?.icon, "image-missing")',
-             'source: Icons.windowApps?.iconSource(root.modelData?.icon ?? "", "image-missing") ?? Quickshell.iconPath(root.modelData?.icon, "image-missing")',
-             "the menu item's icon")
     return {rel: s, **components("services/DockPins.qml")}
 
 

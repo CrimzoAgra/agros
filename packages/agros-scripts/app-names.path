@@ -1,0 +1,13 @@
+[Unit]
+Description=Name an app in the menu when it's installed (app-names)
+
+[Path]
+# The menu's folders: packages, yours (Lutris's and Steam's games too), Flatpaks
+PathChanged=/usr/share/applications
+PathChanged=%h/.local/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+Unit=app-names.service
+
+[Install]
+WantedBy=default.target

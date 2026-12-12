@@ -77,7 +77,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
             implicitSize: details.implicitHeight
             // (Icons.windowApps: the dock's, bar's and switcher's icon too)
-            source: Icons.windowApps?.iconSource(root.target?.entry?.icon ?? Icons.windowApps.iconName(Icons.windowApps.windowId(root.target?.win?.lastIpcObject)) ?? "", "application-x-executable") ?? Quickshell.iconPath(root.target?.entry?.icon ?? "", "application-x-executable")
+            source: Quickshell.iconPath(root.target?.entry?.icon ?? Icons.windowApps?.iconName(Icons.windowApps.windowId(root.target?.win?.lastIpcObject)) ?? "", "application-x-executable")
         }
 
         ColumnLayout {

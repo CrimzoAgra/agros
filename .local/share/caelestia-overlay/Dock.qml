@@ -508,8 +508,8 @@ ClippingRectangle {
                     // square), so measure each icon's artwork and scale it to the same visual size, centred.
                     //   bounds: box around the artwork; coverage: how much of the image it fills (0-1);
                     //   reach: distance from the artwork's centre to its farthest pixel (square icons' corners)
-                    // (Icons.windowApps: the bar's and switcher's icon too; its iconSource the themed icon, app-icons')
-                    readonly property string iconSource: Icons.windowApps?.iconSource(modelData.entry?.icon ?? Icons.windowApps.iconName(root.windowId(modelData.win?.lastIpcObject)) ?? "", "application-x-executable") ?? Quickshell.iconPath(modelData.entry?.icon ?? "", "application-x-executable")
+                    // (Icons.windowApps: the bar's and switcher's icon too)
+                    readonly property string iconSource: Quickshell.iconPath(modelData.entry?.icon ?? Icons.windowApps?.iconName(root.windowId(modelData.win?.lastIpcObject)) ?? "", "application-x-executable")
                     property rect bounds: Qt.rect(0.06, 0.06, 0.88, 0.88)
                     property real coverage: 0.77
                     property real reach: 0.62

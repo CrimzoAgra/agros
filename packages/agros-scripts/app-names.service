@@ -1,13 +1,11 @@
 [Unit]
-Description=The app menu's names, descriptions and themed icons (app-names, app-icons)
+Description=The app menu's names and descriptions, uniform (app-names)
 
 [Service]
 Type=oneshot
 # (a package or a Steam library brings many menu entries at once: they're all in before this looks)
 ExecStartPre=/bin/sleep 3
-# (the names first: the icons are read from the entries it writes)
 ExecStart=/usr/lib/agros/bin/app-names
-ExecStart=/usr/lib/agros/bin/app-icons
 Nice=19
 IOSchedulingClass=idle
 

@@ -345,8 +345,7 @@ ShellRoot {
     }
     // (apps: the app list's length, passed only so a binding calling this is looked up again once that list has loaded)
     function iconFor(id: string, apps: int): string {
-        // (the themed icon, app-icons', through WindowApps' iconSource)
-        return windowApps.item?.iconSource(windowApps.item.iconName(id) ?? "", "application-x-executable") ?? Quickshell.iconPath("", "application-x-executable");
+        return Quickshell.iconPath(windowApps.item?.iconName(id) ?? "", "application-x-executable");
     }
     // What a window is looked up by: its class, or with its process for a class many apps share (WindowApps.qml)
     function windowId(ipc: var): string {

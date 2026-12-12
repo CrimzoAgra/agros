@@ -2,12 +2,13 @@
 # app-names: an app AgrOS knows gets its plain name, its own first in its description and among its search words, its
 # names in other languages dropped and the rest of its entry (actions) kept; another app its own name and a short
 # description; none for one hidden (NoDisplay, the launcher's hiddenApps) or already as wanted; yours never replaced;
-# a game with no description "Game"; an app gone takes its entry along; run again, nothing changes. Run before app-icons
+# a game with no description "Game"; an app gone takes its entry along; run again, nothing changes. Run by app-names.service
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-grep -q '^ExecStart=/usr/lib/agros/bin/app-names$' "$here/packages/agros-scripts/app-icons.service" ||
-    fail "app-icons.service doesn't run app-names"
+grep -q '^ExecStart=/usr/lib/agros/bin/app-names$' "$here/packages/agros-scripts/app-names.service" &&
+    grep -qx 'PathChanged=%h/.local/share/applications' "$here/packages/agros-scripts/app-names.path" ||
+    fail "app-names isn't run when your apps change"
 sys=$t/sys/applications mine=$t/home/.local/share/applications
 mkdir -p "$sys" "$mine" "$t/home/.config/caelestia"
 echo '{"launcher": {"hiddenApps": ["^hidden-.*$", "listed"]}}' >"$t/home/.config/caelestia/shell.json"

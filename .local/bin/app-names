@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
-# app-names: the app menu's names and descriptions made uniform, for every app installed, now or later (app-icons.path
-# runs this when an app comes or goes, then app-icons). Each one: what it is as its name where AgrOS knows a plainer one
+# app-names: the app menu's names and descriptions made uniform, for every app installed, now or later (app-names.path
+# runs this when an app comes or goes). Each one: what it is as its name where AgrOS knows a plainer one
 # (Thunar "Files", gThumb "Photos"), the app's own name first in its description then ("Thunar · browse your files")
 # and among its search words, so typing "thunar" still finds it; else its own name. Its description one short line:
 # AgrOS's for the apps it knows, else the app's generic name or its comment's first part, capitalised, no full stop.
