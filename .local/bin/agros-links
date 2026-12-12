@@ -93,9 +93,9 @@ for part in .config .local/share/applications .local/share/firefox Pictures/Wall
 done
 # AgrOS's actions that moved into Settings (its AgrOS and Manual pages): their old app-menu entries taken away, unless
 # you changed what one runs
-for f in agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual; do
+for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual; do
     f=$HOME/.local/share/applications/$f.desktop
-    [[ -f $f && ! -L $f ]] && grep -qE '^Exec=(foot -T "AgrOS: .*(agros-personal|agros-welcome --system)|gio open https://github.com/CrimzoAgra/agros/blob/main/manual/)' "$f" &&
+    [[ -f $f && ! -L $f ]] && grep -qE '^Exec=(foot -T "AgrOS: .*(agros-check|agros-personal|agros-welcome --system)|gio open https://github.com/CrimzoAgra/agros/blob/main/manual/)' "$f" &&
         rm -f "$f"
 done
 # Settings an update moved (dots-settings migrate: Startup's old switches as the apps' autostart entries)

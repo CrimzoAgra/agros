@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Check my system
-Comment=Find what an update broke
-Exec=foot -T "AgrOS: check my system" bash -c "agros-check && echo 'Nothing wrong found.'; echo; read -rp 'Enter closes this window ' _"
-Icon=utilities-system-monitor
-Terminal=false
-Categories=System;
-Keywords=problem;broken;health;diagnose;troubleshoot;agros-check;

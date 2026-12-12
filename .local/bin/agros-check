@@ -287,6 +287,6 @@ printf '%s\n' "${problems[@]}"
 if [[ ${1:-} == --notify ]]; then
     "$helpers/dots-warn" "Something in your setup needs a look" \
         "$(printf '• %s\n' "${problems[@]}")
-(probably after a Hyprland or Caelestia update; run agros-check for the list)"
+(probably after a Hyprland or Caelestia update; Settings → AgrOS → Check my system lists them)"
 fi
 exit 1

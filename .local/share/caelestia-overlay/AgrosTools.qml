@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 
 // caelestia-overlay: AgrOS's page of Nexus, its own actions run here as Updates' is (no app or terminal of their own):
-// save and restore your accounts (agros-personal: its passphrase asked by gpg's own dialog), the hardware apps and
+// the system check (agros-check), save and restore your accounts (agros-personal: its passphrase asked by gpg's own dialog), the hardware apps and
 // VMware (agros-welcome --system / --vmware: your password asked in a dialog, askpass; an admin's (wheel) alone:
 // another account can't sudo). One at a time, in a systemd unit of its own (agros-tools), not a child of Caelestia:
 // closing Nexus or a shell restart doesn't stop a restore halfway. Its output goes to a log this follows; opened again,
@@ -45,6 +45,14 @@ PageBase {
         }
     }
     readonly property var groups: [
+        {
+            title: "This PC",
+            actions: [
+                { id: "check", icon: "health_and_safety", title: "Check my system", button: "Check", args: ["agros-check"],
+                    done: "Nothing wrong found", failed: "Problems found: see above",
+                    text: "The desktop's settings, AgrOS's changes, what should be running, the disk's room. It also runs after each login, and only says something when it finds a problem" }
+            ]
+        },
         {
             title: "Your accounts",
             actions: [
@@ -243,7 +251,7 @@ PageBase {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: root.busy ? "Running… you can close Settings: it carries on" : root.failed ? "It didn't finish: see why above" : "Done"
+                    text: root.busy ? "Running… you can close Settings: it carries on" : root.failed ? root.currentAction?.failed ?? "It didn't finish: see why above" : root.currentAction?.done ?? "Done"
                     color: root.failed && !root.busy ? Colours.palette.m3error : Colours.palette.m3primary
                     font: Tokens.font.body.small
                 }

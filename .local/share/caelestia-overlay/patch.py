@@ -793,7 +793,7 @@ def nexus_pages():
               ("        // Connectivity\n", False, [("Display", "monitor", "Screens, their arrangement, night light", "connectivity", "AgrosDisplay {}")]),
               ("        // System\n", True, [("Mouse & keyboard", "mouse", "Pointer, touchpad, keyboard layout", "connectivity", "input")]),
               ("        // Shell\n", True, [("Features", "auto_awesome", "Games, Lutris, the shell's extras", "system", "features"),
-                                          ("AgrOS", "handyman", "Save or restore your accounts, hardware apps", "system", "AgrosTools {}"),
+                                          ("AgrOS", "handyman", "Check my system, your accounts, hardware apps", "system", "AgrosTools {}"),
                                           ("Manual", "menu_book", "How AgrOS works", "system", "AgrosManual {}"),
                                           ("Startup", "rocket_launch", "Apps started at login", "system", "startup"),
                                           ("People", "group", "The accounts on this PC, administrators", "system", "users"),

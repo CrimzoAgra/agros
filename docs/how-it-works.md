@@ -279,7 +279,7 @@ Windows, Sound & network), each with a button to its whole page.
   another; the main screen, night light, each screen's mode, scale, rotation and wallpaper), Mouse & keyboard,
   Features, Startup, Windows and Shortcuts (each a page of the schema, `AgrosPage.qml`), and Updates
   (`AgrosUpdates.qml`, in Nexus's placeholder: what's waiting and "Update all", run as a systemd user unit so a shell
-  restart doesn't stop it), AgrOS (`AgrosTools.qml`: save and restore accounts, the hardware apps and VMware for an
+  restart doesn't stop it), AgrOS (`AgrosTools.qml`: the system check, save and restore accounts, the hardware apps and VMware for an
   administrator, each run there as Updates' is: in a systemd user unit of its own, `agros-tools`, its output in
   `$XDG_RUNTIME_DIR/agros-tools.log`, followed; with no terminal, `agros-welcome --system` asks the password in a
   dialog, `askpass`, and gpg its passphrase in its own) and Manual (`AgrosManual.qml`: the manual's chapters, offline,
@@ -1286,10 +1286,9 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/share/applications/equibop.desktop`**: Equibop shown as Discord (name, description, icon)
 - **`.local/share/applications/phone-link.desktop`**: scrcpy shown as Phone Link, no terminal, with
   `--turn-screen-off --disable-screensaver --stay-awake --video-bit-rate=20M`; scrcpy's own two entries hidden
-- **`.local/share/applications/agros-check.desktop`**: Check my system (`agros-check`) in the app menu, in a foot
-  window that stays open until Enter, as the first login's buttons. AgrOS's other actions (saving and restoring
-  accounts, the hardware apps, the manual) are Settings' AgrOS and Manual pages, with no entries of their own
-  (`agros-links` takes an older home's away); the first login's notifications point there
+- AgrOS's own actions (the system check, saving and restoring accounts, the hardware apps, the manual) are Settings'
+  AgrOS and Manual pages, with no app-menu entries of their own (`agros-links` takes an older home's away); the first
+  login's notifications and `agros-check`'s point there
 - **`.local/bin/keyring-default`**: makes the "login" keyring (unlocked by your login password) the default, moving
   passwords over from another one
 - **`.config/xdg-desktop-portal/hyprland-portals.conf`**: no "keep the screen on" portal: GTK's, the only one, needs a

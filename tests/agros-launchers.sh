@@ -1,29 +1,19 @@
 #!/usr/bin/env bash
-# The everyday AgrOS actions: the system check in the app menu (in a terminal that stays open until Enter, as the first
-# login's buttons); saving and restoring accounts, the hardware apps and VMware run inside Settings' AgrOS page (no
-# entries of their own: an old home's taken away by agros-links), each one's program AgrOS's own, and those with no
-# terminal to ask in answered there (a password dialog, gpg's passphrase dialog); the manual on Settings' Manual page,
-# offline (agros-scripts brings it), each chapter's title its first line, its links to another chapter there
+# The everyday AgrOS actions run inside Settings' AgrOS page: the system check, saving and restoring accounts, the
+# hardware apps and VMware (no entries of their own: an old home's taken away by agros-links), each one's program
+# AgrOS's own, and those with no terminal to ask in answered there (a password dialog, gpg's passphrase dialog); the
+# manual on Settings' Manual page, offline (agros-scripts brings it), each chapter's title its first line, its links
+# to another chapter there
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 apps=$here/.local/share/applications ov=$here/.local/share/caelestia-overlay
 mkdir -p "$t/bin"
-printf '#!/bin/sh\necho "agros-check${*:+ $*}" >>%q\n' "$t/ran" >"$t/bin/agros-check"
-# (foot: the command after its title run here, its stdin closed so Enter's wait ends)
-printf '#!/bin/sh\n[ "$1" = -T ] || exit 9\nshift 2\nexec "$@" </dev/null\n' >"$t/bin/foot"
-chmod +x "$t/bin"/*
-f=$apps/agros-check.desktop
-! grep -q '^NoDisplay=true' "$f" || fail "agros-check hidden from the app menu"
-exec=$(sed -n 's/^Exec=//p' "$f")
-[[ $exec == 'foot -T "AgrOS: '* && $exec == *"; echo; read -rp 'Enter closes this window ' _\"" ]] || fail "agros-check not in a terminal that stays open: $exec"
-eval "PATH=$t/bin:/usr/bin $exec" >/dev/null 2>&1 || true
-[[ $(cat "$t/ran" 2>/dev/null) == agros-check ]] || fail "agros-check's entry ran $(cat "$t/ran" 2>/dev/null)"
-for name in agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual; do
+for name in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual; do
     [[ ! -e $apps/$name.desktop ]] || fail "$name still has an app of its own (it's in Settings)"
 done
 # Settings' AgrOS page: each action's program AgrOS's own, run with no terminal
-declare -A want=([save]='"agros-personal", "--save"' [restore]='"agros-personal"]' [hardware]='"agros-welcome", "--system"' [vmware]='"agros-welcome", "--vmware"')
+declare -A want=([check]='"agros-check"]' [save]='"agros-personal", "--save"' [restore]='"agros-personal"]' [hardware]='"agros-welcome", "--system"' [vmware]='"agros-welcome", "--vmware"')
 for id in "${!want[@]}"; do
     [[ $(grep -F "{ id: \"$id\"" "$ov/AgrosTools.qml") == *"args: [${want[$id]}"* ]] || fail "Settings' AgrOS page doesn't run ${want[$id]} for $id"
 done
@@ -37,7 +27,7 @@ out=$(PATH=$t/bin:$PATH sh -c "$runner" "$t/tools.log" save "$t/act") && fail "a
 [[ $out == $'== save\nSaving\n\n  5 MB so far\n  9 MB read in all' ]] || fail "the action's output not followed: $out"
 rc=0; PATH=$t/bin:$PATH sh -c "$runner" "$t/tools.log" "" || rc=$?
 [[ $rc == 100 ]] || fail "none running not said (100): $rc"
-for p in agros-personal agros-welcome; do [[ -x $here/.local/bin/$p ]] || fail "$p isn't one of AgrOS's programs"; done
+for p in agros-check agros-personal agros-welcome; do [[ -x $here/.local/bin/$p ]] || fail "$p isn't one of AgrOS's programs"; done
 grep -q '"AgrosTools {}"' "$ov/patch.py" && grep -q '"AgrosManual {}"' "$ov/patch.py" || fail "Settings has no AgrOS or Manual page"
 # (no terminal: agros-welcome --system asks your password in a dialog, VMware's paru given it too; agros-personal says
 # what to do without the drive, and its save overwrites its own leftover file without asking)
@@ -54,4 +44,5 @@ grep -q 'local/share/agros-manual' "$ov/AgrosManual.qml" || fail "the Manual pag
 for m in "$here"/manual/[0-9][0-9]-*.md; do [[ $(head -1 "$m") == "# "?* ]] || fail "${m##*/} has no title on its first line"; done
 # ...and the first login's notifications say where it is
 grep -q "The AgrOS manual is in Settings → Manual" "$here/.local/bin/agros-welcome" || fail "the welcome notification doesn't mention the manual"
+grep -q "Settings → AgrOS → Check my system lists them" "$here/.local/bin/agros-check" || fail "agros-check's notification doesn't say where the check is"
 echo "ok agros-launchers"
