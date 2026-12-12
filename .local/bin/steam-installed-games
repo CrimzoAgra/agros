@@ -16,7 +16,10 @@ ROOTS = ["~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/.local/shar
 STEAM = next((p for p in map(os.path.expanduser, ROOTS) if os.path.isdir(p)), None)
 # The system's alone (None with Flathub's): nvidia-shader-fix's launch options name a wrapper in /usr/lib/agros, which
 # Flathub's sandbox doesn't see (every game failed to start); game-hdr puts a copy of itself in there instead
-SYSTEM = STEAM if STEAM == os.path.expanduser(ROOTS[0]) else None
+# (~/.local/share/Steam a link into Flathub's: AgrOS's, for Lutris and umu, which keep their Protons in its
+# compatibilitytools.d: Flathub's)
+FLATHUB = os.path.expanduser("~/.var/app/com.valvesoftware.Steam")
+SYSTEM = STEAM if STEAM == os.path.expanduser(ROOTS[0]) and not os.path.realpath(STEAM).startswith(FLATHUB + "/") else None
 # Tools Steam installs like games
 TOOLS = re.compile(r"^(Proton\b|Steam Linux Runtime|Steamworks Common|SteamVR\b)")
 
@@ -30,7 +33,11 @@ def libraries() -> list[str]:
     except OSError:
         return [STEAM]
     # Steam's own folder always: Flathub's lists it by the path its sandbox sees (~/.local/share/Steam), not there here
-    return list(dict.fromkeys([STEAM, *re.findall(r'"path"\s+"([^"]+)"', text)]))
+    # (each once, by where it really is: Flathub's own reached by the link too)
+    found = {}
+    for lib in [STEAM, *re.findall(r'"path"\s+"([^"]+)"', text)]:
+        found.setdefault(os.path.realpath(lib), lib)
+    return list(found.values())
 
 
 def games():

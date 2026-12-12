@@ -119,7 +119,9 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 # Steam: its folders moved (not copied: its games) where Flathub's keeps them
 st=$v/com.valvesoftware.Steam
 [[ $(cat "$st/.local/share/Steam/steamapps/a.acf" 2>/dev/null) == game && $(cat "$st/.steam/registry.vdf" 2>/dev/null) == reg &&
-    ! -e $h/.local/share/Steam && ! -e $h/.steam ]] || fail "Steam's folders not moved into its Flatpak's: $(ls -A "$h" "$st" 2>&1)"
+    ! -e $h/.steam ]] || fail "Steam's folders not moved into its Flatpak's: $(ls -A "$h" "$st" 2>&1)"
+# ...~/.local/share/Steam a link to it (Lutris's and umu's Protons, in its compatibilitytools.d, shared with it)
+[[ $(readlink "$h/.local/share/Steam") == "$st/.local/share/Steam" ]] || fail "the home's .local/share/Steam not a link to Flathub's Steam's"
 # Equibop: its login carried over; its themes folder an empty one, where Flatpak mounts the one Caelestia writes (yours,
 # copied over with the rest, moved into that one), readable in its sandbox, with the keyring; Caelestia's theme turned
 # on in its settings
@@ -180,13 +182,13 @@ fa || true
 # Steam open: not installed, its folders not moved (Flathub's would open in its place, fresh), at the next login
 # instead; then moved
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
-mv "$st/.local/share/Steam" "$h/.local/share/Steam"
+rm "$h/.local/share/Steam" && mv "$st/.local/share/Steam" "$h/.local/share/Steam"
 printf '#!/bin/sh\n[ "$*" = "-u %s -x steam" ]\n' "$UID" >"$sb/pgrep"; chmod +x "$sb/pgrep"
 fa || true
 ! grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ -d $h/.local/share/Steam ]] || fail "Steam installed or moved while it's open"
 printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"
 fa || true
-grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ ! -e $h/.local/share/Steam && -d $st/.local/share/Steam/steamapps ]] ||
+grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ -L $h/.local/share/Steam && -d $st/.local/share/Steam/steamapps ]] ||
     fail "Steam closed again: not installed and moved at the next run"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"

@@ -31,6 +31,19 @@ assert ("9", "Flat Bracketed", 4) in steam.games(), list(steam.games())
 assert steam.SYSTEM is None, steam.SYSTEM
 P2
 [[ $(run) == '["Flat Bracketed", "Flathub Game"]' ]] || fail "Flathub's Steam with a library in a [ ] folder: $(run)"
+# ...reached by ~/.local/share/Steam, a link to it (AgrOS's, for Lutris's and umu's Protons): still Flathub's, its
+# games once
+mkdir -p "$t/.local/share" && ln -s "$t/.var/app/com.valvesoftware.Steam/.local/share/Steam" "$t/.local/share/Steam"
+[[ $(run) == '["Flat Bracketed", "Flathub Game"]' ]] || fail "Flathub's Steam by its link: $(run)"
+HOME=$t python3 -I - "$here/.local/bin/steam-installed-games" <<'P2'
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("steam", sys.argv[1])
+steam = importlib.util.module_from_spec(importlib.util.spec_from_loader("steam", loader))
+loader.exec_module(steam)
+assert steam.SYSTEM is None, steam.SYSTEM
+assert len(steam.libraries()) == 2, steam.libraries()
+P2
+rm "$t/.local/share/Steam"
 steam=$t/.local/share/Steam/steamapps other=$t/drive/steamapps
 mkdir -p "$steam" "$other"
 printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' \

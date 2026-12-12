@@ -1042,7 +1042,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's and Proton VPN's with their logins; Steam's moved, not
   copied, its games being gigabytes: `~/.local/share/Steam` and `~/.steam` into `~/.var/app/com.valvesoftware.Steam`,
   the Flatpak's home, where the links inside lead to the same paths; not installed while Steam is open, as it would
-  open fresh in its place, and moved at each run while it's installed and closed, where it has none yet), and dconf's (`dconf dump`) into its own settings file
+  open fresh in its place, and moved at each run while it's installed and closed, where it has none yet; then
+  `~/.local/share/Steam` is a link to its folder: Lutris and umu, which runs Proton for Lutris and Faugus, keep their
+  Protons in its `compatibilitytools.d`, shared with Steam, and would make a Steam folder there again; scripts that
+  read Steam, `steam-installed-games`, take a link into the Flatpak's home for Flathub's Steam), and dconf's (`dconf dump`) into its own settings file
   (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
   GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
   --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);

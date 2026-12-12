@@ -168,15 +168,22 @@ librewolf_overrides() {
 
 # Steam: the system's folders (~/.local/share/Steam: its games, settings and login; ~/.steam: its links and registry)
 # moved, not copied (its games: gigabytes), to where Flathub's keeps them (its home in there is ~/.var/app/<id>: the
-# links inside lead to the same paths in there), while Steam is closed, each only where it has none yet. Each run,
-# while it's installed (Steam open at the install: it waited for the next login)
+# links inside lead to the same paths in there), while Steam is closed, each only where it has none yet. Then
+# ~/.local/share/Steam a link to its folder: Lutris and umu (Lutris's, Faugus's Proton) keep their Protons in its
+# compatibilitytools.d, shared with Steam's (they'd make a Steam folder there again). Each run, while it's installed
+# (Steam open at the install: it waited for the next login)
 steam_move() {
     local id=com.valvesoftware.Steam f
-    installed "$id" && ! pgrep -u "$UID" -x steam >/dev/null || return 0
-    for f in .local/share/Steam .steam; do
-        [[ -d $HOME/$f && ! -L $HOME/$f && ! -e $HOME/.var/app/$id/$f ]] || continue
-        mkdir -p "$(dirname "$HOME/.var/app/$id/$f")" && mv "$HOME/$f" "$HOME/.var/app/$id/$f" || return 1
-    done
+    installed "$id" || return 0
+    if ! pgrep -u "$UID" -x steam >/dev/null; then
+        for f in .local/share/Steam .steam; do
+            [[ -d $HOME/$f && ! -L $HOME/$f && ! -e $HOME/.var/app/$id/$f ]] || continue
+            mkdir -p "$(dirname "$HOME/.var/app/$id/$f")" && mv "$HOME/$f" "$HOME/.var/app/$id/$f" || return 1
+        done
+    fi
+    f=$HOME/.var/app/$id/.local/share/Steam
+    [[ -d $f && ! -e $HOME/.local/share/Steam && ! -L $HOME/.local/share/Steam ]] || return 0
+    mkdir -p "$HOME/.local/share" && ln -s "$f" "$HOME/.local/share/Steam"
 }
 
 # Every Chromium-based Flatpak (Electron's, CEF's: Spotify, Obsidian...; yours from App Store too): Chromium's own
