@@ -133,9 +133,9 @@ python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("U
 PATH=$t/flat run
 python3 -Ic 'import sqlite3, sys; sys.exit(sqlite3.connect(sys.argv[1]).execute("SELECT count(*) FROM games WHERE service = '"'steam'"' AND service_id = '"'42'"' AND installed = 1 AND runner = '"'steam'"'").fetchone()[0] != 1)' "$t/.local/share/lutris/pga.db" ||
     { echo "FAIL: a Steam game back from an unmounted drive is still not installed"; exit 1; }
-# Epic (its Flatpak's games, not Lutris's): none added; each not installed hidden, an older run's and Lutris's library
-# sync's (your lutris.net account's, no store id: given their id back, not added again beside it; the one this script
-# had added gives way), not taken out (the sync brought them back)
+# Epic: a game joins, its add-ons (a DLC, a map) don't, and an add-on added by an older run is hidden. Lutris's library
+# sync's entries (your lutris.net account's, no store id): given their id back, not added again beside it; the one this
+# script had added gives way; an add-on among them hidden
 python3 -I - "$t/.local/share/lutris/pga.db" <<'P2'
 import json, sqlite3, sys
 c = sqlite3.connect(sys.argv[1])
@@ -162,7 +162,7 @@ c = sqlite3.connect(sys.argv[1])
 hidden = {i for (i,) in c.execute("SELECT game_id FROM games_categories gc JOIN categories k ON k.id = gc.category_id "
                                    "WHERE k.name = '.hidden'")}
 rows = {(sid, pt, gid in hidden) for gid, sid, pt in c.execute("SELECT id, service_id, playtime FROM games WHERE service = 'egs'")}
-want = {("map", 0.0, True), ("synced", 5.0, True), ("route", 0.0, True), ("koln", 0.0, True)}
+want = {("game", 0.0, False), ("map", 0.0, True), ("synced", 5.0, False), ("route", 0.0, True), ("koln", 0.0, True)}
 assert {(s, p or 0.0, h) for s, p, h in rows} == want, rows
 P2
 # The app menu: an installed launcher (EA App here) and game (flat-game, Steam's, from above) get Lutris's entry; Steam none (its own steam.desktop stands for
@@ -265,6 +265,28 @@ sleep 0.5
 start=$SECONDS; run
 ((SECONDS - start >= 2)) || { echo "FAIL: lutris-library ran beside another run (its lock not waited for)"; exit 1; }
 wait
+# The Epic Flatpak's installs (its installations.jsonl: a header line, then one a game): installed in Lutris, opening
+# through the Flatpak by Epic's link; an unfinished one not; one the Flatpak no longer has not installed again
+ej=$t/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2/installations.jsonl
+mkdir -p "${ej%/*}"
+printf '%s\n' '{"version":1,"entries":0}' \
+    '{"complete":true,"dir":"/g/Game","namespace":"ns","itemId":"it","artifactId":"game","platform":"Windows"}' \
+    '{"complete":false,"dir":"/g/Syn","namespace":"ns","itemId":"i2","artifactId":"synced","platform":"Windows"}' >"$ej"
+run
+python3 -I - "$t/.local/share/lutris/pga.db" <<'P' || { echo "FAIL: the Epic Flatpak's installed game not installed in Lutris through it"; exit 1; }
+import os, sqlite3, sys, yaml
+c = sqlite3.connect(sys.argv[1])
+rows = dict(c.execute("SELECT service_id, installed FROM games WHERE service = 'egs' AND service_id IN ('game', 'synced')"))
+assert rows == {"game": 1, "synced": 0}, rows
+(runner, config), = c.execute("SELECT runner, configpath FROM games WHERE service = 'egs' AND service_id = 'game'")
+game = yaml.safe_load(open(os.path.expanduser(f"~/.local/share/lutris/games/{config}.yml")))["game"]
+assert runner == "linux" and game["args"] == ("run com.epicgames.launcher "
+                                              "com.epicgames.launcher://apps/ns%3Ait%3Agame?action=launch&silent=true"), game
+P
+printf '%s\n' '{"version":1,"entries":0}' >"$ej"
+run
+[[ $(python3 -Ic 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).execute("SELECT installed, coalesce(runner, '"'-'"') FROM games WHERE service = '"'egs'"' AND service_id = '"'game'"'").fetchone())' "$t/.local/share/lutris/pga.db") == "0 -" ]] ||
+    { echo "FAIL: a game the Epic Flatpak uninstalled still installed in Lutris"; exit 1; }
 # Every game on the latest GE-Proton (Lutris's "ge-proton"): one on CachyOS's Proton or a set GE-Proton build moved,
 # the Wine runner's default too, the rest of each config kept; another Wine kept
 g=$t/.local/share/lutris/games r=$t/.local/share/lutris/runners

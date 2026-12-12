@@ -778,6 +778,26 @@ def egs_refresh():
 """)
 
 
+# Epic: the Epic Games Launcher's Flatpak, AgrOS's (flatpak-apps), installs your Epic games, not Lutris's own Windows
+# Epic launcher (an install opened that, or Lutris's installer for it). Installing one opens its install in the
+# Flatpak, by Epic's link for it; lutris-library lists it installed, opening through the Flatpak, once it's there. With
+# no Flatpak, as Lutris has it
+def egs_flatpak():
+    edit("services/egs.py", """    def install(self, db_game: dict[str, Any]) -> None:  # type: ignore[override]
+""", """    def install(self, db_game: dict[str, Any]) -> None:  # type: ignore[override]
+        # lutris-overlay: egs_flatpak
+        import shutil, subprocess
+        if shutil.which("flatpak") and subprocess.run(["flatpak", "info", "com.epicgames.launcher"],
+                                                      capture_output=True).returncode == 0:
+            details = json.loads(db_game.get("details") or "{}")
+            link = self.get_launch_arguments(db_game["appid"], "install", details.get("namespace"),
+                                             details.get("catalogItemId")).split()[-1].lstrip("-")
+            subprocess.Popen(["flatpak", "run", "com.epicgames.launcher", link], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+""")
+
+
 # Wine: a launcher's updater that's a Windows service (Epic's, EA's...) gets the user's desktop, where Vulkan works. On
 # Wine's hidden service desktop DXVK had no Vulkan: what the service started crashed in dxgi.dll, and Epic's update
 # never finished, asked for again at every start (services.py). Before every Wine or Proton start, any prefix
@@ -842,6 +862,7 @@ PLUMBING = {
     "egs_refresh": "Epic: the login renewed, not expired a day and a half after signing in",
     "desktop_value_only": "Wine: Wine's other Explorer settings kept when its virtual desktop is off (its tray window stays hidden)",
     "steam_shader_cache": "Steam's games keep their compiled shaders in one place, however Steam was started (no long black screen at their next start)",
+    "egs_flatpak": "Epic: a game installs in the Epic Games Launcher's Flatpak, not Lutris's own Epic launcher",
     "services_on_desktop": "Wine: launchers' updater services get Vulkan (Epic's update no longer crashes and loops), and Epic's overlay is off (games no longer black)",
 }
 if sys.argv[1:] == ["--list"]:
@@ -858,7 +879,7 @@ except (OSError, ValueError):
     values = {}
 changes = [c for c in (sections, steam_placeholder, hide_uninstalled, launchers_apart, same_size_covers, start_hidden, startup_once,
                         vulkaninfo_once, rounded_covers, store_icons, window_after_game, reap_children, flathub_steam, library_refresh, tray_games, sync_all, revive_installed,
-                        bnet_not_installed, bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_refresh, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
+                        bnet_not_installed, bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_refresh, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
 while True:
     try:
         for change in changes:

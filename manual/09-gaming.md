@@ -17,7 +17,8 @@ Windows games run through Proton, without you setting anything up:
   system's Steam, your games, settings and login move into it at the first login after the update, with Steam closed.
 - **On Epic**, use the Epic Games Launcher (a Flatpak, in App Store): sign in, install and play. Its games get
   AgrOS's HDR and run on the latest GE-Proton (MangoHud can't load in it). It installs to the Games folder in your
-  home, or to a games drive.
+  home, or to a games drive. Your Epic games are in Lutris too: Play and Install there open them in the Epic Games
+  Launcher.
 - **On another store** (EA, Ubisoft, GOG, Battle.net, Rockstar), use Lutris, below.
 - **A game with its own installer** (an `.exe`): double-click it, and it runs through Proton. Once it's installed, the
   game is in the app menu like any other app (from the shortcut its installer makes).
@@ -27,8 +28,8 @@ you try: look a game up on [ProtonDB](https://www.protondb.com) before you buy i
 
 ## Lutris: one library for every store
 
-Lutris lists every game you own, on every store but Epic's, in one place: Steam, EA, Ubisoft, GOG, Battle.net and
-Rockstar. Installed games come first, the rest below; opening one you haven't installed installs it through its store.
+Lutris lists every game you own, on every store, in one place: Steam, EA, Ubisoft, Epic, GOG, Battle.net and
+Rockstar (Epic's install and play in the Epic Games Launcher). Installed games come first, the rest below; opening one you haven't installed installs it through its store.
 
 The store launchers (EA app, Ubisoft Connect, Battle.net, GOG Galaxy, Rockstar) are under **Launchers** in
 Lutris's sidebar: open one there to install it. To add Battle.net or Rockstar games, sign in to them from Lutris's

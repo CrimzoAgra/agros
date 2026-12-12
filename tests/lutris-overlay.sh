@@ -88,6 +88,22 @@ s.resume_session()
 assert posted == ["refresh_token"], "a good token renewed again"
 P
 
+# egs_flatpak: installing an Epic game with the Epic Flatpak there opens its install in the Flatpak, by Epic's link
+# (Lutris's own Epic launcher not involved); with no Flatpak, Lutris's own way
+mkdir -p "$t/egsbin"
+printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" != info ] || [ -n "$EPIC" ]\n' "$t/egs-calls" >"$t/egsbin/flatpak"; chmod +x "$t/egsbin/flatpak"
+EPIC=1 HOME=$t XDG_CACHE_HOME=$t/cache PATH=$t/egsbin:$PATH python3 -I - "$t/cache/lutris-overlay" <<'P' || fail "an Epic game's install not opened in the Epic Flatpak"
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+import lutris.gui.application  # noqa: F401
+from lutris.services import egs
+s = egs.EpicGamesStoreService.__new__(egs.EpicGamesStoreService)
+s.install({"appid": "Cowbird", "details": json.dumps({"namespace": "ns", "catalogItemId": "it"})})
+P
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q '^run ' "$t/egs-calls" 2>/dev/null && break; sleep 0.2; done
+grep -qxF 'run com.epicgames.launcher com.epicgames.launcher://apps/ns%3Ait%3ACowbird?action=install' "$t/egs-calls" ||
+    fail "the Epic Flatpak not asked to install it: $(cat "$t/egs-calls" 2>/dev/null)"
+
 # sections: a full row of covers has as much room on its right as on its left (the scrollbar, drawn over the grid on
 # the right, covered the last column's edge), and fits the window at a few widths, each width set after another (the
 # grid kept its items' old width: grown covers ran off the right edge). Drawn on GTK's own headless display (broadwayd,
