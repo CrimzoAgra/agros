@@ -5,7 +5,7 @@ app again, carry your logins on a pen drive.
 
 ## Saving them (before reinstalling)
 
-Plug in a USB stick and open **Save accounts to a pen drive** from the app menu, or run:
+Plug in a USB stick and open **Save accounts to a pen drive** in Settings → **AgrOS**, or run:
 
 ```bash
 agros-personal --save
@@ -22,7 +22,7 @@ GB, so use a stick with room for it.
 
 ## Restoring them (after installing)
 
-Click **Restore accounts** in the notification after your first login (or open it from the app menu), or run
+Click **Restore accounts** in the notification after your first login (or open it in Settings → **AgrOS**), or run
 `agros-personal`. Plug in the stick
 and type your passphrase. Everything goes straight back where it belongs, and anything it replaces is backed up first.
 Lutris and Proton VPN, open in the tray as they are after logging in (if you added them to Startup),

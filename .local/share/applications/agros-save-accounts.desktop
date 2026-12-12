@@ -1,4 +1,5 @@
 [Desktop Entry]
+NoDisplay=true
 Type=Application
 Name=Save accounts to a pen drive
 Comment=Your logins and keys on a pen drive, encrypted

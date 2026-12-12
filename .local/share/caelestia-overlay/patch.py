@@ -793,6 +793,7 @@ def nexus_pages():
               ("        // Connectivity\n", False, [("Display", "monitor", "Screens, their arrangement, night light", "connectivity", "AgrosDisplay {}")]),
               ("        // System\n", True, [("Mouse & keyboard", "mouse", "Pointer, touchpad, keyboard layout", "connectivity", "input")]),
               ("        // Shell\n", True, [("Features", "auto_awesome", "Games, Lutris, the shell's extras", "system", "features"),
+                                          ("AgrOS", "handyman", "Your accounts, hardware apps, the manual", "system", "AgrosTools {}"),
                                           ("Startup", "rocket_launch", "Apps started at login", "system", "startup"),
                                           ("People", "group", "The accounts on this PC, administrators", "system", "users"),
                                           # (Caelestia's options no other page has: the old Settings app's "All Caelestia
@@ -827,7 +828,7 @@ def nexus_pages():
              ("look", "Look & feel", ["palette", "select_window", "dock_to_bottom"]),
              ("devices", "Devices", ["monitor", "volume_up", "mouse", "devices_other", "wifi"]),
              ("apps", "Apps & shortcuts", ["apps", "rocket_launch", "keyboard"]),
-             ("system", "System", ["update", "auto_awesome", "build", "globe", "group", "tune", "info"])]
+             ("system", "System", ["update", "handyman", "auto_awesome", "build", "globe", "group", "tune", "info"])]
     # (Nexus's Plugins page: a placeholder, nothing on it yet: left out until Caelestia fills it)
     drop = {"extension"}
     agros = {"palette": ["look", "panels"], "dock_to_bottom": ["panels", "bar", "launcher", "session"], "build": ["notifs", "region"],
@@ -1253,6 +1254,7 @@ PageBase {
                        "modules/nexus/common/AgrosSearch.qml",
                        "modules/nexus/pages/AgrosPage.qml", "modules/nexus/pages/AgrosHome.qml",
                        "modules/nexus/pages/AgrosDisplay.qml", "modules/nexus/pages/AgrosUpdates.qml",
+                       "modules/nexus/pages/AgrosTools.qml",
                        *(["modules/nexus/pages/AgrosBarDock.qml"] if taskbar else []))
     # Caelestia's options Nexus's own pages set (GlobalConfig.bar.persistent...), by their path: not shown again
     covered = set()

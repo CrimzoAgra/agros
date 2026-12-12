@@ -26,8 +26,8 @@ As soon as the desktop is up, a second notification offers two things:
   say yes, and `agros-welcome --vmware` installs it later). Only an administrator's account is offered it.
 
 Missed the notification? Left unanswered, or if what you picked didn't finish (the password prompt closed, no
-network), it comes back at your next login. Both are in the app menu too: **Restore accounts** and **Install hardware
-apps**.
+network), it comes back at your next login. Both are in Settings too, on its **AgrOS** page: **Restore accounts** and
+**Install hardware apps**.
 
 ## Finding your way around
 
