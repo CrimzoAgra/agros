@@ -374,4 +374,14 @@ out=$(HOME=$t/home PATH=$t/bin:$t/sys STEAM_ROOT=$fresh "$here/.local/bin/update
     fail "GE-Proton's install into a Steam without it failed: $out"
 [[ $(cat "$fresh/compatibilitytools.d/GE-Proton11-12-x86_64/version" 2>/dev/null) == GE-Proton11-12 ]] ||
     fail "GE-Proton not installed into a Steam without it: $out"
+# Flathub's Steam (AgrOS's): its own folder, by default; a Proton its games run from (as its sandbox names it, its
+# home ~/.var/app/<id>) kept, stopped removed
+fh=$t/home/.var/app/com.valvesoftware.Steam/.local/share/Steam/compatibilitytools.d
+mkdir -p "$fh/GE-Proton11-2" "${fh%/*}/config" && touch "$fh/GE-Proton11-2/.agros-installed"
+fhrun() { env -u STEAM_ROOT HOME=$t/home PATH=$t/bin:$t/sys "$here/.local/bin/update-kinds" "$@"; }
+PS="$t/home/.local/share/Steam/compatibilitytools.d/GE-Proton11-2/files/bin/wine64 game.exe" fhrun proton >/dev/null 2>&1
+[[ -d $fh/GE-Proton11-12-x86_64 ]] || fail "GE-Proton not put in Flathub's Steam's folder: $(ls "$fh")"
+[[ -d $fh/GE-Proton11-2 ]] || fail "a Proton Flathub's Steam's game runs from removed"
+fhrun proton >/dev/null 2>&1
+[[ ! -e $fh/GE-Proton11-2 ]] || fail "a stopped old Proton in Flathub's Steam kept"
 echo "ok update-kinds"

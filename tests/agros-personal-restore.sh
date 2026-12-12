@@ -24,6 +24,7 @@ profile() {  # <home> <folder name>
 
 old=$t/old; profile "$old" abc.default-release
 E=.var/app/org.equicord.equibop/config/equibop  # (Equibop's: its Flatpak's)
+S=.var/app/com.valvesoftware.Steam/.local/share/Steam  # (Steam's: its Flatpak's)
 lw=$old/.config/librewolf/librewolf/abc.default-release
 echo SECRET-LOGIN >"$lw/logins.json"; mkdir -p "$lw/storage/default/moz-extension+++x"; echo ext >"$lw/storage/default/moz-extension+++x/d"
 mkdir -p "$old/$E/sessionData/Cache" "$old/.local/share/keyrings" "$old/.cache/lutris" "$old/.config/caelestia"
@@ -32,13 +33,13 @@ echo SECRET-KEYRING >"$old/.local/share/keyrings/login.keyring"; echo SECRET-BNE
 echo '{"services": {"weatherLocation": "Porto"}}' >"$old/.config/caelestia/shell.json"
 mkdir -p "$old/.claude/projects/-home-me/memory" "$old/.claude/skills/s"
 echo SECRET-CLAUDE >"$old/.claude/.credentials.json"; echo '{"oauthAccount": 1}' >"$old/.claude.json"
-mkdir -p "$old/.local/share/Steam/config" "$old/.local/share/Steam/userdata/42/config" "$old/.local/share/Steam/userdata/42/7"
+mkdir -p "$old/$S/config" "$old/$S/userdata/42/config" "$old/$S/userdata/42/7"
 mkdir -p "$old/.config/dots" "$old/.config/gh"; echo SECRET-SGDB >"$old/.config/dots/steamgriddb.key"
 echo SECRET-GH >"$old/.config/gh/hosts.yml"
 P=.var/app/com.protonvpn.www/config/Proton/VPN  # (Proton VPN's: its Flatpak's)
 mkdir -p "$old/$P"; echo '{"killswitch": 0}' >"$old/$P/settings.json"
-echo SECRET-STEAM >"$old/.local/share/Steam/config/config.vdf"; echo cfg >"$old/.local/share/Steam/userdata/42/config/localconfig.vdf"
-echo shot >"$old/.local/share/Steam/userdata/42/7/screenshot"
+echo SECRET-STEAM >"$old/$S/config/config.vdf"; echo cfg >"$old/$S/userdata/42/config/localconfig.vdf"
+echo shot >"$old/$S/userdata/42/7/screenshot"
 echo note >"$old/.claude/projects/-home-me/memory/MEMORY.md"; echo skill >"$old/.claude/skills/s/SKILL.md"
 mkdir -p "$old/.claude/plugins/p" "$old/.claude/cache" "$old/.config/VSCodium/User/globalStorage/ext"
 echo chat >"$old/.claude/projects/-home-me/session.jsonl"; echo plugin >"$old/.claude/plugins/p/x"; echo c >"$old/.claude/cache/c"
@@ -121,9 +122,9 @@ out=$(run "$new" personal_main) || fail "--personal failed"
 [[ $(cat "$new/.cache/lutris/.bnet.auth") == SECRET-BNET ]] || fail "Lutris login not back"
 [[ $(jq -r .services.weatherLocation "$new/.config/caelestia/shell.json") == Porto ]] || fail "weather place not back"
 [[ -e $new/weather-location ]] && fail "weather-location left in the home"
-[[ $(cat "$new/.local/share/Steam/config/config.vdf") == SECRET-STEAM && -f $new/.local/share/Steam/userdata/42/config/localconfig.vdf ]] || fail "Steam's login not back"
+[[ $(cat "$new/$S/config/config.vdf") == SECRET-STEAM && -f $new/$S/userdata/42/config/localconfig.vdf ]] || fail "Steam's login not back"
 [[ $(cat "$new/.config/dots/steamgriddb.key") == SECRET-SGDB ]] || fail "SteamGridDB's key not back"
-[[ -e $new/.local/share/Steam/userdata/42/7 ]] && fail "more of Steam's userdata than its settings came along"
+[[ -e $new/$S/userdata/42/7 ]] && fail "more of Steam's userdata than its settings came along"
 [[ $(cat "$new/.claude/.credentials.json") == SECRET-CLAUDE && -f $new/.claude.json ]] || fail "Claude Code's account not back"
 [[ -f $new/.claude/projects/-home-me/memory/MEMORY.md && -f $new/.claude/skills/s/SKILL.md ]] || fail "Claude Code's memories or skills not back"
 [[ -f $new/.claude/projects/-home-me/session.jsonl && -f $new/.claude/plugins/p/x ]] || fail "Claude Code's sessions or plugins not back"
@@ -138,17 +139,22 @@ grep -q "prefix: $new/Games/ea-app" "$new/.local/share/lutris/games/ea-app-1.yml
 [[ -e $new/lutris-launchers.json ]] && fail "lutris-launchers.json left in the home"
 grep -rqx mine "$new"/.dotfiles-backup/*-personal/$E/sessionData/token 2>/dev/null || fail "replaced file not backed up"
 
-# A save made before Equibop and Proton VPN became Flatpaks (their folders in ~/.config): brought back into their
-# Flatpaks'
+# A save made before Equibop, Proton VPN and Steam became Flatpaks (their folders in ~/.config, Steam's in
+# ~/.local/share and ~/.steam): brought back into their Flatpaks'
 mkdir -p "$t/oldsave/.config/equibop/sessionData" "$t/oldsave/.config/Proton/VPN" "$t/olddrive" "$t/older"
 echo OLD-TOKEN >"$t/oldsave/.config/equibop/sessionData/token"; echo OLD-VPN >"$t/oldsave/.config/Proton/VPN/settings.json"
-tar -C "$t/oldsave" -cf - .config | gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$t/pass" --symmetric \
+mkdir -p "$t/oldsave/.local/share/Steam/config" "$t/oldsave/.steam"
+echo OLD-STEAM >"$t/oldsave/.local/share/Steam/config/config.vdf"; echo OLD-REG >"$t/oldsave/.steam/registry.vdf"
+tar -C "$t/oldsave" -cf - .config .local .steam | gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$t/pass" --symmetric \
     -o "$t/olddrive/dotfiles-personal.tar.gpg"
 run "$t/older" personal_main x "$t/olddrive" >/dev/null 2>&1 || fail "an older save not brought back"
 [[ $(cat "$t/older/$E/sessionData/token" 2>/dev/null) == OLD-TOKEN && ! -e $t/older/.config/equibop ]] ||
     fail "an older save's Discord not brought into its Flatpak's folder: $(find "$t/older" -name token)"
 [[ $(cat "$t/older/$P/settings.json" 2>/dev/null) == OLD-VPN && ! -e $t/older/.config/Proton/VPN ]] ||
     fail "an older save's Proton VPN not brought into its Flatpak's folder: $(find "$t/older" -name settings.json)"
+[[ $(cat "$t/older/$S/config/config.vdf" 2>/dev/null) == OLD-STEAM && ! -e $t/older/.local/share/Steam &&
+    $(cat "$t/older/.var/app/com.valvesoftware.Steam/.steam/registry.vdf" 2>/dev/null) == OLD-REG && ! -e $t/older/.steam ]] ||
+    fail "an older save's Steam not brought into its Flatpak's folder: $(find "$t/older" -name '*.vdf')"
 
 # without the drive's file
 bare=$t/bare; mkdir -p "$bare/.config/caelestia" "$t/empty"

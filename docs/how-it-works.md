@@ -194,7 +194,7 @@ variable, `AGROS_PUBLISHED`, points the build at another published repo to compa
 
 With the Windows ones they replace in brackets:
 
-- CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
+- CachyOS gaming packages: Proton, Wine, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
 - Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
 - Spotify (a Flatpak, `flatpak-apps`, system-wide: one installed for you alone before is moved)
 - Every Chromium-based app (Electron's, CEF's) with Chromium's own colour management off
@@ -217,7 +217,8 @@ With the Windows ones they replace in brackets:
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
   Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
   Clocks, Weather, Maps, Camera, Text Editor (Notepad) and Logs, gThumb
-  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, and Bazaar (Microsoft Store) itself
+  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, and Bazaar (Microsoft Store)
+  itself
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
   keys see it)
@@ -972,8 +973,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   links') is AgrOS's `.local/share/applications/steam.desktop`, the same id, name, icon and actions as Steam's own,
   running `steam-start --window` (its window, not the tray): started from there, Steam got neither the shader fix nor
   `game-hdr`. Both run before Steam starts and again once it has closed (in its scope, after it), so a game installed
-  meanwhile gets them before its next start. Flathub's Steam (`com.valvesoftware.Steam`) when it's installed, before
-  the system's (the package stays, unused): started the same way through `flatpak run`, its sandbox first let see what
+  meanwhile gets them before its next start. Flathub's Steam (`com.valvesoftware.Steam`, AgrOS's: `flatpak-apps`)
+  when it's installed, before the system's (one you installed yourself): started the same way through `flatpak run`, its sandbox first let see what
   `game-hdr` reads in there (`flatpak override --user`: `xdg-config/dots`, `xdg-run/hypr`,
   `xdg-run/agros-last-input`, that file made first if it isn't there yet: a file is only seen in there if it was as
   Steam started). Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
@@ -1028,8 +1029,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   no description gets `Comment=Game` (the menu showed its name twice). Run by `agros-scripts`' `app-names.service` at login and
   `app-names.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks)
 - **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place
-  for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Steam, Lutris, Faugus,
-  LibreWolf, VSCodium, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
+  for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Lutris, Faugus,
+  VSCodium, Files, Archives, Scanner, Disks, the media players; Steam's controller rules, `steam-devices`, which its
+  Flatpak needs). System-wide, as Bazaar
   installs them itself: it lists one installed for a single user but shows no version for it nor updates it; without a
   password for an administrator (Flatpak's polkit rule: `wheel`, the user's session at the machine, a login service's
   too), else for that user (a standard account). Each installed once (listed in `~/.local/state/agros/flatpak-apps`): one
@@ -1037,7 +1039,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   user alone is moved system-wide (its data in `~/.var/app` is the user's either way). Right after each install, before
   it can be opened, the package's settings are carried over, never over any it has: folders to its Flatpak's
   (`~/.var/app/<id>/config|data/...`: LibreOffice's profile, Obsidian's vault list, qBittorrent's settings and torrents,
-  Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's and Proton VPN's with their logins), and dconf's (`dconf dump`) into its own settings file
+  Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's and Proton VPN's with their logins; Steam's moved, not
+  copied, its games being gigabytes: `~/.local/share/Steam` and `~/.steam` into `~/.var/app/com.valvesoftware.Steam`,
+  the Flatpak's home, where the links inside lead to the same paths; not installed while Steam is open, as it would
+  open fresh in its place, and moved at each run while it's installed and closed, where it has none yet), and dconf's (`dconf dump`) into its own settings file
   (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
   GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
   --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);
@@ -1444,7 +1449,8 @@ brings each change; nothing to run by hand).
 - **Packages AgrOS dropped** (`packages/agros-system/agros-retired` at `/usr/share/agros/retired`; qView, which gThumb
   replaced): `agros-desktop` no longer depends on them, so an update leaves them behind on a machine installed before.
   After each install, the shutdown's (`auto-update`, once the install is settled) and Updates' (`update-apps`, after its
-  `paru -Su`), those of the list that `pacman -Qdtq` names (in as a dependency, nothing needing them) are removed with
+  `paru -Su`), those of the list that `pacman -Qdttq` names (in as a dependency, nothing needing them; another that can use one,
+  optionally, doesn't count: Steam's package for CachyOS's Proton) are removed with
   `pacman -Rns --noconfirm`: one you installed yourself, or that something else needs, stays. A removal that fails is
   said in the log and doesn't fail the update; it's tried again after the next install. Your settings for it in your
   home are left as they are

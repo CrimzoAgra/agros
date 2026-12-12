@@ -1,6 +1,6 @@
 # Gaming
 
-AgrOS comes with CachyOS's gaming packages: Steam, Proton, Wine, MangoHud, Gamescope and GOverlay.
+AgrOS comes with CachyOS's gaming packages (Proton, Wine, MangoHud, Gamescope), Steam and GOverlay.
 
 There's one Wine, CachyOS's: the `wine` command, `winetricks` and Lutris's system Wine all use it. A Windows program
 you double-click (an `.exe`) opens in Faugus Launcher, which runs it with Proton. If a program needs .NET or Internet
@@ -13,8 +13,8 @@ Windows games run through Proton, without you setting anything up:
 - **On Steam**, install and play as on Windows. A game Steam hasn't marked as working on Linux may show no Play
   button: in its **Properties**, **Compatibility**, tick **Force the use of a specific Steam Play compatibility
   tool**.
-  Steam from App Store (Flathub's) works the same: once it's installed, the menu's Steam opens it instead, with
-  AgrOS's HDR and MangoHud in its games too.
+  Steam is a Flatpak (Flathub's, in App Store), with AgrOS's HDR and MangoHud in its games. On a PC that had the
+  system's Steam, your games, settings and login move into it at the first login after the update, with Steam closed.
 - **On another store** (EA, Ubisoft, Epic, GOG, Battle.net, Rockstar), use Lutris, below.
 - **A game with its own installer** (an `.exe`): double-click it, and it runs through Proton. Once it's installed, the
   game is in the app menu like any other app (from the shortcut its installer makes).

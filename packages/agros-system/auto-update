@@ -101,10 +101,11 @@ restore() {
 settled() { rm -rf "$prev" "$au/installing" "$pacdb/sync/agros-aur.db" "$au/ready"; }
 # retire: the packages AgrOS dropped (agros-system's list: an app it replaced), removed once an update took them out
 # of what AgrOS installs: only those in as a dependency that nothing needs now (one you installed yourself, or that
-# something else still needs, kept). Its failing never fails the update: said, and tried again at the next install
+# something else still needs, kept; one another can use, optionally, counts as not needed: Steam's package for
+# CachyOS's Proton). Its failing never fails the update: said, and tried again at the next install
 retire() {
     local gone
-    mapfile -t gone < <(pacman -Qdtq 2>/dev/null | grep -xF -f /usr/share/agros/retired 2>/dev/null)
+    mapfile -t gone < <(pacman -Qdttq 2>/dev/null | grep -xF -f /usr/share/agros/retired 2>/dev/null)
     ((${#gone[@]})) || return 0
     echo "removing what AgrOS no longer installs: ${gone[*]}"
     SNAP_PAC_SKIP=y LC_ALL='' LC_MESSAGES=C pacman -Rns --noconfirm -- "${gone[@]}" ||

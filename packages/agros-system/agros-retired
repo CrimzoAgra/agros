@@ -41,3 +41,5 @@ proton-vpn-gtk-app
 librewolf
 spicetify-cli
 spicetify-marketplace-bin
+# (Steam: Flathub's now, flatpak-apps moving each home's Steam into it. Kept where something still needs it)
+steam

@@ -14,6 +14,11 @@ for p in libreoffice-fresh obsidian qbittorrent gnome-calculator gthumb mission-
     grep -qE "^\s+.*\b$p\b" <(grep -v '^\s*#' "$here/packages/agros-desktop/PKGBUILD") && fail "agros-desktop still brings $p"
     grep -qx "$p" "$here/packages/agros-system/agros-retired" || fail "$p not on the retired list (an update leaves the package)"
 done
+# (Steam: its Flatpak; steam-devices, the controllers' rules, still the system's: Flathub's needs them too)
+deps=$(grep -v '^\s*#' "$here/packages/agros-desktop/PKGBUILD")
+grep -qE '(^|\s)steam(\s|$)' <<<"$deps" && fail "agros-desktop still brings Steam's package"
+grep -qE '(^|\s)steam-devices(\s|$)' <<<"$deps" || fail "agros-desktop no longer brings steam-devices"
+grep -qx steam "$here/packages/agros-system/agros-retired" || fail "steam not on the retired list"
 grep -q 'app-launch gtk-launch io.missioncenter.MissionCenter' "$here/.config/caelestia/user/keys.lua" ||
     fail "Task Manager started by a command its Flatpak hasn't"
 grep -qx 'image/png=org.gnome.gThumb.desktop;' "$here/.config/mimeapps.list" ||
@@ -38,6 +43,8 @@ lwn=$h/.config/librewolf/librewolf; mkdir -p "$lwn/abc.default-release" "$lwn/zz
 echo 'user_pref("x", 1);' >"$lwn/abc.default-release/prefs.js"; echo cfg1 >"$lwn/librewolf.overrides.cfg"
 printf '[Profile0]\nName=default-release\nIsRelative=1\nPath=abc.default-release\n\n[Install6C1CE26D3274EA5B]\nDefault=abc.default-release\nLocked=1\n\n[Profile1]\nName=default\nIsRelative=1\nPath=zzz.default\nDefault=1\n' >"$lwn/profiles.ini"
 printf '[6C1CE26D3274EA5B]\nDefault=abc.default-release\nLocked=1\n' >"$lwn/installs.ini"
+# (the system's Steam's folders: its games and login, its links and registry)
+mkdir -p "$h/.local/share/Steam/steamapps" "$h/.steam" && echo game >"$h/.local/share/Steam/steamapps/a.acf" && echo reg >"$h/.steam/registry.vdf"
 # (Proton VPN started at login, opened normally: its package's autostart entry)
 mkdir -p "$h/.config/autostart"
 printf '[Desktop Entry]\nX-AgrOS-Startup=true\nX-AgrOS-Startup-Mode=normal\nName=Proton VPN\nExec=protonvpn-app\nTryExec=protonvpn-app\nIcon=x\n' \
@@ -109,6 +116,10 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 [[ $(jq -c . "$h/.config/quickshell/sidedock/pins.json") == '["thunar","md.obsidian.Obsidian","org.localsend.localsend_app"]' &&
     $(jq -c . "$h/.config/caelestia/shell.json") == '{"launcher":{"favouriteApps":["org.libreoffice.LibreOffice.writer","^foot$"]},"z":1}' ]] ||
     fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
+# Steam: its folders moved (not copied: its games) where Flathub's keeps them
+st=$v/com.valvesoftware.Steam
+[[ $(cat "$st/.local/share/Steam/steamapps/a.acf" 2>/dev/null) == game && $(cat "$st/.steam/registry.vdf" 2>/dev/null) == reg &&
+    ! -e $h/.local/share/Steam && ! -e $h/.steam ]] || fail "Steam's folders not moved into its Flatpak's: $(ls -A "$h" "$st" 2>&1)"
 # Equibop: its login carried over; its themes folder an empty one, where Flatpak mounts the one Caelestia writes (yours,
 # copied over with the rest, moved into that one), readable in its sandbox, with the keyring; Caelestia's theme turned
 # on in its settings
@@ -166,7 +177,17 @@ printf '#!/bin/sh\n[ "$*" = "-u %s -x librewolf" ]\n' "$UID" >"$sb/pgrep"; chmod
 fa || true
 ! grep -q 'flathub io.gitlab.librewolf-community$' "$t/calls" && ! grep -qx io.gitlab.librewolf-community "$done_file" ||
     fail "LibreWolf's profile copied while it's open"
+# Steam open: not installed, its folders not moved (Flathub's would open in its place, fresh), at the next login
+# instead; then moved
+rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
+mv "$st/.local/share/Steam" "$h/.local/share/Steam"
+printf '#!/bin/sh\n[ "$*" = "-u %s -x steam" ]\n' "$UID" >"$sb/pgrep"; chmod +x "$sb/pgrep"
+fa || true
+! grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ -d $h/.local/share/Steam ]] || fail "Steam installed or moved while it's open"
 printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"
+fa || true
+grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ ! -e $h/.local/share/Steam && -d $st/.local/share/Steam/steamapps ]] ||
+    fail "Steam closed again: not installed and moved at the next run"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_SYSTEM=1 fa || fail "a standard account's run failed"

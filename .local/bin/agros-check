@@ -211,7 +211,9 @@ for m in / /home; do
     snaps=$(find "$snapdir" -mindepth 1 -maxdepth 1 -name '[0-9]*' 2>/dev/null | wc -l)
     if ((snaps > 0)); then big+=("$snaps snapshots of the system (Snapshots, in the app menu, removes old ones)")
     elif [[ -d $snapdir ]]; then big+=("the system's snapshots (Snapshots, in the app menu, lists them)"); fi
-    steam=$(timeout 10 du -sB1 "$HOME/.local/share/Steam" 2>/dev/null | cut -f1)
+    steam=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam  # (Flathub's, else the system's)
+    [[ -d $steam ]] || steam=$HOME/.local/share/Steam
+    steam=$(timeout 10 du -sB1 "$steam" 2>/dev/null | cut -f1)
     [[ $steam =~ ^[0-9]+$ ]] && ((steam >= 1000 ** 3)) &&
         big+=("Steam's games, $((steam / 1000 ** 3)) GB (uninstall ones you don't play from Steam's library)")
     full="The disk is almost full: $m has $((avail / 1000 ** 3)) GB free ($((avail * 100 / size))%), and an update needs room"

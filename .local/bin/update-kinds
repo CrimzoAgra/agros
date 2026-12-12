@@ -104,10 +104,14 @@ timeout() { command timeout --foreground "$@"; }
 lutris_data=${XDG_DATA_HOME:-$HOME/.local/share}/lutris
 lutris_conf=${XDG_CONFIG_HOME:-$HOME/.config}/lutris
 [[ -d $lutris_conf ]] || lutris_conf=$lutris_data
+# (Steam's: Flathub's, AgrOS's, where it keeps it; else the system's, by its ~/.steam/root link)
+flathub_steam=$HOME/.var/app/com.valvesoftware.Steam
+steam_root=${STEAM_ROOT:-$flathub_steam/.local/share/Steam}
+[[ -n ${STEAM_ROOT:-} || -d $steam_root ]] || steam_root=$HOME/.steam/root
 proton_places() {
     local r
     r=$(sed -n 's/^runner_dir *= *//p' "$lutris_conf/lutris.conf" 2>/dev/null | head -1)
-    echo "steam ${STEAM_ROOT:-$HOME/.steam/root}/compatibilitytools.d"
+    echo "steam $steam_root/compatibilitytools.d"
     echo "lutris ${r:-$lutris_data/runners}/wine"
 }
 # Each family: "<family> <its release API> <its folders' pattern>" (GE-Proton: GloriousEggroll's GitHub; dwproton:
@@ -207,9 +211,14 @@ proton_in_use() {
     for n in "$(proton_name "$1" "$2")" "$2"; do grep -qxF -- "${n%-x86_64}" <<<"$3" && return 0; done
     return 1
 }
-# proton_running <folder>: something runs from it (its real path: Steam's is under the ~/.steam/root link; by the
-# text, not a pattern; ps read whole: grep -q stopping it early read as "not running" under pipefail)
-proton_running() { local r; r=$(readlink -f "$tools/$1") && grep -qF -- "$r/" <<<"$(ps -eo args= 2>/dev/null)"; }
+# proton_running <folder>: something runs from it (its real path: Steam's is under the ~/.steam/root link; Flathub's
+# Steam's games name it as its sandbox has it, ~/.var/app/<id> its home; by the text, not a pattern; ps read whole:
+# grep -q stopping it early read as "not running" under pipefail)
+proton_running() {
+    local r ps
+    r=$(readlink -f "$tools/$1") && ps=$(ps -eo args= 2>/dev/null) || return 1
+    grep -qF -- "$r/" <<<"$ps" || { [[ $r == "$flathub_steam"/* ]] && grep -qF -- "$HOME${r#"$flathub_steam"}/" <<<"$ps"; }
+}
 
 # (the notice's sender: AgrOS, but Steam for Steam's "restart Steam", the owner's choice: clicking it brings Steam up)
 sender() { if [[ $1 == steam ]]; then echo Steam; else echo AgrOS; fi; }

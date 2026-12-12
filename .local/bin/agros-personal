@@ -29,9 +29,11 @@ PERSONAL_FILE=dotfiles-personal.tar.gpg
 # (where Equibop keeps the key to its login and Proton VPN its account: it opens with the password you log in with)
 PERSONAL_PATHS=(.var/app/org.equicord.equibop/config/equibop .var/app/com.spotify.Client/config/spotify .var/app/com.nuvio.media.desktop/config/nuvio
     .var/app/com.protonvpn.www/config/Proton/VPN .local/share/keyrings
-    # Steam: its login (accounts, the saved sign-in, the one to sign in as) and settings (Proton per game, libraries)
-    .steam/registry.vdf .local/share/Steam/local.vdf .local/share/Steam/config/loginusers.vdf
-    .local/share/Steam/config/config.vdf
+    # Steam (Flathub's: its home ~/.var/app/<id>): its login (accounts, the saved sign-in, the one to sign in as) and
+    # settings (Proton per game, libraries)
+    .var/app/com.valvesoftware.Steam/.steam/registry.vdf .var/app/com.valvesoftware.Steam/.local/share/Steam/local.vdf
+    .var/app/com.valvesoftware.Steam/.local/share/Steam/config/loginusers.vdf
+    .var/app/com.valvesoftware.Steam/.local/share/Steam/config/config.vdf
     # SteamGridDB's key (lutris-covers: covers for games the stores have none for)
     .config/dots/steamgriddb.key
     # GitHub's login (gh)
@@ -53,7 +55,7 @@ PERSONAL_LIBREWOLF=(signedInUser.json places.sqlite favicons.sqlite logins.json 
 # and its lutris.net login (auth-token); the weather widget's place (Caelestia's services.weatherLocation): both
 # gathered by personal_save itself
 # ...each Steam account's own settings (controllers, launch options): folders, by pattern
-PERSONAL_DIRS=(".local/share/Steam/userdata/*/config")
+PERSONAL_DIRS=(".var/app/com.valvesoftware.Steam/.local/share/Steam/userdata/*/config")
 # ...Claude Code, all of it (its account, settings, sessions, memories, skills, plugins: ~/.claude and ~/.claude.json)
 # but these, remade as it runs: copied first, as Claude Code (likely running) keeps writing them
 PERSONAL_CLAUDE_SKIP=(cache shell-snapshots session-env sessions ide)
@@ -63,7 +65,8 @@ PERSONAL_LAUNCHERS=(epic-games-store ea-app ubisoft-connect battlenet gog-galaxy
 
 # An app's folder a save made before it became a Flatpak has, and the Flatpak's, where it's brought back to
 PERSONAL_MOVED=(".config/equibop=.var/app/org.equicord.equibop/config/equibop"
-    ".config/Proton/VPN=.var/app/com.protonvpn.www/config/Proton/VPN")
+    ".config/Proton/VPN=.var/app/com.protonvpn.www/config/Proton/VPN"
+    ".local/share/Steam=.var/app/com.valvesoftware.Steam/.local/share/Steam" ".steam=.var/app/com.valvesoftware.Steam/.steam")
 
 # Without the drive: these opened one after the other for you to sign in
 PERSONAL_APPS=(

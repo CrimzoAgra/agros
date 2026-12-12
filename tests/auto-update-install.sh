@@ -91,7 +91,7 @@ unit=$(cat "$au/auto-update-install.service")
 # pacman: -Qu says what's waiting ($QU, exit $QU_RC; $QU_ERR on stderr); -Su installs (exit $PACMAN_RC; $PACMAN_HANG: hangs, to be cut off);
 # -Sy the boot's lists ($SY_ERR: fails, saying it), -Suw its download ($SYUW_RC; $SUW_ERR: fails, saying it), -Sw the
 # keyrings' download first and -S their install first (exit $KEYRING_RC); -Si the version a package would update to ($SI_NEW);
-# -Qdtq the dependencies nothing needs ($ORPHANS, a space between two), -Qqd those in as a dependency ($DEPS), -Rns
+# -Qdttq the dependencies nothing needs ($ORPHANS, a space between two), -Qqd those in as a dependency ($DEPS), -Rns
 # removes (exit $RNS_RC)
 cat >"$t/bin/pacman" <<EOF
 #!/bin/sh
@@ -99,7 +99,7 @@ case \$1 in
     -Qu) [ -z "\$QU" ] || printf '%s\n' "\$QU"; [ -z "\$QU_ERR" ] || echo "\$QU_ERR" >&2; exit \${QU_RC:-0} ;;
     -Q) [ -n "\$Q_HAVE" ] || exit 1
         case " \$* " in *" -- "*) for n in \$(echo "\$*" | sed 's/.* -- //'); do echo "\$n \$Q_HAVE"; done ;; *) echo "\$2 \$Q_HAVE" ;; esac ;;
-    -Qdtq) [ -n "\$ORPHANS" ] || exit 1; printf '%s\n' \$ORPHANS ;;
+    -Qdttq) [ -n "\$ORPHANS" ] || exit 1; printf '%s\n' \$ORPHANS ;;
     -Qqd) [ -z "\$DEPS" ] || printf '%s\n' \$DEPS ;;
     -Rns) echo "pacman \$* (SNAP_PAC_SKIP=\$SNAP_PAC_SKIP)" >>"$t/calls"; exit \${RNS_RC:-0} ;;
     -Su) echo "pacman \$* (SNAP_PAC_SKIP=\$SNAP_PAC_SKIP)" >>"$t/calls"; echo "installing foo"
@@ -310,7 +310,7 @@ lists
     fail "the snapshot not put in the boot menu (grub-btrfs) right after it, or the boots not watched before the install: $(cat "$t/calls")"
 rm "$t/grub-btrfs"
 # The packages AgrOS dropped (agros-system's retired list) removed after the install: only those in as a dependency
-# that nothing needs (pacman -Qdtq); one installed by hand, or still needed, kept. A removal failing doesn't fail the
+# that nothing needs (pacman -Qdttq); one installed by hand, or still needed, kept. A removal failing doesn't fail the
 # update (said in the log); a failed install removes nothing
 printf '%s\n' '# AgrOS dropped these' qview gone-too >"$t/retired"
 lists; : >"$t/calls"

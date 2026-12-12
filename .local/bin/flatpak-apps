@@ -38,6 +38,7 @@ apps=(
     "org.equicord.equibop|Discord|$config/equibop|config/equibop"
     "com.protonvpn.www|Proton VPN|$config/Proton/VPN|config/Proton/VPN"
     "com.spotify.Client|Spotify"
+    "com.valvesoftware.Steam|Steam"
     "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
@@ -165,6 +166,19 @@ librewolf_overrides() {
     cmp -s "$cfg" "$to" || { mkdir -p "${to%/*}" && cp "$cfg" "$to"; }
 }
 
+# Steam: the system's folders (~/.local/share/Steam: its games, settings and login; ~/.steam: its links and registry)
+# moved, not copied (its games: gigabytes), to where Flathub's keeps them (its home in there is ~/.var/app/<id>: the
+# links inside lead to the same paths in there), while Steam is closed, each only where it has none yet. Each run,
+# while it's installed (Steam open at the install: it waited for the next login)
+steam_move() {
+    local id=com.valvesoftware.Steam f
+    installed "$id" && ! pgrep -u "$UID" -x steam >/dev/null || return 0
+    for f in .local/share/Steam .steam; do
+        [[ -d $HOME/$f && ! -L $HOME/$f && ! -e $HOME/.var/app/$id/$f ]] || continue
+        mkdir -p "$(dirname "$HOME/.var/app/$id/$f")" && mv "$HOME/$f" "$HOME/.var/app/$id/$f" || return 1
+    done
+}
+
 # Every Chromium-based Flatpak (Electron's, CEF's: Spotify, Obsidian...; yours from App Store too): Chromium's own
 # colour management off, in the flags file its launcher reads (${XDG_CONFIG_HOME}/...flags.conf, its own config folder;
 # flags of yours in it kept). On an HDR screen Chromium did its own HDR picture on top of Hyprland's: washed out. One
@@ -194,6 +208,8 @@ for a in "${apps[@]}"; do
     if installed "$id"; then echo "$id" >>"$done_file"; continue; fi
     # (LibreWolf's package open: its profile copied while it writes it, half of it; at the next login instead)
     [[ $id == io.gitlab.librewolf-community ]] && pgrep -u "$UID" -x librewolf >/dev/null && continue
+    # (Steam's open: once installed, Flathub's would open in its place, fresh, before its folders were moved)
+    [[ $id == com.valvesoftware.Steam ]] && pgrep -u "$UID" -x steam >/dev/null && continue
     todo+=("$a") names+=("$name")
 done
 for id in "${moving[@]}"; do
@@ -201,7 +217,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; chromium_flags || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; chromium_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -233,6 +249,7 @@ for a in "${todo[@]}"; do
 done
 equibop_theme || { failed+=("Discord's theme"); ok=1; }
 librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
+steam_move || { failed+=("Steam's games and settings"); ok=1; }
 chromium_flags || { failed+=("Chromium-based apps' settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")
