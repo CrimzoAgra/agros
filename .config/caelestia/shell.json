@@ -343,7 +343,8 @@
             "libreoffice-base",
             "protontricks",
             "winetricks",
-            "io.github.Faugus.faugus-launcher"
+            "io.github.Faugus.faugus-launcher",
+            "hplip"
         ],
         "useFuzzy": {
             "apps": true

@@ -172,7 +172,7 @@ rm -f "$mark" "$h/caelestia/shell.json"; run
 # later stays shown; no shell.json made for them
 mark=$t/home/.local/state/agros/launcher-hidden-2026-12
 rm -f "$mark"; echo '{"launcher": {"hiddenApps": ["^vim$", "mpv"]}, "z": 3}' >"$h/caelestia/shell.json"; run
-[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],14,14,3]' ]] ||
+[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],15,15,3]' ]] ||
     fail "the launcher's new hidden apps not added once, or the user's list lost: $(cat "$h/caelestia/shell.json")"
 echo '{"launcher": {"hiddenApps": []}}' >"$h/caelestia/shell.json"; run
 [[ $(jq -c . "$h/caelestia/shell.json") == '{"launcher":{"hiddenApps":[]}}' ]] || fail "the launcher's hidden apps added again"

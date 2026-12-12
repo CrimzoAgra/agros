@@ -3,8 +3,8 @@
 Everything here comes installed, listed next to the Windows app it replaces.
 
 A few installed apps stay out of the app menu because another one covers them: mpv (VLC plays your videos), the
-night light's tray icon (it's in Settings), the printing web page, HP Scan (Document Scanner scans on HP scanners
-too), Micro, LibreOffice's Draw, Math and Base, Protontricks, Winetricks and Faugus (it opens an `.exe` you
+night light's tray icon (it's in Settings), the printing web page, HP Scan and HP Device Manager (Printers and Scanner do
+their jobs, HP printers included), Micro, LibreOffice's Draw, Math and Base, Protontricks, Winetricks and Faugus (it opens an `.exe` you
 double-click). To show one again, open it in
 **Settings → Apps** and turn **Hidden** off.
 
