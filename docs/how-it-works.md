@@ -217,8 +217,8 @@ With the Windows ones they replace in brackets:
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
   Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
   Clocks, Weather, Maps, Camera, Text Editor (Notepad) and Logs, gThumb
-  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, and Bazaar (Microsoft Store)
-  itself
+  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, the Epic Games Launcher, and
+  Bazaar (Microsoft Store) itself
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
   keys see it)
@@ -1015,7 +1015,15 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a
   game on another Wine kept), after each change to Lutris's library; `agros-links` sets Faugus's `default-runner` to
   `Proton-GE Latest` (Faugus downloads it before a game) at each login while it's CachyOS's (Faugus's own default) or
-  none
+  none. The Epic Games Launcher's Flatpak (`game-hdr --epic`, by `flatpak-apps` at each login): no launch options, and
+  its games get none of its environment; its hook installs the shim `EGL_UMU_SHIM` names as each of its Proton
+  runtimes' `proton`, so AgrOS's (`~/.var/app/com.epicgames.launcher/data/agros/egl-shim`, beside copies of `game-hdr`
+  and `dots-settings`, marked `egl-umu-shim` or the hook takes it for a Proton of its own) starts the game through
+  `game-hdr` in the sandbox, then the Flatpak's own shim (a copy beside it, its hook skipped:
+  `EGL_UMU_SHIM_FRESH`), which runs umu; `EGL_PROTON_PIN=GE-Proton`, the latest GE-Proton; let see what `game-hdr`
+  reads, `~/Games` (its install folder, otherwise lost in its sandbox) and `/run/media`. No MangoHud there: the Flatpak
+  declares no Vulkan layer extension point. Its launcher's window (`EpicGamesLauncher`) counts as a launcher for the
+  screen a game is started from
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
@@ -1074,8 +1082,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   never removed from, and not while Steam is open (it writes its own list over this one when it closes: the next login
   adds them). Flathub's Steam too: it's first let see `/run/media` (`flatpak override --user
   --filesystem=/run/media com.valvesoftware.Steam`, once, as Flatseal would), and given nothing if that couldn't be set
-- **`.local/bin/lutris-library`**: Lutris's Games view lists every game you own on Steam, EA, Ubisoft, Epic, GOG,
-  Battle.net and Rockstar, installed first and the rest below (opening one installs it through its store). One run at a
+- **`.local/bin/lutris-library`**: Lutris's Games view lists every game you own on Steam, EA, Ubisoft, GOG,
+  Battle.net and Rockstar (not Epic: the Epic Games Launcher's Flatpak is AgrOS's, `flatpak-apps`; your Epic games not
+  installed in Lutris are hidden, Lutris's own Epic launcher no longer offered, one installed before kept working),
+  installed first and the rest below (opening one installs it through its store). One run at a
   time. Rerun after every store sync by `.config/systemd/user/lutris-library.path`; an open Lutris shows the changes at
   once (the overlay's `library-refresh` action, asked over D-Bus; a plain Lutris once restarted), told only when what
   it shows changed (not an empty category: Lutris deletes those as it refreshes, and that write started the next run,
@@ -1083,7 +1093,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   join even when Lutris can't read the Steam library (game details private), with their covers (Steam's own copy when
   Lutris can't download one). A game on more than one store shows once: an installed
   copy, else the Steam one. The other copies go to Lutris's Hidden category. The store launchers (EA app, Ubisoft
-  Connect, Battle.net, Epic, GOG Galaxy, Rockstar, Steam) are listed under Launchers in the sidebar (Library, below
+  Connect, Battle.net, GOG Galaxy, Rockstar, Steam) are listed under Launchers in the sidebar (Library, below
   Uncategorized), installed or not: open one there to install it through Lutris (`agros-welcome` lists them too at the
   first login, making Lutris's folders and database first if it has never run). Steam installed on the system is listed
   installed: it opens it. A launcher lutris.net has no cover for gets one from `/etc/skel/.local/share/lutris/coverart`

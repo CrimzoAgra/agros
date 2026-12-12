@@ -95,6 +95,8 @@ echo org.gnome.Calculator >"$t/installed-user"    # (one installed for you alone
 lib=$t/lib; mkdir -p "$lib"; cp "$here/.local/bin/flatpak-apps" "$here/.local/bin/json-edit" "$lib/"
 printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" = startup-add ] && printf "[Desktop Entry]\\nExec=protonvpn-open\\n" >"$XDG_CONFIG_HOME/autostart/$2"\nexit 0\n' \
     "$t/settings-calls" >"$lib/dots-settings"; chmod +x "$lib/dots-settings"
+# (game-hdr beside it: its calls noted)
+printf '#!/bin/sh\necho "$*" >>%q\n' "$t/game-hdr-calls" >"$lib/game-hdr"; chmod +x "$lib/game-hdr"
 fa() { HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
     FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} "$lib/flatpak-apps"; }
 FAIL_ID=org.gnome.Maps fa && fail "a failed install not said by its exit"
@@ -116,6 +118,8 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 [[ $(jq -c . "$h/.config/quickshell/sidedock/pins.json") == '["thunar","md.obsidian.Obsidian","org.localsend.localsend_app"]' &&
     $(jq -c . "$h/.config/caelestia/shell.json") == '{"launcher":{"favouriteApps":["org.libreoffice.LibreOffice.writer","^foot$"]},"z":1}' ]] ||
     fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
+# Epic's Flatpak: its games set up through game-hdr (HDR, the latest GE-Proton)
+grep -qx -- --epic "$t/game-hdr-calls" || fail "the Epic Flatpak not set up through game-hdr --epic"
 # Steam: its folders moved (not copied: its games) where Flathub's keeps them
 st=$v/com.valvesoftware.Steam
 [[ $(cat "$st/.local/share/Steam/steamapps/a.acf" 2>/dev/null) == game && $(cat "$st/.steam/registry.vdf" 2>/dev/null) == reg &&

@@ -152,4 +152,18 @@ threading.Thread(target=answer, daemon=True).start()
 gh.shutil.which = lambda name: None
 assert gh.focused_screen() == "DP-2", gh.focused_screen
 P
+# --epic: the Epic Flatpak, installed: this, dots-settings and the shim in its data folder (the shim marked egl-umu-shim:
+# its hook takes a `proton` without the mark for a Proton of its own), its settings set; not installed: nothing
+eh=$t/epichome ed=$t/epichome/.var/app/com.epicgames.launcher/data/agros
+mkdir -p "$eh" "$t/epicbin"
+printf '#!/bin/sh\necho "$*" >>%q\n[ "$1 $2" != "info com.epicgames.launcher" ] || [ -n "$EPIC" ]\n' "$t/epic-calls" >"$t/epicbin/flatpak"
+chmod +x "$t/epicbin/flatpak"
+HOME=$eh XDG_RUNTIME_DIR=$t/run PATH=$t/epicbin:$PATH python3 "$here/.local/bin/game-hdr" --epic
+[[ ! -e $ed && $(grep -c override "$t/epic-calls") == 0 ]] || fail "--epic did something with no Epic Flatpak"
+EPIC=1 HOME=$eh XDG_RUNTIME_DIR=$t/run PATH=$t/epicbin:$PATH python3 "$here/.local/bin/game-hdr" --epic
+cmp -s "$here/.local/bin/game-hdr" "$ed/game-hdr" && cmp -s "$here/.local/bin/dots-settings" "$ed/dots-settings" &&
+    [[ -x $ed/egl-shim ]] && grep -q egl-umu-shim "$ed/egl-shim" && bash -n "$ed/egl-shim" ||
+    fail "--epic: its files not in the Flatpak's data folder, or the shim unmarked or broken"
+grep -qxF "override --user --env=EGL_UMU_SHIM=$ed/egl-shim --env=EGL_PROTON_PIN=GE-Proton --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro --filesystem=xdg-run/agros-last-input:ro --filesystem=~/Games:create --filesystem=/run/media com.epicgames.launcher" "$t/epic-calls" ||
+    fail "--epic: the Flatpak's settings not set: $(grep override "$t/epic-calls")"
 echo "ok game-hdr"

@@ -39,6 +39,7 @@ apps=(
     "com.protonvpn.www|Proton VPN|$config/Proton/VPN|config/Proton/VPN"
     "com.spotify.Client|Spotify"
     "com.valvesoftware.Steam|Steam"
+    "com.epicgames.launcher|Epic Games"
     "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
@@ -186,6 +187,10 @@ steam_move() {
     mkdir -p "$HOME/.local/share" && ln -s "$f" "$HOME/.local/share/Steam"
 }
 
+# The Epic Games Launcher's games through game-hdr (HDR on a screen that takes it), on the latest GE-Proton, where its
+# games go let in (game-hdr --epic: its shim and settings). Each run, while it's installed
+epic_games() { installed com.epicgames.launcher || return 0; "$(dirname "$(readlink -f "$0")")/game-hdr" --epic; }
+
 # Every Chromium-based Flatpak (Electron's, CEF's: Spotify, Obsidian...; yours from App Store too): Chromium's own
 # colour management off, in the flags file its launcher reads (${XDG_CONFIG_HOME}/...flags.conf, its own config folder;
 # flags of yours in it kept). On an HDR screen Chromium did its own HDR picture on top of Hyprland's: washed out. One
@@ -224,7 +229,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; chromium_flags || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; epic_games || ok=1; chromium_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -257,6 +262,7 @@ done
 equibop_theme || { failed+=("Discord's theme"); ok=1; }
 librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
 steam_move || { failed+=("Steam's games and settings"); ok=1; }
+epic_games || { failed+=("Epic's game settings"); ok=1; }
 chromium_flags || { failed+=("Chromium-based apps' settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")

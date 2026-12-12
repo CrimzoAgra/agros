@@ -13,8 +13,8 @@ to piece together.
   Alt+Tab switches windows, and Ctrl+Shift+Esc opens a task manager.
 - **Your apps, installed**: a browser, Discord, Spotify, an office suite, an image viewer, a video player, a code editor
   and more. See [Apps](08-apps.md).
-- **Gaming**: Steam, Lutris (one library for Steam, EA, Ubisoft, Epic, GOG, Battle.net and Rockstar), Proton,
-  MangoHud and Gamescope. See [Gaming](09-gaming.md).
+- **Gaming**: Steam, the Epic Games Launcher, Lutris (one library for Steam, EA, Ubisoft, GOG, Battle.net and
+  Rockstar), Proton, MangoHud and Gamescope. See [Gaming](09-gaming.md).
 - **Updates that look after themselves**: Flatpaks, AppImages, Proton builds and developer tools are updated at boot,
   and the system's updates, your AUR apps and firmware are prepared then and installed when you shut down. See
   [Updates](12-updates.md).

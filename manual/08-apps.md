@@ -66,8 +66,8 @@ These install when you choose **Hardware apps** after your first login, for what
   rest of the system. Your everyday apps are there too, as Flatpaks: LibreOffice, Obsidian, qBittorrent, Pinta,
   LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Text Editor,
   Photos, Task Manager, Sound Mixer, System Logs, Game Overlay, Discord (Equibop), Proton VPN, the web browser
-  (LibreWolf), Spotify, Steam and App Store itself. Remove one there and it stays removed. (The desktop and the apps
-  AgrOS sets up for you, like Lutris, are part of the system and update with it.)
+  (LibreWolf), Spotify, Steam, the Epic Games Launcher and App Store itself. Remove one there and it stays removed.
+  (The desktop and the apps AgrOS sets up for you, like Lutris, are part of the system and update with it.)
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.
 - **Flatpaks**: `flatpak install <name>`.

@@ -40,7 +40,7 @@ python3 -I - "$t/.local/share/lutris/pga.db" <<'P' || { echo "FAIL: the store la
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 by_category = lambda name: sorted(s for (s,) in db.execute("SELECT g.slug FROM games g JOIN games_categories gc ON gc.game_id = g.id JOIN categories c ON c.id = gc.category_id WHERE c.name = ?", (name,)))
-assert by_category("Launchers") == ["battlenet", "ea-app", "epic-games-store", "gog-galaxy", "rockstar-games-launcher", "steam", "ubisoft-connect"], by_category("Launchers")
+assert by_category("Launchers") == ["battlenet", "ea-app", "gog-galaxy", "rockstar-games-launcher", "steam", "ubisoft-connect"], by_category("Launchers")
 assert by_category(".hidden") == [], by_category(".hidden")
 assert db.execute("SELECT count(*) FROM games WHERE slug = 'ea-app' AND installed = 1").fetchone() == (1,)
 assert db.execute("SELECT count(*) FROM games WHERE slug = 'gog-galaxy' AND installed = 0 AND service IS NULL").fetchone() == (1,)
@@ -75,8 +75,8 @@ run
 python3 -I - "$t/.local/share/lutris/pga.db" <<'P' || { echo "FAIL: in a database made by the script the launchers aren't listed"; exit 1; }
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
-assert db.execute("SELECT count(*) FROM games g JOIN games_categories gc ON gc.game_id = g.id JOIN categories c ON c.id = gc.category_id WHERE c.name = 'Launchers'").fetchone() == (7,)
-assert db.execute("SELECT count(*) FROM games WHERE installed = 0 AND runner IS NULL").fetchone() == (6,)
+assert db.execute("SELECT count(*) FROM games g JOIN games_categories gc ON gc.game_id = g.id JOIN categories c ON c.id = gc.category_id WHERE c.name = 'Launchers'").fetchone() == (6,)
+assert db.execute("SELECT count(*) FROM games WHERE installed = 0 AND runner IS NULL").fetchone() == (5,)
 # Steam: installed, opening the system's
 import os
 ((runner, config),) = db.execute("SELECT runner, configpath FROM games WHERE slug = 'steam' AND installed = 1").fetchall()
@@ -133,9 +133,9 @@ python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("U
 PATH=$t/flat run
 python3 -Ic 'import sqlite3, sys; sys.exit(sqlite3.connect(sys.argv[1]).execute("SELECT count(*) FROM games WHERE service = '"'steam'"' AND service_id = '"'42'"' AND installed = 1 AND runner = '"'steam'"'").fetchone()[0] != 1)' "$t/.local/share/lutris/pga.db" ||
     { echo "FAIL: a Steam game back from an unmounted drive is still not installed"; exit 1; }
-# Epic: a game joins, its add-ons (a DLC, a map) don't, and an add-on added by an older run is hidden. Lutris's library
-# sync's entries (your lutris.net account's, no store id): given their id back, not added again beside it; the one this
-# script had added gives way; an add-on among them hidden
+# Epic (its Flatpak's games, not Lutris's): none added; each not installed hidden, an older run's and Lutris's library
+# sync's (your lutris.net account's, no store id: given their id back, not added again beside it; the one this script
+# had added gives way), not taken out (the sync brought them back)
 python3 -I - "$t/.local/share/lutris/pga.db" <<'P2'
 import json, sqlite3, sys
 c = sqlite3.connect(sys.argv[1])
@@ -162,7 +162,7 @@ c = sqlite3.connect(sys.argv[1])
 hidden = {i for (i,) in c.execute("SELECT game_id FROM games_categories gc JOIN categories k ON k.id = gc.category_id "
                                    "WHERE k.name = '.hidden'")}
 rows = {(sid, pt, gid in hidden) for gid, sid, pt in c.execute("SELECT id, service_id, playtime FROM games WHERE service = 'egs'")}
-want = {("game", 0.0, False), ("map", 0.0, True), ("synced", 5.0, False), ("route", 0.0, True), ("koln", 0.0, True)}
+want = {("map", 0.0, True), ("synced", 5.0, True), ("route", 0.0, True), ("koln", 0.0, True)}
 assert {(s, p or 0.0, h) for s, p, h in rows} == want, rows
 P2
 # The app menu: an installed launcher (EA App here) and game (flat-game, Steam's, from above) get Lutris's entry; Steam none (its own steam.desktop stands for
@@ -204,7 +204,9 @@ run
 python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("UPDATE games SET installed = 0 WHERE slug = '"'gog-galaxy'"'"); c.commit()' "$t/.local/share/lutris/pga.db"
 run
 [[ $(menu) == net.lutris.flat-game ]] || { echo "FAIL: the menu entry of a launcher no longer installed stayed: $(menu)"; exit 1; }
-# Epic's launcher installed a game (its manifest's MainGameAppName empty, as Epic writes it now): installed in Lutris,
+# A home from before, Lutris's own Epic launcher installed in it (AgrOS's is the Flatpak now: not offered, but one
+# installed kept working): a game it installed (its manifest's MainGameAppName empty, as Epic writes it now): installed
+# in Lutris,
 # opening through the launcher, in the menu. An add-on's manifest and an unfinished download don't count; uninstalled in
 # the launcher, uninstalled again
 egs=$t/Games/epic-games-store
@@ -216,8 +218,8 @@ gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
 from lutris.config import write_game_config
 config = write_game_config("epic-games-store", {"game": {"exe": "drive_c/Epic/EpicGamesLauncher.exe", "prefix": sys.argv[2]}})
 c = sqlite3.connect(sys.argv[1])
-c.execute("UPDATE games SET installed = 1, runner = 'wine', directory = ?, configpath = ? WHERE slug = 'epic-games-store'",
-          (sys.argv[2], config))
+c.execute("INSERT INTO games (name, slug, installed, runner, directory, configpath) VALUES "
+          "('Epic Games Store', 'epic-games-store', 1, 'wine', ?, ?)", (sys.argv[2], config))
 c.commit()
 P
 printf '{"AppName": "game", "MainGameAppName": "", "DisplayName": "Epic Game", "bIsIncompleteInstall": false, "LaunchExecutable": "Binaries/Win64/Game.exe"}' >"$man/A.item"
