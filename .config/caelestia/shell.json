@@ -330,7 +330,19 @@
             "^nvidia-settings$",
             "^thunar-bulk-rename$",
             "^thunar-settings$",
-            "^uuctl$"
+            "^uuctl$",
+            "mpv",
+            "gammastep-indicator",
+            "cups",
+            "cachyos-pi",
+            "hp-uiscan",
+            "micro",
+            "libreoffice-startcenter",
+            "libreoffice-draw",
+            "libreoffice-math",
+            "libreoffice-base",
+            "protontricks",
+            "winetricks"
         ],
         "useFuzzy": {
             "apps": true

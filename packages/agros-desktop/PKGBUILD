@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=24
+pkgver=25
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -41,7 +41,8 @@ depends=(
     grim slurp swappy brightnessctl ddcutil libqalculate ydotool xdg-user-dirs flatpak nodejs npm python
     python-gobject python-xlib pacman-contrib paru github-cli
     gammastep geoclue                   # night light (Settings > Startup, off by default; no location without geoclue)
-    # Games: CachyOS's gaming packages, Steam, Lutris (every store's library), Faugus, MangoHud, Gamescope
+    # Games: CachyOS's gaming packages, Steam, Lutris (every store's library), Faugus (opens an .exe double-clicked),
+    # MangoHud and GOverlay (what it shows), Gamescope
     # (agros-wine first: one Wine, CachyOS's, as the system's. Before the gaming packages, whose winetricks needs a wine:
     # pacman takes one already chosen, and Arch's isn't installed beside it)
     agros-wine mesa lib32-mesa cachyos-gaming-meta steam steam-devices lutris libayatana-appindicator
@@ -55,7 +56,6 @@ depends=(
     vscodium                            # VS Code's open-source build
     libreoffice-fresh                   # Microsoft Office
     qbittorrent
-    antimicrox                          # JoyToKey
     etcher-bin                          # Rufus
     scrcpy android-tools android-udev   # Phone Link
     cups cups-pk-helper hplip sane simple-scan system-config-printer  # HP Deskjet 1050: printing and scanning

@@ -194,7 +194,7 @@ variable, `AGROS_PUBLISHED`, points the build at another published repo to compa
 
 With the Windows ones they replace in brackets:
 
-- CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus
+- CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
 - Equibop (Discord, themed with your colours)
 - Spotify (Flatpak, for your user) with Spicetify (Caelestia's theme in your colours, marketplace)
 - LibreWolf; Nuvio and ArtCraft Launcher (Flatpaks from their GitHub releases)
@@ -205,8 +205,7 @@ With the Windows ones they replace in brackets:
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
 - File Roller + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu)
-- VSCodium, VS Code's open-source build (with your extensions), LibreOffice (Microsoft Office), qBittorrent, AntiMicroX
-  (JoyToKey)
+- VSCodium, VS Code's open-source build (with your extensions), LibreOffice (Microsoft Office), qBittorrent
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
   keys see it)

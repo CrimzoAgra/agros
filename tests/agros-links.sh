@@ -165,6 +165,16 @@ echo '{"dashboard": {"showClockSeconds": false}}' >"$h/caelestia/shell.json"; ru
 [[ $(jq -c . "$h/caelestia/shell.json") == '{"dashboard":{"showClockSeconds":false}}' ]] || fail "Caelestia's new defaults added again"
 rm -f "$mark" "$h/caelestia/shell.json"; run
 [[ ! -e $h/caelestia/shell.json ]] || fail "a missing shell.json made, for Caelestia's defaults: $(cat "$h/caelestia/shell.json")"
+# Fewer apps in the launcher (2026-12): added once to the user's list, theirs kept and none twice; one shown again
+# later stays shown; no shell.json made for them
+mark=$t/home/.local/state/agros/launcher-hidden-2026-12
+rm -f "$mark"; echo '{"launcher": {"hiddenApps": ["^vim$", "mpv"]}, "z": 3}' >"$h/caelestia/shell.json"; run
+[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],13,13,3]' ]] ||
+    fail "the launcher's new hidden apps not added once, or the user's list lost: $(cat "$h/caelestia/shell.json")"
+echo '{"launcher": {"hiddenApps": []}}' >"$h/caelestia/shell.json"; run
+[[ $(jq -c . "$h/caelestia/shell.json") == '{"launcher":{"hiddenApps":[]}}' ]] || fail "the launcher's hidden apps added again"
+rm -f "$mark" "$h/caelestia/shell.json"; run
+[[ ! -e $h/caelestia/shell.json ]] || fail "a missing shell.json made, for the hidden apps: $(cat "$h/caelestia/shell.json")"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows

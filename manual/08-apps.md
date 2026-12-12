@@ -2,6 +2,11 @@
 
 Everything here comes installed, listed next to the Windows app it replaces.
 
+A few installed apps stay out of the app menu because another one covers them: mpv (VLC plays your videos), the
+night light's tray icon (it's in Settings), the printing web page, HP Scan (Document Scanner scans on HP scanners
+too), Micro, LibreOffice's Draw, Math and Base, Protontricks and Winetricks. To show one again, open it in
+**Settings → Apps** and turn **Hidden** off.
+
 | App | Instead of |
 |---|---|
 | **LibreWolf**: Firefox without the telemetry, with the Lagoon theme | Chrome, Edge |
@@ -32,7 +37,6 @@ Everything here comes installed, listed next to the Windows app it replaces.
 | **Proton VPN** | Proton VPN |
 | **balenaEtcher** | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
-| **AntiMicroX**: a controller as keyboard and mouse | JoyToKey |
 | **Document Scanner** (most network and USB scanners, with no driver) and printing (HP printers included) | HP Smart |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |

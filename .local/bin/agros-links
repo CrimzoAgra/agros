@@ -167,6 +167,17 @@ if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null
          | if .dashboard.showClockSeconds == null then .dashboard.showClockSeconds = true else . end
          | if .launcher.useFuzzy.apps == null then .launcher.useFuzzy.apps = true else . end' && touch "$mark"
 fi
+# Fewer apps in the launcher (2026-12): the ones another app already covers, or AgrOS's own tools run for you (mpv,
+# the night light's tray icon, CUPS's web page, CachyOS's package installer, HP Scan, Micro, LibreOffice's start
+# centre, Draw, Math and Base, Protontricks, Winetricks). Added once to a shell.json from before, the user's list kept;
+# by their exact names, so Settings > Apps can show one again. No shell.json, or one jq can't read: again next login
+mark=$state/launcher-hidden-2026-12
+if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null 2>&1; then
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 --argjson h '["mpv", "gammastep-indicator", "cups",
+        "cachyos-pi", "hp-uiscan", "micro", "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math",
+        "libreoffice-base", "protontricks", "winetricks"]' \
+        '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
+fi
 # VSCodium starts on a new empty window, not on the last one without a folder (window.restoreWindows): a Claude Code
 # tab left open there came back at every start and asked again whether to trust your home folder (Claude Code never
 # keeps that answer for home). Its settings.json is yours (copied in once, never updated), so one from before gets the
