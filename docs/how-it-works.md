@@ -28,7 +28,7 @@ Laptop settings and lighting are in a separate repo: **legion-control-linux**.
    Caelestia's overlay and sets its wallpaper and colours before Hyprland starts, so the shell comes up at once
    (`agros-welcome`, which waits for the shell and then for `caelestia-start` to let go of the overlay's lock, does
    both if that failed, and moves the shell onto the overlay). `agros-welcome` does the rest of
-   what's per user: LibreWolf's settings, the Spotify, Nuvio and ArtCraft Flatpaks with Spicetify, VSCodium's
+   what's per user: LibreWolf's settings, the Flatpaks (Nuvio and ArtCraft, the everyday apps'), VSCodium's
    extensions and Claude Code's plugins. One notification of its own says so as it goes: "Setting up your apps…" (low
    urgency) as it starts, replaced (`notify-send -r`, only while the same notification server is up: Caelestia numbers
    its notifications from 1 again when it restarts) by "AgrOS is ready", or by what didn't finish; nothing at a later
@@ -128,7 +128,7 @@ of yours for the mirror counts, not added again), and its removal takes them out
 | `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf) |
 | `agros-wine` | One Wine: CachyOS's (`wine-cachyos-opt`, in `/opt`) first on the PATH (`profile.d`, fish's `vendor_conf.d`, `environment.d`), standing in for Arch's `wine` that `winetricks` needs (provides it, no conflict: a machine that has Arch's keeps updating, with it unused; `agros-desktop` lists this before the gaming packages, so new installs never get Arch's, ~600 MB, nor its Mono and Gecko, ~430 MB). Wine fetches Mono or Gecko itself when a program needs them; a double-clicked `.exe` opens in Faugus Launcher (Proton) |
 
-The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, Spicetify, darkly, ...) are built into the same
+The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, darkly, ...) are built into the same
 repo. Quickshell is built first, on its own, with AgrOS's fix (`packages/agros-system/aur-patches/quickshell-git.patch`,
 added by `aur-agros-patch`, its pkgrel a `.<rel>` above the AUR's, raised when what it adds changes; stripped, as Arch's
 own packages are). Without it, a window that closed while Quickshell was asking Hyprland for the window list came back
@@ -196,7 +196,7 @@ With the Windows ones they replace in brackets:
 
 - CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
 - Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
-- Spotify (Flatpak, for your user) with Spicetify (Caelestia's theme in your colours, marketplace)
+- Spotify (a Flatpak, `flatpak-apps`, system-wide: one installed for you alone before is moved)
 - LibreWolf (a Flatpak, `flatpak-apps`: its profile carried over, the package install's claim on it dropped so the
   Flatpak takes it; AgrOS's overrides copied where it reads them at each login; `agros-welcome` sets up a new one's
   after the Flatpaks, started headless with `flatpak run --die-with-parent`); Nuvio and ArtCraft Launcher (Flatpaks
@@ -786,8 +786,6 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     changes. A stack it can't follow leaves the file as it was, said (never one that can't log in; on a first install,
     greetd's own, so the keyring isn't unlocked at login and apps ask for its password). sudo and the text consoles keep
     theirs
-- **`.config/spicetify/Themes/caelestia/user.css`**: Caelestia's Spotify theme (from its dots)
-  with thin scrollbars; its colours (`color.ini`) are written by Caelestia
 - **`.config/hypr/xdph.conf`**: screen sharing without asking each time
 
 ## Windows and keys
@@ -1280,8 +1278,7 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/bin/tray-keeper`**: a user service (`.config/systemd/user/tray-keeper.service`); when Caelestia restarts it
   brings back tray icons apps don't re-add (Proton VPN), and keeps Spotify hidden
 - **`.local/bin/spotify-tray`, `protonvpn-open`**: start Spotify / Proton VPN in the tray; opening them from the
-  launcher or dock shows them (the launcher entries in `.local/share/applications/` run these). `spotify-tray` also
-  re-applies Spicetify when a Spotify update undid it. It clicks Spotify's tray menu entries ("Show Spotify", "Minimize
+  launcher or dock shows them (the launcher entries in `.local/share/applications/` run these). `spotify-tray` clicks Spotify's tray menu entries ("Show Spotify", "Minimize
   to Tray") by their labels in any of Spotify's languages, read from Spotify's own translations (its `locales/*.mo`)
 - **`.local/bin/artcraft-silent`**: ArtCraft Launcher at login in its tray only (`user/apps.lua`, Settings > Startup,
   off by default): it shows its window when it restarts after updating itself, so for its first two minutes any

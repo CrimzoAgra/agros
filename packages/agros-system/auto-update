@@ -934,7 +934,7 @@ if ((apps)) && command -v fwupdmgr >/dev/null; then
     fi
 fi
 
-# flatpak apps: the system-wide ones, then each user's (Spotify: user-installed so spicetify can change it) and those
+# flatpak apps: the system-wide ones, then each user's (a standard account's own) and those
 # installed from a downloaded file (Nuvio, ArtCraft), as that user; then their AppImages, Proton builds
 # and developer tools (update-kinds, as Updates runs them)
 # (each given up on after half an hour: a stalled one held shutdown off for as long as it hung)

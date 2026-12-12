@@ -49,7 +49,6 @@ depends=(
     python-protobuf gamescope mangohud lib32-mangohud faugus-launcher spirv-tools
     wqy-zenhei xorg-fonts-misc          # games' fonts (CachyOS's gaming apps list them: Steam's CJK text, X's core fonts)
     # Apps (the Windows ones they replace)
-    spicetify-cli spicetify-marketplace-bin  # Spotify's theme (Spotify itself: a Flatpak, agros-welcome)
     vscodium                            # VS Code's open-source build
     etcher-bin                          # Rufus
     scrcpy android-tools android-udev   # Phone Link
@@ -63,7 +62,7 @@ depends=(
     # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's Calculator, Clocks,
     # Weather, Maps, Camera and Characters; Text Editor (Notepad), gThumb (Photos),
     # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), Logs, GOverlay, Equibop
-    # (Discord, themed with your colours), Proton VPN, LibreWolf (Firefox without telemetry); and
+    # (Discord, themed with your colours), Proton VPN, LibreWolf (Firefox without telemetry), Spotify; and
     # Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
     # the packages they replace carried over
 )

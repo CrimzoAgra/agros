@@ -38,6 +38,7 @@ apps=(
     "io.github.kolunmi.Bazaar|App Store"
     "org.equicord.equibop|Discord|$config/equibop|config/equibop"
     "com.protonvpn.www|Proton VPN|$config/Proton/VPN|config/Proton/VPN"
+    "com.spotify.Client|Spotify"
     "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the

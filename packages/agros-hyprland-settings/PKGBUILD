@@ -21,8 +21,8 @@ _dots=66125ba4c71072fe1a290f40c9656b7917b7a8c9
 source=("caelestia-dots::git+https://github.com/caelestia-dots/caelestia.git#commit=${_dots}")
 sha256sums=('SKIP')
 _root=$(realpath "${startdir}/../..")
-# Caelestia's components AgrOS takes (its installer's defaults, plus uwsm and the Spotify theme), as "source|dest"
-_components=(hypr fish foot fastfetch micro "thunar|Thunar" starship.toml uwsm spicetify)
+# Caelestia's components AgrOS takes (its installer's defaults, plus uwsm), as "source|dest"
+_components=(hypr fish foot fastfetch micro "thunar|Thunar" starship.toml uwsm)
 # Its shell started by caelestia-start: on AgrOS's changes to it from the first login (checked at every login, rebuilt
 # when out of date or missing), else it came up on Caelestia's own config (no dock, the bar laid out otherwise) and
 # jumped when agros-welcome rebuilt it and restarted it; and each start logged. Its night light (gammastep) not started:

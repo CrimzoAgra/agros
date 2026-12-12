@@ -1,6 +1,6 @@
 # Maintainer: Filipe Agra
-# AgrOS's first login: what's per user (Caelestia's overlay and wallpaper, LibreWolf's settings, the Spotify, Nuvio and
-# ArtCraft Flatpaks with Spicetify, VSCodium's extensions and Claude Code's plugins), then the offer to restore your
+# AgrOS's first login: what's per user (Caelestia's overlay and wallpaper, LibreWolf's settings, the Flatpaks,
+# VSCodium's extensions and Claude Code's plugins), then the offer to restore your
 # accounts from your pen drive and to install the hardware apps and VMware (agros-welcome --system)
 pkgname=agros-welcome
 pkgver=4

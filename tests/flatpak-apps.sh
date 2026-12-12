@@ -67,6 +67,7 @@ case "$2" in
 esac
 S
 printf '#!/bin/sh\nprintf "%%s|" "$@" >>%q; echo >>%q\n' "$t/notes" "$t/notes" >"$sb/notify-send"
+printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"  # (no LibreWolf open: not this machine's)
 chmod +x "$sb"/*
 echo org.gnome.Weather >"$t/installed-system"     # (one you have already)
 echo org.gnome.Calculator >"$t/installed-user"    # (one installed for you alone: moved system-wide)
@@ -143,7 +144,7 @@ printf '#!/bin/sh\n[ "$*" = "-u %s -x librewolf" ]\n' "$UID" >"$sb/pgrep"; chmod
 fa || true
 ! grep -q 'flathub io.gitlab.librewolf-community$' "$t/calls" && ! grep -qx io.gitlab.librewolf-community "$done_file" ||
     fail "LibreWolf's profile copied while it's open"
-rm "$sb/pgrep"
+printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_SYSTEM=1 fa || fail "a standard account's run failed"

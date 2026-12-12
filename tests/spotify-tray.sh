@@ -93,6 +93,6 @@ settled && grep -qx 'clicked 2' "$t/calls" || fail "English: 'Show Spotify' not 
 # No Show entry (another app's words, a language Spotify has no translation for here): nothing clicked, Spotify started
 menu '1 Sair do Spotify' '2 Exibir algo'
 run --show
-settled && ! grep -q '^clicked' "$t/calls" && grep -q '^flatpak run --user com.spotify.Client' "$t/calls" ||
+settled && ! grep -q '^clicked' "$t/calls" && grep -q '^flatpak run com.spotify.Client' "$t/calls" ||
     fail "an entry not Spotify's Show clicked, or Spotify not started: $(cat "$t/calls" 2>/dev/null)"
 ok_line spotify-tray

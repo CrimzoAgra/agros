@@ -12,7 +12,7 @@ double-click). To show one again, open it in
 |---|---|
 | **Web Browser** (LibreWolf): Firefox without the telemetry, with the Lagoon theme | Chrome, Edge |
 | **Equibop**, themed in your colours | Discord |
-| **Spotify**, themed in your colours | Spotify |
+| **Spotify** | Spotify |
 | **LibreOffice** | Microsoft Office |
 | **Text Editor** | Notepad |
 | **Photos** (gThumb): view your pictures; rotate, crop or resize one and save it | Photos |
@@ -66,7 +66,7 @@ These install when you choose **Hardware apps** after your first login, for what
   rest of the system. Your everyday apps are there too, as Flatpaks: LibreOffice, Obsidian, qBittorrent, Pinta,
   LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Characters, Text Editor,
   Photos, Task Manager, Sound Mixer, System Logs, Game Overlay, Discord (Equibop), Proton VPN, the web browser
-  (LibreWolf) and App Store itself. Remove one there and it stays removed. (The desktop and the apps AgrOS sets up for
+  (LibreWolf), Spotify and App Store itself. Remove one there and it stays removed. (The desktop and the apps AgrOS sets up for
   you, like Steam and Lutris, are part of the system and update with it.)
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.

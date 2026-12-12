@@ -9,7 +9,7 @@ set -euo pipefail
 g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "${@:2}"; }
 d=$t/src/caelestia-dots
 mkdir -p "$d/hypr/hyprland"
-for c in fish foot fastfetch micro thunar uwsm spicetify; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
+for c in fish foot fastfetch micro thunar uwsm; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
 echo 'x = 1' >"$d/starship.toml"
 printf '%s\n' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"
 git init -q "$d" && g "$d" add -A && g "$d" commit -qm one

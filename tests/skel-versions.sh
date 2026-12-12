@@ -14,7 +14,7 @@ sum() { sha256sum | cut -d' ' -f1; }
 # Caelestia's dots: execs.lua and Thunar's accels in two versions; its other components there
 d=$t/src/caelestia-dots
 mkdir -p "$d/hypr/hyprland" "$d/thunar"
-for c in fish foot fastfetch btop micro uwsm spicetify; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
+for c in fish foot fastfetch btop micro uwsm; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
 echo 'x = 1' >"$d/starship.toml"
 git init -q "$d"
 printf '%s\n' '-- 1' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"

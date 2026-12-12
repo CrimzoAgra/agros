@@ -16,7 +16,7 @@ cp -R "$here/.local/bin/." "$h/.local/bin/"
 printf '#!/bin/sh\nexit 1\n' >"$h/.local/bin/flatpak-bundle-update"; printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/lutris-library"
 printf '#!/bin/sh\nexit 0\n' >"$h/.local/bin/caelestia-overlay"; cp "$h/.local/bin/caelestia-overlay" "$h/.local/bin/caelestia-restart"
 printf '#!/bin/sh\n[ "$1" = --install-extension ] && exit 1\nexit 0\n' >"$sb/codium"  # (offline)
-printf '#!/bin/sh\nexit 1\n' >"$sb/librewolf"; printf '#!/bin/sh\nexit 1\n' >"$sb/spicetify"
+printf '#!/bin/sh\nexit 1\n' >"$sb/librewolf"
 # (the offer: its text noted, the notification server up)
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" >>"%s"\n' "$t/offer" >"$sb/notify-send"
 echo some.extension >"$h/.config/VSCodium/extensions.txt"

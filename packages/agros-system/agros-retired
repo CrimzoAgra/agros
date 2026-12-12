@@ -14,7 +14,7 @@ btop
 antimicrox
 baobab
 # (Flatpaks now, flatpak-apps: App Store the one place for your own apps; Fonts and Connections not, no need of them;
-# Equibop, Proton VPN and LibreWolf too)
+# Equibop, Proton VPN and LibreWolf too; Spotify system-wide, without Spicetify)
 libreoffice-fresh
 obsidian
 qbittorrent
@@ -39,3 +39,5 @@ bazaar
 equibop-bin
 proton-vpn-gtk-app
 librewolf
+spicetify-cli
+spicetify-marketplace-bin

@@ -409,22 +409,15 @@ vscodium_setup() {
     return 1
 }
 
-# Flatpaks: Spotify for you (so Spicetify can change it), then Spicetify; Nuvio and ArtCraft from their GitHub
-# releases' .flatpak files (flatpak-bundle-update keeps them updated: they have no Flatpak repo); the everyday apps
-# (flatpak-apps: LibreOffice, Obsidian, GNOME's small apps...)
+# Flatpaks: Nuvio and ArtCraft from their GitHub releases' .flatpak files, for you (flatpak-bundle-update keeps them
+# updated: they have no Flatpak repo; Flathub for you, for their runtimes); the everyday apps (flatpak-apps: Spotify,
+# LibreOffice, LibreWolf, GNOME's small apps...)
 flatpaks() {
     local ok=0
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || ok=1
-    flatpak install --user -y --noninteractive flathub com.spotify.Client || { echo "!! Spotify (Flatpak) failed"; ok=1; }
     "$helpers/flatpak-bundle-update" --install NuvioMedia/NuvioDesktop || ok=1
     "$helpers/flatpak-bundle-update" --install storytold/craft-launcher || ok=1
     "$helpers/flatpak-apps" || ok=1
-    if command -v spicetify >/dev/null; then
-        spicetify -q config >/dev/null 2>&1 || true
-        spicetify -q config spotify_path "$HOME/.local/share/flatpak/app/com.spotify.Client/current/active/files/extra/share/spotify" \
-            prefs_path "$HOME/.var/app/com.spotify.Client/config/spotify/prefs" \
-            current_theme caelestia color_scheme caelestia custom_apps marketplace || echo "!! Spicetify setup failed"
-    fi
     return $ok
 }
 

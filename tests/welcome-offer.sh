@@ -7,7 +7,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 ((EUID)) || fail "run as root: agros-welcome --system would run for real"
 h=$t/home sb=$t/bin; mkdir -p "$h/.local/bin" "$sb"
-for c in qs caelestia hyprctl gsettings systemctl pacman flatpak codium librewolf spicetify; do
+for c in qs caelestia hyprctl gsettings systemctl pacman flatpak codium librewolf; do
     printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml\nexit 0\n' >"$sb/$c"
 done
 cp -R "$here/.local/bin/." "$h/.local/bin/"
