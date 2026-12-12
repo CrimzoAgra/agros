@@ -110,7 +110,7 @@ equibop_theme() {
     mkdir -p "$config/equibop/themes" "${set%/*}" || return 1
     [[ -L $th ]] && { rm -f "$th" || return 1; }
     if [[ -n $(ls -A "$th" 2>/dev/null) ]]; then
-        cp -rn "$th"/. "$config/equibop/themes/" && rm -rf "$th" || return 1
+        cp -Rn "$th"/. "$config/equibop/themes/" && rm -rf "$th" || return 1
     fi
     mkdir -p "$th" || return 1
     # (an empty one started as {}: json-edit leaves an empty file alone)

@@ -69,7 +69,7 @@ vmware_part() {
     pacman -S --needed --noconfirm $(kernel_headers) >/dev/null
     # (no terminal: paru's own sudo given the run's password, askpass's)
     local ask=()
-    [[ -n ${SUDO_ASKPASS:-} ]] && ask=(--preserve-env=SUDO_ASKPASS,AGROS_ASKPASS_FILE)
+    [[ -n ${SUDO_ASKPASS:-} ]] && ask=("--preserve-env=SUDO_ASKPASS,AGROS_ASKPASS_FILE")
     if sudo -u "$user" "${ask[@]}" paru -S --needed --noconfirm --skipreview ${SUDO_ASKPASS:+--sudoflags -A} vmware-keymaps vmware-workstation; then
         modprobe -a vmw_vmci vmmon 2>/dev/null || echo "!! VMware's kernel modules didn't load: restart before using it"
         systemctl enable --now vmware-networks.path vmware-usbarbitrator.path || echo "!! VMware's services couldn't be turned on"
