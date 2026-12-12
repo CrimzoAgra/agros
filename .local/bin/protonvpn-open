@@ -2,7 +2,8 @@
 # Open Proton VPN, its Flatpak (its launcher entry, ~/.local/share/applications/com.protonvpn.www.desktop, runs this). It starts
 # minimised to the tray, and launching it again doesn't bring the window back, so if it's already running, press "Show"
 # in its tray menu instead.
-item=$(busctl --user list --no-legend 2>/dev/null | awk '/^org\.kde\.StatusNotifierItem-proton\.vpn\.app\.gtk-/ {print $1; exit}')
+# (its tray icon's bus name: the Flatpak's, com.protonvpn.www.StatusNotifierItem-<n>)
+item=$(busctl --user list --no-legend 2>/dev/null | awk '/^com\.protonvpn\.www\.StatusNotifierItem-/ {print $1; exit}')
 if [[ -n $item ]]; then
     # Find the "Show" entry in the tray menu and click it
     id=$(busctl --user call "$item" /MenuBar com.canonical.dbusmenu GetLayout iias 0 -- -1 0 2>/dev/null |
