@@ -128,7 +128,7 @@ of yours for the mirror counts, not added again), and its removal takes them out
 | `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf) |
 | `agros-wine` | One Wine: CachyOS's (`wine-cachyos-opt`, in `/opt`) first on the PATH (`profile.d`, fish's `vendor_conf.d`, `environment.d`), standing in for Arch's `wine` that `winetricks` needs (provides it, no conflict: a machine that has Arch's keeps updating, with it unused; `agros-desktop` lists this before the gaming packages, so new installs never get Arch's, ~600 MB, nor its Mono and Gecko, ~430 MB). Wine fetches Mono or Gecko itself when a program needs them; a double-clicked `.exe` opens in Faugus Launcher (Proton) |
 
-The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, equibop, Spicetify, darkly, ...) are built into the same
+The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, Spicetify, darkly, ...) are built into the same
 repo. Quickshell is built first, on its own, with AgrOS's fix (`packages/agros-system/aur-patches/quickshell-git.patch`,
 added by `aur-agros-patch`, its pkgrel a `.<rel>` above the AUR's, raised when what it adds changes; stripped, as Arch's
 own packages are). Without it, a window that closed while Quickshell was asking Hyprland for the window list came back
@@ -195,7 +195,7 @@ variable, `AGROS_PUBLISHED`, points the build at another published repo to compa
 With the Windows ones they replace in brackets:
 
 - CachyOS gaming packages: Proton, Wine, Steam, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
-- Equibop (Discord, themed with your colours)
+- Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
 - Spotify (Flatpak, for your user) with Spicetify (Caelestia's theme in your colours, marketplace)
 - LibreWolf; Nuvio and ArtCraft Launcher (Flatpaks from their GitHub releases)
 - Bazaar (Microsoft Store): Flathub's apps to browse and install, Flatpaks only (the system's packages stay with pacman
@@ -1016,7 +1016,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   `app-names.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks)
 - **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place
   for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Steam, Lutris, Faugus,
-  Discord, LibreWolf, VSCodium, Proton VPN, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
+  LibreWolf, VSCodium, Proton VPN, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
   installs them itself: it lists one installed for a single user but shows no version for it nor updates it; without a
   password for an administrator (Flatpak's polkit rule: `wheel`, the user's session at the machine, a login service's
   too), else for that user (a standard account). Each installed once (listed in `~/.local/state/agros/flatpak-apps`): one
@@ -1024,7 +1024,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   user alone is moved system-wide (its data in `~/.var/app` is the user's either way). Right after each install, before
   it can be opened, the package's settings are carried over, never over any it has: folders to its Flatpak's
   (`~/.var/app/<id>/config|data/...`: LibreOffice's profile, Obsidian's vault list, qBittorrent's settings and torrents,
-  Pinta's, LocalSend's, Proton Pass's, GOverlay's), and dconf's (`dconf dump`) into its own settings file
+  Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's with its login), and dconf's (`dconf dump`) into its own settings file
   (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
   GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
   --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);
@@ -1146,7 +1146,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   `agros-welcome`'s offer, which is sent again once Caelestia is back)
 - **`.local/bin/json-edit`**: a JSON settings file changed by a jq filter, under its lock, replaced whole, tried again
   while Caelestia is rewriting it (Caelestia's `shell.json`: the weather place from the place picker and
-  `agros-personal`, the Super menu and dock pins from `caelestia-pin`; Equibop's theme from `agros-welcome`). An
+  `agros-personal`, the Super menu and dock pins from `caelestia-pin`; Equibop's theme from `flatpak-apps`). An
   empty file (Caelestia mid-rewrite) is left alone, not started again; a link stays a link (its target replaced), and
   the file keeps its mode. `json-edit --lock <file> <command>`: a command
   under the same lock (`caelestia-pin`'s dock order: its check, the change and its note as one)
@@ -1283,7 +1283,8 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/bin/artcraft-silent`**: ArtCraft Launcher at login in its tray only (`user/apps.lua`, Settings > Startup,
   off by default): it shows its window when it restarts after updating itself, so for its first two minutes any
   ArtCraft window that opens is closed, to its tray
-- **`.local/share/applications/equibop.desktop`**: Equibop shown as Discord (name, description, icon)
+- **`.local/share/applications/org.equicord.equibop.desktop`**: Equibop's Flatpak shown as Discord (name, description,
+  icon); `agros-links` takes the old one for its package (`equibop.desktop`) away
 - **`.local/share/applications/phone-link.desktop`**: scrcpy shown as Phone Link, no terminal, with
   `--turn-screen-off --disable-screensaver --stay-awake --video-bit-rate=20M`; scrcpy's own two entries hidden
 - AgrOS's own actions (the system check, saving and restoring accounts, the hardware apps, the manual) are Settings'

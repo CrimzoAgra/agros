@@ -3,7 +3,7 @@
   "librewolf",
   "vscodium",
   "com.spotify.Client",
-  "equibop",
+  "org.equicord.equibop",
   "com.nuvio.media.desktop",
   "net.lutris.Lutris"
 ]

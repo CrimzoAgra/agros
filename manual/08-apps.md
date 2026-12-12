@@ -65,8 +65,8 @@ These install when you choose **Hardware apps** after your first login, for what
 - **App Store** (Bazaar, in the app menu). Search, click **Install**; apps from it update themselves with the
   rest of the system. Your everyday apps are there too, as Flatpaks: LibreOffice, Obsidian, qBittorrent, Pinta,
   LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Characters, Text Editor,
-  Photos, Task Manager, Sound Mixer, System Logs, Game Overlay and App Store itself. Remove one there and it stays
-  removed. (The desktop and the apps AgrOS sets up for you, like Steam, Lutris, Discord and the web
+  Photos, Task Manager, Sound Mixer, System Logs, Game Overlay, Discord (Equibop) and App Store itself. Remove one there and it stays
+  removed. (The desktop and the apps AgrOS sets up for you, like Steam, Lutris and the web
   browser, are part of the system and update with it.)
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.

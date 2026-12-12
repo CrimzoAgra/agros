@@ -27,7 +27,7 @@ firefox_profile() { "$helpers/firefox-bookmarks-export" --profile 2>/dev/null ||
 PERSONAL_FILE=dotfiles-personal.tar.gpg
 # What's in it, from your home: Discord (Equibop), Spotify and Nuvio (flatpaks), Proton VPN, and the login keyring
 # (where Equibop keeps the key to its login and Proton VPN its account: it opens with the password you log in with)
-PERSONAL_PATHS=(.config/equibop .var/app/com.spotify.Client/config/spotify .var/app/com.nuvio.media.desktop/config/nuvio
+PERSONAL_PATHS=(.var/app/org.equicord.equibop/config/equibop .var/app/com.spotify.Client/config/spotify .var/app/com.nuvio.media.desktop/config/nuvio
     .config/Proton/VPN .local/share/keyrings
     # Steam: its login (accounts, the saved sign-in, the one to sign in as) and settings (Proton per game, libraries)
     .steam/registry.vdf .local/share/Steam/local.vdf .local/share/Steam/config/loginusers.vdf
@@ -61,10 +61,13 @@ PERSONAL_CLAUDE_SKIP=(cache shell-snapshots session-env sessions ide)
 # one again gives a signed-out one), put back as installed. Their Wine itself is downloaded by Lutris
 PERSONAL_LAUNCHERS=(epic-games-store ea-app ubisoft-connect battlenet gog-galaxy rockstar-games-launcher)
 
+# An app's folder a save made before it became a Flatpak has, and the Flatpak's, where it's brought back to
+PERSONAL_MOVED=(".config/equibop=.var/app/org.equicord.equibop/config/equibop")
+
 # Without the drive: these opened one after the other for you to sign in
 PERSONAL_APPS=(
     "LibreWolf: your Firefox account (Sync brings back bookmarks, passwords, history, extensions)|librewolf about:preferences#sync"
-    "Discord (Equibop)|equibop"
+    "Discord (Equibop)|flatpak run org.equicord.equibop"
     "Spotify|flatpak run com.spotify.Client"
     "Nuvio|flatpak run com.nuvio.media.desktop"
     "Proton VPN|protonvpn-app"
@@ -305,12 +308,16 @@ personal_restore() {
     # LibreWolf's files into its profile here; none yet (LibreWolf never started): left out, said below
     if [[ -n $prof ]]; then to=(--transform "s,^librewolf/,${prof#"$HOME"/}/,")
     else to=(--exclude='librewolf'); fi
+    local m
+    # (the folder itself too: tar names one without its slash)
+    for m in "${PERSONAL_MOVED[@]}"; do to+=(--transform "s,^${m%%=*}\\(/\\|\$\\),${m#*=}\\1,"); done
     # what it replaces, backed up first
     backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)-personal"
     while IFS= read -r name; do
         [[ $name == */ || $name == weather-location || $name == lutris-launchers.json ]] && continue
         [[ $name == librewolf/* && -z $prof ]] && continue
         dest=${name/#librewolf\//${prof#"$HOME"/}/}
+        for m in "${PERSONAL_MOVED[@]}"; do [[ $dest == "${m%%=*}"/* ]] && dest=${m#*=}${dest#"${m%%=*}"}; done
         # a database's journal left beside it (LibreWolf's new profile) gets replayed over the one brought back,
         # wrecking it (LibreWolf then sets it aside as .corrupt: no bookmarks): moved to the backup
         if [[ -f $HOME/$dest-wal || -f $HOME/$dest-shm ]]; then

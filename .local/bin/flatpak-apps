@@ -36,6 +36,7 @@ apps=(
     "org.gnome.Logs|System Logs"
     "io.github.benjamimgois.goverlay|Game Overlay|$config/goverlay|config/goverlay"
     "io.github.kolunmi.Bazaar|App Store"
+    "org.equicord.equibop|Discord|$config/equibop|config/equibop"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
 # dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it
@@ -45,6 +46,7 @@ declare -A renamed=(
     [org.localsend.localsend_app]="localsend=org.localsend.localsend_app"
     [me.proton.Pass]="proton-pass=me.proton.Pass"
     [org.gnome.gThumb]="org.gnome.gthumb=org.gnome.gThumb"
+    [org.equicord.equibop]="equibop=org.equicord.equibop"
 )
 edit=$(dirname "$(readlink -f "$0")")/json-edit
 rename_ids() {
@@ -84,6 +86,26 @@ dconf_to() {
     sed -E "s|^\[/\]$|[$base]|; s|^\[(.*)/\]$|[$base/\1]|" <<<"$dump" >>"$file"
 }
 
+# Equibop (Discord): Caelestia's theme for it (written to ~/.config/equibop/themes, as for the package) read where the
+# Flatpak looks (xdg-config/equibop/themes: Flatpak mounts that folder over the one in the app's own config, so themes
+# of yours there are moved into it first, and it's a folder: a link there stopped the app from starting), and the
+# theme turned on; the keyring, where its login's key is, as the package had it. Each run, while it's installed
+equibop_theme() {
+    local id=org.equicord.equibop
+    installed "$id" || return 0
+    local th=$HOME/.var/app/$id/config/equibop/themes set=$HOME/.var/app/$id/config/equibop/settings/settings.json
+    flatpak override --user --filesystem=xdg-config/equibop/themes:ro --talk-name=org.freedesktop.secrets "$id" || return 1
+    mkdir -p "$config/equibop/themes" "${set%/*}" || return 1
+    [[ -L $th ]] && { rm -f "$th" || return 1; }
+    if [[ -n $(ls -A "$th" 2>/dev/null) ]]; then
+        cp -rn "$th"/. "$config/equibop/themes/" && rm -rf "$th" || return 1
+    fi
+    mkdir -p "$th" || return 1
+    # (an empty one started as {}: json-edit leaves an empty file alone)
+    [[ -s $set ]] || echo '{}' >"$set"
+    "$edit" "$set" '.enabledThemes = ((.enabledThemes // []) + ["caelestia.theme.css"] | unique)'
+}
+
 todo=() names=() moving=()
 for a in "${apps[@]}"; do
     IFS='|' read -r id name _ <<<"$a"
@@ -99,7 +121,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || exit $ok
+((${#todo[@]})) || { equibop_theme || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -127,6 +149,7 @@ for a in "${todo[@]}"; do
     rename_ids "${renamed[$id]:-}"
     echo "$id" >>"$done_file"
 done
+equibop_theme || { failed+=("Discord's theme"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")
     notify-send -a AgrOS -i dialog-warning "Some apps didn't move to Flatpaks" "${list%, }: tried again at the next login" 2>/dev/null || true

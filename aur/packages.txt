@@ -18,7 +18,6 @@ darkly-bin
 papirus-folders
 bibata-cursor-theme-bin
 fetch-git
-equibop-bin
 spicetify-cli
 spicetify-marketplace-bin
 # (boxflat-git needs python-trayer, which only python-trayer-git provides: no AUR package has that name to find)

@@ -23,10 +23,11 @@ profile() {  # <home> <folder name>
 }
 
 old=$t/old; profile "$old" abc.default-release
+E=.var/app/org.equicord.equibop/config/equibop  # (Equibop's: its Flatpak's)
 lw=$old/.config/librewolf/librewolf/abc.default-release
 echo SECRET-LOGIN >"$lw/logins.json"; mkdir -p "$lw/storage/default/moz-extension+++x"; echo ext >"$lw/storage/default/moz-extension+++x/d"
-mkdir -p "$old/.config/equibop/sessionData/Cache" "$old/.local/share/keyrings" "$old/.cache/lutris" "$old/.config/caelestia"
-echo SECRET-TOKEN >"$old/.config/equibop/sessionData/token"; echo cache >"$old/.config/equibop/sessionData/Cache/c"
+mkdir -p "$old/$E/sessionData/Cache" "$old/.local/share/keyrings" "$old/.cache/lutris" "$old/.config/caelestia"
+echo SECRET-TOKEN >"$old/$E/sessionData/token"; echo cache >"$old/$E/sessionData/Cache/c"
 echo SECRET-KEYRING >"$old/.local/share/keyrings/login.keyring"; echo SECRET-BNET >"$old/.cache/lutris/.bnet.auth"
 echo '{"services": {"weatherLocation": "Porto"}}' >"$old/.config/caelestia/shell.json"
 mkdir -p "$old/.claude/projects/-home-me/memory" "$old/.claude/skills/s"
@@ -67,12 +68,12 @@ grep -aq SECRET "$file" && fail "the drive's file can be read without the passph
 ls "$t"/personal.* >/dev/null 2>&1 && fail "staged files left in the runtime folder"
 
 new=$t/new; profile "$new" xyz.default-release
-mkdir -p "$new/.config/equibop/sessionData" "$new/.config/caelestia"
-echo mine >"$new/.config/equibop/sessionData/token"
+mkdir -p "$new/$E/sessionData" "$new/.config/caelestia"
+echo mine >"$new/$E/sessionData/token"
 echo '{"services": {"weatherLocation": ""}}' >"$new/.config/caelestia/shell.json"
 echo "wrong" >"$t/pass"
 run "$new" personal_main >/dev/null 2>&1 && fail "a wrong passphrase was taken"
-[[ $(cat "$new/.config/equibop/sessionData/token") == mine ]] || fail "a wrong passphrase still changed files"
+[[ $(cat "$new/$E/sessionData/token") == mine ]] || fail "a wrong passphrase still changed files"
 # ...nor a file on the drive that isn't encrypted at all (gpg passes it straight through, no passphrase asked): one
 # left there by anyone would unpack anything into your home
 mkdir -p "$t/plain/.config/autostart" "$t/plaindrive"; echo evil >"$t/plain/.config/autostart/evil.desktop"
@@ -92,7 +93,7 @@ HOME=$new XDG_RUNTIME_DIR=$t bash -c '
         if [[ -e $wrong.asked ]]; then right_personal_gpg "$@"; else : >"$wrong.asked"; PERSONAL_PASSFILE=$wrong right_personal_gpg "$@"; fi
     }
     personal_main' "$repo" "$drive" "$t/wrong" >/dev/null 2>&1 && fail "a wrong passphrase at the first ask was taken"
-[[ $(cat "$new/.config/equibop/sessionData/token") == mine ]] || fail "a wrong passphrase at the first ask, right at the next: files brought back over yours"
+[[ $(cat "$new/$E/sessionData/token") == mine ]] || fail "a wrong passphrase at the first ask, right at the next: files brought back over yours"
 [[ -e $new/.dotfiles-backup ]] && fail "a wrong passphrase at the first ask still started a backup"
 lutris_db "$new" ea-app 0 "" ""  # (lutris-library's entry for it, not installed)
 nl=$new/.config/librewolf/librewolf/xyz.default-release
@@ -113,8 +114,8 @@ out=$(run "$new" personal_main) || fail "--personal failed"
 [[ $(cat "$nl/logins.json") == SECRET-LOGIN ]] || fail "LibreWolf's logins not in the new profile"
 [[ -f $nl/storage/default/moz-extension+++x/d ]] || fail "extension data missing"
 [[ -e $new/.config/librewolf/librewolf/librewolf ]] && fail "LibreWolf's files left under librewolf/"
-[[ $(cat "$new/.config/equibop/sessionData/token") == SECRET-TOKEN ]] || fail "Discord's login not back"
-[[ -e $new/.config/equibop/sessionData/Cache ]] && fail "a cache came along"
+[[ $(cat "$new/$E/sessionData/token") == SECRET-TOKEN ]] || fail "Discord's login not back"
+[[ -e $new/$E/sessionData/Cache ]] && fail "a cache came along"
 [[ $(cat "$new/.local/share/keyrings/login.keyring") == SECRET-KEYRING ]] || fail "keyring not back"
 [[ $(cat "$new/.cache/lutris/.bnet.auth") == SECRET-BNET ]] || fail "Lutris login not back"
 [[ $(jq -r .services.weatherLocation "$new/.config/caelestia/shell.json") == Porto ]] || fail "weather place not back"
@@ -134,7 +135,15 @@ row=$(python3 -I -c 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).ex
 [[ $row == "1|wine|$new/Games/ea-app|ea-app-1" ]] || fail "the EA App not installed again in Lutris: $row"
 grep -q "prefix: $new/Games/ea-app" "$new/.local/share/lutris/games/ea-app-1.yml" || fail "the EA App's config still points at the old home"
 [[ -e $new/lutris-launchers.json ]] && fail "lutris-launchers.json left in the home"
-grep -rqx mine "$new"/.dotfiles-backup/*-personal/.config/equibop/sessionData/token 2>/dev/null || fail "replaced file not backed up"
+grep -rqx mine "$new"/.dotfiles-backup/*-personal/$E/sessionData/token 2>/dev/null || fail "replaced file not backed up"
+
+# A save made before Equibop became a Flatpak (its folder in ~/.config): brought back into its Flatpak's
+mkdir -p "$t/oldsave/.config/equibop/sessionData" "$t/olddrive" "$t/older"; echo OLD-TOKEN >"$t/oldsave/.config/equibop/sessionData/token"
+tar -C "$t/oldsave" -cf - .config | gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$t/pass" --symmetric \
+    -o "$t/olddrive/dotfiles-personal.tar.gpg"
+run "$t/older" personal_main x "$t/olddrive" >/dev/null 2>&1 || fail "an older save not brought back"
+[[ $(cat "$t/older/$E/sessionData/token" 2>/dev/null) == OLD-TOKEN && ! -e $t/older/.config/equibop ]] ||
+    fail "an older save's Discord not brought into its Flatpak's folder: $(find "$t/older" -name token)"
 
 # without the drive's file
 bare=$t/bare; mkdir -p "$bare/.config/caelestia" "$t/empty"

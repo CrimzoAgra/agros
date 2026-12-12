@@ -417,18 +417,11 @@ flatpaks() {
     return $ok
 }
 
-# The rest that's per user: GTK apps' own window buttons off (the floating windows' title bars have them), Equibop's
-# theme in your colours, Lutris's store launchers, the tablet and Razer services
+# The rest that's per user: GTK apps' own window buttons off (the floating windows' title bars have them), Lutris's
+# store launchers, the tablet and Razer services. (Equibop's theme in your colours: flatpak-apps, with its Flatpak)
 others() {
     window_buttons
-    local eq="$HOME/.config/equibop/settings/settings.json" rc=0
-    if command -v equibop >/dev/null; then
-        # (an empty one started as {}: json-edit leaves an empty file alone, and the theme was never added. Failed: the
-        # step tried again at the next login, not marked done)
-        { [[ -s $eq ]] || { mkdir -p "${eq%/*}" && echo '{}' >"$eq"; }; } &&
-            "$helpers/json-edit" "$eq" '.enabledThemes = ((.enabledThemes // []) + ["caelestia.theme.css"] | unique)' ||
-            { echo "!! Equibop's theme couldn't be turned on ($eq)"; rc=1; }
-    fi
+    local rc=0
     [[ -x /usr/bin/lutris ]] && { "$helpers/lutris-library" >/dev/null 2>&1 || echo "!! lutris-library failed"; }
     installed opentabletdriver && systemctl --user enable --now opentabletdriver.service 2>/dev/null
     installed openrazer-daemon && systemctl --user enable --now openrazer-daemon.service 2>/dev/null

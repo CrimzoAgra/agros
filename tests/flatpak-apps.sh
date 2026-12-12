@@ -23,6 +23,10 @@ mkdir -p "$sb" "$h/.config/libreoffice/4/user" "$h/.config/qBittorrent" "$h/.loc
 echo profile >"$h/.config/libreoffice/4/user/registrymodifications.xcu"
 echo torrents >"$h/.local/share/qBittorrent/BT_backup/a.torrent"; echo conf >"$h/.config/qBittorrent/qBittorrent.conf"
 echo mine >"$h/.config/obsidian/obsidian.json"
+# (Equibop's: its login, Caelestia's theme for it and one of your own beside it)
+mkdir -p "$h/.config/equibop/sessionData" "$h/.config/equibop/themes" "$h/.config/equibop/settings"
+echo token >"$h/.config/equibop/sessionData/login"; echo caelestia >"$h/.config/equibop/themes/caelestia.theme.css"
+echo mine >"$h/.config/equibop/themes/mine.css"; echo '{"x": 1}' >"$h/.config/equibop/settings/settings.json"
 # (your defaults, the dock's pins and the menu's favourites naming the packages' entries)
 mkdir -p "$h/.config/quickshell/sidedock" "$h/.config/caelestia"
 printf '[Default Applications]\nimage/png=org.gnome.gthumb.desktop;swappy.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
@@ -77,6 +81,16 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 [[ $(jq -c . "$h/.config/quickshell/sidedock/pins.json") == '["thunar","md.obsidian.Obsidian","org.localsend.localsend_app"]' &&
     $(jq -c . "$h/.config/caelestia/shell.json") == '{"launcher":{"favouriteApps":["org.libreoffice.LibreOffice.writer","^foot$"]},"z":1}' ]] ||
     fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
+# Equibop: its login carried over; its themes folder an empty one, where Flatpak mounts the one Caelestia writes (yours,
+# copied over with the rest, moved into that one), readable in its sandbox, with the keyring; Caelestia's theme turned
+# on in its settings
+e=$v/org.equicord.equibop/config/equibop
+[[ $(cat "$e/sessionData/login") == token && -d $e/themes && ! -L $e/themes && -z $(ls -A "$e/themes") &&
+    -f $h/.config/equibop/themes/mine.css ]] || fail "Equibop's login or themes not carried over: $(ls -la "$e" "$e/themes" 2>&1)"
+[[ $(jq -c . "$e/settings/settings.json") == '{"x":1,"enabledThemes":["caelestia.theme.css"]}' ]] ||
+    fail "Caelestia's theme not turned on in Equibop: $(cat "$e/settings/settings.json")"
+grep -q -- 'override --user --filesystem=xdg-config/equibop/themes:ro --talk-name=org.freedesktop.secrets org.equicord.equibop' "$t/calls" ||
+    fail "Equibop's Flatpak can't read its theme or the keyring"
 done_file=$h/.local/state/agros/flatpak-apps
 grep -qx org.libreoffice.LibreOffice "$done_file" && grep -qx org.gnome.Weather "$done_file" && ! grep -qx org.gnome.Maps "$done_file" ||
     fail "the apps done not noted, or a failed one noted: $(cat "$done_file")"

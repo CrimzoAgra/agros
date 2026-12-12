@@ -1,0 +1,13 @@
+# Equibop (its Flatpak) shown as Discord: its name, description and icon (a copy of its Flatpak's entry; this one wins)
+[Desktop Entry]
+Name=Discord
+GenericName=Internet Messenger
+Comment=Equibop · voice and text chat
+Type=Application
+Categories=Network;InstantMessaging;Chat;
+Keywords=discord;vencord;electron;chat;equibop
+MimeType=x-scheme-handler/discord;
+Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=startequibop --file-forwarding org.equicord.equibop @@u %U @@
+Icon=discord
+StartupWMClass=equibop
+X-Flatpak=org.equicord.equibop

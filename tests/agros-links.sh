@@ -46,9 +46,10 @@ a=$t/home/.local/share/applications
 printf '[Desktop Entry]\nExec=foot -T "AgrOS: your accounts" bash -c "agros-personal; echo"\n' >"$a/agros-restore-accounts.desktop"
 printf '[Desktop Entry]\nExec=gio open https://github.com/CrimzoAgra/agros/blob/main/manual/01-welcome.md\n' >"$a/agros-manual.desktop"
 printf '[Desktop Entry]\nExec=my-own-thing\n' >"$a/agros-hardware-apps.desktop"
+printf '[Desktop Entry]\nName=Discord\nExec=equibop %%U\n' >"$a/equibop.desktop"
 printf '[Desktop Entry]\nExec=foot -T "AgrOS: check my system" bash -c "agros-check && echo ok"\n' >"$a/agros-check.desktop"
 run
-[[ ! -e $a/agros-restore-accounts.desktop && ! -e $a/agros-manual.desktop && ! -e $a/agros-check.desktop ]] || fail "the old entries of the actions in Settings kept"
+[[ ! -e $a/agros-restore-accounts.desktop && ! -e $a/agros-manual.desktop && ! -e $a/agros-check.desktop && ! -e $a/equibop.desktop ]] || fail "the old entries of the actions in Settings kept"
 grep -q my-own-thing "$a/agros-hardware-apps.desktop" || fail "an entry whose command you changed taken away"
 rm "$a/agros-hardware-apps.desktop"
 
