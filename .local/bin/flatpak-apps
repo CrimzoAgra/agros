@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# flatpak-apps: AgrOS's everyday apps as Flatpaks (for you, from Flathub), so App Store (Bazaar) is the one place for
-# your own apps; the system's packages are the desktop and the apps AgrOS hooks into. Each installed once: one you
-# remove later stays removed (~/.local/state/agros/flatpak-apps lists the ones done). Right after installing one, before
-# it can be opened, its settings from the package it replaces are copied to its own folder (~/.var/app/<id>), never
-# over any it has; GNOME's apps bring theirs by themselves (their dconf migration). And Flatpaks given Caelestia's GTK
-# colours (its gtk.css, read only) and the GTK theme it sets, as Flatpaks of their own. Said in a notification when it
-# installs something. Run by agros-welcome (a new home) and flatpak-apps.service at each login (a home from before,
-# where the update took the packages away); one that fails is tried again at the next. Exit 1: something failed
+# flatpak-apps: AgrOS's everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place for your own
+# apps; the system's packages are the desktop and the apps AgrOS hooks into. System-wide, as App Store installs them
+# itself (it shows and updates those fully; one for a single user it only lists, with no version), without a password
+# for an administrator (Flatpak's polkit rule: wheel, at the machine); for a standard account, for that user. Each
+# installed once: one you remove later stays removed (~/.local/state/agros/flatpak-apps lists the ones done). Right after
+# installing one, before it can be opened, its settings from the package it replaces are copied to its own folder
+# (~/.var/app/<id>), never over any it has: folders, and dconf's (into its own settings file) for the GNOME apps that
+# don't bring theirs by themselves. One of these installed for you alone (an earlier run, the first moved ones) is
+# moved system-wide, for an administrator (its settings in ~/.var/app stay). Flatpaks given Caelestia's GTK colours (its
+# gtk.css, read only) and the GTK theme it sets, as Flatpaks of their own. Said in a notification when it installs
+# something. Run by agros-welcome (a new home) and flatpak-apps.service at each login (a home from before, where the
+# update took the packages away); one that fails is tried again at the next. Exit 1: something failed
 set -uo pipefail
 state=${XDG_STATE_HOME:-$HOME/.local/state}/agros done_file=$state/flatpak-apps
 config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
-# <Flatpak id> <name> [<the package's folder> <the Flatpak's folder (config/... or data/..., in ~/.var/app/<id>)>]...
+# <Flatpak id>|<name>[|<the package's folder>|<the Flatpak's (config/... or data/..., in ~/.var/app/<id>)>]...; a
+# "dconf:<path>" as the package's: its dconf settings under that path, into the Flatpak's settings file
 apps=(
     "org.libreoffice.LibreOffice|LibreOffice|$config/libreoffice|config/libreoffice"
     "md.obsidian.Obsidian|Obsidian|$config/obsidian|config/obsidian"
@@ -26,41 +31,77 @@ apps=(
     "org.gnome.Characters|Characters"
     "org.gnome.font-viewer|Fonts"
     "org.gnome.Connections|Connections"
+    "org.gnome.TextEditor|Text Editor|dconf:/org/gnome/TextEditor/|"
+    "org.gnome.gThumb|Photos|dconf:/org/gnome/gthumb/|"
+    "io.missioncenter.MissionCenter|Task Manager|dconf:/io/missioncenter/MissionCenter/|"
+    "com.saivert.pwvucontrol|Sound Mixer"
+    "org.gnome.Logs|System Logs"
+    "io.github.benjamimgois.goverlay|Game Overlay|$config/goverlay|config/goverlay"
+    "io.github.kolunmi.Bazaar|App Store"
 )
 mkdir -p "$state" && touch "$done_file"
-installed() { flatpak info "$1" >/dev/null 2>&1; }
+installed() { flatpak info "$@" >/dev/null 2>&1; }
+# (system-wide where Flatpak lets this user, else for this user: the same answer for every app)
+where=--system
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || where=--user
+[[ $where == --user ]] && { flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1; }
+get() { flatpak install "$where" -y --noninteractive flathub "$1" </dev/null >/dev/null; }
 
 # Caelestia's colours in Flatpaks' GTK: its gtk.css (GTK 3 and 4) readable in each, and its GTK theme (adw-gtk3, dark
 # and light) as the Flatpaks it needs to be there
 flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro || exit 1
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
 ok=0
 for th in org.gtk.Gtk3theme.adw-gtk3-dark org.gtk.Gtk3theme.adw-gtk3; do
-    installed "$th" || flatpak install --user -y --noninteractive flathub "$th" </dev/null >/dev/null || ok=1
+    installed "$where" "$th" || get "$th" || ok=1
 done
 
-todo=() names=()
+# A dconf path's settings into a Flatpak's own settings file (GLib's keyfile backend: its groups the paths, no slashes
+# at the ends), beside any it has
+dconf_to() {
+    local path=$1 file=$2 dump
+    dump=$(dconf dump "$path" 2>/dev/null) && [[ -n $dump ]] || return 0
+    mkdir -p "$(dirname "$file")" || return 1
+    local base=${path#/} && base=${base%/}
+    sed -E "s|^\[/\]$|[$base]|; s|^\[(.*)/\]$|[$base/\1]|" <<<"$dump" >>"$file"
+}
+
+todo=() names=() moving=()
 for a in "${apps[@]}"; do
     IFS='|' read -r id name _ <<<"$a"
+    # (one of these for you alone, where it can be system-wide: moved, as App Store manages those)
+    if [[ $where == --system ]] && installed --user "$id" && ! installed --system "$id"; then moving+=("$id"); fi
     grep -qxF "$id" "$done_file" && continue
     # (one you have already, from anywhere: done, its settings its own)
     if installed "$id"; then echo "$id" >>"$done_file"; continue; fi
     todo+=("$a") names+=("$name")
 done
+for id in "${moving[@]}"; do
+    get "$id" && flatpak uninstall --user -y --noninteractive "$id" </dev/null >/dev/null || ok=1
+done
+# (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
+((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
 ((${#todo[@]})) || exit $ok
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
 for a in "${todo[@]}"; do
     IFS='|' read -r id name rest <<<"$a"
-    if ! flatpak install --user -y --noninteractive flathub "$id" </dev/null >/dev/null; then
+    if ! get "$id"; then
         failed+=("$name") ok=1
         continue
     fi
-    # (its settings: each folder the package had, copied where the Flatpak keeps it, only where it has none yet)
+    # (its settings: each folder the package had, copied where the Flatpak keeps it, only where it has none yet;
+    # dconf's into its settings file, only where it has none yet)
     IFS='|' read -r -a pairs <<<"$rest"
-    for ((i = 0; i + 1 < ${#pairs[@]}; i += 2)); do
-        from=${pairs[i]} to=$HOME/.var/app/$id/${pairs[i + 1]}
+    # (a dconf one alone: read drops its empty partner)
+    for ((i = 0; i < ${#pairs[@]}; i += 2)); do
+        from=${pairs[i]}
+        if [[ $from == dconf:* ]]; then
+            keyfile=$HOME/.var/app/$id/config/glib-2.0/settings/keyfile
+            [[ -e $keyfile ]] || dconf_to "${from#dconf:}" "$keyfile" || { failed+=("$name's settings"); ok=1; }
+            continue
+        fi
+        to=$HOME/.var/app/$id/${pairs[i + 1]}
         [[ -d $from && ! -e $to ]] || continue
         mkdir -p "$(dirname "$to")" && cp -a "$from" "$to" || { failed+=("$name's settings"); ok=1; }
     done

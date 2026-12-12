@@ -110,7 +110,8 @@ function dots.task_manager()
     for _, w in ipairs(hl.get_windows() or {}) do
         if w.class == "io.missioncenter.MissionCenter" then return dots.focus_window(w.address) end
     end
-    hl.exec_cmd("~/.local/bin/app-launch missioncenter")
+    -- (by its menu entry: a Flatpak's has no missioncenter command, flatpak-apps; the package's the same id)
+    hl.exec_cmd("~/.local/bin/app-launch gtk-launch io.missioncenter.MissionCenter")
 end
 dots.bind("task_manager", function() dots.task_manager() end)
 

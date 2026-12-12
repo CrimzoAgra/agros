@@ -206,9 +206,10 @@ With the Windows ones they replace in brackets:
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
 - File Roller + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu)
 - VSCodium, VS Code's open-source build (with your extensions)
-- As Flatpaks, for each user (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
-  Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's
-  Calculator, Clocks, Weather, Maps, Camera, Characters, Fonts and Connections (Remote Desktop)
+- As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
+  Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
+  Clocks, Weather, Maps, Camera, Characters, Fonts, Connections (Remote Desktop), Text Editor (Notepad) and Logs, gThumb
+  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, and Bazaar (Microsoft Store) itself
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
   keys see it)
@@ -1009,19 +1010,25 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   there that isn't one of these (yours, AgrOS's own copies, Lutris's and Steam's games) is never replaced; a game's with
   no description gets `Comment=Game` (the menu showed its name twice). Run by `agros-scripts`' `app-names.service` at login and
   `app-names.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks)
-- **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks for you (Flathub, `--user`), so App Store (Bazaar)
-  is the one place for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Steam,
-  Lutris, Faugus, Discord, LibreWolf, VSCodium, Proton VPN, Files, the media players). Each installed once (listed in
-  `~/.local/state/agros/flatpak-apps`): one removed in App Store later stays removed, and one installed already counts
-  as done. Right after each install, before it can be opened, the package's settings folders are copied to its
-  Flatpak's (`~/.var/app/<id>/config|data/...`: LibreOffice's profile, Obsidian's vault list, qBittorrent's settings
-  and torrents, Pinta's, LocalSend's, Proton Pass's), never over any it has, the package's left where they were;
-  GNOME's apps bring their dconf settings themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours
-  (`flatpak override --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light,
-  as Flatpaks); qBittorrent's Qt doesn't follow. Run by `agros-welcome`'s Flatpak step and `agros-scripts`'
-  `flatpak-apps.service` at each login (a home from before: the update took the packages away, `agros-retired`); one
-  that failed is tried again at the next. `amoled-apps` themes LocalSend's and Obsidian's Flatpak settings (the
-  package's in a home not moved yet)
+- **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place
+  for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Steam, Lutris, Faugus,
+  Discord, LibreWolf, VSCodium, Proton VPN, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
+  installs them itself: it lists one installed for a single user but shows no version for it nor updates it; without a
+  password for an administrator (Flatpak's polkit rule: `wheel`, the user's session at the machine, a login service's
+  too), else for that user (a standard account). Each installed once (listed in `~/.local/state/agros/flatpak-apps`): one
+  removed in App Store later stays removed, one installed already counts as done, and one of these installed for the
+  user alone is moved system-wide (its data in `~/.var/app` is the user's either way). Right after each install, before
+  it can be opened, the package's settings are carried over, never over any it has: folders to its Flatpak's
+  (`~/.var/app/<id>/config|data/...`: LibreOffice's profile, Obsidian's vault list, qBittorrent's settings and torrents,
+  Pinta's, LocalSend's, Proton Pass's, GOverlay's), and dconf's (`dconf dump`) into its own settings file
+  (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
+  GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
+  --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);
+  qBittorrent's Qt doesn't follow. Run by `agros-welcome`'s Flatpak step and `agros-scripts`' `flatpak-apps.service` at
+  each login (a home from before: the update took the packages away, `agros-retired`); one that failed is tried again
+  at the next. `amoled-apps` themes LocalSend's and Obsidian's Flatpak settings (the package's in a home not moved yet);
+  pictures open in gThumb's Flatpak (`mimeapps.list`: `org.gnome.gThumb`); Task
+  Manager (Ctrl+Shift+Esc, the bar's menu) starts by its menu entry (`gtk-launch`: a Flatpak has no `missioncenter`)
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
   on and the installer offered no "Erase disk" for it) mounts each internal partition with a Linux filesystem

@@ -29,7 +29,8 @@ KNOWN = {
     "thunar": ("Files", "Thunar", "browse your files"),
     "foot": ("Terminal", "Foot", "type commands"),
     "librewolf": ("Web Browser", "LibreWolf", "browse the web"),
-    "org.gnome.gthumb": ("Photos", "gThumb", "view and edit pictures"),
+    "org.gnome.gThumb": ("Photos", "gThumb", "view and edit pictures"),
+    "org.gnome.gthumb": ("Photos", "gThumb", "view and edit pictures"),  # (its package's, a home not moved yet)
     "io.missioncenter.MissionCenter": ("Task Manager", "Mission Center", "what's running and how busy the PC is"),
     "com.saivert.pwvucontrol": ("Sound Mixer", "pwvucontrol", "each app's volume and sound device"),
     "vscodium": ("Code Editor", "VSCodium", "write and edit code"),

@@ -23,7 +23,7 @@ here, dots = sys.argv[1], sys.argv[2]
 
 # program -> its package; "optional:" one that isn't always installed (each place that runs it says why that's fine)
 PROGRAMS = {
-    "missioncenter": "mission-center", "df": "coreutils", "flock": "util-linux", "foot": "foot",
+    "df": "coreutils", "flock": "util-linux", "foot": "foot",
     "gtk-launch": "gtk3", "head": "coreutils", "hyprctl": "hyprland", "journalctl": "systemd", "nmcli": "networkmanager", "qs": "quickshell-git", "readlink": "coreutils",
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
@@ -40,7 +40,7 @@ CAELESTIA = {
     "gammastep": "gammastep", "mpris-proxy": "bluez-utils", "hyprpicker": "hyprpicker", "wpctl": "wireplumber",
     "pkill": "procps-ng", "ydotool": "ydotool", "cliphist": "cliphist", "notify-send": "libnotify",
     # (thunar: AgrOS's, .local/bin, which runs the package's: us-wording)
-    "codium": "vscodium", "pwvucontrol": "pwvucontrol", "librewolf": "librewolf",
+    "codium": "vscodium", "librewolf": "librewolf",
 }
 if dots:
     PROGRAMS.update(CAELESTIA)
@@ -211,18 +211,20 @@ for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("
     programs(shlex.join(value), f".config/caelestia/shell.json (general.apps.{kind})")
 
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
-# agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from)
-ENTRIES = {"librewolf": "librewolf", "thunar": "thunar", "org.gnome.TextEditor": "gnome-text-editor",
-           "org.gnome.gthumb": "gthumb", "vlc": "vlc",
+# agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from; flatpak-apps': its list)
+ENTRIES = {"librewolf": "librewolf", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
+           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "vlc": "vlc",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()
+flatpak_apps = open(f"{here}/.local/bin/flatpak-apps").read()
 mime = re.findall(r"=(.*)", open(f"{here}/.config/mimeapps.list").read())
 pins = re.findall(r'"([^"]+)"', open(f"{here}/.config/quickshell/sidedock/pins.json").read())
 for app in [e.removesuffix(".desktop") for l in mime for e in l.split(";") if e] + pins:
     pkg = ENTRIES.get(app, "")
     if os.path.isfile(f"{here}/.local/share/applications/{app}.desktop"):
         continue
-    if pkg.startswith("flatpak:") and pkg[8:] in welcome or pkg in depends:
+    if pkg.startswith("flatpak:") and pkg[8:] in welcome or pkg.startswith("flatpak-apps:") and f'"{pkg[13:]}|' in flatpak_apps \
+            or pkg in depends:
         continue
     failures.append(f"{app}.desktop (mimeapps.list, the dock's pins): no launcher entry of the repo's, nor a package or "
                     "Flatpak AgrOS installs with it")
@@ -243,7 +245,7 @@ if dots:
     # (taken by default, but not on AgrOS, each with why; and a package of a component taken, replaced)
     NOT_TAKEN = {"firefox": "LibreWolf in its place, its settings AgrOS's own",
                  "btop": "Mission Center the Task Manager in its place"}
-    REPLACED = {"spotify": "Flathub's, agros-welcome's"}
+    REPLACED = {"spotify": "Flathub's, agros-welcome's", "pwvucontrol": "Flathub's, flatpak-apps' (hypr-vars.lua's audioSettings)"}
     manifest = tomllib.load(open(f"{dots}/manifest.toml", "rb"))
     settings = open(f"{here}/packages/agros-hyprland-settings/PKGBUILD").read()
     copied = {c.split("|")[0] for c in shlex.split(re.search(r"^_components=\((.*?)\)", settings, re.M).group(1))}

@@ -21,7 +21,7 @@ depends=(
     hyprland uwsm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell-git caelestia-shell caelestia-cli
     hyprland-plugin-hyprbars hyprpicker
     # Sound (PipeWire, its JACK too, listed first above: never jack2), network, Bluetooth, keyring and polkit
-    pipewire pipewire-pulse pipewire-alsa pipewire-audio wireplumber pwvucontrol
+    pipewire pipewire-pulse pipewire-alsa pipewire-audio wireplumber
     networkmanager bluez bluez-utils gnome-keyring polkit-gnome libsecret python-secretstorage
     # Look: GTK and Qt themes, icons, fonts
     adw-gtk-theme papirus-icon-theme papirus-folders bibata-cursor-theme-bin qtengine frameworkintegration darkly-bin
@@ -33,7 +33,7 @@ depends=(
     fish foot starship eza zoxide direnv fastfetch fetch-git micro bat ripgrep lazygit trash-cli curl git jq
     inotify-tools                       # grub-btrfsd (CachyOS's grub-btrfs-support turns it on without it)
     # Desktop tools the configs and scripts use
-    thunar thunar-archive-plugin file-roller 7zip gnome-text-editor gthumb mpv zenity libnotify wl-clipboard cliphist
+    thunar thunar-archive-plugin file-roller 7zip mpv zenity libnotify wl-clipboard cliphist
     mpv-mpris                           # mpv in the Now Playing widget, the dashboard and the media keys (its MPRIS)
     agros-thunar-usage                  # Thunar's status bar: a bar of how full the folder's drive is
     gvfs gvfs-mtp                       # Thunar's drives (USB drives, phones) in its side bar, and its Trash
@@ -42,11 +42,11 @@ depends=(
     python-gobject python-xlib pacman-contrib paru github-cli
     gammastep geoclue                   # night light (Settings > Startup, off by default; no location without geoclue)
     # Games: CachyOS's gaming packages, Steam, Lutris (every store's library), Faugus (opens an .exe double-clicked),
-    # MangoHud and GOverlay (what it shows), Gamescope
+    # MangoHud (GOverlay, what it shows: a Flatpak, below), Gamescope
     # (agros-wine first: one Wine, CachyOS's, as the system's. Before the gaming packages, whose winetricks needs a wine:
     # pacman takes one already chosen, and Arch's isn't installed beside it)
     agros-wine mesa lib32-mesa cachyos-gaming-meta steam steam-devices lutris libayatana-appindicator
-    python-protobuf gamescope mangohud lib32-mangohud goverlay faugus-launcher spirv-tools
+    python-protobuf gamescope mangohud lib32-mangohud faugus-launcher spirv-tools
     wqy-zenhei xorg-fonts-misc          # games' fonts (CachyOS's gaming apps list them: Steam's CJK text, X's core fonts)
     # Apps (the Windows ones they replace)
     equibop-bin                         # Discord, themed with your colours
@@ -58,17 +58,16 @@ depends=(
     scrcpy android-tools android-udev   # Phone Link
     cups cups-pk-helper hplip sane simple-scan system-config-printer  # HP Deskjet 1050: printing and scanning
     sane-airscan ipp-usb                # every other network or USB scanner (driverless: eSCL, WSD; IPP over USB)
-    mission-center                      # Task Manager (Ctrl+Shift+Esc, the bar's menu), the GPU's use and heat too
     vlc                                 # Media Player: videos and music open in it (mpv stays, for what AgrOS runs it for)
     vlc-plugin-ffmpeg vlc-plugin-freetype vlc-plugin-ass  # (VLC's split parts: H.264, HEVC, AAC; subtitles)
-    bazaar                              # Microsoft Store: Flathub's apps to browse and install (Flatpaks only: the system's
-                                        # packages stay with pacman and AgrOS's updates); started only when opened
-    # GNOME's apps the system needs: Disks, Logs (the system's journal); its small everyday apps are Flatpaks (below)
-    gnome-disk-utility gnome-logs
+    # GNOME's Disks (formatting, partitions, a drive's health: no Flatpak of it)
+    gnome-disk-utility
     # Your everyday apps are Flatpaks, in App Store (Bazaar) with the others: LibreOffice (Microsoft Office), Obsidian
     # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's Calculator, Clocks,
-    # Weather, Maps, Camera, Characters, Fonts and Connections (Remote Desktop): flatpak-apps (agros-scripts) installs
-    # them for each user, once, their settings from the packages they replace carried over
+    # Weather, Maps, Camera, Characters, Fonts and Connections (Remote Desktop); Text Editor (Notepad), gThumb (Photos),
+    # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), Logs, GOverlay; and
+    # Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
+    # the packages they replace carried over
 )
 optdepends=(
     'agros-nvidia: the NVIDIA driver loaded early in the boot'
