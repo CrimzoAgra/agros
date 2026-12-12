@@ -217,23 +217,46 @@ hl.config({ general = { resize_on_border = true, extend_border_grab_area = 6 } }
 
 -- Raising -------------------------------------------------------------------------------------------------------------
 
+-- window_under <point>: a window shown there (on a screen's shown workspace or its open special one; a launcher's first
+-- when windows overlap there), or nil (the shell's bar, menus or desktop: drawn on no window)
+local function window_under(p)
+    if not p then return nil end
+    local shown = {}
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        for _, ws in ipairs({ m.active_workspace, m.active_special_workspace }) do
+            if ws and ws.name and ws.name ~= "" then shown[ws.name] = true end
+        end
+    end
+    local found
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if w.mapped ~= false and not w.hidden and w.workspace and shown[w.workspace.name] and w.at and w.size
+            and p.x >= w.at.x and p.x < w.at.x + w.size.x and p.y >= w.at.y and p.y < w.at.y + w.size.y then
+            if dots.is_launcher(w) then return w end
+            found = found or w
+        end
+    end
+    return found
+end
 -- A left-click bind that lets the click through, raising the clicked window once Hyprland has focused it (it does so
 -- while handling the click, after this bind). Not right away: the active window isn't always the one under the pointer
 -- (just after Alt+Tab, with the pointer still on another window), and that one went to the front instead
 hl.bind("mouse:272", function()
+    -- (what's under the pointer as it's pressed, before the click moves the focus: see dots.note_input)
+    local under = window_under(hl.get_cursor_pos())
     hl.timer(function()
         local w = hl.get_active_window()
         raise(w)
-        if dots.is_launcher(w) then dots.note_input() end
+        if not under or dots.is_launcher(under) or dots.is_launcher(w) then dots.note_input() end
     end, { timeout = 1, type = "oneshot" })
 end, { non_consuming = true })
 
--- The screen a game was last started from, as "<screen> <time>": a click in a launcher's window (Steam, Lutris,
--- Faugus, Heroic, a store's launcher: the one focused by the click, as raise() above finds it) or Super pressed there
--- (keys.lua: the Super menu opens on that screen). Any other click doesn't count: one on the other screen while the
--- game loaded (the browser there) took it, and the game opened under the pointer. In $XDG_RUNTIME_DIR/agros-last-input
--- for game-hdr, which starts Steam's and Lutris's games: it passes the screen on to the game (AGROS_GAME_SCREEN) and
--- decides HDR for that screen; apps.lua moves the game there
+-- The screen a game was last started from, as "<screen> <time>": a click anywhere but an ordinary app's window (the
+-- bar and its dock and tray menu, the Super menu, the desktop: the shell's, drawn on no window), or in a launcher's
+-- (Steam, Lutris, Faugus, Heroic, a store's launcher: the one under the pointer or focused by the click), or Super
+-- pressed there (keys.lua: the Super menu opens on that screen). A click in any other window doesn't count: one on the
+-- other screen while the game loaded (the browser there) took it, and the game opened under the pointer. In
+-- $XDG_RUNTIME_DIR/agros-last-input for game-hdr, which starts Steam's and Lutris's games: it passes the screen on to
+-- the game (AGROS_GAME_SCREEN) and decides HDR for that screen; apps.lua moves the game there
 local launchers = { steam = true, ["net.lutris.Lutris"] = true, ["faugus-launcher"] = true, heroic = true }
 function dots.is_launcher(w)
     if not (w and w.class) or dots.is_game and dots.is_game(w) then return false end

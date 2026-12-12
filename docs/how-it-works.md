@@ -965,10 +965,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   starts (`steam-start`),
   and builds the fixed shader from the game's own files
 - **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper. A game opens on
-  the screen it was started from: where a launcher's window (Steam, Lutris, Faugus, Heroic, a store's launcher) was
-  last clicked, or Super pressed (the Super menu), in the 5 minutes before (`user/windows.lua`'s `dots.note_input`
-  writes it to `$XDG_RUNTIME_DIR/agros-last-input`; any other click doesn't count: one on the other screen's browser
-  while the game loaded took it, and the game opened under the pointer), else the focused one. That screen is passed to the game (`AGROS_GAME_SCREEN`),
+  the screen it was started from: the last click in the 5 minutes before that wasn't in an ordinary app's window
+  (the bar, its dock and tray menu, the Super menu, the desktop: the shell's, on no window; or a launcher's window:
+  Steam, Lutris, Faugus, Heroic, a store's launcher), or Super pressed (the Super menu): `user/windows.lua`'s
+  `dots.note_input` writes it to `$XDG_RUNTIME_DIR/agros-last-input`. A click in another app doesn't count: one on
+  the other screen's browser while the game loaded took it, and the game opened under the pointer. None: the focused
+  screen. That screen is passed to the game (`AGROS_GAME_SCREEN`),
   and `user/apps.lua` moves the game's window there as it opens (onto that screen's shown workspace, before it goes
   fullscreen), not to the screen the pointer went to while it loaded; a game started otherwise (Faugus, a shortcut)
   goes to the screen a launcher was last clicked on within the 2 minutes before. When that screen takes HDR (its EDID's HDR metadata, read

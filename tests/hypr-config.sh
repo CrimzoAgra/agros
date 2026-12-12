@@ -1110,21 +1110,24 @@ local function focused_on_fullscreen()
 end
 check("a game going fullscreen: focused", focused_on_fullscreen(), true)
 check("the same game fullscreen again: not focused again", focused_on_fullscreen(), false)
--- A game opens on the screen it was started from: where a launcher was last clicked (Play in Steam), not the screen the
--- pointer went to while it loaded, even with a click there meanwhile (the browser: not a launcher); on its shown
--- workspace there. Started on the screen it opens on, or from a launcher clicked minutes before: left where it is
+-- A game opens on the screen it was started from: where a launcher was last clicked (Play in Steam), or the shell (the
+-- bar's dock, its tray menu: no window there), not the screen the pointer went to while it loaded, even with a click in
+-- another app there meanwhile (the browser); on its shown workspace there. Started on the screen it opens on, or from a
+-- launcher clicked minutes before: left where it is
 do
     local two = { { name = "DP-1", id = 0, active_workspace = ws(1) }, { name = "HDMI-A-1", id = 1, active_workspace = ws(14) } }
-    local saved_screens, saved_focus, saved_time = SCREENS, FOCUS, os.time
-    local steam = { address = "0xsteamwin", class = "steam", title = "Steam", tags = {}, workspace = ws(14), monitor = two[2] }
-    local browser = { address = "0xbrowser", class = "librewolf", title = "X", tags = {}, workspace = ws(1), monitor = two[1] }
-    local function click(screen, win)
-        FOCUS, ACTIVE = screen, win
+    local saved_screens, saved_focus, saved_time, saved_pos = SCREENS, FOCUS, os.time, hl.get_cursor_pos
+    local steam = { address = "0xsteamwin", class = "steam", title = "Steam", tags = {}, workspace = ws(14), monitor = two[2],
+                    at = { x = 2000, y = 0 }, size = { x = 800, y = 600 } }
+    local browser = { address = "0xbrowser", class = "librewolf", title = "X", tags = {}, workspace = ws(1), monitor = two[1],
+                      at = { x = 0, y = 0 }, size = { x = 1000, y = 900 } }
+    local function click(screen, x, y, active)
+        FOCUS, ACTIVE = screen, active
+        hl.get_cursor_pos = function() return { x = x, y = y } end
+        WINDOWS = { steam, browser }
         for _, a in ipairs(BIND_ACTIONS["mouse:272"] or {}) do if type(a) == "function" then a() end end
     end
     SCREENS = two
-    click(2, steam)
-    click(1, browser)
     local function opened()
         local g = { address = "0xplace", class = "steam_app_1", title = "G", floating = true, fullscreen = 0, pid = -1,
                     tags = { "game*" }, workspace = ws(1), monitor = two[1], at = { x = 0, y = 0 }, size = { x = 800, y = 600 } }
@@ -1135,14 +1138,17 @@ do
         end
         return "not moved"
     end
+    click(2, 2100, 100, browser)  -- (Steam under the pointer, the focus not on it yet)
+    click(1, 500, 500, browser)
     check("a game started from Steam on the other screen, the browser clicked here since: moved to Steam's screen", opened(), 14)
     os.time = function() return saved_time() + 300 end
     check("Steam clicked 5 minutes before the game opened: left where it opened", opened(), "not moved")
     os.time = saved_time
-    steam.monitor = two[1]
-    click(1, steam)
-    check("a game started from the screen it opens on: not moved", opened(), "not moved")
-    SCREENS, FOCUS, ACTIVE, WINDOWS, sent = saved_screens, saved_focus, nil, {}, {}
+    click(1, 1500, 1050, browser)  -- (the bar on DP-1: no window under it)
+    check("a game started from the bar on the screen it opens on: not moved", opened(), "not moved")
+    click(2, 3000, 1400, nil)  -- (the bar on HDMI-A-1)
+    check("a game started from the other screen's bar (its dock): moved there", opened(), 14)
+    SCREENS, FOCUS, ACTIVE, WINDOWS, sent, hl.get_cursor_pos = saved_screens, saved_focus, nil, {}, {}, saved_pos
 end
 WINDOWS = {}
 -- A pinned window (picture in picture) focused over a game: the game not minimised for it
