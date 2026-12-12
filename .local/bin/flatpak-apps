@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# flatpak-apps: AgrOS's everyday apps as Flatpaks (for you, from Flathub), so App Store (Bazaar) is the one place for
+# your own apps; the system's packages are the desktop and the apps AgrOS hooks into. Each installed once: one you
+# remove later stays removed (~/.local/state/agros/flatpak-apps lists the ones done). Right after installing one, before
+# it can be opened, its settings from the package it replaces are copied to its own folder (~/.var/app/<id>), never
+# over any it has; GNOME's apps bring theirs by themselves (their dconf migration). And Flatpaks given Caelestia's GTK
+# colours (its gtk.css, read only) and the GTK theme it sets, as Flatpaks of their own. Said in a notification when it
+# installs something. Run by agros-welcome (a new home) and flatpak-apps.service at each login (a home from before,
+# where the update took the packages away); one that fails is tried again at the next. Exit 1: something failed
+set -uo pipefail
+state=${XDG_STATE_HOME:-$HOME/.local/state}/agros done_file=$state/flatpak-apps
+config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share}
+# <Flatpak id> <name> [<the package's folder> <the Flatpak's folder (config/... or data/..., in ~/.var/app/<id>)>]...
+apps=(
+    "org.libreoffice.LibreOffice|LibreOffice|$config/libreoffice|config/libreoffice"
+    "md.obsidian.Obsidian|Obsidian|$config/obsidian|config/obsidian"
+    "org.qbittorrent.qBittorrent|qBittorrent|$config/qBittorrent|config/qBittorrent|$data/qBittorrent|data/qBittorrent"
+    "com.github.PintaProject.Pinta|Pinta|$config/Pinta|config/Pinta"
+    "org.localsend.localsend_app|LocalSend|$data/org.localsend.localsend_app|data/org.localsend.localsend_app"
+    "me.proton.Pass|Proton Pass|$config/Proton Pass|config/Proton Pass"
+    "org.gnome.Calculator|Calculator"
+    "org.gnome.clocks|Clocks"
+    "org.gnome.Weather|Weather"
+    "org.gnome.Maps|Maps"
+    "org.gnome.Snapshot|Camera"
+    "org.gnome.Characters|Characters"
+    "org.gnome.font-viewer|Fonts"
+    "org.gnome.Connections|Connections"
+)
+mkdir -p "$state" && touch "$done_file"
+installed() { flatpak info "$1" >/dev/null 2>&1; }
+
+# Caelestia's colours in Flatpaks' GTK: its gtk.css (GTK 3 and 4) readable in each, and its GTK theme (adw-gtk3, dark
+# and light) as the Flatpaks it needs to be there
+flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro || exit 1
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
+ok=0
+for th in org.gtk.Gtk3theme.adw-gtk3-dark org.gtk.Gtk3theme.adw-gtk3; do
+    installed "$th" || flatpak install --user -y --noninteractive flathub "$th" </dev/null >/dev/null || ok=1
+done
+
+todo=() names=()
+for a in "${apps[@]}"; do
+    IFS='|' read -r id name _ <<<"$a"
+    grep -qxF "$id" "$done_file" && continue
+    # (one you have already, from anywhere: done, its settings its own)
+    if installed "$id"; then echo "$id" >>"$done_file"; continue; fi
+    todo+=("$a") names+=("$name")
+done
+((${#todo[@]})) || exit $ok
+list=$(printf '%s, ' "${names[@]}") list=${list%, }
+notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
+failed=()
+for a in "${todo[@]}"; do
+    IFS='|' read -r id name rest <<<"$a"
+    if ! flatpak install --user -y --noninteractive flathub "$id" </dev/null >/dev/null; then
+        failed+=("$name") ok=1
+        continue
+    fi
+    # (its settings: each folder the package had, copied where the Flatpak keeps it, only where it has none yet)
+    IFS='|' read -r -a pairs <<<"$rest"
+    for ((i = 0; i + 1 < ${#pairs[@]}; i += 2)); do
+        from=${pairs[i]} to=$HOME/.var/app/$id/${pairs[i + 1]}
+        [[ -d $from && ! -e $to ]] || continue
+        mkdir -p "$(dirname "$to")" && cp -a "$from" "$to" || { failed+=("$name's settings"); ok=1; }
+    done
+    echo "$id" >>"$done_file"
+done
+if ((${#failed[@]})); then
+    list=$(printf '%s, ' "${failed[@]}")
+    notify-send -a AgrOS -i dialog-warning "Some apps didn't move to Flatpaks" "${list%, }: tried again at the next login" 2>/dev/null || true
+else
+    notify-send -a AgrOS -i system-software-install "Apps moved to Flatpaks" "They update with the rest; App Store adds or removes them" 2>/dev/null || true
+fi
+exit $ok

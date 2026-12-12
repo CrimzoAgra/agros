@@ -13,3 +13,18 @@ btop
 # (2026-12: fewer apps. A controller as keys: Steam Input; a folder's size: Thunar's Properties)
 antimicrox
 baobab
+# (Flatpaks now, flatpak-apps: App Store the one place for your own apps)
+libreoffice-fresh
+obsidian
+qbittorrent
+pinta
+localsend
+proton-pass
+gnome-calculator
+gnome-clocks
+gnome-weather
+gnome-maps
+snapshot
+gnome-characters
+gnome-font-viewer
+gnome-connections

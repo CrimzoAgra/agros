@@ -1,0 +1,12 @@
+[Unit]
+Description=AgrOS's everyday apps as Flatpaks, each once (flatpak-apps)
+# (not on the live USB: nothing of yours to move there)
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/agros/bin/flatpak-apps
+Nice=10
+
+[Install]
+WantedBy=default.target

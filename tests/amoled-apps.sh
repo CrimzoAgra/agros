@@ -115,8 +115,8 @@ run light
 [[ ! -e $t/home/.config/gtk-4.0/thunar.css ]] || fail "a thunar.css made where Caelestia wrote none"
 # LocalSend (which Caelestia doesn't theme): AMOLED on, dark and its black OLED colours, its settings file made if
 # missing and yours kept beside; off, the scheme's primary as its custom colour (its ARGB number, as text); a colour you
-# picked in it since, kept
-ls=$t/home/.local/share/org.localsend.localsend_app/shared_preferences.json
+# picked in it since, kept. Its Flatpak's settings (flatpak-apps); the package's in a home not moved yet
+ls=$t/home/.var/app/org.localsend.localsend_app/data/org.localsend.localsend_app/shared_preferences.json
 echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
 run dark
 got=$(jq -c '[.["flutter.ls_theme"], .["flutter.ls_color"]]' "$ls")
@@ -130,6 +130,10 @@ jq -c '. + {"flutter.ls_color": "yaru"}' "$ls" >"$t/ls.json" && mv "$t/ls.json" 
 run light
 got=$(jq -c '[.["flutter.ls_color"], .["flutter.ls_theme"]]' "$ls")
 [[ $got == '["yaru","light"]' ]] || fail "LocalSend's colour you picked taken over, or not light with the scheme: $got"
+mv "$t/home/.var/app/org.localsend.localsend_app" "$t/flat-ls"; mkdir -p "$t/home/.local/share/org.localsend.localsend_app"
+run dark
+[[ $(jq -r '.["flutter.ls_theme"]' "$t/home/.local/share/org.localsend.localsend_app/shared_preferences.json") == dark &&
+    ! -e $t/home/.var/app/org.localsend.localsend_app ]] || fail "LocalSend's package settings, in a home not moved yet, not themed"
 # Obsidian: each vault (its obsidian.json) gets the scheme as a snippet, turned on once beside yours (off since, stays
 # off); AMOLED's black in it; no vault, nothing
 o=$t/home/.config/obsidian n=$t/notes
@@ -149,4 +153,10 @@ run dark
 grep -q -- '--background-primary: #0d0e12;' "$n/.obsidian/snippets/agros-caelestia.css" ||
     fail "AMOLED off, Obsidian's snippet not the scheme's own colours"
 [[ $(jq -c .enabledCssSnippets "$n/.obsidian/appearance.json") == '["mine"]' ]] || fail "Obsidian's snippet you turned off, turned on again"
+# (a vault its Flatpak knows, flatpak-apps': themed too)
+fo=$t/home/.var/app/md.obsidian.Obsidian/config/obsidian n2=$t/notes2
+mkdir -p "$fo" "$n2/.obsidian" && printf '{"vaults":{"b2":{"path":"%s"}}}\n' "$n2" >"$fo/obsidian.json"
+run dark
+[[ -s $n2/.obsidian/snippets/agros-caelestia.css && -s $n/.obsidian/snippets/agros-caelestia.css ]] ||
+    fail "a vault Obsidian's Flatpak knows not themed, or the package's lost"
 echo "ok amoled-apps"

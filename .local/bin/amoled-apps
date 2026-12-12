@@ -178,8 +178,11 @@ LOCALSEND_OWN = os.path.expanduser("~/.local/state/agros/localsend-colours.json"
 
 
 def localsend(colours, mode, on):
+    # (its Flatpak's settings, flatpak-apps': the package's where only that one is there, a home not moved yet)
     data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    path = f"{data}/org.localsend.localsend_app/shared_preferences.json"
+    flat = os.path.expanduser("~/.var/app/org.localsend.localsend_app/data/org.localsend.localsend_app")
+    own = f"{data}/org.localsend.localsend_app"
+    path = f"{own if os.path.isdir(own) and not os.path.isdir(flat) else flat}/shared_preferences.json"
     try:
         with open(path) as f:
             prefs = json.load(f)
@@ -216,11 +219,19 @@ OBSIDIAN_SNIPPET = "agros-caelestia"
 def obsidian(colours):
     if not isinstance(colours, dict):
         return
+    # (the vaults its Flatpak knows, flatpak-apps', and the package's, a home not moved yet)
     config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    try:
-        with open(f"{config}/obsidian/obsidian.json") as f:
-            vaults = json.load(f).get("vaults", {})
-    except (OSError, ValueError, AttributeError):
+    vaults = {}
+    for known in (os.path.expanduser("~/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"),
+                  f"{config}/obsidian/obsidian.json"):
+        try:
+            with open(known) as f:
+                found = json.load(f).get("vaults", {})
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(found, dict):
+            vaults = found | vaults
+    if not vaults:
         return  # (no vault yet)
     c = {k: "#" + str(colours.get(k, d)) for k, d in (
         ("primary", "bdc4ee"), ("onPrimary", "363e61"), ("onPrimaryContainer", "dee2ff"), ("surface", "121318"),

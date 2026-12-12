@@ -45,7 +45,7 @@ package() {
     ln -s ../agros-drives.service "$pkgdir/usr/lib/systemd/user/default.target.wants/agros-drives.service"
     # Caelestia's first start got ready while the desktop starts (caelestia-start --prepare)
     local u
-    for u in app-names.service app-names.path; do
+    for u in app-names.service app-names.path flatpak-apps.service; do
         install -Dm644 "$startdir/$u" "$pkgdir/usr/lib/systemd/user/$u"
         ln -s "../$u" "$pkgdir/usr/lib/systemd/user/default.target.wants/$u"
     done

@@ -174,8 +174,8 @@ fi
 mark=$state/launcher-hidden-2026-12
 if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null 2>&1; then
     "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 --argjson h '["mpv", "gammastep-indicator", "cups",
-        "cachyos-pi", "hp-uiscan", "micro", "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math",
-        "libreoffice-base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher", "hplip"]' \
+        "cachyos-pi", "hp-uiscan", "micro", "org.libreoffice.LibreOffice", "org.libreoffice.LibreOffice.draw",
+        "org.libreoffice.LibreOffice.math", "org.libreoffice.LibreOffice.base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher", "hplip"]' \
         '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
 fi
 # Faugus (an .exe double-clicked opens in it) makes an installer's game an app of its own in the app menu, from the
