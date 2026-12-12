@@ -201,7 +201,7 @@ With the Windows ones they replace in brackets:
 - Bazaar (Microsoft Store): Flathub's apps to browse and install, Flatpaks only (the system's packages stay with pacman
   and AgrOS's update gate; what it installs is updated with the other Flatpaks, at boot). Its service only runs when
   it's opened (D-Bus activated); it opens `.flatpakref` files and `appstream://` links
-- Proton VPN
+- Proton VPN (a Flatpak, `flatpak-apps`: its account carried over, its start at login moved to it)
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
 - File Roller + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu)
@@ -1016,7 +1016,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   `app-names.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks)
 - **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place
   for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Steam, Lutris, Faugus,
-  LibreWolf, VSCodium, Proton VPN, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
+  LibreWolf, VSCodium, Files, Archives, Scanner, Disks, the media players). System-wide, as Bazaar
   installs them itself: it lists one installed for a single user but shows no version for it nor updates it; without a
   password for an administrator (Flatpak's polkit rule: `wheel`, the user's session at the machine, a login service's
   too), else for that user (a standard account). Each installed once (listed in `~/.local/state/agros/flatpak-apps`): one
@@ -1024,7 +1024,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   user alone is moved system-wide (its data in `~/.var/app` is the user's either way). Right after each install, before
   it can be opened, the package's settings are carried over, never over any it has: folders to its Flatpak's
   (`~/.var/app/<id>/config|data/...`: LibreOffice's profile, Obsidian's vault list, qBittorrent's settings and torrents,
-  Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's with its login), and dconf's (`dconf dump`) into its own settings file
+  Pinta's, LocalSend's, Proton Pass's, GOverlay's, Equibop's and Proton VPN's with their logins), and dconf's (`dconf dump`) into its own settings file
   (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
   GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
   --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);

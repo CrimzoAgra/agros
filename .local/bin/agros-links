@@ -92,10 +92,10 @@ for part in .config .local/share/applications .local/share/firefox Pictures/Wall
     done < <(find "$skel" \( -type f -o -type l \) -print0 2>/dev/null)
 done
 # Old app-menu entries of AgrOS's taken away, unless you changed what one runs: its actions that moved into Settings
-# (its AgrOS and Manual pages), and Equibop's as Discord (its Flatpak has an entry of its own now)
-for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual equibop; do
+# (its AgrOS and Manual pages), and Equibop's as Discord and Proton VPN's (their Flatpaks have entries of their own now)
+for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual equibop proton.vpn.app.gtk; do
     f=$HOME/.local/share/applications/$f.desktop
-    [[ -f $f && ! -L $f ]] && grep -qE '^Exec=(foot -T "AgrOS: .*(agros-check|agros-personal|agros-welcome --system)|gio open https://github.com/CrimzoAgra/agros/blob/main/manual/|equibop %U$)' "$f" &&
+    [[ -f $f && ! -L $f ]] && grep -qE '^Exec=(foot -T "AgrOS: .*(agros-check|agros-personal|agros-welcome --system)|gio open https://github.com/CrimzoAgra/agros/blob/main/manual/|equibop %U$|protonvpn-open$)' "$f" &&
         rm -f "$f"
 done
 # Settings an update moved (dots-settings migrate: Startup's old switches as the apps' autostart entries)

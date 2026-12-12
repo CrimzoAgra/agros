@@ -37,9 +37,12 @@ apps=(
     "io.github.benjamimgois.goverlay|Game Overlay|$config/goverlay|config/goverlay"
     "io.github.kolunmi.Bazaar|App Store"
     "org.equicord.equibop|Discord|$config/equibop|config/equibop"
+    "com.protonvpn.www|Proton VPN|$config/Proton/VPN|config/Proton/VPN"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
-# dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it
+# dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it; one you start at
+# login (Settings → Startup) started as the Flatpak, as you had it (minimised or not), the package's entry gone (it
+# would stop starting once the package is: its TryExec)
 declare -A renamed=(
     [org.libreoffice.LibreOffice]="libreoffice-startcenter=org.libreoffice.LibreOffice libreoffice-writer=org.libreoffice.LibreOffice.writer libreoffice-calc=org.libreoffice.LibreOffice.calc libreoffice-impress=org.libreoffice.LibreOffice.impress libreoffice-draw=org.libreoffice.LibreOffice.draw libreoffice-math=org.libreoffice.LibreOffice.math libreoffice-base=org.libreoffice.LibreOffice.base"
     [md.obsidian.Obsidian]="obsidian=md.obsidian.Obsidian"
@@ -47,8 +50,9 @@ declare -A renamed=(
     [me.proton.Pass]="proton-pass=me.proton.Pass"
     [org.gnome.gThumb]="org.gnome.gthumb=org.gnome.gThumb"
     [org.equicord.equibop]="equibop=org.equicord.equibop"
+    [com.protonvpn.www]="proton.vpn.app.gtk=com.protonvpn.www"
 )
-edit=$(dirname "$(readlink -f "$0")")/json-edit
+edit=$(dirname "$(readlink -f "$0")")/json-edit settings=$(dirname "$(readlink -f "$0")")/dots-settings
 rename_ids() {
     local pair old new mime=$config/mimeapps.list pins=$config/quickshell/sidedock/pins.json shell=$config/caelestia/shell.json
     for pair in $1; do
@@ -57,6 +61,12 @@ rename_ids() {
         [[ -f $pins ]] && "$edit" "$pins" --arg o "$old" --arg n "$new" 'if type == "array" then map(if . == $o then $n else . end) else . end'
         [[ -f $shell ]] && "$edit" "$shell" --indent 4 --arg o "$old" --arg n "$new" \
             'if (.launcher.favouriteApps | type) == "array" then .launcher.favouriteApps |= map(if . == $o then $n else . end) else . end'
+        local auto=$config/autostart/$old.desktop
+        if [[ -f $auto ]] && grep -qx 'X-AgrOS-Startup=true' "$auto" && [[ ! -e $config/autostart/$new.desktop ]]; then
+            "$settings" startup-add "$new.desktop" || continue
+            grep -qx 'X-AgrOS-Startup-Mode=normal' "$auto" && "$settings" set "autostart.$new" '"normal"' >/dev/null
+            rm -f "$auto"
+        fi
     done
     return 0
 }

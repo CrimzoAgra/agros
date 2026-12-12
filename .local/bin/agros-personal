@@ -28,7 +28,7 @@ PERSONAL_FILE=dotfiles-personal.tar.gpg
 # What's in it, from your home: Discord (Equibop), Spotify and Nuvio (flatpaks), Proton VPN, and the login keyring
 # (where Equibop keeps the key to its login and Proton VPN its account: it opens with the password you log in with)
 PERSONAL_PATHS=(.var/app/org.equicord.equibop/config/equibop .var/app/com.spotify.Client/config/spotify .var/app/com.nuvio.media.desktop/config/nuvio
-    .config/Proton/VPN .local/share/keyrings
+    .var/app/com.protonvpn.www/config/Proton/VPN .local/share/keyrings
     # Steam: its login (accounts, the saved sign-in, the one to sign in as) and settings (Proton per game, libraries)
     .steam/registry.vdf .local/share/Steam/local.vdf .local/share/Steam/config/loginusers.vdf
     .local/share/Steam/config/config.vdf
@@ -62,7 +62,8 @@ PERSONAL_CLAUDE_SKIP=(cache shell-snapshots session-env sessions ide)
 PERSONAL_LAUNCHERS=(epic-games-store ea-app ubisoft-connect battlenet gog-galaxy rockstar-games-launcher)
 
 # An app's folder a save made before it became a Flatpak has, and the Flatpak's, where it's brought back to
-PERSONAL_MOVED=(".config/equibop=.var/app/org.equicord.equibop/config/equibop")
+PERSONAL_MOVED=(".config/equibop=.var/app/org.equicord.equibop/config/equibop"
+    ".config/Proton/VPN=.var/app/com.protonvpn.www/config/Proton/VPN")
 
 # Without the drive: these opened one after the other for you to sign in
 PERSONAL_APPS=(
@@ -70,7 +71,7 @@ PERSONAL_APPS=(
     "Discord (Equibop)|flatpak run org.equicord.equibop"
     "Spotify|flatpak run com.spotify.Client"
     "Nuvio|flatpak run com.nuvio.media.desktop"
-    "Proton VPN|protonvpn-app"
+    "Proton VPN|flatpak run com.protonvpn.www"
     "Lutris: your stores, in its sidebar (Steam, GOG, Epic, Battle.net, EA, Ubisoft, Rockstar)|lutris"
 )
 
@@ -343,8 +344,8 @@ personal_restore() {
     [[ -n $prof ]] || echo "LibreWolf has no profile yet: start it once and close it, then agros-personal."
     # Proton VPN's account is back, but not its start at login (a VPN at every login is yours to choose): said, unless
     # it's among the apps you start at login already (Settings → Startup: your autostart entries)
-    if grep -qE '^\.config/Proton/VPN(/|$)' <<<"$list" &&
-        [[ ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/autostart/proton.vpn.app.gtk.desktop ]]; then
+    if grep -qE '^(\.var/app/com\.protonvpn\.www/config|\.config)/Proton/VPN(/|$)' <<<"$list" &&
+        [[ ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/autostart/com.protonvpn.www.desktop ]]; then
         echo "Proton VPN starts at login only if you add it: Settings → Startup."
     fi
     echo "Accounts back. Log out and in (the keyring): it opens with the password you logged in with on your old PC."

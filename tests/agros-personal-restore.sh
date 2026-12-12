@@ -35,7 +35,8 @@ echo SECRET-CLAUDE >"$old/.claude/.credentials.json"; echo '{"oauthAccount": 1}'
 mkdir -p "$old/.local/share/Steam/config" "$old/.local/share/Steam/userdata/42/config" "$old/.local/share/Steam/userdata/42/7"
 mkdir -p "$old/.config/dots" "$old/.config/gh"; echo SECRET-SGDB >"$old/.config/dots/steamgriddb.key"
 echo SECRET-GH >"$old/.config/gh/hosts.yml"
-mkdir -p "$old/.config/Proton/VPN"; echo '{"killswitch": 0}' >"$old/.config/Proton/VPN/settings.json"
+P=.var/app/com.protonvpn.www/config/Proton/VPN  # (Proton VPN's: its Flatpak's)
+mkdir -p "$old/$P"; echo '{"killswitch": 0}' >"$old/$P/settings.json"
 echo SECRET-STEAM >"$old/.local/share/Steam/config/config.vdf"; echo cfg >"$old/.local/share/Steam/userdata/42/config/localconfig.vdf"
 echo shot >"$old/.local/share/Steam/userdata/42/7/screenshot"
 echo note >"$old/.claude/projects/-home-me/memory/MEMORY.md"; echo skill >"$old/.claude/skills/s/SKILL.md"
@@ -107,7 +108,7 @@ out=$(run "$new" personal_main) || fail "--personal failed"
 [[ -e $new/.local/state/agros/offered ]] || fail "accounts back, but the welcome's offer made again at the next login"
 [[ $(cat "$new/.config/gh/hosts.yml") == SECRET-GH ]] || fail "GitHub's login not back"
 # (Proton VPN's account back, its start at login not: a desktop setting, off here, said)
-[[ -f $new/.config/Proton/VPN/settings.json ]] || fail "Proton VPN's settings not back"
+[[ -f $new/$P/settings.json ]] || fail "Proton VPN's settings not back"
 [[ $out == *"Proton VPN starts at login only if you add it: Settings → Startup."* ]] ||
     fail "Proton VPN's start at login, off, not said after its account came back: $out"
 [[ -e $nl/logins.json-wal ]] && fail "a stale journal left beside a file brought back"
@@ -137,13 +138,17 @@ grep -q "prefix: $new/Games/ea-app" "$new/.local/share/lutris/games/ea-app-1.yml
 [[ -e $new/lutris-launchers.json ]] && fail "lutris-launchers.json left in the home"
 grep -rqx mine "$new"/.dotfiles-backup/*-personal/$E/sessionData/token 2>/dev/null || fail "replaced file not backed up"
 
-# A save made before Equibop became a Flatpak (its folder in ~/.config): brought back into its Flatpak's
-mkdir -p "$t/oldsave/.config/equibop/sessionData" "$t/olddrive" "$t/older"; echo OLD-TOKEN >"$t/oldsave/.config/equibop/sessionData/token"
+# A save made before Equibop and Proton VPN became Flatpaks (their folders in ~/.config): brought back into their
+# Flatpaks'
+mkdir -p "$t/oldsave/.config/equibop/sessionData" "$t/oldsave/.config/Proton/VPN" "$t/olddrive" "$t/older"
+echo OLD-TOKEN >"$t/oldsave/.config/equibop/sessionData/token"; echo OLD-VPN >"$t/oldsave/.config/Proton/VPN/settings.json"
 tar -C "$t/oldsave" -cf - .config | gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$t/pass" --symmetric \
     -o "$t/olddrive/dotfiles-personal.tar.gpg"
 run "$t/older" personal_main x "$t/olddrive" >/dev/null 2>&1 || fail "an older save not brought back"
 [[ $(cat "$t/older/$E/sessionData/token" 2>/dev/null) == OLD-TOKEN && ! -e $t/older/.config/equibop ]] ||
     fail "an older save's Discord not brought into its Flatpak's folder: $(find "$t/older" -name token)"
+[[ $(cat "$t/older/$P/settings.json" 2>/dev/null) == OLD-VPN && ! -e $t/older/.config/Proton/VPN ]] ||
+    fail "an older save's Proton VPN not brought into its Flatpak's folder: $(find "$t/older" -name settings.json)"
 
 # without the drive's file
 bare=$t/bare; mkdir -p "$bare/.config/caelestia" "$t/empty"

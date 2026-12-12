@@ -65,7 +65,7 @@ KNOWN = {
     "org.libreoffice.LibreOffice.calc": (None, None, "Spreadsheets"),
     "org.libreoffice.LibreOffice.impress": (None, None, "Presentations"),
     "me.proton.Pass": (None, None, "Your passwords"),
-    "proton.vpn.app.gtk": (None, None, "A private connection to the internet"),
+    "com.protonvpn.www": (None, None, "A private connection to the internet"),
     "steam": (None, None, "Your Steam games and store"),
     "com.spotify.Client": (None, None, "Music and podcasts"),
 }

@@ -104,22 +104,22 @@ ds.write_lua = lambda settings: None
 ds.CONFIG = f"{t}/config"
 ds.SETTINGS = f"{ds.CONFIG}/settings.json"
 os.makedirs(ds.CONFIG)
-for name in ("proton.vpn.app.gtk.desktop",):
+for name in ("com.protonvpn.www.desktop",):
     open(f"{apps}/{name}", "w").write(f"[Desktop Entry]\nType=Application\nName={name}\nExec=x\n")
 os.remove(f"{mine}/net.lutris.Lutris.desktop")
 json.dump({"startup.protonvpn": True, "startup.nightlight": True, "x": 1}, open(ds.SETTINGS, "w"))
 ds.migrate({}, True)
-assert sorted(n for n in os.listdir(mine) if n in ds.LOGIN_EXEC) == ["net.lutris.Lutris.desktop", "proton.vpn.app.gtk.desktop"], os.listdir(mine)
+assert sorted(n for n in os.listdir(mine) if n in ds.LOGIN_EXEC) == ["com.protonvpn.www.desktop", "net.lutris.Lutris.desktop"], os.listdir(mine)
 assert json.load(open(ds.SETTINGS)) == {"nightlight": True, "x": 1}, open(ds.SETTINGS).read()
-assert "--start-minimized" in ds.desktop_entry(f"{mine}/proton.vpn.app.gtk.desktop")["Exec"]
+assert "--start-minimized" in ds.desktop_entry(f"{mine}/com.protonvpn.www.desktop")["Exec"]
 os.remove(f"{mine}/net.lutris.Lutris.desktop")  # (switched off since: stays off)
-stale = open(f"{mine}/proton.vpn.app.gtk.desktop").read().replace("--start-minimized", "")
-open(f"{mine}/proton.vpn.app.gtk.desktop", "w").write(stale)
+stale = open(f"{mine}/com.protonvpn.www.desktop").read().replace("--start-minimized", "")
+open(f"{mine}/com.protonvpn.www.desktop", "w").write(stale)
 ds.migrate({}, True)
 assert not os.path.exists(f"{mine}/net.lutris.Lutris.desktop"), "migrated twice: an app switched off came back"
-assert ds.desktop_entry(f"{mine}/proton.vpn.app.gtk.desktop")["Exec"] == ds.LOGIN_EXEC["proton.vpn.app.gtk.desktop"], "an older quiet start kept"
+assert ds.desktop_entry(f"{mine}/com.protonvpn.www.desktop")["Exec"] == ds.LOGIN_EXEC["com.protonvpn.www.desktop"], "an older quiet start kept"
 os.remove(f"{ds.CONFIG}/.startup-moved")
-os.remove(f"{mine}/proton.vpn.app.gtk.desktop")
+os.remove(f"{mine}/com.protonvpn.www.desktop")
 ds.migrate({}, False)
 ds.migrate({}, True)
 assert not os.path.exists(f"{mine}/net.lutris.Lutris.desktop"), "a new account got AgrOS's old presets"

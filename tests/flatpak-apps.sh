@@ -32,6 +32,10 @@ mkdir -p "$h/.config/quickshell/sidedock" "$h/.config/caelestia"
 printf '[Default Applications]\nimage/png=org.gnome.gthumb.desktop;swappy.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
 echo '["thunar", "obsidian", "localsend"]' >"$h/.config/quickshell/sidedock/pins.json"
 echo '{"launcher": {"favouriteApps": ["libreoffice-writer", "^foot$"]}, "z": 1}' >"$h/.config/caelestia/shell.json"
+# (Proton VPN started at login, opened normally: its package's autostart entry)
+mkdir -p "$h/.config/autostart"
+printf '[Desktop Entry]\nX-AgrOS-Startup=true\nX-AgrOS-Startup-Mode=normal\nName=Proton VPN\nExec=protonvpn-app\nTryExec=protonvpn-app\nIcon=x\n' \
+    >"$h/.config/autostart/proton.vpn.app.gtk.desktop"
 # (Obsidian's Flatpak has settings of its own already: kept)
 mkdir -p "$h/.var/app/md.obsidian.Obsidian/config/obsidian" && echo flat >"$h/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"
 # (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install; every
@@ -60,8 +64,13 @@ printf '#!/bin/sh\nprintf "%%s|" "$@" >>%q; echo >>%q\n' "$t/notes" "$t/notes" >
 chmod +x "$sb"/*
 echo org.gnome.Weather >"$t/installed-system"     # (one you have already)
 echo org.gnome.Calculator >"$t/installed-user"    # (one installed for you alone: moved system-wide)
+# (run from a copy, beside json-edit and a stand-in dots-settings, which changes the real home whatever $HOME says:
+# its calls noted, startup-add writing the entry)
+lib=$t/lib; mkdir -p "$lib"; cp "$here/.local/bin/flatpak-apps" "$here/.local/bin/json-edit" "$lib/"
+printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" = startup-add ] && printf "[Desktop Entry]\\nExec=protonvpn-open\\n" >"$XDG_CONFIG_HOME/autostart/$2"\nexit 0\n' \
+    "$t/settings-calls" >"$lib/dots-settings"; chmod +x "$lib/dots-settings"
 fa() { HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
-    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} "$here/.local/bin/flatpak-apps"; }
+    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} "$lib/flatpak-apps"; }
 FAIL_ID=org.gnome.Maps fa && fail "a failed install not said by its exit"
 v=$h/.var/app
 [[ $(cat "$v/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu") == profile ]] ||
@@ -91,6 +100,11 @@ e=$v/org.equicord.equibop/config/equibop
     fail "Caelestia's theme not turned on in Equibop: $(cat "$e/settings/settings.json")"
 grep -q -- 'override --user --filesystem=xdg-config/equibop/themes:ro --talk-name=org.freedesktop.secrets org.equicord.equibop' "$t/calls" ||
     fail "Equibop's Flatpak can't read its theme or the keyring"
+# Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
+a=$h/.config/autostart
+[[ ! -e $a/proton.vpn.app.gtk.desktop && -f $a/com.protonvpn.www.desktop &&
+    $(cat "$t/settings-calls") == $'startup-add com.protonvpn.www.desktop\nset autostart.com.protonvpn.www "normal"' ]] ||
+    fail "Proton VPN's start at login not moved to its Flatpak: $(cat "$t/settings-calls"; ls "$a")"
 done_file=$h/.local/state/agros/flatpak-apps
 grep -qx org.libreoffice.LibreOffice "$done_file" && grep -qx org.gnome.Weather "$done_file" && ! grep -qx org.gnome.Maps "$done_file" ||
     fail "the apps done not noted, or a failed one noted: $(cat "$done_file")"

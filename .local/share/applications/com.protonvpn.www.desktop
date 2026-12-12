@@ -1,10 +1,11 @@
+# Proton VPN's Flatpak, opened by protonvpn-open: already in the tray, its window shown (launching it again doesn't)
 [Desktop Entry]
 Name=Proton VPN
 Exec=protonvpn-open
-TryExec=protonvpn-app
 Terminal=false
 Type=Application
-Icon=proton-vpn-logo
+Icon=com.protonvpn.www
 StartupWMClass=protonvpn-app
 Comment=A private connection to the internet
 Categories=Network;
+X-Flatpak=com.protonvpn.www

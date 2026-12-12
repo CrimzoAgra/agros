@@ -126,14 +126,14 @@ LOGIN_EXEC = {name: f'sh -c "{TRAY_WAIT}; {cmd}"' for name, cmd in {
     "net.lutris.Lutris.desktop": "exec env LUTRIS_START_HIDDEN=1 lutris",  # (the patched one, ~/.local/bin/lutris)
     # (after keyring-default has made "login" the default keyring: on a fresh install it could ask for the old one's
     # password while that's being moved)
-    "proton.vpn.app.gtk.desktop": "keyring-default; exec protonvpn-app --start-minimized",
+    "com.protonvpn.www.desktop": "keyring-default; exec flatpak run com.protonvpn.www --start-minimized",
     "solaar.desktop": "exec solaar --window=hide",  # (puts the mouse's settings back when it reconnects)
     "ai.storyteller.artcraft-launcher.desktop": "exec artcraft-silent",  # (also when it restarts after updating itself)
 }.items()}
 # Startup's switches until 2026-11-20 (startup.<app> in settings.json, Lutris on unless turned off), by the
 # launcher entry "Add an app" now adds for each; the night light's is its own setting now
 OLD_STARTUP = {"lutris": ("net.lutris.Lutris.desktop", True),
-               "protonvpn": ("proton.vpn.app.gtk.desktop", False), "solaar": ("solaar.desktop", False),
+               "protonvpn": ("com.protonvpn.www.desktop", False), "solaar": ("solaar.desktop", False),
                "artcraft": ("ai.storyteller.artcraft-launcher.desktop", False)}
 
 
