@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Install hardware apps
-Comment=Installs the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it (agros-welcome --system)
+Comment=Apps for the devices plugged in, and VMware
 Exec=foot -T "AgrOS: hardware apps" bash -c "agros-welcome --system; echo; read -rp 'Enter closes this window ' _"
 Icon=system-software-install
 Terminal=false

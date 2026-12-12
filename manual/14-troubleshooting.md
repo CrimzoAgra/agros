@@ -8,7 +8,7 @@ seconds after you log in, and only sends a notification when it finds something.
 
 It also warns when the disk is almost full (less than 10 GB or less than a tenth of it free), saying what takes room
 that it knows of: the system's snapshots and Steam's games. For the rest, right-click a folder in
-**Thunar** and pick **Properties** to see how much it takes.
+**Files** and pick **Properties** to see how much it takes.
 An update needs room to install.
 
 ## The bar or widgets look wrong
@@ -36,7 +36,7 @@ it, see [If an update goes wrong](12-updates.md#if-an-update-goes-wrong).
 Starting and shutting down show only the splash, no text. What happened is kept in the system's log: `journalctl -b
 -p err` lists this start-up's errors, `journalctl -b -1 -p err` the last session's (its shutdown too). Pressing **Esc**
 on the splash shows the text as it goes.
-The **Logs** app (in the app menu) shows the same log in a window, by start-up, with a search.
+The **System Logs** app (in the app menu) shows the same log in a window, by start-up, with a search.
 
 ## Getting a file back from a rolled-back system
 

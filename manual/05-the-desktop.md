@@ -27,6 +27,9 @@ you install later get theirs within a few seconds. To go back to the full-colour
 "Papirus-Dark"` and `"iconThemeLight": "Papirus-Light"` under `"theme"` in `~/.config/caelestia/cli.json`; they
 apply at the next colour change.
 
+Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
+app's own name at the start of its description (Thunar, gThumb, Mission Center); typing either finds it.
+
 AgrOS's own actions are there too: **AgrOS manual** (this manual), **Save accounts to a pen drive**, **Restore
 accounts**, **Install hardware apps** and **Check my system**.
 

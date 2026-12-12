@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Restore accounts
-Comment=Brings your logins, keys and browser profile back from your pen drive, or opens each app to sign in (agros-personal)
+Comment=Your logins and keys back from a pen drive
 Exec=foot -T "AgrOS: your accounts" bash -c "agros-personal; echo; read -rp 'Enter closes this window ' _"
 Icon=document-revert
 Terminal=false

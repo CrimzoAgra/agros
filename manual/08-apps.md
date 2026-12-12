@@ -10,34 +10,34 @@ double-click). To show one again, open it in
 
 | App | Instead of |
 |---|---|
-| **LibreWolf**: Firefox without the telemetry, with the Lagoon theme | Chrome, Edge |
+| **Web Browser** (LibreWolf): Firefox without the telemetry, with the Lagoon theme | Chrome, Edge |
 | **Equibop**, themed in your colours | Discord |
 | **Spotify**, themed in your colours | Spotify |
 | **LibreOffice** | Microsoft Office |
 | **Text Editor** | Notepad |
-| **gThumb** (**Thumbnails** in the app list): view your pictures; rotate, crop or resize one and save it | Photos |
-| **VLC**: videos and music open in it | Media Player |
+| **Photos** (gThumb): view your pictures; rotate, crop or resize one and save it | Photos |
+| **Media Player** (VLC): videos and music open in it | Media Player |
 | **Calculator** | Calculator |
-| **Pinta**: draw, or edit a picture | Paint |
-| **Obsidian**: notes | OneNote |
+| **Paint** (Pinta): draw, or edit a picture | Paint |
+| **Notes** (Obsidian): notes | OneNote |
 | **Clocks**: alarms, a timer, a stopwatch, the time elsewhere | Clock |
 | **Camera** | Camera |
 | **Weather**, **Maps** | Weather, Maps |
-| **LocalSend**: send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
-| **Mission Center**: what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
+| **Nearby Sharing** (LocalSend): send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
+| **Task Manager** (Mission Center): what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
 | **Disks**: format, partition or check a drive | Disk Management |
-| **Connections**: another computer's screen, by RDP or VNC | Remote Desktop |
-| **Fonts**, **Characters**, **Logs** | Font viewer, Character Map, Event Viewer |
+| **Remote Desktop** (Connections): another computer's screen, by RDP or VNC | Remote Desktop |
+| **Fonts**, **Characters**, **System Logs** | Font viewer, Character Map, Event Viewer |
 | **Proton Pass**: your passwords | |
-| **Bazaar**: browse and install more apps (from Flathub) | Microsoft Store |
-| **VSCodium**, VS Code's open-source build | VS Code |
-| **Thunar**: the bar at the bottom shows how full the drive is (it changes colour when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
-| **File Roller** + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
-| **qBittorrent** | qBittorrent |
+| **App Store** (Bazaar): browse and install more apps (from Flathub) | Microsoft Store |
+| **Code Editor** (VSCodium), VS Code's open-source build | VS Code |
+| **Files** (Thunar): the bar at the bottom shows how full the drive is (it changes colour when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
+| **Archives** (File Roller) + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
+| **Torrents** (qBittorrent) | qBittorrent |
 | **Proton VPN** | Proton VPN |
-| **balenaEtcher** | Rufus |
+| **USB Writer** (balenaEtcher) | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
-| **Document Scanner** (most network and USB scanners, with no driver) and printing (HP printers included) | HP Smart |
+| **Scanner** (Document Scanner: most network and USB scanners, with no driver) and printing (HP printers included) | HP Smart |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |
 
@@ -63,7 +63,7 @@ These install when you choose **Hardware apps** after your first login, for what
 
 ## Installing more
 
-- **Bazaar** (in the app menu): the app store. Search, click **Install**; apps from it update themselves with the
+- **App Store** (Bazaar, in the app menu). Search, click **Install**; apps from it update themselves with the
   rest of the system.
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.

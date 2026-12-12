@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Spotify
+Comment=Music and podcasts
 GenericName=Music Player
 Icon=com.spotify.Client
 Exec=spotify-tray --show %U

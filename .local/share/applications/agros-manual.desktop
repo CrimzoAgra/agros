@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=AgrOS manual
-Comment=How to use AgrOS, from your first login to troubleshooting (opens the manual online)
+Comment=How to use AgrOS
 Exec=gio open https://github.com/CrimzoAgra/agros/blob/main/manual/01-welcome.md
 Icon=help-browser
 Terminal=false

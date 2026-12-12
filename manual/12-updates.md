@@ -142,7 +142,7 @@ If it couldn't sort itself out, or something broke that still lets the desktop s
    named `auto-update` with the date and time before the update. The system starts as it was then. It's for checking,
    or for getting by: whatever changes in the system meanwhile is kept in memory only (nothing is updated there), and
    the next normal start is the updated system again.
-2. **Keep it.** Started from that snapshot, open **Btrfs Assistant** from the app menu (it asks for your password), go
+2. **Keep it.** Started from that snapshot, open **Snapshots** (Btrfs Assistant) from the app menu (it asks for your password), go
    to **Snapper**, **Browse/Restore**, pick the same snapshot and click **Restore**, then restart. The system is now
    the snapshot's for good.
 

@@ -996,6 +996,15 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu. Also the one reading of Steam's
   folders (the system's, else Flathub's), its libraries and their games' manifests (Steam's tools left out), loaded as
   a module by `nvidia-shader-fix`, `game-hdr`, `agros-drives` and `lutris-library`
+- **`.local/bin/app-names`**: the app menu's names and descriptions made uniform, for any app installed: what it is
+  as its name where AgrOS knows a plainer one (Thunar "Files", gThumb "Photos", its `KNOWN` list), the app's own name
+  first in its description then ("Thunar · browse your files") and among its search words; else its own name. Each
+  description one short line: AgrOS's for the apps it knows, else the generic name or the comment's first part,
+  capitalised, no full stop. Written as an entry of its own in `~/.local/share/applications` over the app's (marked
+  `X-AgrOS-Names` with the app's file: made again when that changes, removed when it's gone, hidden by `NoDisplay` or
+  the launcher's `hiddenApps`, or needs none), its names in other languages dropped (they'd show instead). An entry
+  there that isn't one of these (yours, AgrOS's own copies, Lutris's and Steam's games) is never replaced; a game's with
+  no description gets `Comment=Game` (the menu showed its name twice). Run by `app-icons.service`, before `app-icons`
 - **`.local/bin/app-icons`**: every app's icon as a line drawing in the app's own colour, the `AgrOS-Lines-Dark` and
   `AgrOS-Lines-Light` icon themes in `~/.local/share/icons`, which inherit Papirus (so folders and the rest stay
   Papirus's). From the icon each menu entry names, as the desktop finds it (Papirus, then hicolor, then pixmaps):

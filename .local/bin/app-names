@@ -1,0 +1,197 @@
+#!/usr/bin/python3 -I
+# app-names: the app menu's names and descriptions made uniform, for every app installed, now or later (app-icons.path
+# runs this when an app comes or goes, then app-icons). Each one: what it is as its name where AgrOS knows a plainer one
+# (Thunar "Files", gThumb "Photos"), the app's own name first in its description then ("Thunar · browse your files")
+# and among its search words, so typing "thunar" still finds it; else its own name. Its description one short line:
+# AgrOS's for the apps it knows, else the app's generic name or its comment's first part, capitalised, no full stop.
+# Done by an entry of AgrOS's in ~/.local/share/applications over the app's own (marked X-AgrOS-Names, made again when
+# the app's changes, removed when it's gone or needs none). An entry there that isn't one of these (yours, AgrOS's own
+# copies, Lutris's and Steam's games) is never replaced: only a game's with no description at all gets "Game", which
+# the menu showed its name twice for
+import configparser
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+DATA_HOME = os.environ.get("XDG_DATA_HOME") or f"{HOME}/.local/share"
+SYSTEM = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + [
+    f"{DATA_HOME}/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
+MINE = f"{DATA_HOME}/applications"
+MARK = "X-AgrOS-Names"
+
+# id: (the name it gets, the app's own name for its description, what it does). A plainer name only where the app's
+# own says nothing of what it is; brands people look for by name (Steam, Spotify, LibreOffice) keep theirs
+KNOWN = {
+    "thunar": ("Files", "Thunar", "browse your files"),
+    "foot": ("Terminal", "Foot", "type commands"),
+    "librewolf": ("Web Browser", "LibreWolf", "browse the web"),
+    "org.gnome.gthumb": ("Photos", "gThumb", "view and edit pictures"),
+    "io.missioncenter.MissionCenter": ("Task Manager", "Mission Center", "what's running and how busy the PC is"),
+    "com.saivert.pwvucontrol": ("Sound Mixer", "pwvucontrol", "each app's volume and sound device"),
+    "vscodium": ("Code Editor", "VSCodium", "write and edit code"),
+    "org.qbittorrent.qBittorrent": ("Torrents", "qBittorrent", "download torrents"),
+    "vlc": ("Media Player", "VLC", "play videos and music"),
+    "org.gnome.FileRoller": ("Archives", "File Roller", "open and make zip, rar and 7z files"),
+    "balena-etcher": ("USB Writer", "Etcher", "put a system image on a USB stick"),
+    "com.github.PintaProject.Pinta": ("Paint", "Pinta", "draw and edit pictures"),
+    "obsidian": ("Notes", "Obsidian", "write and link your notes"),
+    "localsend": ("Nearby Sharing", "LocalSend", "send files to phones and PCs nearby"),
+    "io.github.kolunmi.Bazaar": ("App Store", "Bazaar", "find and install apps"),
+    "io.github.benjamimgois.goverlay": ("Game Overlay", "GOverlay", "what MangoHud shows over games"),
+    "btrfs-assistant": ("Snapshots", "Btrfs Assistant", "restore or remove the system's snapshots"),
+    "hplip": ("HP Printer Tools", "HP Device Manager", "ink levels and printer upkeep"),
+    "system-config-printer": ("Printers", "Print Settings", "add and set up printers"),
+    "org.gnome.SimpleScan": ("Scanner", "Document Scanner", "scan photos and documents"),
+    "org.gnome.Connections": ("Remote Desktop", "Connections", "another computer's screen, by RDP or VNC"),
+    "org.gnome.Logs": ("System Logs", "Logs", "what the system has been doing"),
+    "net.lutris.Lutris": ("Game Library", "Lutris", "games from every store"),
+    "io.github.Faugus.faugus-launcher": ("Windows Programs", "Faugus", "run a Windows program"),
+    # (the name kept, the description AgrOS's)
+    "org.gnome.Calculator": (None, None, "Do sums"),
+    "org.gnome.Characters": (None, None, "Find and copy emoji and symbols"),
+    "org.gnome.clocks": (None, None, "World clocks, alarms, stopwatch and timer"),
+    "org.gnome.DiskUtility": (None, None, "Format, partition or check a drive"),
+    "org.gnome.font-viewer": (None, None, "See and install fonts"),
+    "org.gnome.Maps": (None, None, "Find places and directions"),
+    "org.gnome.Weather": (None, None, "The forecast where you are"),
+    "org.gnome.TextEditor": (None, None, "Write and edit text files"),
+    "org.gnome.Snapshot": (None, None, "Take photos and videos"),
+    "libreoffice-writer": (None, None, "Write documents"),
+    "libreoffice-calc": (None, None, "Spreadsheets"),
+    "libreoffice-impress": (None, None, "Presentations"),
+    "proton-pass": (None, None, "Your passwords"),
+    "proton.vpn.app.gtk": (None, None, "A private connection to the internet"),
+    "steam": (None, None, "Your Steam games and store"),
+    "com.spotify.Client": (None, None, "Music and podcasts"),
+}
+
+
+def short(text):
+    """A description as one short line: its first part, capitalised, no full stop ("" for none)"""
+    text = re.split(r"(?<=[a-z])\. |; | - | – ", (text or "").strip(), maxsplit=1)[0].strip().rstrip(".")
+    if len(text) > 60:
+        text = text[:60].rsplit(" ", 1)[0].rstrip(",;:")
+    return text[:1].upper() + text[1:]
+
+
+def entry(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(path, encoding="utf-8")
+        return dict(cp["Desktop Entry"])
+    except (configparser.Error, KeyError, UnicodeDecodeError):
+        return None
+
+
+def wanted(app_id, e):
+    """(name, description) the menu should show, or None when the entry's own are already that"""
+    name, own, what = KNOWN.get(app_id, (None, None, None))
+    if name:
+        desc = f"{own} · {what}"
+    else:
+        name = e.get("Name", "")
+        generic = e.get("GenericName", "")
+        desc = what or short(generic if generic and generic.lower() != name.lower() else e.get("Comment", ""))
+        if not desc and "Game" in e.get("Categories", "").split(";"):
+            desc = "Game"
+    if name == e.get("Name") and desc == e.get("Comment", "") and not any(
+            k.startswith(("Name[", "Comment[")) for k in e):
+        return None
+    return name, desc
+
+
+def override(src, app_id, e, name, desc):
+    """The app's entry with our name, description and search words: its own names in other languages dropped (they
+    would show instead), the rest as it is"""
+    keywords = [k for k in e.get("Keywords", "").split(";") if k]
+    if e.get("Name") and e["Name"] != name and e["Name"] not in keywords:
+        keywords.append(e["Name"])
+    out, section = [], None
+    for line in open(src, encoding="utf-8").read().splitlines():
+        s = line.strip()
+        if s.startswith("["):
+            section = s
+            out.append(line)
+            if s == "[Desktop Entry]":
+                out += [f"Name={name}", f"Comment={desc}"] + ([f"Keywords={';'.join(keywords)};"] if keywords else []) + [
+                    f"{MARK}={src}"]
+            continue
+        if section == "[Desktop Entry]" and re.match(r"(Name|Comment|Keywords)(\[[^]]*\])?\s*=|" + MARK, s):
+            continue
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(path + ".tmp", path)
+
+
+def hidden():
+    """The launcher's hidden apps (shell.json's launcher.hiddenApps: "^...$" a pattern, else an id): none made for them"""
+    try:
+        with open(f"{os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config'}/caelestia/shell.json", encoding="utf-8") as f:
+            listed = json.load(f).get("launcher", {}).get("hiddenApps", [])
+    except (OSError, ValueError, AttributeError):
+        listed = []
+    pats = [re.compile(h) for h in listed if isinstance(h, str) and h.startswith("^") and h.endswith("$")]
+    ids = {h for h in listed if isinstance(h, str)}
+    return lambda app_id: app_id in ids or any(p.search(app_id) for p in pats)
+
+
+def build():
+    changed = 0
+    is_hidden = hidden()
+    system = {}
+    for d in SYSTEM:
+        for path in sorted(glob.glob(f"{glob.escape(d)}/applications/**/*.desktop", recursive=True)):
+            app_id = os.path.relpath(path, f"{d}/applications")[:-8].replace("/", "-")
+            system.setdefault(app_id, path)
+    kept = set()
+    for app_id, src in system.items():
+        dest = f"{MINE}/{app_id}.desktop"
+        mine = entry(dest) if os.path.exists(dest) else None
+        if os.path.exists(dest) and (mine is None or MARK not in mine):
+            continue  # (yours, or AgrOS's own copy: never replaced)
+        e = entry(src)
+        if not e or e.get("Type") != "Application" or "true" in (e.get("NoDisplay"), e.get("Hidden")) or is_hidden(app_id):
+            continue
+        w = wanted(app_id, e)
+        if not w:
+            continue
+        text = override(src, app_id, e, *w)
+        kept.add(dest)
+        if not os.path.exists(dest) or open(dest, encoding="utf-8").read() != text:
+            write(dest, text)
+            changed += 1
+    for dest in glob.glob(f"{glob.escape(MINE)}/*.desktop"):
+        e = entry(dest)
+        if not e:
+            continue
+        if MARK in e and dest not in kept:
+            os.remove(dest)
+            changed += 1
+        elif MARK not in e and not e.get("Comment") and "Game" in e.get("Categories", "").split(";") \
+                and e.get("Type") == "Application":
+            # (a game's entry from Lutris or Steam with no description: "Game" added, nothing else changed)
+            text = open(dest, encoding="utf-8").read()
+            write(dest, re.sub(r"^\[Desktop Entry\]\n", "[Desktop Entry]\nComment=Game\n", text, count=1, flags=re.M))
+            changed += 1
+    if changed and os.path.exists(f"{MINE}/mimeinfo.cache"):
+        subprocess.run(["update-desktop-database", "-q", MINE], check=False)
+    return changed
+
+
+if __name__ == "__main__":
+    if sys.argv[1:]:
+        sys.exit("usage: app-names")
+    n = build()
+    if n:
+        print(f"app-names: {n} changed")

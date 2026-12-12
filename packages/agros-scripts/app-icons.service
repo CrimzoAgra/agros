@@ -1,10 +1,12 @@
 [Unit]
-Description=Each app's icon as lines in its own colour (the AgrOS-Lines icon themes)
+Description=The app menu's names, descriptions and line icons, uniform (app-names, app-icons)
 
 [Service]
 Type=oneshot
 # (a package or a Steam library brings many menu entries at once: they're all in before this looks)
 ExecStartPre=/bin/sleep 3
+# (the names first: the icons are read from the entries it writes)
+ExecStart=/usr/lib/agros/bin/app-names
 ExecStart=/usr/lib/agros/bin/app-icons
 Nice=19
 IOSchedulingClass=idle

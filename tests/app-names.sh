@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# app-names: an app AgrOS knows gets its plain name, its own first in its description and among its search words, its
+# names in other languages dropped and the rest of its entry (actions) kept; another app its own name and a short
+# description; none for one hidden (NoDisplay, the launcher's hiddenApps) or already as wanted; yours never replaced;
+# a game with no description "Game"; an app gone takes its entry along; run again, nothing changes. Run before app-icons
+set -euo pipefail
+# shellcheck source=lib.sh source-path=SCRIPTDIR
+. "$(dirname "$0")/lib.sh"
+grep -q '^ExecStart=/usr/lib/agros/bin/app-names$' "$here/packages/agros-scripts/app-icons.service" ||
+    fail "app-icons.service doesn't run app-names"
+sys=$t/sys/applications mine=$t/home/.local/share/applications
+mkdir -p "$sys" "$mine" "$t/home/.config/caelestia"
+echo '{"launcher": {"hiddenApps": ["^hidden-.*$", "listed"]}}' >"$t/home/.config/caelestia/shell.json"
+printf '[Desktop Entry]\nType=Application\nName=Thunar File Manager\nName[en_GB]=Thunar File Manager\nComment=Browse the filesystem\nComment[pt]=Navegar\nKeywords=files;\nExec=thunar\nIcon=thunar\n\n[Desktop Action home]\nName=Home\nExec=thunar ~\n' >"$sys/thunar.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Widget\nGenericName=Widget maker\nComment=Makes widgets. Lots of them.\nExec=widget\n' >"$sys/widget.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Plain\nComment=Already short\nExec=plain\n' >"$sys/plain.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Gone\nNoDisplay=true\nComment=Helper.\nExec=x\n' >"$sys/nodisplay.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Hid\nComment=Hidden one.\nExec=x\n' >"$sys/hidden-one.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Listed\nComment=Listed one.\nExec=x\n' >"$sys/listed.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Mine\nComment=Your own.\nExec=x\n' >"$sys/vlc.desktop"
+printf '[Desktop Entry]\nType=Application\nName=My VLC\nExec=vlc\n' >"$mine/vlc.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Some Game\nExec=lutris x\nCategories=Game\n' >"$mine/net.lutris.game-1.desktop"
+cp "$mine/vlc.desktop" "$t/vlc.mine"
+an() { HOME=$t/home XDG_DATA_HOME=$t/home/.local/share XDG_CONFIG_HOME=$t/home/.config XDG_DATA_DIRS=$t/sys "$here/.local/bin/app-names"; }
+out=$(an) || fail "app-names failed: $out"
+k() { sed -n "/^\[Desktop Entry\]/,/^\[/{s/^$1=//p}" "$mine/$2.desktop"; }
+[[ $(k Name thunar) == Files && $(k Comment thunar) == "Thunar · browse your files" ]] ||
+    fail "a known app not named for what it is: $(cat "$mine/thunar.desktop")"
+[[ $(k Keywords thunar) == "files;Thunar File Manager;" ]] || fail "its own name not among its search words: $(k Keywords thunar)"
+! grep -q '^\(Name\|Comment\)\[' "$mine/thunar.desktop" || fail "its names in other languages kept (they'd show instead)"
+grep -qx 'Exec=thunar ~' "$mine/thunar.desktop" && grep -qx 'Name=Home' "$mine/thunar.desktop" && grep -qx 'Icon=thunar' "$mine/thunar.desktop" ||
+    fail "the rest of its entry not kept: $(cat "$mine/thunar.desktop")"
+[[ $(k Name widget) == Widget && $(k Comment widget) == "Widget maker" ]] || fail "another app's description not its short generic name: $(cat "$mine/widget.desktop")"
+for n in plain nodisplay hidden-one listed; do
+    [[ ! -e $mine/$n.desktop ]] || fail "an entry made for $n: $(cat "$mine/$n.desktop")"
+done
+cmp -s "$mine/vlc.desktop" "$t/vlc.mine" || fail "your own entry replaced"
+[[ $(k Comment net.lutris.game-1) == Game && $(k Name net.lutris.game-1) == "Some Game" ]] ||
+    fail "a game with no description not given Game: $(cat "$mine/net.lutris.game-1.desktop")"
+[[ -z $(an) ]] || fail "something changed when run again"
+# An app's description from its comment's first part; the app gone, or now needing none: its entry gone, yours kept
+printf '[Desktop Entry]\nType=Application\nName=Widget\nComment=Makes widgets. Lots of them.\nExec=widget\n' >"$sys/widget.desktop"
+an >/dev/null
+[[ $(k Comment widget) == "Makes widgets" ]] || fail "a description not the comment's first part: $(k Comment widget)"
+rm "$sys/thunar.desktop"; printf '[Desktop Entry]\nType=Application\nName=Widget\nComment=Short\nExec=widget\n' >"$sys/widget.desktop"
+an >/dev/null
+[[ ! -e $mine/thunar.desktop && ! -e $mine/widget.desktop ]] || fail "an entry for an app gone, or needing none, kept"
+cmp -s "$mine/vlc.desktop" "$t/vlc.mine" || fail "your own entry removed or changed"
+echo "ok app-names"

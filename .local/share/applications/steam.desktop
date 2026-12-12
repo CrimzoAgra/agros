@@ -3,7 +3,7 @@
 # as with its own entry; same name, icon and actions (their names in English only)
 [Desktop Entry]
 Name=Steam
-Comment=Application for managing and playing games on Steam
+Comment=Your Steam games and store
 Exec=steam-start --window %U
 TryExec=/usr/bin/steam
 Icon=steam

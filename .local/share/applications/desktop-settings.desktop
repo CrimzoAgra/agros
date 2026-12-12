@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Settings
-Comment=Wallpaper and style, screens, windows, sound, network, startup apps, shortcuts and updates
+Comment=Look, screens, sound, network and more
 Exec=qs -c caelestia ipc call nexus open
 Icon=preferences-desktop
 Terminal=false

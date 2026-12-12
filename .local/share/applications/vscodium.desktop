@@ -1,7 +1,7 @@
 # VSCodium's own entry with its logo without the white circle (.local/share/icons/hicolor/scalable/apps/vscodiumlogo.svg; no dash in the name: Qt shortens "a-b" to "a" and found Papirus's)
 [Desktop Entry]
-Name=VSCodium
-Comment=Code Editing. Redefined.
+Name=Code Editor
+Comment=VSCodium · write and edit code
 GenericName=Text Editor
 Exec=/usr/bin/codium %F
 TryExec=/usr/bin/codium
@@ -12,7 +12,7 @@ StartupWMClass=codium
 Categories=Utility;Development;IDE;
 MimeType=text/plain;inode/directory;
 Actions=new-empty-window;
-Keywords=codium;vscode;
+Keywords=codium;vscode;VSCodium;
 
 [Desktop Action new-empty-window]
 Name=New Empty Window

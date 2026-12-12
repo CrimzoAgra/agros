@@ -6,5 +6,5 @@ Terminal=false
 Type=Application
 Icon=proton-vpn-logo
 StartupWMClass=protonvpn-app
-Comment=Proton VPN GUI client
+Comment=A private connection to the internet
 Categories=Network;
