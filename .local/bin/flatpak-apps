@@ -119,8 +119,9 @@ equibop_theme() {
 }
 
 # LibreWolf: its profiles copied from the package's (below) are the package's install's (profiles.ini's [Install<hash>],
-# installs.ini, by where it's installed): the Flatpak, installed elsewhere, made a new empty one. That claim dropped
-# and the profile it named made the default, which a new install takes for its own. Right after the copy, once
+# installs.ini: the hash of where it's installed): the Flatpak, installed elsewhere, made a new empty one (nor does it
+# take the default one, which another install used last). The profile that claim named given to the Flatpak's install
+# instead: its hash is the same on every PC (of /app/lib/librewolf, inside its sandbox). Right after the copy, once
 librewolf_claim() {
     python3 -I - "$1" <<'PY'
 import configparser, os, sys
@@ -135,17 +136,24 @@ installs = [s for s in c.sections() if s.startswith("Install")]
 if not installs:
     sys.exit(0)
 used = c.get(installs[0], "Default", fallback=None)
+if not used:
+    sys.exit(0)
+flatpak = "AA67A15BF0F93AE3"
 for s in installs:
     c.remove_section(s)
+c[f"Install{flatpak}"] = {"Default": used, "Locked": "1"}
 for s in (s for s in c.sections() if s.startswith("Profile")):
     c.remove_option(s, "Default")
-    if used and c.get(s, "Path", fallback=None) == used:
+    if c.get(s, "Path", fallback=None) == used:
         c.set(s, "Default", "1")
-with open(ini + ".new", "w") as f:
-    c.write(f, space_around_delimiters=False)
-os.replace(ini + ".new", ini)
-if os.path.exists(os.path.join(root, "installs.ini")):
-    os.remove(os.path.join(root, "installs.ini"))
+for path, conf in ((ini, c), (os.path.join(root, "installs.ini"), None)):
+    if conf is None:
+        conf = configparser.RawConfigParser()
+        conf.optionxform = str
+        conf[flatpak] = {"Default": used, "Locked": "1"}
+    with open(path + ".new", "w") as f:
+        conf.write(f, space_around_delimiters=False)
+    os.replace(path + ".new", path)
 PY
 }
 # ...and AgrOS's changes to its defaults (librewolf.overrides.cfg: in ~/.config/librewolf/librewolf, where AgrOS's
@@ -165,6 +173,8 @@ for a in "${apps[@]}"; do
     grep -qxF "$id" "$done_file" && continue
     # (one you have already, from anywhere: done, its settings its own)
     if installed "$id"; then echo "$id" >>"$done_file"; continue; fi
+    # (LibreWolf's package open: its profile copied while it writes it, half of it; at the next login instead)
+    [[ $id == io.gitlab.librewolf-community ]] && pgrep -u "$UID" -x librewolf >/dev/null && continue
     todo+=("$a") names+=("$name")
 done
 for id in "${moving[@]}"; do

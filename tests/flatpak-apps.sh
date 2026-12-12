@@ -106,11 +106,12 @@ e=$v/org.equicord.equibop/config/equibop
     fail "Caelestia's theme not turned on in Equibop: $(cat "$e/settings/settings.json")"
 grep -q -- 'override --user --filesystem=xdg-config/equibop/themes:ro --talk-name=org.freedesktop.secrets org.equicord.equibop' "$t/calls" ||
     fail "Equibop's Flatpak can't read its theme or the keyring"
-# LibreWolf: its profiles in the Flatpak's folder (empty there: none of its own), the package install's claim dropped and
-# the profile it used the default (a new install takes that one); AgrOS's overrides with them
+# LibreWolf: its profiles in the Flatpak's folder (empty there: none of its own), the package install's claim on its
+# profile the Flatpak install's (its hash, the same everywhere), in both lists; AgrOS's overrides with them
 lwf=$v/io.gitlab.librewolf-community/.librewolf
-[[ $(cat "$lwf/abc.default-release/prefs.js" 2>/dev/null) == 'user_pref("x", 1);' && ! -e $lwf/installs.ini ]] &&
-    ! grep -q '^\[Install' "$lwf/profiles.ini" && [[ $(python3 -I -c 'import configparser,sys; c=configparser.RawConfigParser(); c.read(sys.argv[1]); print(*[c[s]["Path"] for s in c.sections() if c[s].get("Default") == "1"])' "$lwf/profiles.ini") == abc.default-release ]] &&
+[[ $(cat "$lwf/abc.default-release/prefs.js" 2>/dev/null) == 'user_pref("x", 1);' &&
+    $(grep -A1 '^\[AA67A15BF0F93AE3\]' "$lwf/installs.ini") == $'[AA67A15BF0F93AE3]\nDefault=abc.default-release' ]] &&
+    [[ $(grep -c '^\[Install' "$lwf/profiles.ini") == 1 && $(grep -A1 '^\[InstallAA67A15BF0F93AE3\]' "$lwf/profiles.ini") == $'[InstallAA67A15BF0F93AE3]\nDefault=abc.default-release' ]] && [[ $(python3 -I -c 'import configparser,sys; c=configparser.RawConfigParser(); c.read(sys.argv[1]); print(*[c[s]["Path"] for s in c.sections() if c[s].get("Default") == "1"])' "$lwf/profiles.ini") == abc.default-release ]] &&
     [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg1 ]] || fail "LibreWolf's profile not carried over as the Flatpak's: $(ls -A "$lwf"; cat "$lwf/profiles.ini")"
 [[ $(cat "$lwn/installs.ini") == *abc.default-release* ]] || fail "the package's own profiles changed"
 # Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
@@ -136,6 +137,13 @@ fa || fail "the second run failed"
 [[ ! -s $t/notes ]] || fail "something said with nothing to do: $(cat "$t/notes")"
 echo cfg2 >"$lwn/librewolf.overrides.cfg"; fa || fail "a run with nothing to install failed"
 [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg2 ]] || fail "AgrOS's changed LibreWolf overrides not where its Flatpak reads them"
+# LibreWolf open (its package): not installed nor its profile copied, at the next login instead
+rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
+printf '#!/bin/sh\n[ "$*" = "-u %s -x librewolf" ]\n' "$UID" >"$sb/pgrep"; chmod +x "$sb/pgrep"
+fa || true
+! grep -q 'flathub io.gitlab.librewolf-community$' "$t/calls" && ! grep -qx io.gitlab.librewolf-community "$done_file" ||
+    fail "LibreWolf's profile copied while it's open"
+rm "$sb/pgrep"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_SYSTEM=1 fa || fail "a standard account's run failed"
