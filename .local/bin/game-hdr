@@ -12,8 +12,9 @@
                          the game) in every game with Settings' "MangoHud in every game" (games.mangohud) on, unless the
                          game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without)
   game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
-                         starting Steam and once it has closed, for the games installed meanwhile), beside
-                         nvidia-shader-fix's; Lutris's command prefix when there are no Lutris system settings yet
+                         starting Steam and once it has closed, for the games installed meanwhile; the old
+                         nvidia-shader-fix's taken out); Lutris's command prefix when there are no Lutris system
+                         settings yet
                          (yours stay). And Steam's default Proton (Steam Play's, for every game
                          not set otherwise) kept on the newest GE-Proton installed, with games.hdr on: its Vulkan layer
                          gives Steam's overlay (Shift+Tab, in-game purchases) the mouse and keyboard under Proton's
@@ -46,8 +47,8 @@ DEFAULT_SET = f"{HOME}/.local/state/agros/steam-default-proton"
 
 
 def load(name):
-    """Another of AgrOS's Python scripts beside this one, as a module (dots-settings' EDID reading, nvidia-shader-fix's
-    launch options, steam-installed-games' reading of Steam)"""
+    """Another of AgrOS's Python scripts beside this one, as a module (dots-settings' EDID reading, steam-installed-games'
+    reading of Steam)"""
     loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), f"{HERE}/{name}")
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
@@ -244,8 +245,77 @@ def epic() -> None:
                     EPIC], check=True)
 
 
+def closing(text: str, start: int) -> int:
+    """Where the block opened just before start ends (its "}"), braces in quoted strings not counted; the text's end if
+    it isn't closed"""
+    depth, i, quoted = 1, start, False
+    while i < len(text):
+        c = text[i]
+        if quoted:
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                quoted = False
+        elif c == '"':
+            quoted = True
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return len(text)
+
+
+def set_wrapper(text: str, appid: str, want: bool, wrapper: str = SELF) -> str:
+    """The game's launch options with the wrapper (this script) in before %command%,
+    or out. One there already left where it is: two wrappers each put back first swapped places at every Steam start"""
+    apps = re.search(r'"Software"\s*\{.*?"Valve"\s*\{.*?"Steam"\s*\{.*?"apps"\s*\{', text, re.S | re.I)
+    if not apps:
+        return text
+    # Only within the apps block (the same id as a key elsewhere, after it, isn't the game's entry)
+    block = re.compile(rf'(\n(\t*)"{appid}"\s*\{{)(.*?)(\n\2\}})', re.S)
+    m = block.search(text, apps.end(), closing(text, apps.end()))
+    if not m:
+        if not want:
+            return text
+        # The game was never started on this machine: add its entry
+        indent = re.search(r"\n(\t*)[^\n]*$", text[:apps.end()]).group(1) + "\t"
+        entry = f'\n{indent}"{appid}"\n{indent}{{\n{indent}}}'
+        text = text[:apps.end()] + entry + text[apps.end():]
+        m = block.search(text, apps.end(), closing(text, apps.end()))
+    head, indent, body, tail = m.group(1), m.group(2), m.group(3), m.group(4)
+    opt = re.search(r'(\n\t*"LaunchOptions"\s*")((?:[^"\\]|\\.)*)(")', body)
+    current = opt.group(2) if opt else ""
+    # (under any home: a localconfig.vdf from another account, brought back by agros-personal, or from before the home
+    # was renamed, names it where it isn't, and the game didn't start at all)
+    name = os.path.basename(wrapper)
+    mine = rf"(^|\s)(?:{re.escape(wrapper)}|\S*/\.local/bin/{re.escape(name)})\s+"
+    there = re.search(rf"(?:^|\s){re.escape(wrapper)}\s", current + " ")
+    options = current if want and there else re.sub(mine, r"\1", current).strip()
+    if want and not there:
+        if "%command%" in options:
+            options = options.replace("%command%", f"{wrapper} %command%", 1)
+        else:
+            options = f"{wrapper} %command% {options}".strip()
+    if options == current:
+        return text
+    if opt:
+        body = body[:opt.start(2)] + options + body[opt.end(2):]
+    else:
+        body += f'\n{indent}\t"LaunchOptions"\t\t"{options}"'
+    return text[:m.start()] + head + body + tail + text[m.end():]
+
+
+
+# nvidia-shader-fix: AgrOS's wrapper for a Cyberpunk 2077 crash on the system's Steam, which AgrOS no longer installs
+# (Flathub's Steam's sandbox doesn't see it); taken out of the games' launch options, where it would now start nothing
+OLD_WRAPPERS = (f"{HOME}/.local/bin/nvidia-shader-fix",)
+
+
 def install() -> None:
-    fix, steam = load("nvidia-shader-fix"), load("steam-installed-games")
+    steam = load("steam-installed-games")
     if steam.STEAM and steam.STEAM != steam.SYSTEM:
         sandbox()
     if steam.STEAM and wanted():
@@ -256,7 +326,9 @@ def install() -> None:
         text = open(conf, encoding="utf-8").read()
         new = text
         for appid in games:
-            new = fix.set_wrapper(new, appid, True, SELF)
+            for old in OLD_WRAPPERS:
+                new = set_wrapper(new, appid, False, old)
+            new = set_wrapper(new, appid, True)
         if new != text:
             # (written whole, then swapped in: cut short, Steam rebuilds it with every game's settings gone)
             with open(conf + ".tmp", "w", encoding="utf-8") as f:

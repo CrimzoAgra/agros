@@ -13,8 +13,8 @@ Direct3D under DXVK it left the game black, and the mouse dead in it (Batman: Ar
 
 And Wine's standalone tray window off (user.reg: HKCU\\Software\\Wine\\Explorer, ShowSystray=0): with no XEmbed tray to
 dock in (Hyprland has none, Wine's Wayland driver none either) a program's tray icon showed as a small untitled window
-of its own (class steam_app_default) beside Epic and every game started through it. Its icons had nowhere to go anyway
-(Epic's menu is epic-tray's, in the shell)"""
+of its own (class steam_app_default) beside a launcher and every game started through it. Its icons had nowhere to go
+anyway"""
 
 import os
 import re

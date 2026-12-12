@@ -4,13 +4,12 @@
 #   steam-start [args]            minimised to its tray icon (-silent: no window): Lutris's, so a game launched while
 #                                 Steam is closed starts it in the tray, not its window. (Steam doesn't start at login)
 #   steam-start --window [args]   with its window, as Steam's own entry opens it
-# Arguments (steam://rungameid/<id>, steam://store...) go to Steam. Steam closed: first nvidia-shader-fix adds its
-# workaround to the launch options of games this GPU/driver crashes in (Cyberpunk 2077 on Turing), and game-hdr its
-# wrapper to every game's (HDR, MangoHud) and Steam's default Proton; again once Steam has closed, for the games
-# installed meanwhile (Steam rewrites its settings as it closes: only then are they this one's to change). Steam runs in
-# a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games inside.
-# game-focus closes it again once its games are closed, if it's only in its tray. Flathub's Steam the same (game-hdr
-# copies itself into its sandbox; the shader fix is the system's only)
+# Arguments (steam://rungameid/<id>, steam://store...) go to Steam. Steam closed: first game-hdr adds its wrapper to
+# every game's launch options (HDR, MangoHud) and sets Steam's default Proton; again once Steam has closed, for the
+# games installed meanwhile (Steam rewrites its settings as it closes: only then are they this one's to change). Steam
+# runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games
+# inside. game-focus closes it again once its games are closed, if it's only in its tray. Flathub's Steam, AgrOS's, the
+# same (game-hdr copies itself into its sandbox)
 if [ "${1:-}" = --window ]; then
     shift
 else
@@ -24,7 +23,7 @@ elif command -v steam >/dev/null; then
 else
     exit 0
 fi
-# Already running: it takes the arguments (and the shader fix needs Steam closed)
+# Already running: it takes the arguments (and game-hdr's install needs Steam closed)
 pgrep -u "$(id -u)" -x steam >/dev/null && exec $run "$@"
 bin=$(dirname "$(readlink -f "$0")")
 # (Flathub's: its sandbox let see what game-hdr reads in there: Settings, the screen last clicked, made now if it isn't
@@ -34,7 +33,6 @@ if [ "$run" != steam ]; then
     flatpak override --user --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro \
         --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam
 fi
-"$bin/nvidia-shader-fix" --install
 "$bin/game-hdr" --install
 exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
-    sh -c 'run=$1; shift; $run "$@"; "$0/nvidia-shader-fix" --install; "$0/game-hdr" --install' "$bin" "$run" "$@"
+    sh -c 'run=$1; shift; $run "$@"; "$0/game-hdr" --install' "$bin" "$run" "$@"

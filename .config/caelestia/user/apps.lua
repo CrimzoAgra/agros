@@ -381,22 +381,6 @@ hl.on("window.open", function(win)
     hl.exec_cmd("sh -c 'sleep 0.3; exec hyprctl eval \"dots.minimise_launcher([[" .. win.address .. "]])\"'")
 end)
 
--- Epic's tray icon, its menu in the shell's (~/.local/bin/epic-tray: your installed Epic games, Library, Store, Unreal
--- Engine, Exit): started as Epic's window opens, and quits with Epic. Under a Proton that gives it no tray icon of its
--- own (CachyOS's) Epic had none; one that does (GE-Proton) showed its menu as Epic's own window. One at a time: a second
--- one quits. Epic's window already open at a config load too. Not the Epic Flatpak's (class EpicGamesLauncher): its own
--- tray icon
-local function epic_tray(win)
-    if win and win.class ~= "EpicGamesLauncher"
-        and (win.initial_title == "Epic Games Launcher" or win.title == "Epic Games Launcher") then
-        hl.exec_cmd("~/.local/bin/epic-tray")
-    end
-end
-hl.on("window.open", epic_tray)
-if not dots.verifying then
-    for _, w in ipairs(hl.get_windows() or {}) do epic_tray(w) end
-end
-
 -- Wine's own tray window (its explorer.exe /desktop's, untitled): a Windows program's tray icon with no XEmbed tray to
 -- dock in (Hyprland has none, nor Wine's Wayland driver) shows in a window of its own, white and full-screen over a
 -- game under Wayland mode (Batman). Closed as it opens, whatever started Wine (Lutris, Steam's Proton, Heroic...):

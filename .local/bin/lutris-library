@@ -10,8 +10,7 @@
 #   Games view)
 # - Installed games and launchers get an app menu entry (the Super menu), once each
 # - Epic's games: the Epic Games Launcher's Flatpak (AgrOS's) installs and runs them. Each it has installed shows as
-#   installed, opening through it; installing one opens its install there (lutris-overlay's egs_flatpak). Games
-#   Lutris's own Epic launcher installed, where one was installed before, show as installed (or not) as it has them
+#   installed, opening through it; installing one opens its install there (lutris-overlay's egs_flatpak)
 # Run by lutris-library.path whenever Lutris's database changes (a store sync), and by agros-welcome. An open Lutris
 # shows the changes at once (lutris-overlay's library_refresh action, asked over D-Bus); a plain one once restarted
 import fcntl
@@ -245,78 +244,11 @@ with db:
                        [(i, category) for i in todo])
 
 
-def epic_manifests(prefix):
-    """The games Epic's launcher has installed in its prefix, by app name: their install manifests, add-ons and
-    unfinished downloads left out. None when its folder isn't there (a drive not mounted: nothing to tell from that)"""
-    folder = os.path.join(prefix, "drive_c/ProgramData/Epic/EpicGamesLauncher/Data/Manifests")
-    if not os.path.isdir(folder):
-        return None
-    games = {}
-    for path in glob.glob(os.path.join(folder, "*.item")):
-        try:
-            with open(path, encoding="utf-8") as f:
-                m = json.load(f)
-        except (OSError, ValueError):
-            continue
-        app = m.get("AppName")
-        # (Epic writes MainGameAppName empty for a game itself now: Lutris's own scan skipped every one for it)
-        if app and m.get("MainGameAppName") in ("", None, app) and not m.get("bIsIncompleteInstall"):
-            games[app] = m
-    return games
-
-
-# Games installed in Epic's launcher: Lutris takes them in only on its Epic source's Reload, and then skips them all
-# (Epic's manifests no longer name a main game). Each made installed here as Lutris's own import makes it (its config
-# the launcher's, opening it through the launcher), the entry already listing it reused; one Epic uninstalled is
-# uninstalled again. Run when its manifests change too (lutris-library.path)
-def epic_installs():
-    store = db.execute("SELECT directory, configpath, runner FROM games WHERE slug = 'epic-games-store' AND installed = 1"
-                       ).fetchone()
-    if not store or not store[0] or not store[1]:
-        return "epic: launcher not installed"
-    directory, configpath, runner = store
-    found = epic_manifests(directory.split("drive_c")[0])
-    if found is None:
-        return "epic: no manifests"
-    names = {a: n for a, n in db.execute("SELECT appid, name FROM service_games WHERE service = 'egs'")}
-    added = removed = 0
-    with db:
-        for app, m in found.items():
-            row = db.execute("SELECT id, installed, name FROM games WHERE service = 'egs' AND service_id = ?",
-                             (app,)).fetchone()
-            if row and row[1]:
-                continue
-            name = names.get(app) or (row[2] if row else None) or m.get("DisplayName") or app
-            installer_slug = f"{slugify(name)}-egs"
-            config = LutrisConfig(game_config_id=configpath).game_level
-            config["game"]["args"] = f"-opengl -SkipBuildPatchPrereq -com.epicgames.launcher://apps/{app}?action=launch"
-            game_config = write_game_config(installer_slug, config)
-            values = (runner or "wine", directory, installer_slug, game_config)
-            if row:
-                db.execute("UPDATE games SET runner = ?, directory = ?, installed = 1, installer_slug = ?, configpath = ? "
-                           "WHERE id = ?", (*values, row[0]))
-            else:
-                db.execute("INSERT INTO games (runner, directory, installed, installer_slug, configpath, name, slug, "
-                           "service, service_id) VALUES (?, ?, 1, ?, ?, ?, ?, 'egs', ?)", (*values, name, slugify(name), app))
-            added += 1
-        # (only ones played through this launcher's prefix: one installed some other way is left alone)
-        for game_id, app in db.execute("SELECT id, service_id FROM games WHERE service = 'egs' AND installed = 1 "
-                                       "AND directory = ?", (directory,)).fetchall():
-            if app not in found:
-                db.execute("UPDATE games SET installed = 0 WHERE id = ?", (game_id,))
-                removed += 1
-    return f"epic: {added} installed, {removed} uninstalled"
-
-
-try:
-    print(epic_installs())
-except Exception as e:  # (one store's trouble never stops the rest of this)
-    logger.error("epic installs: %s", e)
 # Games the Epic Games Launcher's Flatpak (AgrOS's: flatpak-apps) has installed, by its own list of them: each
 # installed in Lutris, opening through the Flatpak by Epic's link for it (the launcher, already open or not, starts the
 # game: through AgrOS's HDR and GE-Proton, game-hdr --epic), the entry already listing it reused. One the Flatpak no
 # longer has (uninstalled there, or the Flatpak gone) not installed again. One installed otherwise (Lutris's own Epic
-# launcher's, above) left alone
+# launcher's, from before) left alone
 EPIC_INSTALLS = os.path.expanduser("~/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2/installations.jsonl")
 EPIC_SLUG = "-epic-flatpak"  # (its installer_slug's end: this one's entries)
 
@@ -528,16 +460,6 @@ def noted_exes():
     return out
 
 
-def epic_game_exe(prefix, appid):
-    """An Epic game's own .exe in its launcher's prefix (its manifest's install folder and program), None if not there"""
-    m = (epic_manifests(prefix) or {}).get(appid) or {}
-    where, exe = m.get("InstallLocation") or "", m.get("LaunchExecutable") or ""
-    if not where.lower().startswith("c:\\") or not exe:
-        return None
-    path = os.path.join(prefix, "drive_c", *where[3:].split("\\"), *exe.replace("\\", "/").split("/"))
-    return path if os.path.isfile(path) else None
-
-
 def extract_exe_icon(exe, path):
     """A .exe's icon saved as a 128x128 PNG at path, as Lutris's extract_icon does it; false if it has none"""
     try:
@@ -569,17 +491,11 @@ def entry_details(game_id, slug, service, appid, runner):
         try:
             game = Game(game_id)
             prefix, exe = game.runner.prefix_path, game.runner.game_exe
-            # An Epic game runs through its launcher (the config's .exe): its own .exe from its manifest, or its window
-            # was told apart as the launcher's, and its icon was the launcher's (Epic's logo): taken from its own .exe,
-            # under a name of its own (agros_egs_<app>: the launcher's, made under Lutris's name, left aside)
-            if service == "egs" and prefix:
-                exe = ((epic_manifests(prefix) or {}).get(appid) or {}).get("LaunchExecutable") or exe
-            own = epic_game_exe(prefix, appid) if service == "egs" and prefix else None
-            own_icon = f"agros_egs_{appid}"
-            # Any other Wine game: its program as noted when it last ran (user/apps.lua), when it's not the one its
-            # config starts (a store's launcher: EA's, Ubisoft's...)
+            # A Wine game: its program as noted when it last ran (user/apps.lua), when it's not the one its config
+            # starts (a store's launcher: EA's, Ubisoft's...)
+            own = None
             noted = noted_exes().get(game.name or "")
-            if not own and noted and os.path.isfile(noted) and os.path.basename(noted) != os.path.basename(exe or ""):
+            if noted and os.path.isfile(noted) and os.path.basename(noted) != os.path.basename(exe or ""):
                 own, exe, own_icon = noted, noted, f"agros_game_{slug}"
             if own:
                 path = os.path.join(settings.ICON_PATH, own_icon + ".png")

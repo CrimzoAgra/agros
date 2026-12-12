@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How Steam starts (steam-start): from Lutris (in the tray) and from its launcher entry (--window: the app menu, the
-# dock, steam:// links). Steam closed: the shader fix and game-hdr first, then Steam in a scope of its own, and both
-# again once Steam has closed (the games installed meanwhile get them; Steam started from its own entry got neither);
+# dock, steam:// links). Steam closed: game-hdr first, then Steam in a scope of its own, and game-hdr again once Steam
+# has closed (the games installed meanwhile get it; Steam started from its own entry got none);
 # Steam running, handed the arguments; Flathub's Steam the same, before the system's when it's installed (game-hdr's
 # readings let into its sandbox); no Steam at all, nothing. Steam's launcher
 # entry (.local/share/applications/steam.desktop, the same id as Steam's own: the dock's pin and window lookups keep
@@ -11,7 +11,6 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 mkdir -p "$t/bin" "$t/.local/bin"
 stub() { printf '#!/bin/sh\necho "%s $*" >>%s/ran\n%s\n' "$1" "$t" "${2:-}" >"$3/$1"; chmod +x "$3/$1"; }
-stub nvidia-shader-fix "" "$t/.local/bin"
 stub game-hdr "" "$t/.local/bin"
 cp "$here/.local/bin/steam-start" "$t/.local/bin/"  # (beside the stubs: it runs them beside itself)
 # (systemd-run: its options noted, then the command run here and now, as the scope runs it)
@@ -19,14 +18,14 @@ cp "$here/.local/bin/steam-start" "$t/.local/bin/"  # (beside the stubs: it runs
 stub systemd-run 'while [ "${1#-}" != "$1" ]; do shift; done; exec "$@"' "$t/bin"
 # (id the real one: with PATH only $t/bin, steam-start's pgrep got an empty -u, and the test took any)
 ln -s "$(command -v id)" "$t/bin/id"
-for c in readlink dirname sh; do ln -s "$(command -v $c)" "$t/bin/$c"; done  # (its own folder: the shader fix beside it)
+for c in readlink dirname sh; do ln -s "$(command -v $c)" "$t/bin/$c"; done  # (its own folder: game-hdr beside it)
 run() {
     rm -f "$t/ran"; HOME=$t XDG_RUNTIME_DIR=$t PATH=$t/bin "$t/.local/bin/steam-start" "$@" || fail "exit $?"
     sed -E 's/^(systemd-run --user --scope --quiet --collect --unit=app-steam-)[0-9]+ .*/\1N/' "$t/ran" 2>/dev/null
 }
 [[ -z $(run steam://rungameid/42) ]] || fail "something started with no Steam: $(run steam://rungameid/42)"
 pg="pgrep -u $(id -u) -x steam" fi=$'flatpak info com.valvesoftware.Steam\n'
-again=$'\nnvidia-shader-fix --install\ngame-hdr --install'
+again=$'\ngame-hdr --install'
 # Flathub's Steam: the same, run through flatpak, its sandbox let see what game-hdr reads in there (the screen last
 # clicked made first, when it isn't there yet: a file is only seen in there if it was as Steam started)
 stub flatpak "" "$t/bin"

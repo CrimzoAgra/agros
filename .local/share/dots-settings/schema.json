@@ -1319,7 +1319,7 @@
               "description": "Opens pictures.",
               "type": "choice",
               "open": true,
-              "default": "org.gnome.gthumb.desktop",
+              "default": "org.gnome.gThumb.desktop",
               "mime": "pictures"
             },
             {

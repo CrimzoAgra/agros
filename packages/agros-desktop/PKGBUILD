@@ -47,7 +47,7 @@ depends=(
     # (agros-wine first: one Wine, CachyOS's, as the system's. Before the gaming packages, whose winetricks needs a wine:
     # pacman takes one already chosen, and Arch's isn't installed beside it)
     agros-wine mesa lib32-mesa cachyos-gaming-meta steam-devices lutris libayatana-appindicator
-    python-protobuf gamescope mangohud lib32-mangohud faugus-launcher spirv-tools
+    python-protobuf gamescope mangohud lib32-mangohud faugus-launcher
     wqy-zenhei xorg-fonts-misc          # games' fonts (CachyOS's gaming apps list them: Steam's CJK text, X's core fonts)
     # Apps (the Windows ones they replace)
     vscodium                            # VS Code's open-source build

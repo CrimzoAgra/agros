@@ -15,7 +15,7 @@ manifest "$flat" 7 "Flathub Game" 4
 # Its library list names its own folder as the sandbox sees it (~/.local/share/Steam), not there outside it
 printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$t/.local/share/Steam" >"$flat/libraryfolders.vdf"
 [[ $(run) == '["Flathub Game"]' ]] || fail "Flathub's Steam with its library list: $(run)"
-# As the module the other scripts load (game-hdr, nvidia-shader-fix, agros-drives): Flathub's folder and a library of
+# As the module the other scripts load (game-hdr, agros-drives): Flathub's folder and a library of
 # its in a folder named with a pattern's characters among libraries(), that one's games read
 fodd="$t/Flat [SSD]"; mkdir -p "$fodd/steamapps"; manifest "$fodd/steamapps" 9 "Flat Bracketed" 4
 printf '\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n' "$fodd" >>"$flat/libraryfolders.vdf"

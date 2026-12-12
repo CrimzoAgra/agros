@@ -971,18 +971,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   Lutris starts Steam games through it, so one launched while Steam is closed doesn't open Steam's window. No store
   launcher starts at login: Lutris does, in its tray. Steam's launcher entry (the app menu's, the dock's, `steam://`
   links') is AgrOS's `.local/share/applications/steam.desktop`, the same id, name, icon and actions as Steam's own,
-  running `steam-start --window` (its window, not the tray): started from there, Steam got neither the shader fix nor
-  `game-hdr`. Both run before Steam starts and again once it has closed (in its scope, after it), so a game installed
-  meanwhile gets them before its next start. Flathub's Steam (`com.valvesoftware.Steam`, AgrOS's: `flatpak-apps`)
+  running `steam-start --window` (its window, not the tray): started from there, Steam got no `game-hdr`. It runs
+  before Steam starts and again once it has closed (in its scope, after it), so a game installed meanwhile gets it
+  before its next start. Flathub's Steam (`com.valvesoftware.Steam`, AgrOS's: `flatpak-apps`)
   when it's installed, before the system's (one you installed yourself): started the same way through `flatpak run`, its sandbox first let see what
   `game-hdr` reads in there (`flatpak override --user`: `xdg-config/dots`, `xdg-run/hypr`,
   `xdg-run/agros-last-input`, that file made first if it isn't there yet: a file is only seen in there if it was as
   Steam started). Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
   Steam; `game-focus` closes it and Lutris's Steam entry opens it through `flatpak` too
-- **`.local/bin/nvidia-shader-fix`**: fixes Cyberpunk 2077 crashing at startup on Turing GPUs (RTX 20xx, GTX 16xx) with
-  NVIDIA drivers from 610 on (620 too; until a series NVIDIA fixed it in, `fixed_in`). Only applied where that's the case: adds itself to the game's Steam launch options when Steam
-  starts (`steam-start`),
-  and builds the fixed shader from the game's own files
 - **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper. A game opens on
   the screen it was started from: the last click in the 5 minutes before that wasn't in an ordinary app's window
   (the bar, its dock and tray menu, the Super menu, the desktop: the shell's, on no window; or a launcher's window:
@@ -1000,8 +996,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed: before it starts and after it closes)
   puts it in every installed game's Steam launch options (Flathub's Steam's too: there it copies itself and
   `dots-settings` into the sandbox's home, `~/.var/app/com.valvesoftware.Steam/.local/bin`, where the launch options'
-  `~/.local/bin/game-hdr` leads in there; with no `hyprctl` in there it asks Hyprland's socket for the focused screen) beside `nvidia-shader-fix`'s (each left where it is, not
-  swapped at every start), and as Lutris's
+  `~/.local/bin/game-hdr` leads in there; with no `hyprctl` in there it asks Hyprland's socket for the focused
+  screen), the wrapper of AgrOS's old `nvidia-shader-fix` taken out (a Cyberpunk 2077 fix for the system's Steam, which
+  AgrOS no longer installs: gone, a game naming it wouldn't start), and as Lutris's
   command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
   Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves.
   And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
@@ -1028,14 +1025,15 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (`flatpak run com.epicgames.launcher com.epicgames.launcher://apps/<namespace>%3A<item>%3A<app>?action=launch`),
   and not installed again once the Flatpak no longer has it; lutris-overlay's `egs_flatpak` makes Lutris's Install
   open its install there (`?action=install`), not Lutris's own Windows Epic launcher, which is no longer offered under
-  Launchers (one installed before keeps working)
+  Launchers (one installed before is Lutris's alone: AgrOS's sync of its games and its tray menu, `epic-tray`, are
+  gone). `lutris-library.path` reruns it when the Flatpak's `installations.jsonl` changes
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it
   off too (AgrOS's config sets no screen shader)
 - **`.local/bin/steam-installed-games`**: installed games, for the bar's Steam menu. Also the one reading of Steam's
   folders (the system's, else Flathub's), its libraries and their games' manifests (Steam's tools left out), loaded as
-  a module by `nvidia-shader-fix`, `game-hdr`, `agros-drives` and `lutris-library`
+  a module by `game-hdr`, `agros-drives` and `lutris-library`
 - **`.local/bin/app-names`**: the app menu's names and descriptions made uniform, for any app installed: what it is
   as its name where AgrOS knows a plainer one (Thunar "Files", gThumb "Photos", its `KNOWN` list), the app's own name
   first in its description then ("Thunar · browse your files") and among its search words; else its own name. Each
@@ -1172,14 +1170,14 @@ helper a package update just brought works before `agros-links` has linked it), 
   `caelestia-overlay --running` (its folder's path resolved too), `agros-welcome`'s and the overlay's own
 - **`.local/bin/notify-when-up`**: the one way to notify at login or from a hook: tried again for up to a minute, as
   Caelestia is the notification server and one sent while it isn't up (login, a restart, a rebuild) went to nobody.
-  Used by `dots-warn`, `agros-check`, `hyprbars-build`, `agros-welcome`'s offer, `nvidia-shader-fix`,
+  Used by `dots-warn`, `agros-check`, `hyprbars-build`, `agros-welcome`'s offer,
   `caelestia-restart` and `hypr-reload` (each waiting for a game), `update-kinds`' notices, `agros-each-user --notify`,
   `appimage-open` and `claude-notify` (Claude Code waits on its hook:
   2 s of tries, not a minute)
 - **`.local/bin/dots-warn`**: the one way to warn that something in the setup needs a look (a critical notification
   from "AgrOS", sent by `notify-when-up`). Used by the Lua config, the overlays (Caelestia's, Lutris's),
   `caelestia-restart`, `agros-check`, `agros-links` (settings kept with AgrOS's new version beside them: marked said
-  only once it got through), `nvidia-shader-fix` and `service-failed@.service`
+  only once it got through) and `service-failed@.service`
 - **`.local/bin/notify-wait`**: a notification that waits for its click (`notify-send -w`) and gives up when Caelestia
   restarts, so a click on a new notification can't reach an old one (used by `game-focus`, `update-apps` and
   `agros-welcome`'s offer, which is sent again once Caelestia is back)
