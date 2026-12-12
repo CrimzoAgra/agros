@@ -369,8 +369,14 @@ function dots.screens_changed()
     -- (the screens changed again during the reload, too late for it, as a lid opened right after closing: once more,
     -- after this one's lock is released)
     if layout() ~= loaded then return reload(1) end
-    -- (the column shown before: moving a workspace onto its own screen leaves the one it was on another)
+    -- (the column shown before: moving a workspace onto its own screen leaves the one it was on another. A screen that
+    -- stayed's, not the focused one's: a screen back from sleep (a DisplayPort one disconnects) came with the first free
+    -- workspace, 2, its rules not there yet, and both screens went to column 2 when focus was on it)
     local now, saved, shown = screens(), load_saved(), current_column()
+    for _, m in ipairs(now) do
+        local id = m.active_workspace and m.active_workspace.id or 0
+        if not saved[identity(m)] and id > 0 then shown = column(id); break end
+    end
     local moves, any = {}, false
     for k, m in ipairs(now) do
         for _, e in ipairs(saved[identity(m)] or {}) do

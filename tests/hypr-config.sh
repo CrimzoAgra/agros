@@ -602,6 +602,13 @@ check("the screen left when the 1st is unplugged", second.active_workspace.id, 5
 first.active_workspace = ws(1); SCREENS = { first, second }; fire("monitor.added", first)
 FOCUS = 2; load(); dots.screens_changed()
 check("the column after the 1st is plugged back", shown(), "5,15")
+-- The same with the returning screen focused, on the first free workspace Hyprland gave it (2: a DisplayPort screen
+-- waking from screens-off disconnects and comes back so): the column of the screen that stayed, not 2
+SCREENS = { second }; fire("monitor.removed", first); FOCUS = 1; load(); dots.screens_changed()
+check("the screen left again", second.active_workspace.id, 5)
+first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first)
+FOCUS = 1; load(); dots.screens_changed()
+check("the column after a screen woke on a fresh workspace", shown(), "5,15")
 
 -- The laptop lid closed with another screen: the panel off by a rule, after any other rule for it (at load, as at
 -- every reload); opened: on again. Closed with the panel alone: left on (logind suspends)
