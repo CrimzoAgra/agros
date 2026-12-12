@@ -13,7 +13,7 @@ echo agros >"$s/fetch/config"; echo agros >"$s/foot/foot.ini"; echo agros >"$s/l
 echo mine >"$h/foot/foot.ini"
 # (| cat: waits for its notification in the background too, which writes to the same output. Run from $t/lib/bin: its
 # dots-warn is the one beside it)
-cp "$here/.local/bin/agros-links" "$t/lib/bin/"
+cp "$here/.local/bin/agros-links" "$here/.local/bin/json-edit" "$t/lib/bin/"
 # (pacman -Qq: the packages in $PKGS; flatpak: none. Capri's own app looked for)
 mkdir -p "$t/stub"
 cat >"$t/stub/pacman" <<'S'
@@ -192,11 +192,15 @@ rm -f "$mark" "$h/caelestia/shell.json"; run
 # with just that; one jq can't read left as it is
 fc=$h/faugus-launcher/config.json mark=$t/home/.local/state/agros/faugus-auto-shortcuts
 rm -f "$mark" "$fc"; run
-[[ $(jq -c . "$fc") == '{"auto-create-shortcuts":"True"}' ]] || fail "no Faugus config made with auto-create-shortcuts: $(cat "$fc")"
+[[ $(jq -c . "$fc") == '{"auto-create-shortcuts":"True","default-runner":"Proton-GE Latest"}' ]] ||
+    fail "no Faugus config made with auto-create-shortcuts and the latest GE-Proton: $(cat "$fc")"
 rm -f "$mark"; echo '{"auto-create-shortcuts": "False", "default-runner": "GE"}' >"$fc"; run
 [[ $(jq -c . "$fc") == '{"auto-create-shortcuts":"True","default-runner":"GE"}' ]] || fail "Faugus's auto-create-shortcuts not turned on, or its config lost: $(cat "$fc")"
 echo '{"auto-create-shortcuts": "False"}' >"$fc"; run
 [[ $(jq -r '."auto-create-shortcuts"' "$fc") == False ]] || fail "Faugus's auto-create-shortcuts turned on again"
+# Faugus's default Proton: CachyOS's (its own default) the latest GE-Proton, at every login; one you picked (GE, above) kept
+echo '{"default-runner": "Proton-CachyOS Latest", "x": 1}' >"$fc"; run
+[[ $(jq -c . "$fc") == '{"default-runner":"Proton-GE Latest","x":1}' ]] || fail "Faugus's default not moved off CachyOS's Proton: $(cat "$fc")"
 rm -f "$mark"; echo 'not json' >"$fc"; run
 [[ $(cat "$fc") == 'not json' && ! -e $mark ]] || fail "a Faugus config jq can't read changed or marked done"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the

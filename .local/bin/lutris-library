@@ -43,6 +43,7 @@ from lutris.database.services import ServiceGameCollection  # noqa: E402
 from lutris.services.lutris import sync_media  # noqa: E402
 from lutris.services.steam import SteamCover, SteamGame, SteamService  # noqa: E402
 from lutris.util.steam.appmanifest import AppManifest, get_appmanifests  # noqa: E402
+from lutris.util.wine.wine import GE_PROTON_LATEST  # noqa: E402
 from lutris.util.yaml import read_yaml_from_file, write_yaml_to_file  # noqa: E402
 from lutris.util.log import logger  # noqa: E402
 from lutris.util.steam import config as steam_config  # noqa: E402
@@ -605,6 +606,28 @@ try:
     print(menu_entries())
 except Exception as e:  # noqa: BLE001 (the library's own changes above are made: Lutris still told of them)
     logger.error("menu entries: %s", e)
+
+
+# Every game on the latest GE-Proton, as Steam's (game-hdr keeps its default there) and Faugus's (agros-links):
+# Lutris's "ge-proton", which umu keeps on the newest. A game on CachyOS's Proton or a set GE-Proton build (its install
+# script's pick, left behind by newer ones or gone) moved to it, and the Wine runner's default too; another choice (a
+# Wine, dwproton) kept
+def latest_ge_proton():
+    pinned, moved = re.compile(r"^(proton-cachyos|GE-Proton\d)"), 0
+    for path in [*glob.glob(os.path.join(glob.escape(settings.CONFIG_DIR), "games", "*.yml")),
+                 os.path.join(settings.CONFIG_DIR, "runners", "wine.yml")]:
+        config = read_yaml_from_file(path)
+        wine = config.get("wine") if isinstance(config, dict) else None
+        if isinstance(wine, dict) and pinned.match(str(wine.get("version") or "")):
+            write_yaml_to_file({**config, "wine": {**wine, "version": GE_PROTON_LATEST}}, path)
+            moved += 1
+    return f"GE-Proton: {moved} moved to the latest"
+
+
+try:
+    print(latest_ge_proton())
+except Exception as e:  # noqa: BLE001 (the rest is done: Lutris still told of it)
+    logger.error("GE-Proton: %s", e)
 
 
 # Last, after every write: an open Lutris shows the changes now, through lutris-overlay's library-refresh action,

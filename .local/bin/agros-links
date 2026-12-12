@@ -194,6 +194,10 @@ if [[ ! -e $mark ]]; then
     jq -e 'type == "object"' "$faugus" >/dev/null 2>&1 &&
         "$(dirname "$(readlink -f "$0")")/json-edit" "$faugus" --indent 4 '.["auto-create-shortcuts"] = "True"' && touch "$mark"
 fi
+# ...and its default Proton the latest GE-Proton, as Steam's (game-hdr) and Lutris's (lutris-library) are: while it's
+# CachyOS's (Faugus's own default) or none; one you picked stays. Each login
+[[ -f $faugus ]] && jq -e '(.["default-runner"] // "") | IN("", "Proton-CachyOS Latest", "\"Proton-CachyOS Latest\"")' "$faugus" >/dev/null 2>&1 &&
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$faugus" --indent 4 '.["default-runner"] = "Proton-GE Latest"'
 # VSCodium starts on a new empty window, not on the last one without a folder (window.restoreWindows): a Claude Code
 # tab left open there came back at every start and asked again whether to trust your home folder (Claude Code never
 # keeps that answer for home). Its settings.json is yours (copied in once, never updated), so one from before gets the

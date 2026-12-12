@@ -47,7 +47,9 @@ To have Lutris start in the tray when you log in, add it in **Settings → Start
   in Steam; to turn this off for every game, Settings has "HDR for games on an HDR screen". So that Steam's overlay
   (Shift+Tab, in-game purchases) works in those games, Steam's default Proton is GE-Proton, which AgrOS installs and
   keeps up to date, each release once it's 3 days old (a Proton you picked yourself, as the default or for one game,
-  stays as it is).
+  stays as it is). Games outside Steam use the latest GE-Proton too: Lutris's games (one set to CachyOS's Proton or
+  to an older GE-Proton is moved to it; pick another Wine to keep one off it) and a Windows program you double-click
+  (Faugus).
 
 ## MangoHud
 

@@ -1010,7 +1010,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
   X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
   (Shift+Tab, in-game purchases). Only while the default is CachyOS's Proton, none, or the one it set last
-  (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own
+  (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own. The games outside Steam
+  the same, the latest GE-Proton: `lutris-library` moves each Lutris game on CachyOS's Proton or a set GE-Proton build
+  (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a
+  game on another Wine kept), after each change to Lutris's library; `agros-links` sets Faugus's `default-runner` to
+  `Proton-GE Latest` (Faugus downloads it before a game) at each login while it's CachyOS's (Faugus's own default) or
+  none
 - **`.local/bin/hdr-pattern`**: the HDR calibration's pattern (`show <screen> white|black <nits> <width> <height>`,
   `hide`): the screen shader described with the Display page's HDR settings above, written under
   `$XDG_RUNTIME_DIR` and set through `hyprctl eval`. Refused on a screen that isn't in HDR; a config reload takes it

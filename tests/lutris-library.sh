@@ -263,4 +263,21 @@ sleep 0.5
 start=$SECONDS; run
 ((SECONDS - start >= 2)) || { echo "FAIL: lutris-library ran beside another run (its lock not waited for)"; exit 1; }
 wait
+# Every game on the latest GE-Proton (Lutris's "ge-proton"): one on CachyOS's Proton or a set GE-Proton build moved,
+# the Wine runner's default too, the rest of each config kept; another Wine kept
+g=$t/.local/share/lutris/games r=$t/.local/share/lutris/runners
+mkdir -p "$g" "$r"
+printf 'game:\n  exe: a.exe\nwine:\n  version: proton-cachyos-slr\n  dxvk: true\n' >"$g/cachy-1.yml"
+printf 'wine:\n  version: GE-Proton11-6\n' >"$g/pinned-1.yml"
+printf 'wine:\n  version: lutris-7.2\n' >"$g/other-1.yml"
+printf 'wine:\n  version: proton-cachyos-slr\n' >"$r/wine.yml"
+run
+python3 -I - "$g" "$r" <<'P' || { echo "FAIL: games not moved to the latest GE-Proton as they should be"; exit 1; }
+import sys, yaml
+g, r = sys.argv[1:]
+v = lambda p: yaml.safe_load(open(p))["wine"]["version"]
+assert yaml.safe_load(open(f"{g}/cachy-1.yml")) == {"game": {"exe": "a.exe"}, "wine": {"version": "ge-proton", "dxvk": True}}
+assert v(f"{g}/pinned-1.yml") == "ge-proton" and v(f"{r}/wine.yml") == "ge-proton"
+assert v(f"{g}/other-1.yml") == "lutris-7.2"
+P
 echo "ok lutris-library"
