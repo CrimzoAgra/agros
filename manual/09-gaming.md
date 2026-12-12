@@ -14,8 +14,8 @@ Windows games run through Proton, without you setting anything up:
   button: in its **Properties**, **Compatibility**, tick **Force the use of a specific Steam Play compatibility
   tool**.
 - **On another store** (EA, Ubisoft, Epic, GOG, Battle.net, Rockstar), use Lutris, below.
-- **A game with its own installer** (an `.exe`): double-click it, and it runs through Proton in Faugus Launcher. Once
-  it's installed, add the game in **Faugus Launcher** (in the app menu) to start it from there.
+- **A game with its own installer** (an `.exe`): double-click it, and it runs through Proton. Once it's installed, the
+  game is in the app menu like any other app (from the shortcut its installer makes).
 
 Most games run. Those whose anti-cheat refuses Linux (Valorant, Fortnite and some other online games) don't, whatever
 you try: look a game up on [ProtonDB](https://www.protondb.com) before you buy it.

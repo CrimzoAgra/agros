@@ -169,12 +169,23 @@ rm -f "$mark" "$h/caelestia/shell.json"; run
 # later stays shown; no shell.json made for them
 mark=$t/home/.local/state/agros/launcher-hidden-2026-12
 rm -f "$mark"; echo '{"launcher": {"hiddenApps": ["^vim$", "mpv"]}, "z": 3}' >"$h/caelestia/shell.json"; run
-[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],13,13,3]' ]] ||
+[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],14,14,3]' ]] ||
     fail "the launcher's new hidden apps not added once, or the user's list lost: $(cat "$h/caelestia/shell.json")"
 echo '{"launcher": {"hiddenApps": []}}' >"$h/caelestia/shell.json"; run
 [[ $(jq -c . "$h/caelestia/shell.json") == '{"launcher":{"hiddenApps":[]}}' ]] || fail "the launcher's hidden apps added again"
 rm -f "$mark" "$h/caelestia/shell.json"; run
 [[ ! -e $h/caelestia/shell.json ]] || fail "a missing shell.json made, for the hidden apps: $(cat "$h/caelestia/shell.json")"
+# Faugus's auto-create-shortcuts: on once, the rest of its config kept; turned off later it stays off; none yet: made
+# with just that; one jq can't read left as it is
+fc=$h/faugus-launcher/config.json mark=$t/home/.local/state/agros/faugus-auto-shortcuts
+rm -f "$mark" "$fc"; run
+[[ $(jq -c . "$fc") == '{"auto-create-shortcuts":"True"}' ]] || fail "no Faugus config made with auto-create-shortcuts: $(cat "$fc")"
+rm -f "$mark"; echo '{"auto-create-shortcuts": "False", "default-runner": "GE"}' >"$fc"; run
+[[ $(jq -c . "$fc") == '{"auto-create-shortcuts":"True","default-runner":"GE"}' ]] || fail "Faugus's auto-create-shortcuts not turned on, or its config lost: $(cat "$fc")"
+echo '{"auto-create-shortcuts": "False"}' >"$fc"; run
+[[ $(jq -r '."auto-create-shortcuts"' "$fc") == False ]] || fail "Faugus's auto-create-shortcuts turned on again"
+rm -f "$mark"; echo 'not json' >"$fc"; run
+[[ $(cat "$fc") == 'not json' && ! -e $mark ]] || fail "a Faugus config jq can't read changed or marked done"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows
