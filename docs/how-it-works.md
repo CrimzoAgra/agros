@@ -208,7 +208,7 @@ With the Windows ones they replace in brackets:
 - VSCodium, VS Code's open-source build (with your extensions)
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
   Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
-  Clocks, Weather, Maps, Camera, Characters, Fonts, Connections (Remote Desktop), Text Editor (Notepad) and Logs, gThumb
+  Clocks, Weather, Maps, Camera, Characters, Text Editor (Notepad) and Logs, gThumb
   (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, and Bazaar (Microsoft Store) itself
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
   launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media

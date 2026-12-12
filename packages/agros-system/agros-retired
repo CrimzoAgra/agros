@@ -13,7 +13,7 @@ btop
 # (2026-12: fewer apps. A controller as keys: Steam Input; a folder's size: Thunar's Properties)
 antimicrox
 baobab
-# (Flatpaks now, flatpak-apps: App Store the one place for your own apps)
+# (Flatpaks now, flatpak-apps: App Store the one place for your own apps; Fonts and Connections not, no need of them)
 libreoffice-fresh
 obsidian
 qbittorrent

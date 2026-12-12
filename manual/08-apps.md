@@ -26,8 +26,7 @@ double-click). To show one again, open it in
 | **Nearby Sharing** (LocalSend): send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
 | **Task Manager** (Mission Center): what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
 | **Disks**: format, partition or check a drive | Disk Management |
-| **Remote Desktop** (Connections): another computer's screen, by RDP or VNC | Remote Desktop |
-| **Fonts**, **Characters**, **System Logs** | Font viewer, Character Map, Event Viewer |
+| **Characters**, **System Logs** | Character Map, Event Viewer |
 | **Proton Pass**: your passwords | |
 | **App Store** (Bazaar): browse and install more apps (from Flathub) | Microsoft Store |
 | **Code Editor** (VSCodium), VS Code's open-source build | VS Code |
@@ -65,7 +64,7 @@ These install when you choose **Hardware apps** after your first login, for what
 
 - **App Store** (Bazaar, in the app menu). Search, click **Install**; apps from it update themselves with the
   rest of the system. Your everyday apps are there too, as Flatpaks: LibreOffice, Obsidian, qBittorrent, Pinta,
-  LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Characters, Fonts, Remote Desktop, Text Editor,
+  LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Characters, Text Editor,
   Photos, Task Manager, Sound Mixer, System Logs, Game Overlay and App Store itself. Remove one there and it stays
   removed. (The desktop and the apps AgrOS sets up for you, like Steam, Lutris, Discord and the web
   browser, are part of the system and update with it.)

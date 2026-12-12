@@ -64,7 +64,7 @@ depends=(
     gnome-disk-utility
     # Your everyday apps are Flatpaks, in App Store (Bazaar) with the others: LibreOffice (Microsoft Office), Obsidian
     # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's Calculator, Clocks,
-    # Weather, Maps, Camera, Characters, Fonts and Connections (Remote Desktop); Text Editor (Notepad), gThumb (Photos),
+    # Weather, Maps, Camera and Characters; Text Editor (Notepad), gThumb (Photos),
     # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), Logs, GOverlay; and
     # Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
     # the packages they replace carried over
