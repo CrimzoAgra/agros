@@ -57,11 +57,12 @@ def popup_missed():
 
 
 def tray_appeared(connection, *_):
-    # Re-register the icons of apps that don't do it themselves (their bus names start with this)
+    # Re-register the icons of apps that don't do it themselves, by their bus names: org.kde.StatusNotifierItem-<n>, or
+    # a Flatpak's <app id>.StatusNotifierItem-<n> (it may only own names under its id: Proton VPN's)
     names = connection.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames",
                                  None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE, -1, None).unpack()[0]
     for name in names:
-        if name.startswith("org.kde.StatusNotifierItem-"):
+        if ".StatusNotifierItem-" in name:
             try:
                 connection.call_sync(TRAY, "/StatusNotifierWatcher", TRAY, "RegisterStatusNotifierItem",
                                      GLib.Variant("(s)", (name,)), None, Gio.DBusCallFlags.NONE, 2000, None)
