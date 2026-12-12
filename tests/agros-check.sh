@@ -235,7 +235,7 @@ disk() { HOME=$h AUTO_UPDATE_DIR=$t/au AGROS_SNAPSHOTS=$t/snaps DF_ROOT=$1 DF_HO
     "$here/.local/bin/agros-check" 2>&1; }
 out=$(disk "/dev/sda2 64000000000 6000000000" "" 120000000000)
 [[ $(grep -c "The disk is almost full" <<<"$out") == 1 &&
-    $out == *"The disk is almost full: / has 6 GB free (9%), and an update needs room. Taking room: 2 snapshots of the system (Btrfs Assistant removes old ones); Steam's games, 120 GB (uninstall ones you don't play from Steam's library). Disk Usage Analyzer (in the app menu) shows what else does"* ]] ||
+    $out == *"The disk is almost full: / has 6 GB free (9%), and an update needs room. Taking room: 2 snapshots of the system (Btrfs Assistant removes old ones); Steam's games, 120 GB (uninstall ones you don't play from Steam's library). In Thunar, right-click a folder and pick Properties to see how much it takes"* ]] ||
     fail "a disk almost full not said once, with what takes room: $out"
 [[ $(disk "/dev/sda2 2000000000000 9000000000") == *"/ has 9 GB free (0%)"* ]] || fail "9 GB free on a 2 TB disk not said"
 [[ $(disk "/dev/sda2 2000000000000 150000000000") == *"/ has 150 GB free (7%)"* ]] || fail "less than a tenth free not said"
@@ -245,7 +245,7 @@ for ok in "/dev/sda2 2000000000000 250000000000" "/dev/sda2 64000000000 12000000
 done
 rm -r "$t/snaps"
 out=$(disk "/dev/sda2 64000000000 30000000000" "/dev/sda3 500000000000 5000000000")
-[[ $out == *"The disk is almost full: /home has 5 GB free (1%), and an update needs room. Disk Usage Analyzer"* && $out != *"/ has"* ]] ||
+[[ $out == *"The disk is almost full: /home has 5 GB free (1%), and an update needs room. In Thunar, right-click a folder"* && $out != *"/ has"* ]] ||
     fail "a /home of its own almost full not said alone, or something said as taking room that isn't: $out"
 rm "$t/df" "$t/du"
 echo "ok agros-check"

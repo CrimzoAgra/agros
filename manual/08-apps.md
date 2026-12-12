@@ -26,7 +26,6 @@ double-click). To show one again, open it in
 | **LocalSend**: send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
 | **Mission Center**: what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
 | **Disks**: format, partition or check a drive | Disk Management |
-| **Disk Usage Analyzer**: what's filling the drive | |
 | **Connections**: another computer's screen, by RDP or VNC | Remote Desktop |
 | **Fonts**, **Characters**, **Logs** | Font viewer, Character Map, Event Viewer |
 | **Proton Pass**: your passwords | |

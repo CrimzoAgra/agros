@@ -198,8 +198,8 @@ fi
 # The disk filling up: / or /home with less than 10 GB free or less than a tenth of it (either alone: the owner's
 # choice), each filesystem once (/home is most often the same Btrfs as /). An update
 # that runs out of room halfway leaves packages half in, and snapshots and games fill a disk unnoticed: what it knows
-# takes room said with it (the system's snapshots, which hold old kernels and drivers; Steam's games), and Disk Usage
-# (baobab) for the rest
+# takes room said with it (the system's snapshots, which hold old kernels and drivers; Steam's games), and Thunar's
+# Properties for the rest (a folder's size)
 seen_fs=' '
 for m in / /home; do
     read -r fs size avail < <(df -B1 --output=source,size,avail "$m" 2>/dev/null | tail -n +2)
@@ -216,7 +216,7 @@ for m in / /home; do
         big+=("Steam's games, $((steam / 1000 ** 3)) GB (uninstall ones you don't play from Steam's library)")
     full="The disk is almost full: $m has $((avail / 1000 ** 3)) GB free ($((avail * 100 / size))%), and an update needs room"
     ((${#big[@]} == 0)) || full+=". Taking room: $(printf '%s; ' "${big[@]}" | sed 's/; $//')"
-    problems+=("$full. Disk Usage Analyzer (in the app menu) shows what else does")
+    problems+=("$full. In Thunar, right-click a folder and pick Properties to see how much it takes")
 done
 
 # Caelestia's own Hyprland config (~/.config/hypr, what `caelestia install` put there): nothing refreshes it, so an

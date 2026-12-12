@@ -10,5 +10,6 @@ webkit2gtk-4.1
 gst-plugins-good
 # (Task Manager: Mission Center now)
 btop
-# (2026-12: fewer apps. A controller as keys: Steam Input)
+# (2026-12: fewer apps. A controller as keys: Steam Input; a folder's size: Thunar's Properties)
 antimicrox
+baobab

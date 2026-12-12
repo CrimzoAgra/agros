@@ -74,7 +74,7 @@ depends=(
     # Web, Console, Software), bring services that run all the time (Music: a file indexer; Calendar and Contacts:
     # mail and account services), or have another one above (System Monitor, Video Player, Audio Player, Image Viewer:
     # gThumb; Papers: PDFs are ArtCraft's, Acrobat's equivalent, and LibreWolf's)
-    gnome-calculator gnome-disk-utility baobab gnome-clocks snapshot gnome-font-viewer gnome-characters
+    gnome-calculator gnome-disk-utility gnome-clocks snapshot gnome-font-viewer gnome-characters
     gnome-logs gnome-weather gnome-maps gnome-connections
 )
 optdepends=(

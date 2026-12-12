@@ -7,7 +7,8 @@ AgrOS's changes, and that everything that should be running is, and tells you wh
 seconds after you log in, and only sends a notification when it finds something.
 
 It also warns when the disk is almost full (less than 10 GB or less than a tenth of it free), saying what takes room
-that it knows of: the system's snapshots and Steam's games. **Disk Usage Analyzer** in the app menu shows the rest.
+that it knows of: the system's snapshots and Steam's games. For the rest, right-click a folder in
+**Thunar** and pick **Properties** to see how much it takes.
 An update needs room to install.
 
 ## The bar or widgets look wrong
