@@ -1281,7 +1281,8 @@ helper a package update just brought works before `agros-links` has linked it), 
 - **`.local/bin/app-launch`**: how the config starts apps (Proton VPN, Mission Center, an app opened from a
   notification): in a unit of its own under uwsm, like apps from the launcher
 - **`.local/bin/tray-keeper`**: a user service (`.config/systemd/user/tray-keeper.service`); when Caelestia restarts it
-  brings back tray icons apps don't re-add (Proton VPN), and keeps Spotify hidden
+  brings back tray icons apps don't re-add (Proton VPN), by their bus names (`org.kde.StatusNotifierItem-<n>`, a
+  Flatpak's `<app id>.StatusNotifierItem-<n>`), and keeps Spotify hidden
 - **`.local/bin/spotify-tray`, `protonvpn-open`**: start Spotify / Proton VPN in the tray; opening them from the
   launcher or dock shows them (the launcher entries in `.local/share/applications/` run these). `spotify-tray` clicks Spotify's tray menu entries ("Show Spotify", "Minimize
   to Tray") by their labels in any of Spotify's languages, read from Spotify's own translations (its `locales/*.mo`)
