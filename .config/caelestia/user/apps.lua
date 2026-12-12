@@ -384,9 +384,11 @@ end)
 -- Epic's tray icon, its menu in the shell's (~/.local/bin/epic-tray: your installed Epic games, Library, Store, Unreal
 -- Engine, Exit): started as Epic's window opens, and quits with Epic. Under a Proton that gives it no tray icon of its
 -- own (CachyOS's) Epic had none; one that does (GE-Proton) showed its menu as Epic's own window. One at a time: a second
--- one quits. Epic's window already open at a config load too
+-- one quits. Epic's window already open at a config load too. Not the Epic Flatpak's (class EpicGamesLauncher): its own
+-- tray icon
 local function epic_tray(win)
-    if win and (win.initial_title == "Epic Games Launcher" or win.title == "Epic Games Launcher") then
+    if win and win.class ~= "EpicGamesLauncher"
+        and (win.initial_title == "Epic Games Launcher" or win.title == "Epic Games Launcher") then
         hl.exec_cmd("~/.local/bin/epic-tray")
     end
 end
