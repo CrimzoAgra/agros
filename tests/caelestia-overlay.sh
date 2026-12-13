@@ -203,7 +203,7 @@ done
 # ...nor the bar's popouts on hover while a window is dragged over the bar (one dragged to the left edge to snap it
 # opened the dock's): the bar then as if the pointer were off it, whose path closes an open one
 grep -qx '        if (onBar(x, y) && !WindowDrag.dragging && !underLauncher) {' "$i" &&
-    grep -qx '        const underLauncher = barBottom \&\& screenState.launcher \&\& onBar(x, y);' "$i" ||
+    grep -qx '        const underLauncher = barBottom && screenState.launcher && onBar(x, y);' "$i" ||
     fail "the bar's popouts open on hover while a window is dragged: $(grep -F 'if (onBar(x, y)' "$i")"
 # ...nor over a bottom bar while the launcher is open over it (a popout's shape would run into the launcher's), shut as
 # it opens
@@ -735,6 +735,17 @@ fi
 # ...and nothing of the overlay's calls what QML's JavaScript lacks (Object.fromEntries, Array's flat and flatMap)
 bad=$(grep -n -E 'Object\.fromEntries\(|\.flatMap\(|\.flat\(' "$here"/.local/share/caelestia-overlay/*.qml "$here"/.local/share/caelestia-overlay/drawers/*.qml "$here"/.config/quickshell/*/*.qml 2>/dev/null || true)
 [[ -z $bad ]] || fail "the overlay calls what QML's JavaScript hasn't: $bad"
+# ...nor binds a CircularIndicator's running: Caelestia's sets it itself as it's made, which drops the binding (the dock's
+# spinner, on a cell made while its game started, never stopped); a Binding element sets it
+bad=$(python3 -c '
+import re, sys
+for p in sys.argv[1:]:
+    s = open(p).read()
+    for m in re.finditer(r"^( *)CircularIndicator \{\n(.*?)^\1\}", s, re.M | re.S):
+        if re.search(r"^ *running:", m.group(2), re.M):
+            print(p, end=" ")' "$here"/.local/share/caelestia-overlay/*.qml "$here"/.local/share/caelestia-overlay/drawers/*.qml)
+[[ -z $bad ]] || fail "a CircularIndicator's running bound (dropped as it's made): $bad"
+grep -q 'property: "running"' "$dst/modules/bar/components/Dock.qml" || fail "the dock's spinner isn't run by a Binding"
 # A temperature with no sensor (a VM: Caelestia's services give 0) shows "—", not 0°C: the dashboard's CPU and GPU cards,
 # the lock screen's CPU
 for f in "$dst/modules/dashboard/performance/HeroCard.qml" "$dst/modules/lock/Resources.qml"; do

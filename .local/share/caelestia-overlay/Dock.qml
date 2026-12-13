@@ -661,13 +661,21 @@ ClippingRectangle {
 
                     // A game starting (root.launching): a spinner on the ring the running indicator draws
                     CircularIndicator {
+                        id: spinner
+
                         anchors.fill: parent
                         anchors.margins: indicator.inset
                         implicitSize: 0
                         strokeWidth: indicator.stroke
                         bgColour: "transparent"
-                        running: !!cell.modelData.launching
                         visible: running
+                    }
+                    // (not "running:" on it: it sets running itself as it's made, which drops such a binding, and a cell
+                    // made while starting, kept for the game's window, spun for good)
+                    Binding {
+                        target: spinner
+                        property: "running"
+                        value: !!cell.modelData.launching
                     }
 
                     // Running indicator: a dot on the left per window (up to 5, side by side along the circle). When one
