@@ -99,3 +99,14 @@ mkdir -p "$t/.test-home"
 export HOME=$t/.test-home
 # Nor the machine's own boot update state (update-apps read the real /var/lib/auto-update)
 export AUTO_UPDATE_DIR=${AUTO_UPDATE_DIR:-$t/no-auto-update-dir}
+# caelestia_fetch <repo> <tag> <dir>: Caelestia's release, a shallow clone into the tests' shared cache, one test at a
+# time (two fetching the same release at once each removed the other's half-made clone: both said it couldn't be fetched)
+caelestia_fetch() {
+    mkdir -p "${3%/*}" || return 1
+    (
+        flock 9
+        [[ -f $3/CMakeLists.txt ]] && exit 0
+        rm -rf "$3"
+        timeout 120 git clone -q --depth 1 --branch "$2" "$1" "$3" 2>/dev/null || { rm -rf "$3"; exit 1; }
+    ) 9>"$3.lock"
+}

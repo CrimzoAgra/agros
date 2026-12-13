@@ -10,11 +10,8 @@ repo=https://github.com/caelestia-dots/shell
 tag=$(timeout 60 git ls-remote --tags --refs "$repo" 'v*' 2>/dev/null | sed 's|.*refs/tags/||' | sort -V | tail -1) || true
 [[ -n $tag ]] || { skipped "Caelestia's releases couldn't be fetched"; echo "ok caelestia-release"; exit 0; }
 cache=$_test_cache/caelestia-shell-$tag
-if [[ ! -f $cache/CMakeLists.txt ]]; then
-    rm -rf "$cache" && mkdir -p "${cache%/*}"
-    timeout 120 git clone -q --depth 1 --branch "$tag" "$repo" "$cache" 2>/dev/null ||
-        { rm -rf "$cache"; skipped "Caelestia $tag couldn't be fetched"; echo "ok caelestia-release"; exit 0; }
-fi
+caelestia_fetch "$repo" "$tag" "$cache" ||
+    { skipped "Caelestia $tag couldn't be fetched"; echo "ok caelestia-release"; exit 0; }
 # (the folders its CMakeLists.txt installs, as tests/caelestia-overlay.sh lays out Caelestia's main)
 dirs=$(sed -n 's/^ *foreach(dir \(.*\))$/\1/p' "$cache/CMakeLists.txt")
 [[ -n $dirs ]] || fail "Caelestia $tag: the folders it installs not found in its CMakeLists.txt"

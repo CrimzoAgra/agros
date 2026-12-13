@@ -40,10 +40,7 @@ fi
 tag=$(timeout 60 git ls-remote --tags --refs "$repo" 'v*' 2>/dev/null | sed 's|.*refs/tags/||' | sort -V | tail -1) || true
 if [[ -n $tag ]]; then
     cache=$_test_cache/caelestia-shell-$tag
-    if [[ ! -f $cache/CMakeLists.txt ]]; then
-        rm -rf "$cache" && mkdir -p "${cache%/*}"
-        timeout 120 git clone -q --depth 1 --branch "$tag" "$repo" "$cache" 2>/dev/null || rm -rf "$cache"
-    fi
+    caelestia_fetch "$repo" "$tag" "$cache" || true
     if [[ -f $cache/CMakeLists.txt ]]; then
         layout "$cache" "$t/rel" || fail "Caelestia $tag: the folders it installs not found in its CMakeLists.txt"
         for side in bottom top right; do

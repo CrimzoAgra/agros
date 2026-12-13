@@ -653,23 +653,30 @@ done
 # Caelestia's width; open, Caelestia's
 f=$dst/modules/drawers/PanelsLeft.qml
 width=$(sed -n 's/^                implicitWidth: \(offsetScale < 1 ? .*\)$/\1/p' "$f")
+# (Caelestia's: one line up to 2.5.0; from 2.6.0 a block, run here as a function)
 caelestia=$(sed -n 's/^    implicitWidth: \(.*sidebarLerp.*\)$/\1/p' "$dst/modules/utilities/Wrapper.qml")
+[[ -n $caelestia ]] || caelestia=$(sed -n '/^    implicitWidth: {$/,/^    }$/p' "$dst/modules/utilities/Wrapper.qml" |
+    sed '1s/.*/(() => {/; $s/.*/})()/' | tr '\n' ' ')
+[[ $caelestia == *sidebarLerp* ]] || caelestia=
 { [[ -n $width && -n $caelestia ]] && grep -qx 'import Caelestia.Config' "$f"; } || fail "the column's shut utilities panel follows the sidebar's slide: $(grep -n 'implicitWidth' "$f")"
 if ! command -v node >/dev/null; then
     skipped "no node: the column's utilities panel's width not run"
 elif [[ -n $width && -n $caelestia ]]; then
-    # each: the sidebar's state, it active, its offsetScale, the panel's sidebarLerp and offsetScale; settled or not
+    # each: the sidebar's state, it active, its offsetScale, the panel's sidebarLerp and offsetScale; settled or not.
+    # (The sidebar's state on but it not active: up to 2.5.0 the panel's beside it all the same (lerp 1, width 0); from
+    # 2.6.0 only while it's active (lerp 0, Caelestia's width))
+    if [[ $width == *"screenState.sidebar ?"* ]]; then on_lerp=1 want="400 448 448 400 0 312"; else on_lerp=0 want="400 448 448 400 400 312"; fi
     widths=$(node -e "const Tokens = { sizes: { utilities: { width: 400 } } }, screenState = {}, sidebar = { width: 448 };
-let horizontalStretch = 1, sidebarLerp, offsetScale;
+let horizontalStretch = 1, sidebarLerp, offsetScale, utilLerp = 1;
 const r = [];
 for (const [on, active, o, l, u, settled] of [[false, false, 1, 0, 1, true], [true, true, 0.5, 0.5, 1, false], [true, true, 0, 1, 1, true],
-        [false, false, 0.5, 0.5, 1, false], [true, false, 1, 1, 1, true], [true, true, 0.5, 0.5, 0.5, false]]) {
+        [false, false, 0.5, 0.5, 1, false], [true, false, 1, $on_lerp, 1, true], [true, true, 0.5, 0.5, 0.5, false]]) {
     screenState.sidebar = on; sidebar.shouldBeActive = active; sidebar.offsetScale = o; sidebarLerp = l; offsetScale = u;
     const ours = $width, theirs = $caelestia;
     r.push(ours + (settled && ours !== theirs ? '(Caelestia: ' + theirs + ')' : ''));
 }
 console.log(r.join(' '));")
-    [[ $widths == "400 448 448 400 0 312" ]] || fail "the column's utilities panel's width: $widths (want: 400 448 448 400 0 312)"
+    [[ $widths == "$want" ]] || fail "the column's utilities panel's width: $widths (want: $want)"
 fi
 # A temperature with no sensor (a VM: Caelestia's services give 0) shows "—", not 0°C: the dashboard's CPU and GPU cards,
 # the lock screen's CPU
