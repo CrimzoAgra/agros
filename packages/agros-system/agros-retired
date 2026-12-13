@@ -38,6 +38,8 @@ goverlay
 bazaar
 equibop-bin
 proton-vpn-gtk-app
+# (its split tunnelling daemon, a root service: the Flatpak can't reach it, its D-Bus name not let through its sandbox)
+proton-vpn-daemon
 librewolf
 spicetify-cli
 spicetify-marketplace-bin
