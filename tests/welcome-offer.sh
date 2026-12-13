@@ -7,7 +7,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 ((EUID)) || fail "run as root: agros-welcome --system would run for real"
 h=$t/home sb=$t/bin; mkdir -p "$h/.local/bin" "$sb"
-for c in qs caelestia hyprctl gsettings systemctl pacman flatpak codium librewolf; do
+for c in caelestia hyprctl gsettings systemctl pacman flatpak codium librewolf; do
     printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml\nexit 0\n' >"$sb/$c"
 done
 cp -R "$here/.local/bin/." "$h/.local/bin/"
@@ -21,6 +21,8 @@ printf '#!/bin/sh\ncase "$*" in *" -A "*) ;; *) exit 0 ;; esac\nfor a; do case $
 printf '#!/bin/sh\necho full\n' >"$sb/nmcli"
 printf '#!/bin/sh\nexit "$(cat "%s/sudo-rc")"\n' "$t" >"$sb/sudo"
 printf '#!/bin/sh\nshift 2\n"$@" >>"%s/term" 2>&1 </dev/null\necho end >>"%s/term"\n' "$t" "$t" >"$sb/foot"
+# (qs: Settings opened at a page, noted; $t/qs-rc its exit, a shell not running: 1)
+printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml && exit 0\ncase "$*" in *openPage*) echo "$*" >>"%s/term"; echo end >>"%s/term"; exit "$(cat "%s/qs-rc" 2>/dev/null || echo 0)" ;; esac\nexit 0\n' "$t" "$t" "$t" >"$sb/qs"
 chmod +x "$sb"/* "$h"/.local/bin/*
 st=$h/.local/state/agros
 # login <button> [sudo's status]: a login with that button picked, waited for until its terminal is done (Later: until
@@ -33,17 +35,19 @@ login() {
         sleep 0.1
     done
 }
-login system 1
-[[ $(cat "$t/term" 2>/dev/null) == *end ]] || fail "the system part's terminal never ran"
-[[ -e $st/offered ]] && fail "sudo cancelled, yet marked offered: the hardware apps never offered again"
-grep -q "password" "$t/term" || fail "the terminal doesn't say why AgrOS asks for the password: $(cat "$t/term")"
-login system 0
-[[ -e $st/offered ]] || fail "the system part worked, but not marked offered"
+# Either button opens Settings on its AgrOS page (both run there, no terminal): offered once it opened; Settings not
+# opening (the shell not up), offered again at the next login
+login system
+grep -qx -- "-c caelestia ipc call nexus openPage handyman" "$t/term" && ! grep -q foot "$t/term" ||
+    fail "Hardware apps didn't open Settings' AgrOS page: $(cat "$t/term")"
+[[ -e $st/offered ]] || fail "Settings opened for the hardware apps, but not marked offered"
 login restore
-[[ -e $st/offered ]] || fail "the accounts restored, but not marked offered"
-printf '#!/bin/sh\nexit 1\n' >"$h/.local/bin/agros-personal"
+grep -qx -- "-c caelestia ipc call nexus openPage handyman" "$t/term" || fail "Restore accounts didn't open Settings' AgrOS page"
+[[ -e $st/offered ]] || fail "Settings opened for the restore, but not marked offered"
+echo 1 >"$t/qs-rc"
 login restore
-[[ -e $st/offered ]] && fail "the restore failed, yet marked offered"
+[[ -e $st/offered ]] && fail "Settings didn't open, yet marked offered"
+rm "$t/qs-rc"
 login later
 [[ -e $st/offered ]] || fail "Later picked, but not marked offered"
 # The buttons' labels short enough for the notification centre to show them all: "Restore my accounts" was cut off,

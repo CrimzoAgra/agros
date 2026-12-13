@@ -529,9 +529,9 @@ offer() {
     local text admin=
     # (the system's part offered to an admin (wheel) only: another account can't sudo, and its terminal only failed)
     [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] && admin=1
-    text="Restore accounts: plug in your USB stick to bring back your logins, keys and browser profile."
-    [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it."
-    text+=" Later: Restore accounts${admin:+ and Install hardware apps} are in Settings → AgrOS, and the AgrOS manual in Settings → Manual."
+    text="Coming from another AgrOS PC? Restore accounts brings your logins, keys and browser profile back from your USB stick."
+    [[ -z $admin ]] || text+=" Hardware apps adds the apps for your Razer, Logitech, Moza or drawing tablet, and VMware if you want it."
+    text+=" Both stay in Settings → AgrOS; the manual is in Settings → Manual."
     setsid -f bash -c '
         sys=()
         [[ -z $4 ]] || sys=(-A system="Hardware apps")
@@ -541,9 +541,10 @@ offer() {
             ((++n < ${NOTIFY_WHEN_UP_TRIES:-120})) || exit 1
             sleep 0.5
         done
+        # (either button: Settings on its AgrOS page, where both run with their progress and their password dialogs, no
+        # terminal; offered once it opens, as the page keeps them)
         case $a in
-            restore) exec foot -T "AgrOS: your accounts" sh -c "\"\$1/agros-personal\" && touch \"\$2\"; echo; read -rp \"Enter closes this window \" _" sh "$1" "$3" ;;
-            system) exec foot -T "AgrOS: hardware apps" sh -c "\"\$1/agros-welcome\" --system && touch \"\$2\"; echo; read -rp \"Enter closes this window \" _" sh "$1" "$3" ;;
+            restore | system) qs -c caelestia ipc call nexus openPage handyman >/dev/null 2>&1 && touch "$3" ;;
             *) touch "$3" ;;
         esac
     ' _ "$helpers" "$text" "$st/offered" "$admin" >/dev/null 2>&1 </dev/null
