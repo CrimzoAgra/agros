@@ -599,11 +599,13 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       (the workspaces, tray and clock stay put). It sits on the bar's middle whatever is beside it (shorter and
       scrolling if they crowd it); a new icon grows in, the dock with it, and a closed one shrinks away (not on a
       workspace switch). Along the top or bottom the open windows are right of the pinned apps. Its switches are on
-      Settings › Panels › Bar › Dock (`AgrosBarDock.qml`). A Steam game starting shows its icon dimmed with a spinner
-      on its ring until its window opens, 3 minutes at most, on the focused screen's dock (a pinned game's own icon
-      spins), and a click on it then doesn't launch it again: `steam-start` notes each `steam://rungameid/<id>` it's
-      handed (`$XDG_RUNTIME_DIR/agros-launching`, "steam_app_<id> <time>"; Lutris, the dock, the app menu: Steam
-      started from closed took half a minute and more with nothing showing the click had done anything)
+      Settings › Panels › Bar › Dock (`AgrosBarDock.qml`). A game starting from Lutris (its tray, its window, the game
+      entries in the dock and the app menu) shows its icon dimmed with a spinner on its ring until its window opens, 3
+      minutes at most, on the focused screen's dock (a pinned game's own icon spins), and a click on it then doesn't
+      launch it again: Lutris notes each launch (lutris-overlay's `dock_launching`, `$XDG_RUNTIME_DIR/agros-launching`,
+      "<its launcher entry id> <time>"); done once a window of it opens, or any new game window (one looked up to
+      another app). A game through Steam started from closed took half a minute and more with nothing showing the
+      click had done anything
     - The tray, opened, grows from its end over the dock on the bar's own colour, with the dock's padding and more before
       its first icon, its place in the bar the closed tray's: nothing beside it squeezed (`tray_over_dock`)
     - AMOLED black (Light or dark's third choice, on Home's Look card and Settings › Wallpaper & style in place of the

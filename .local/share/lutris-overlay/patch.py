@@ -751,6 +751,31 @@ def desktop_value_only():
 """)
 
 
+def dock_launching():
+    # A game starting noted for AgrOS's dock ($XDG_RUNTIME_DIR/agros-launching, "<its launcher entry's id> <unix time>" a
+    # line, ones 3 minutes old dropped): its icon with a spinner until its window opens. Every launch is this one, the
+    # tray's, the window's and lutris:rungameid's (the dock's and the app menu's game entries); a game through Steam
+    # started from closed took half a minute and more with nothing showing the click had done anything
+    edit("game.py", """            self.state = self.STATE_LAUNCHING
+""", """            self.state = self.STATE_LAUNCHING
+            try:  # lutris-overlay: dock_launching
+                note = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "agros-launching")
+                now = int(time.time())
+                try:
+                    with open(note, encoding="utf-8") as f:
+                        keep = [line for line in f if len(line.split()) == 2 and line.split()[1].isdigit()
+                                and now - int(line.split()[1]) < 180]
+                except OSError:
+                    keep = []
+                entry = xdgshortcuts.get_xdg_basename(self.slug, self.id).removesuffix(".desktop")
+                with open(note + ".new", "w", encoding="utf-8") as f:
+                    f.writelines([*keep, f"{entry} {now}\\n"])
+                os.replace(note + ".new", note)
+            except (OSError, AttributeError):
+                pass
+""")
+
+
 def steam_shader_cache():
     # Steam started by Lutris (to launch one of its games) inherited its NVIDIA shader folder, and every game of that
     # Steam compiled there; Steam started any other way: in ~/.cache/nvidia, without them (a long black screen at the
@@ -789,6 +814,7 @@ PLUMBING = {
     "source_page_ids": "A store's own page shows all its games (else some go missing at random)",
     "desktop_value_only": "Wine: Wine's other Explorer settings kept when its virtual desktop is off (its tray window stays hidden)",
     "steam_shader_cache": "Steam's games keep their compiled shaders in one place, however Steam was started (no long black screen at their next start)",
+    "dock_launching": "A game starting shows its icon with a spinner on AgrOS's dock until its window opens",
     "egs_flatpak": "Epic: a game installs in the Epic Games Launcher's Flatpak, not Lutris's own Epic launcher",
     "services_on_desktop": "Wine: launchers' updater services get Vulkan (Epic's update no longer crashes and loops), and Epic's overlay is off (games no longer black)",
 }
@@ -806,7 +832,7 @@ except (OSError, ValueError):
     values = {}
 changes = [c for c in (sections, steam_placeholder, hide_uninstalled, launchers_apart, same_size_covers, start_hidden, startup_once,
                         rounded_covers, store_icons, window_after_game, reap_children, library_refresh, tray_games, sync_all, revive_installed,
-                        bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
+                        bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache, dock_launching) if values.get(f"lutris.{c.__name__}") is not False]
 while True:
     try:
         for change in changes:

@@ -509,6 +509,25 @@ assert "__GL_SHADER_DISK_CACHE_PATH" not in steam.get_env(os_env=False), steam.g
 assert "__GL_SHADER_DISK_CACHE_PATH" in linux.get_env(os_env=False)
 P
 
+# dock_launching: a game launched noted for AgrOS's dock ("<its launcher entry id> <time>"; a line 3 minutes old dropped,
+# a newer one kept), the code Game.launch runs, here on its own
+mkdir -p "$t/run" && printf 'net.lutris.old-1 %s\nnet.lutris.new-2 %s\n' $(($(date +%s) - 200)) $(($(date +%s) - 10)) >"$t/run/agros-launching"
+XDG_RUNTIME_DIR=$t/run HOME=$t XDG_CACHE_HOME=$t/cache python3 -I - "$t/cache/lutris-overlay" <<'P' || fail "a launched game not noted for the dock (dock_launching)"
+import os, re, sys, textwrap, time
+sys.path.insert(0, sys.argv[1])
+import lutris.game  # noqa: F401  (the patched file still loads)
+from lutris.util import xdgshortcuts
+src = open(sys.argv[1] + "/lutris/game.py", encoding="utf-8").read()
+block = re.search(r"\n( +)try:  # lutris-overlay: dock_launching\n.*?\n\1    pass\n", src, re.S)
+assert block, "dock_launching not in Game.launch"
+class Game:
+    slug, id = "overwatch", 352
+exec(textwrap.dedent(block.group(0)), {"os": os, "time": time, "xdgshortcuts": xdgshortcuts, "self": Game()})
+lines = open(os.environ["XDG_RUNTIME_DIR"] + "/agros-launching").read().split("\n")
+names = [l.split()[0] for l in lines if l]
+assert names == ["net.lutris.new-2", "net.lutris.overwatch-352"], names
+P
+
 note=
 if timeout 120 git clone -q --depth 1 https://github.com/lutris/lutris "$t/lutris-main" 2>/dev/null; then
     mkdir -p "$t/main-root" && cp -as "$t/lutris-main/lutris" "$t/main-root/lutris"

@@ -75,14 +75,16 @@ ClippingRectangle {
         }
     }
 
-    // Games starting: steam-start writes "<window id> <unix time>" for each game it's handed
-    // ($XDG_RUNTIME_DIR/agros-launching). Its icon shows here with a spinner from then until a window of it opens, 3
-    // minutes at most (Steam started from closed takes half a minute and more before the game's window, and nothing
-    // showed the click had done anything). On the focused screen's dock; one whose window opened is done, not shown
-    // again as that window closes
+    // Games starting: Lutris writes "<the game's launcher entry id> <unix time>" for each one it launches
+    // ($XDG_RUNTIME_DIR/agros-launching, lutris-overlay's dock_launching: its tray, its window, the game entries here and in
+    // the app menu). Its icon shows here with a spinner from then until its window opens, 3 minutes at most (a game
+    // through Steam started from closed takes half a minute and more, and nothing showed the click had done anything).
+    // On the focused screen's dock. Done once a window of that app opens, or any new game's (a game whose window is
+    // looked up to another app: its spinner would have run the 3 minutes beside it); not shown again as it closes
     property string launchText
     property real launchNow: Date.now() / 1000
     property var launchDone: ({})
+    property var launchBefore: ({}) // (each launch: the windows there as it was first seen)
     readonly property var launching: launchText.split("\n").map(l => l.trim().split(/\s+/))
         .filter(p => p.length === 2 && /^\d+$/.test(p[1]) && launchNow - Number(p[1]) < 180 && !launchDone[p.join(" ")])
         .map(p => ({ id: p[0], line: p.join(" ") }))
@@ -101,8 +103,12 @@ ClippingRectangle {
 
     // (each launch's window looked for as windows come and go, and every 2 s for the 3 minutes' end)
     function markLaunched(): void {
-        const live = new Set(Hypr.toplevels.values.map(t => keyFor(windowId(t.lastIpcObject))));
-        const done = launching.filter(l => live.has(keyFor(l.id)));
+        const all = Hypr.toplevels.values;
+        const fresh = launching.filter(l => !launchBefore[l.line]);
+        if (fresh.length)
+            launchBefore = Object.assign({}, launchBefore, Object.fromEntries(fresh.map(l => [l.line, all.map(t => t.address)])));
+        const done = launching.filter(l => all.some(t => keyFor(windowId(t.lastIpcObject)) === keyFor(l.id)
+            || (!(launchBefore[l.line] ?? []).includes(t.address) && (t.lastIpcObject?.tags ?? []).some(g => g.startsWith("game")))));
         if (done.length)
             launchDone = Object.assign({}, launchDone, Object.fromEntries(done.map(l => [l.line, true])));
     }
