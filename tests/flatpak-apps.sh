@@ -86,6 +86,8 @@ case "$2" in
 esac
 S
 printf '#!/bin/sh\nprintf "%%s|" "$@" >>%q; echo >>%q\n' "$t/notes" "$t/notes" >"$sb/notify-send"
+# (an administrator, wheel, as on the machine that makes the system-wide installs; NO_WHEEL: a standard account)
+printf '#!/bin/sh\n[ -n "${NO_WHEEL:-}" ] && echo users || echo "users wheel"\n' >"$sb/id"
 printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"  # (no LibreWolf open: not this machine's)
 chmod +x "$sb"/*
 echo org.gnome.Weather >"$t/installed-system"     # (one you have already)
@@ -98,7 +100,7 @@ printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" = startup-add ] && printf "[Desktop En
 # (game-hdr beside it: its calls noted)
 printf '#!/bin/sh\necho "$*" >>%q\n' "$t/game-hdr-calls" >"$lib/game-hdr"; chmod +x "$lib/game-hdr"
 fa() { HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
-    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} "$lib/flatpak-apps"; }
+    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} NO_WHEEL=${NO_WHEEL:-} "$lib/flatpak-apps"; }
 FAIL_ID=org.gnome.Maps fa && fail "a failed install not said by its exit"
 v=$h/.var/app
 [[ $(cat "$v/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu") == profile ]] ||
@@ -122,7 +124,7 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 grep -qx -- --epic "$t/game-hdr-calls" || fail "the Epic Flatpak not set up through game-hdr --epic"
 # File Roller: USB drives (/run/media) let in (Thunar's Extract and Compress run it), its first window AgrOS's size in
 # its settings file (the package's was a system-wide schema override, which a Flatpak doesn't read)
-grep -q -- 'override --user --filesystem=/run/media org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
+grep -q -- 'override --user --filesystem=/run/media --filesystem=/mnt org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
 [[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] &&
     grep -qx window-width=900 "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" ||
     fail "File Roller's first window not given AgrOS's size: $(cat "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" 2>&1)"
@@ -204,6 +206,6 @@ grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ -L $h/.local/share/S
     fail "Steam closed again: not installed and moved at the next run"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
-NO_SYSTEM=1 fa || fail "a standard account's run failed"
+NO_WHEEL=1 fa || fail "a standard account's run failed"
 grep -qx org.gnome.Maps "$t/installed-user" && [[ ! -s $t/installed-system ]] || fail "a standard account's apps not installed for it alone"
 echo "ok flatpak-apps"

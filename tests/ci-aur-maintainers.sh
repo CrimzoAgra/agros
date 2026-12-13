@@ -3,7 +3,7 @@
 # seen (none published yet): taken as they are, nothing held. A package whose AUR maintainers (or co-maintainers)
 # changed: held from the day first seen, 14 days, then the new ones taken and nothing held, with no one asked; a
 # further change starts the wait again, a change undone ends it. One the AUR no longer has: held for good (back with
-# the same maintainers: taken again; with others: a change). The AUR not answering: the record as it was, those held
+# the same maintainers: taken again; with others: held for good, its name free for anyone to take). The AUR not answering: the record as it was, those held
 # still held. The record read back only with a good signature by AgrOS's key; Pages failing (not a 404) stops it.
 # And CI wired so: the aur job (no AUR code) works it out as its outputs, the repo job holds those, the release
 # publishes the record from the aur job's output. curl a stand-in: the site in $t/site, the AUR's answer from $t/aur
@@ -96,8 +96,11 @@ grep -qx 'libcava someone:intruder gone 2026-11-27' "$t/state" || fail "one gone
 echo 'libcava libcava someone:intruder' >>"$t/aur"
 run 2026-12-31 && [[ ! -s $t/held ]] || fail "back with the same maintainers, still held: $(cat "$t/held")"
 sed -i '/^libcava /d' "$t/aur" && run 2027-01-01 && echo 'libcava libcava squatter:' >>"$t/aur"
-run 2027-01-02 && grep -q '^libcava libcava its AUR maintainers changed (someone, co-maintained by intruder to squatter) on 2027-01-02' "$t/held" ||
+run 2027-01-02 && grep -q '^libcava libcava deleted from the AUR since 2027-01-01, now registered again by others (squatter)' "$t/held" ||
     fail "its name taken by another: not held: $(cat "$t/held")"
+# ...for good: not taken after the 14 days a maintainer change waits
+run 2027-01-30 && grep -q '^libcava libcava deleted from the AUR since 2027-01-01, now registered again' "$t/held" ||
+    fail "a deleted package's name taken by another built after the wait: $(cat "$t/held")"
 # The record read back only as AgrOS signed it: another key's signature, none, or Pages failing stop the run
 SIGNER=other run 2027-01-03
 run 2027-01-04 && fail "a record signed by another key taken"

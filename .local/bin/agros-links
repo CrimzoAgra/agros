@@ -91,6 +91,32 @@ for part in .config .local/share/applications .local/share/firefox Pictures/Wall
         { [[ -e $to || -L $to ]] || { mkdir -p "$(dirname "$to")" && cp -P "$f" "$to"; }; } && echo "$n" >>"$seen"
     done < <(find "$skel" \( -type f -o -type l \) -print0 2>/dev/null)
 done
+# Default apps (mimeapps.list, yours only copied in when you had none): AgrOS's for each type of file yours names no app
+# for, so a home from before an update that added some (pictures in Photos; an .exe in Faugus, which App Store's Bottles
+# took otherwise; videos and music in VLC's Flatpak) gets them. Each type offered once (default-apps-offered), only
+# once its app is installed; yours never changed: Settings → Apps sets them
+skel_mime=$root/.config/mimeapps.list mime=$HOME/.config/mimeapps.list offered=$state/default-apps-offered
+if [[ -f $skel_mime && -f $mime && ! -L $mime ]]; then
+    : >>"$offered"
+    set_types=$(awk '/^\[/ { s = ($0 == "[Default Applications]") } s && /=/ { sub(/=.*/, ""); print }' "$mime")
+    add=()
+    while IFS='=' read -r type app; do
+        app=${app%%;*}
+        [[ -n $type && -n $app ]] || continue
+        grep -qxF -- "$type" "$offered" && continue
+        grep -qxF -- "$type" <<<"$set_types" && { echo "$type" >>"$offered"; continue; }
+        for d in "${XDG_DATA_HOME:-$HOME/.local/share}" "$HOME/.local/share/flatpak/exports/share" \
+            /var/lib/flatpak/exports/share /usr/local/share /usr/share; do
+            [[ -f $d/applications/$app ]] && { add+=("$type=$app;"); break; }
+        done
+    done < <(awk '/^\[/ { s = ($0 == "[Default Applications]") } s && /=/' "$skel_mime")
+    if ((${#add[@]})); then
+        lines=$(printf '%s\n' "${add[@]}")
+        awk -v add="$lines" '{ print } $0 == "[Default Applications]" && !done { print add; done = 1 }
+            END { if (!done) { print ""; print "[Default Applications]"; print add } }' "$mime" >"$mime.agros-new" &&
+            mv "$mime.agros-new" "$mime" && printf '%s\n' "${add[@]%%=*}" >>"$offered"
+    fi
+fi
 # Old app-menu entries of AgrOS's taken away, unless you changed what one runs: its actions that moved into Settings
 # (its AgrOS and Manual pages), and Equibop's as Discord and Proton VPN's (their Flatpaks have entries of their own now)
 for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual equibop proton.vpn.app.gtk; do
@@ -98,6 +124,10 @@ for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-a
     [[ -f $f && ! -L $f ]] && grep -qE '^Exec=(foot -T "AgrOS: .*(agros-check|agros-personal|agros-welcome --system)|gio open https://github.com/CrimzoAgra/agros/blob/main/manual/|equibop %U$|protonvpn-open$)' "$f" &&
         rm -f "$f"
 done
+# ...and HP Scan's (AgrOS's copy, with an icon that exists), once HP's driver that runs it is gone too: AgrOS no longer
+# installs it (it was one HP Deskjet's)
+f=$HOME/.local/share/applications/hp-uiscan.desktop
+[[ -f $f && ! -L $f && ! -e /usr/bin/hp-uiscan ]] && grep -qx 'Exec=/usr/bin/hp-uiscan' "$f" && rm -f "$f"
 # Settings an update moved (dots-settings migrate: Startup's old switches as the apps' autostart entries)
 [[ -x $lib/bin/dots-settings ]] && "$lib/bin/dots-settings" migrate "${old_account[@]}"
 # Settings an update changed (/usr/share/agros/skel-versions: every version each has had, all but those yours to
@@ -184,6 +214,13 @@ if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null
         "cachyos-pi", "micro", "org.libreoffice.LibreOffice", "org.libreoffice.LibreOffice.draw",
         "org.libreoffice.LibreOffice.math", "org.libreoffice.LibreOffice.base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher"]' \
         '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
+fi
+# The shell's media player (general.apps.playback: what its recordings play in) VLC's Flatpak, as a new account's is,
+# while it's still the package's VLC or Caelestia's own mpv (none set): both packages are gone, Flatpaks now. Each
+# login, once VLC's Flatpak is there; one you picked stays
+if [[ -f $shell ]] && flatpak info org.videolan.VLC >/dev/null 2>&1 &&
+    jq -e '(.general.apps.playback // ["mpv"]) | . == ["mpv"] or . == ["vlc"]' "$shell" >/dev/null 2>&1; then
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 '.general.apps.playback = ["flatpak", "run", "org.videolan.VLC"]'
 fi
 # ...and those of them that are Flatpaks now (2026-12-13: mpv's and Protontricks's, flatpak-apps), the same way
 mark=$state/launcher-hidden-flatpaks

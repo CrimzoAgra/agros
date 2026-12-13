@@ -1,5 +1,7 @@
 [Unit]
 Description=The app menu's names and descriptions, uniform (app-names)
+# (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
+ConditionUser=!@system
 
 [Service]
 Type=oneshot

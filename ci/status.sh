@@ -203,7 +203,7 @@ else
     problems+=("CI's record of [agros]'s AUR packages' maintainers couldn't be read ($site/agros-aur-maintainers): whether any changed not checked")
     aur_cell="CI's record couldn't be read"
 fi
-# CachyOS's CPU-optimised repos (v3, znver4: the installer puts them above [cachyos] on such CPUs): agros-desktop not
+# CachyOS's CPU-optimised repos (v3, v4, znver4: the installer puts them above [cachyos] on such CPUs): agros-desktop not
 # resolving there, or a library at another soname, as CI's sign job last found it (ci/cpu-repos.sh's record,
 # agros-cpu-repos). Their lag behind Arch's is routine and gone in a day or two, nothing for anyone to do: said only
 # once the same one has lasted 3 days (first seen to last checked). The record not there or unreadable: not checked,
@@ -291,7 +291,7 @@ write_body() {
         echo "| Hyprland | approved ${approved:-?}, Arch's ${arch:-?} |"
         echo "| Caelestia's dots | $dots_cell |"
         echo "| [agros]'s AUR packages | $aur_cell |"
-        echo "| CachyOS's CPU repos (v3, znver4) | $cpu_cell |"
+        echo "| CachyOS's CPU repos (v3, v4, znver4) | $cpu_cell |"
         held_cell=nothing sync_cell="up to date"
         [[ -z $held ]] || held_cell="see above"
         [[ -z $sync ]] || sync_cell="waiting for a merge"

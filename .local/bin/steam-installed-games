@@ -13,7 +13,9 @@ import re
 # The system's Steam, else Flathub's (its folder as newer, then older versions of it keep it)
 ROOTS = ["~/.local/share/Steam", "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
          "~/.var/app/com.valvesoftware.Steam/data/Steam"]
-STEAM = next((p for p in map(os.path.expanduser, ROOTS) if os.path.isdir(p)), None)
+# (a Steam's folder: its steamapps there. ~/.local/share/Steam with only compatibilitytools.d is umu's, Lutris's Proton
+# downloaded before ~/.local/share/Steam was made a link into Flathub's: not a Steam)
+STEAM = next((p for p in map(os.path.expanduser, ROOTS) if os.path.isdir(os.path.join(p, "steamapps"))), None)
 # The system's alone (None with Flathub's, AgrOS's): agros-drives adds a games drive's library to it directly
 # (~/.local/share/Steam a link into Flathub's: AgrOS's, for Lutris and umu, which keep their Protons in its
 # compatibilitytools.d: Flathub's)

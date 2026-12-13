@@ -4,6 +4,8 @@
 application/vnd.appimage=appimage-open.desktop;
 application/x-iso9660-appimage=appimage-open.desktop;
 application/pdf=io.gitlab.librewolf-community.desktop;
+application/x-ms-dos-executable=io.github.Faugus.faugus-launcher.desktop;
+application/x-msi=io.github.Faugus.faugus-launcher.desktop;
 application/xhtml+xml=io.gitlab.librewolf-community.desktop;
 audio/flac=org.videolan.VLC.desktop;
 audio/mp4=org.videolan.VLC.desktop;

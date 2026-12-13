@@ -66,7 +66,7 @@ The rest are part of the system, and update with it (Settings → Updates), beca
 | **Lutris** | AgrOS changes Lutris's own code (Epic's games through its Flatpak, the latest GE-Proton, menu entries, the tray), which a Flatpak doesn't allow |
 | **Code Editor** (VSCodium) | Its terminal and extensions (Claude Code) use the system's own tools: git, compilers, the commands you install |
 | **Wine** and Winetricks | CachyOS's gaming packages need the system's Wine (games themselves run with Proton, in Steam, Lutris or Faugus) |
-| **Disks**, **Snapshots** (Btrfs Assistant), **Print Settings**, **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
+| **Disks**, **Snapshots** (Btrfs Assistant), **Printers** (Print Settings), **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
 
 Archives being a Flatpak changes nothing in Files: **Extract** and **Compress** in the right-click menu open it as
 before, for archives in your home folder and on USB drives.

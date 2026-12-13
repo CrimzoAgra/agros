@@ -15,6 +15,7 @@ from gi.repository import GdkPixbuf
 def cached(root, gid):
     cache = f"{root}/appcache/librarycache/{gid}"
     os.makedirs(cache)
+    os.makedirs(f"{root}/steamapps", exist_ok=True)  # (a Steam's folder: its steamapps there)
     GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 32, 32).savev(f"{cache}/{'a' * 40}.jpg", "jpeg", [], [])
     GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 460, 215).savev(f"{cache}/header.jpg", "jpeg", [], [])
 run = lambda *a: subprocess.run([tool, *a]).returncode
@@ -37,6 +38,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 cache = f"{home}/.var/app/com.valvesoftware.Steam/.local/share/Steam/appcache/librarycache/45"
 os.makedirs(cache)
+os.makedirs(f"{home}/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps")
 GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 32, 32).savev(f"{cache}/{'b' * 40}.jpg", "jpeg", [], [])
 assert subprocess.run([tool, "45"]).returncode == 0
 assert os.path.exists(f"{home}/.local/share/icons/hicolor/32x32/apps/steam_icon_45.png")

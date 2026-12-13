@@ -99,7 +99,10 @@ def focused_screen() -> str | None:
 
 
 def steam_itself(cmd: list[str]) -> bool:
-    return os.path.basename(cmd[0]) in ("steam", "steam-start", "steam.sh") or "com.valvesoftware.Steam" in cmd
+    """A store's launcher, not a game: Steam, or the Epic Flatpak (Lutris's Epic entries start it; its games get HDR
+    through game-hdr --epic's shim)"""
+    return os.path.basename(cmd[0]) in ("steam", "steam-start", "steam.sh") or "com.valvesoftware.Steam" in cmd \
+        or "com.epicgames.launcher" in cmd
 
 
 def env_for(cmd: list[str], env: dict) -> dict:

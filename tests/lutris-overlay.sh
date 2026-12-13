@@ -45,9 +45,9 @@ P
 }
 bnet_check
 
-# egs_refresh: an Epic access token past its time renewed with the refresh token before the library is asked for (Lutris
-# used the expired one: "EGS Token expired" from a day and a half after signing in), by the patch or, from 0.5.23, by
-# Lutris itself; one still good used as it is
+# An Epic access token past its time renewed with the refresh token before the library is asked for (older Lutris used
+# the expired one: "EGS Token expired" from a day and a half after signing in; AgrOS's egs_refresh did it, Lutris does
+# it itself since 0.5.23); one still good used as it is
 HOME=$t XDG_CACHE_HOME=$t/cache python3 -I - "$t/cache/lutris-overlay" "$t" <<'P' || fail "an expired Epic login not renewed"
 import os, sys
 sys.path.insert(0, sys.argv[1])
@@ -76,7 +76,7 @@ class Session:
         return Reply({"access_token": "new", "refresh_token": "r2", "expires_at": "2999-01-01T00:00:00.000Z"})
 
     def get(self, url):
-        # (as Epic answers: the expired token refused; Lutris 0.5.23 renews on that itself, egs_refresh then left out)
+        # (as Epic answers: the expired token refused; Lutris 0.5.23 renews on that itself)
         return Reply({"errorMessage": "expired"} if self.headers.get("Authorization") == "bearer old" else {"account_id": "x"})
 
 

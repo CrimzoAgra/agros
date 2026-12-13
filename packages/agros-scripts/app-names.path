@@ -1,5 +1,7 @@
 [Unit]
 Description=Name an app in the menu when it's installed (app-names)
+# (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
+ConditionUser=!@system
 
 [Path]
 # The menu's folders: packages, yours (Lutris's and Steam's games too), Flatpaks

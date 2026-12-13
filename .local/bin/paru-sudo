@@ -10,6 +10,8 @@ flags=()
 while [[ ${1:-} == -* ]]; do flags+=("$1"); shift; done
 [[ ${1:-} == pacman || ${1:-} == */pacman ]] || exec sudo "${flags[@]}" "$@"
 # (in the caller's folder: a package paru built, named by a relative path)
+# (the caller's language settings passed on: systemd-run starts it in the system's environment, and update-apps runs
+# pacman in English, LC_MESSAGES=C, to read its conflicts; a German system's pacman said them in German, never held)
 exec sudo "${flags[@]}" systemd-run --unit=agros-pacman --description="Updates' pacman" --collect --quiet --pipe \
-    --same-dir \
+    --same-dir --setenv=LC_ALL="${LC_ALL-}" --setenv=LC_MESSAGES="${LC_MESSAGES-}" \
     systemd-inhibit --what=sleep:shutdown:handle-lid-switch --mode=block --who=Updates --why="Installing updates" "$@"

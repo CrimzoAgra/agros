@@ -161,7 +161,9 @@ case ${1:-} in
 esac
 
 [[ ${1:-} == --list ]] && exec "$helpers/update-kinds" --list
-list_updates() { "$helpers/update-kinds" --list; }
+# (10 minutes at most, as the Updates page waits: paru's AUR request and Flatpak's have no time limit of their own,
+# and a stalled connection kept the Super menu's button spinning and every later 6-hourly check queued behind it)
+list_updates() { timeout 10m "$helpers/update-kinds" --list || echo offline; }
 
 # summary <list>: sets title ("3 updates available") and names (a few of them, so it's clear what's waiting)
 summary() {
@@ -215,6 +217,8 @@ if [[ ${1:-} == --check ]]; then
     ! snapshot || exit 0
     # (nor while an update's install, carried on past a logout, is still going: paru-sudo's unit)
     ! systemctl is-active -q agros-pacman 2>/dev/null || exit 0
+    # (nor while Updates is installing them: what it's installing announced as waiting)
+    ! systemctl --user is-active -q agros-update-apps 2>/dev/null || exit 0
     all=$(list_updates)
     list=$(grep -v '^offline' <<<"$all" | cut -f2 | sed '/^$/d' | sort -u)
     [[ -n $list ]] || exit 0
@@ -438,6 +442,13 @@ if [[ -n ${watch:-} ]] && grep -q . <<<"$(cut -d' ' -f1 <<<"$changes" | boot_cri
     fi
 fi
 [[ -z $inhibitor ]] || kill "$inhibitor" 2>/dev/null
+# (the power menu's "an update waits to install" mark gone once this installed the system's: what the boot's run
+# downloaded is in now; it stayed till the next shutdown)
+if ((status == 0)) && [[ -e $au_dir/ready ]]; then root_step rm -f "$au_dir/ready" || true; fi
+# (your password gone before the rest: none of it needs sudo, and its developer tools run their packages' own scripts,
+# npm's, cargo's, which could read it)
+[[ -z ${pass_file:-} ]] || rm -f "$pass_file"
+unset AGROS_ASKPASS_FILE SUDO_ASKPASS
 # The rest, kind by kind (each under its own "== " title)
 "$helpers/update-kinds" firmware flatpak appimage proton dev || status=1
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/update-apps-notified"

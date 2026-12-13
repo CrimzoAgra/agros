@@ -1,5 +1,7 @@
 [Unit]
 Description=Get Caelestia's first start ready (AgrOS's changes built, a first login's wallpaper and colours)
+# (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
+ConditionUser=!@system
 # As the graphical session starts, before Hyprland: graphical-session-pre.target, which wants this, is ordered after it
 # (a target is after what it wants), and uwsm starts Hyprland after that target. So at Hyprland's start caelestia-start
 # finds them done and starts the shell at once, instead of building them first while the session's other windows (the

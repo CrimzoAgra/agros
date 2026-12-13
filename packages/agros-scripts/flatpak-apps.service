@@ -1,5 +1,7 @@
 [Unit]
 Description=AgrOS's everyday apps as Flatpaks, each once (flatpak-apps)
+# (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
+ConditionUser=!@system
 # (not on the live USB: nothing of yours to move there)
 ConditionPathExists=!/run/archiso
 

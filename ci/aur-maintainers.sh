@@ -55,7 +55,9 @@ who() {
 }
 # why <name> <maintainers> <waiting> <since>: why it's held, as the held issue and the build's log say it
 why() {
-    if [[ $3 == gone ]]; then
+    if [[ ${5:-} == retaken ]]; then
+        echo "deleted from the AUR since $4, now registered again by others ($(who "$3")): its last build kept, not built from theirs; a person decides"
+    elif [[ $3 == gone ]]; then
         echo "gone from the AUR since $4 (deleted, or renamed): its last build kept, not built again"
     else
         echo "its AUR maintainers changed ($(who "$2") to $(who "$3")) on $4: its last build kept until $(date -u -d "$4 + $days days" +%F), then built from theirs"
@@ -84,6 +86,11 @@ fi
             echo "$n $n $(why "$n" "${was:--}" gone "$since")" >>"$heldf"
         elif [[ -z ${was:-} || $was == "$is" ]]; then
             echo "$n $is"
+        elif [[ ${waiting:-} == gone ]]; then
+            # (back under others after it was deleted: its name was free for anyone to take, so not a maintainer
+            # change that's taken after the wait; held for good, a person decides)
+            echo "$n $was gone $since"
+            echo "$n $base $(why "$n" "$was" "$is" "$since" retaken)" >>"$heldf"
         elif [[ ${waiting:-} == "$is" ]] && (($(date -u -d "$today" +%s) >= $(date -u -d "$since + $days days" +%s))); then
             echo "-- $n: its new AUR maintainers ($(who "$is")) taken, $days days after the change" >&2
             echo "$n $is"

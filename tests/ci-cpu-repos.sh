@@ -95,7 +95,7 @@ rm "$t/noresolve"; touch "$t/nosync"
 out=$(go znver4) && fail "the repos not read passed"
 grep -q "^!! CachyOS's znver4 repos couldn't be read" <<<"$out" || fail "the repos not read not said: $out"
 rm "$t/nosync"
-out=$(go v4) && fail "a level that doesn't exist passed"
+out=$(go v9) && fail "a level that doesn't exist passed"
 # The record kept across runs (AGROS_CPU_STATE, for the weekly status): each one found with the day it was first seen,
 # kept from the record before (AGROS_CPU_BEFORE) when it was there too, today's when new; one gone, gone; the day checked
 skew=$'v3 machines: libplacebo: libplacebo.so=351-64 here, the repo below: libplacebo.so=387-64 (what links the other soname breaks)'
@@ -115,6 +115,6 @@ touch "$t/nosync"
 [[ $(rec v3) == "# checked 2026-11-18"$'\n'"2026-11-18"$'\t'"v3 unreadable"$'\t'"CachyOS's v3 repos couldn't be read: error: failed retrieving file 'cachyos-v3.db'"$'\n'"2026-11-15"$'\t'"v3 skew libplacebo"$'\t'"said before"$'\n'"2026-11-10"$'\t'"v3 unresolved"$'\t'"said before" ]] ||
     fail "a level not read this time lost what the record before had of it: $(cat -A "$t/state")"
 rm "$t/nosync"
-grep -q 'AGROS_CPU_BEFORE=/tmp/cpu-before AGROS_CPU_STATE=out/x86_64/agros-cpu-repos ci/cpu-repos.sh v3 znver4' "$here/.github/workflows/ci.yml" ||
+grep -q 'AGROS_CPU_BEFORE=/tmp/cpu-before AGROS_CPU_STATE=out/x86_64/agros-cpu-repos ci/cpu-repos.sh v3 v4 znver4' "$here/.github/workflows/ci.yml" ||
     fail "CI's install check doesn't publish the record beside the repo, from the one before"
 echo "ok ci-cpu-repos"

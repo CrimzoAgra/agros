@@ -220,6 +220,21 @@ echo '{"default-runner": "Proton-CachyOS Latest"}' >"$ffc"; echo '{"default-runn
 [[ $(jq -r '."default-runner"' "$ffc") == "Proton-GE Latest" && $(jq -r '."default-runner"' "$fc") == "Proton-CachyOS Latest" ]] ||
     fail "Faugus's Flatpak's config not the one set: $(cat "$ffc") / $(cat "$fc")"
 rm -f "$t/flatpaks"
+# AgrOS's default apps for the types yours names none for: each added once (one you remove later stays removed), only
+# with its app installed, yours kept; your other sections kept
+mkdir -p "$t/home/.local/share/applications"
+printf '[Desktop Entry]\nType=Application\nName=P\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/photos.desktop"
+printf '%s\n' '[Default Applications]' 'image/png=photos.desktop;' 'text/plain=editor.desktop;' 'video/mp4=photos.desktop;' >"$s/mimeapps.list"
+printf '%s\n' '[Added Associations]' 'a/b=x.desktop;' '' '[Default Applications]' 'video/mp4=mine.desktop;' >"$h/mimeapps.list"
+rm -f "$t/home/.local/state/agros/default-apps-offered"; run
+[[ $(cat "$h/mimeapps.list") == $'[Added Associations]\na/b=x.desktop;\n\n[Default Applications]\nimage/png=photos.desktop;\nvideo/mp4=mine.desktop;' ]] ||
+    fail "AgrOS's default apps not added where yours names none (yours kept, one not installed left out): $(cat "$h/mimeapps.list")"
+printf '%s\n' '[Default Applications]' >"$h/mimeapps.list"; run
+[[ $(cat "$h/mimeapps.list") == '[Default Applications]' ]] || fail "a default app you removed added again: $(cat "$h/mimeapps.list")"
+# (its app installed later: offered then)
+printf '[Desktop Entry]\nType=Application\nName=E\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/editor.desktop"; run
+grep -qx 'text/plain=editor.desktop;' "$h/mimeapps.list" || fail "a default app installed later not offered: $(cat "$h/mimeapps.list")"
+rm -f "$s/mimeapps.list" "$h/mimeapps.list"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows

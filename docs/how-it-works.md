@@ -1015,8 +1015,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a
   game on another Wine kept), after each change to Lutris's library; `agros-links` sets Faugus's `default-runner` to
   `Proton-GE Latest` (Faugus downloads it before a game) at each login while it's CachyOS's (Faugus's own default) or
-  none, in its Flatpak's config where that's installed (Faugus's Flatpak keeps its Protons in the same
-  `~/.local/share/Steam/compatibilitytools.d` and its games' menu entries in yours, by your home's own paths). The Epic Games Launcher's Flatpak (`game-hdr --epic`, by `flatpak-apps` at each login): no launch options, and
+  none, in its Flatpak's config where that's installed. Faugus's Flatpak keeps its Protons in
+  `~/.local/share/Steam/compatibilitytools.d` (by your home's own paths, its games' menu entries in yours too), a link
+  into Steam's Flatpak folder its sandbox can't see: `flatpak-apps` (`game_flatpaks`) lets that folder in, else it
+  found none there and didn't start. Protontricks' Flatpak is let see the games drives (`/run/media`, `/mnt`), and
+  MangoHud's Vulkan layer is installed for Steam's runtime branch (that runtime doesn't download one itself). The Epic Games Launcher's Flatpak (`game-hdr --epic`, by `flatpak-apps` at each login): no launch options, and
   its games get none of its environment; its hook installs the shim `EGL_UMU_SHIM` names as each of its Proton
   runtimes' `proton`, so AgrOS's (`~/.var/app/com.epicgames.launcher/data/agros/egl-shim`, beside copies of `game-hdr`
   and `dots-settings`, marked `egl-umu-shim` or the hook takes it for a Proton of its own) starts the game through

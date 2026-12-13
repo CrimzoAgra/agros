@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
-# pacman-rotated <pacman.conf> <out.conf>: that pacman.conf with each mirror list it includes taken with its first mirror
-# last (the lists' copies beside <out.conf>). pacman doesn't go on to the next mirror for a database or a package whose
-# signature fails (a mirror caught mid-sync, or one serving a list newer than its signature): every sync through that
-# first mirror failed until it was fixed. The boot's update (auto-update), the update check (update-kinds --list) and
-# Updates (update-apps) try once more with this
+# pacman-rotated <pacman.conf> <out.conf>: that pacman.conf with each repo's first server taken last: in each mirror
+# list it includes (the lists' copies beside <out.conf>), and in each section that names its servers itself ([agros]:
+# GitHub Pages, then R2). pacman doesn't go on to the next server for a database or a package whose signature fails (a
+# mirror caught mid-sync, or one serving a list newer than its signature; Pages' cache handing out a new agros.db with
+# the old .sig for its 10 minutes): every sync through that first server failed until it was fixed. The boot's update
+# (auto-update), the update check (update-kinds --list) and Updates (update-apps) try once more with this
 set -euo pipefail
 (($# == 2)) || { echo "usage: pacman-rotated <pacman.conf> <out.conf>" >&2; exit 2; }
 out_dir=$(dirname "$2")
-cp "$1" "$2"
+# (a section's own Server lines: its first one moved after its last)
+awk '
+    function flush() { if (first != "") { for (i = 1; i <= n; i++) print held[i]; print first } else for (i = 1; i <= n; i++) print held[i]; first = ""; n = 0 }
+    /^[[:space:]]*\[/ { flush(); print; next }
+    /^[[:space:]]*Server[[:space:]]*=/ && first == "" { first = $0; next }
+    first != "" { held[++n] = $0; next }
+    { print }
+    END { flush() }' "$1" >"$2"
 while read -r inc; do
     [[ -r $inc ]] || continue
     awk '/^[[:space:]]*Server[[:space:]]*=/ && first == "" { first = $0; next } { print } END { if (first != "") print first }' \

@@ -213,7 +213,7 @@ for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from; flatpak-apps': its list)
 ENTRIES = {"io.gitlab.librewolf-community": "flatpak-apps:io.gitlab.librewolf-community", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
-           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "org.videolan.VLC": "flatpak-apps:org.videolan.VLC",
+           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "org.videolan.VLC": "flatpak-apps:org.videolan.VLC", "io.github.Faugus.faugus-launcher": "flatpak-apps:io.github.Faugus.faugus-launcher",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()
 flatpak_apps = open(f"{here}/.local/bin/flatpak-apps").read()

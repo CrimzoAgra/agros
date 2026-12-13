@@ -29,7 +29,7 @@ you try: look a game up on [ProtonDB](https://www.protondb.com) before you buy i
 
 ## Lutris: one library for every store
 
-Lutris lists every game you own, on every store, in one place: Steam, EA, Ubisoft, Epic, GOG, Battle.net and
+**Game Library** (Lutris, in the app menu) lists every game you own, on every store, in one place: Steam, EA, Ubisoft, Epic, GOG, Battle.net and
 Rockstar (Epic's install and play in the Epic Games Launcher). Installed games come first, the rest below; opening one you haven't installed installs it through its store.
 
 The store launchers (EA app, Ubisoft Connect, Battle.net, GOG Galaxy, Rockstar) are under **Launchers** in

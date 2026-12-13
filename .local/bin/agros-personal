@@ -228,7 +228,12 @@ for r in db.execute("SELECT slug, name, installer_slug, platform, runner, direct
 json.dump({"home": home, "games": keep}, open(out, "w"))
 EOF
         )
-        onstage+=(lutris-launchers.json)
+        # (Lutris's database unreadable, a Lutris update's other layout: the rest saved, the launchers' entries not)
+        if [[ -f $staged/lutris-launchers.json ]]; then
+            onstage+=(lutris-launchers.json)
+        else
+            echo "Lutris's game list couldn't be read: its launchers (EA app, Ubisoft Connect...) aren't saved; the rest is"
+        fi
     fi
     for s in "${PERSONAL_SKIP[@]}"; do skip+=(--exclude="$s"); done
     echo "Saving to $drive/$PERSONAL_FILE. Pick a long passphrase: it's all that keeps a lost drive's finder out."

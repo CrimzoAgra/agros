@@ -1,5 +1,7 @@
 [Unit]
 Description=AgrOS first login: per-user app setup (wallpaper, Flatpaks, VSCodium, Claude Code), then your accounts
+# (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
+ConditionUser=!@system
 After=graphical-session.target
 PartOf=graphical-session.target
 # Again at each login while a step hasn't worked yet (done) or the offer hasn't been answered (offered): either missing

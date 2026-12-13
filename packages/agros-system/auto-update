@@ -16,7 +16,9 @@ log=/var/log/auto-update.log
 # Root's and the admins' (wheel) alone: it has every account's update output, their apps and where they are. Nothing
 # run as a user reads it (agros-check reads the notes in /var/lib/auto-update, and points admins here)
 private() { chgrp wheel "$1" 2>/dev/null; chmod 640 "$1"; }
-if [[ ${1:-} != --firmware-note ]] && [[ -s $log ]]; then
+# (by the boot's run and the shutdown's install alone: a run beside the boot's, Updates' --pre-update or --watch-boots,
+# renamed a new log over the one the boot's run was still writing, the rest of its output lost)
+if [[ -z ${1:-} || ${1:-} == --install ]] && [[ -s $log ]]; then
     kept=$(awk 'function run() { return /^===== / && !/^===== done / } NR == FNR { runs += run(); next } run() { n++ } n > runs - 20' "$log" "$log") &&
         { : >"$log.new" && private "$log.new" && printf '%s\n' "$kept" >"$log.new" && mv -f "$log.new" "$log"; }
     rm -f "$log.new"
@@ -82,14 +84,17 @@ lock_open() {
 }
 prev=$au/prev
 restore() {
-    local f
+    local f bad=
     for f in "$prev"/*.db; do
         [[ -e $f ]] || continue
-        cp -a "$f" /var/lib/pacman/sync/
-        if [[ -e $f.sig ]]; then cp -a "$f.sig" /var/lib/pacman/sync/; else rm -f "/var/lib/pacman/sync/${f##*/}.sig"; fi
+        cp -a "$f" /var/lib/pacman/sync/ || bad=1
+        if [[ -e $f.sig ]]; then cp -a "$f.sig" /var/lib/pacman/sync/ || bad=1; else rm -f "/var/lib/pacman/sync/${f##*/}.sig"; fi
         # (one this put back, older than the download it took out: the next install takes that download again)
         sha256sum <"$f" >"$au/copied/${f##*/}.sum"
     done
+    # (one that couldn't be put back, a full disk: the lists kept aside and the unfinished mark kept, so the next start
+    # tries again, not pacman left on lists newer than its packages)
+    [[ -z $bad ]] || { echo "!! pacman's package lists from before couldn't all be put back: tried again at the next start"; return 1; }
     # (and a repo's list pacman had none of before, a repo newly in pacman.conf: taken out again, not left newer than
     # its packages)
     while read -r f; do
@@ -451,12 +456,12 @@ if [[ ${1:-} == --install ]]; then
         new+=("$f")
     done
     sync -f "$prev" "$pacdb/sync"
-    touch "$au/installing"
+    touch "$au/installing" || skip "the install couldn't be marked as started (a full disk?)"
     for f in "${new[@]}"; do
         name=${f##*/}
         dst=/var/lib/pacman/sync/$name
-        cp -p "$f" "$dst"
-        if [[ -e $f.sig ]]; then cp -p "$f.sig" "$dst.sig"; else rm -f "$dst.sig"; fi
+        { cp -p "$f" "$dst" && if [[ -e $f.sig ]]; then cp -p "$f.sig" "$dst.sig"; else rm -f "$dst.sig"; fi; } ||
+            { restore; skip "the new package lists couldn't be put in place (a full disk?)"; }
         sha256sum <"$dst" >"$au/copied/$name.sum"
     done
     # AgrOS's own update code first, where these lists have a newer one (agros-scripts' update-gate, soname-hold...,
@@ -729,7 +734,8 @@ conf_lacks() {
 }
 conf_repair() {
     local conf=${AGROS_ROOT:-}/etc/pacman.conf missing inst
-    rm -f "$au/pacman-conf-repaired"
+    # (not when this run started again with new code: the first's note, from this same boot, kept for agros-check)
+    [[ -n ${AGROS_SELF_UPDATED:-} ]] || rm -f "$au/pacman-conf-repaired"
     [[ -f $conf ]] && missing=$(conf_lacks "$conf" | paste -sd, | sed 's/,/, /g') && [[ -n $missing ]] || return 0
     for inst in "$pacdb"/local/agros-system-*/install; do
         # shellcheck source=/dev/null
@@ -855,8 +861,12 @@ if ((synced)); then
             pre_update --no-menu
             # (pacman's own entries bind-mounted in these lists' place, not the link: pacman 7.1 writing through the link
             # made a folder of its own there, its entries in it and pacman's own half made; above)
+            # (power off and sleep held off while it installs: this boot's run only downloads otherwise, and its unit
+            # stopped by a shutdown killed pacman halfway through AgrOS's own update code)
             if rm -f "$db/local" && mkdir "$db/local" && mount --bind "$pacdb/local" "$db/local" &&
-                LC_ALL='' LC_MESSAGES=C pacman -S --needed --noconfirm --dbpath "$db" -- "${first[@]}"; then
+                LC_ALL='' LC_MESSAGES=C systemd-inhibit --what=shutdown:sleep:handle-lid-switch --mode=block \
+                    --who="AgrOS's update" --why="Installing AgrOS's update code" \
+                    pacman -S --needed --noconfirm --dbpath "$db" -- "${first[@]}"; then
                 umount "$db/local"; rmdir "$db/local"; ln -sfnT "$pacdb/local" "$db/local"
                 rm -f "$pacdb/db.lck"
                 SECONDS=$SECONDS AGROS_SELF_UPDATED=1 exec "$0" "$@"

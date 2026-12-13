@@ -396,31 +396,6 @@ def startup_once():
     edit("gui/application.py", block, once)
 
 
-# Start-up runs vulkaninfo twice per graphics card (its name, its ID), which stalls the desktop while the GPU answers.
-# Its answer only changes with a reboot: kept in the session's runtime folder, so only the first start (at login, hidden)
-# asks. shortcut: a GPU plugged in or switched without a reboot isn't seen until then; delete the file to re-ask
-def vulkaninfo_once():
-    old = """        vulkaninfo_output_raw = system.read_process_output(
-            ["/usr/bin/vulkaninfo", "--summary"], env=os.environ, error_result=None
-        )
-"""
-    # Newer Lutris (master, 2026) rewrote this and runs it once per start: skipped there, not an error
-    if old not in read("util/graphics/gpu.py"):
-        return
-    edit("util/graphics/gpu.py", old, """        cache = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "lutris-vulkaninfo")
-        try:
-            with open(cache, encoding="utf-8") as f:
-                vulkaninfo_output_raw = f.read()
-        except OSError:
-""" + "".join("    " + line for line in old.splitlines(True)) + """            if vulkaninfo_output_raw:
-                try:
-                    with open(cache, "w", encoding="utf-8") as f:
-                        f.write(vulkaninfo_output_raw)
-                except OSError:
-                    pass
-""")
-
-
 # A program Lutris starts and forgets (a link opened in the browser, Steam's install page) stayed a zombie process once
 # it ended, until Lutris happened to start another: now waited for in the background. Left out without a word where a
 # newer Lutris changed that code
@@ -444,22 +419,6 @@ def flathub_steam():
     if old not in read(rel):
         return
     edit(rel, old, old + '    "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",  # lutris-overlay: flathub_steam\n')
-
-
-# Battle.net's source with the Battle.net app not installed in Lutris: its scan for installed games stopped with an error
-# dialog on each reload (Ubisoft's just logs it). Logged and skipped now; left out where a newer Lutris changed that code
-def bnet_not_installed():
-    rel, old = "services/battlenet.py", """            raise RuntimeError("Battle.net is not installed in Lutris")
-"""
-    if old not in read(rel):
-        return
-    edit(rel, old, """            logger.warning("Battle.net is not installed in Lutris")  # lutris-overlay: not an error dialog
-            return
-""")
-    # lutris-library's Launchers entry for it, not installed: there, with no folder (a crash on None)
-    edit(rel, """        if not bnet_game:
-""", """        if not bnet_game or not bnet_game["directory"]:
-""")
 
 
 # Battle.net among Lutris's sources (sidebar, Games view): Lutris turns on only GOG, Epic, EA, Ubisoft and Steam, each
@@ -758,26 +717,6 @@ class ServiceSidebarRow(SidebarRow):
 """)
 
 
-# Epic: its login renewed. Lutris only uses the access token Epic gives at sign-in (36 hours), never the refresh token
-# that comes with it (a year): a day and a half after signing in (or a restore's login, older than that) every sync
-# failed with "EGS Token expired". Now an access token past its time is renewed first, as Epic's own launcher does.
-# (Lutris's main renews it itself, after 0.5.22: there this no longer fits and is left out, theirs doing it)
-def egs_refresh():
-    # (Lutris 0.5.23 renews it itself, its verify failing: nothing to do, not said as a change left out)
-    if '"refresh_token" in self.session_data' in read("services/egs.py"):
-        return
-    edit("services/egs.py", """    def resume_session(self):
-        self.session.headers["Authorization"] = "bearer %s" % self.session_data["access_token"]
-""", """    def resume_session(self):
-        # lutris-overlay: egs_refresh (5 minutes' margin: not running out mid-sync)
-        import time
-        soon = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 300))
-        if self.session_data.get("refresh_token") and self.session_data.get("expires_at", "") < soon:
-            self.start_session()
-        self.session.headers["Authorization"] = "bearer %s" % self.session_data["access_token"]
-""")
-
-
 # Epic: the Epic Games Launcher's Flatpak, AgrOS's (flatpak-apps), installs your Epic games, not Lutris's own Windows
 # Epic launcher (an install opened that, or Lutris's installer for it). Installing one opens its install in the
 # Flatpak, by Epic's link for it; lutris-library lists it installed, opening through the Flatpak, once it's there. With
@@ -859,7 +798,6 @@ PLUMBING = {
     "library_refresh": "An open Lutris shows lutris-library's changes at once (else once it restarts)",
     "tray_games": "The tray menu lists every installed game, no store launchers, kept up to date",
     "source_page_ids": "A store's own page shows all its games (else some go missing at random)",
-    "egs_refresh": "Epic: the login renewed, not expired a day and a half after signing in",
     "desktop_value_only": "Wine: Wine's other Explorer settings kept when its virtual desktop is off (its tray window stays hidden)",
     "steam_shader_cache": "Steam's games keep their compiled shaders in one place, however Steam was started (no long black screen at their next start)",
     "egs_flatpak": "Epic: a game installs in the Epic Games Launcher's Flatpak, not Lutris's own Epic launcher",
@@ -878,8 +816,8 @@ try:
 except (OSError, ValueError):
     values = {}
 changes = [c for c in (sections, steam_placeholder, hide_uninstalled, launchers_apart, same_size_covers, start_hidden, startup_once,
-                        vulkaninfo_once, rounded_covers, store_icons, window_after_game, reap_children, flathub_steam, library_refresh, tray_games, sync_all, revive_installed,
-                        bnet_not_installed, bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_refresh, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
+                        rounded_covers, store_icons, window_after_game, reap_children, flathub_steam, library_refresh, tray_games, sync_all, revive_installed,
+                        bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
 while True:
     try:
         for change in changes:

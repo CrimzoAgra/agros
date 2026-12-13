@@ -25,10 +25,12 @@ jobs:
   mirror:
     # (CI's runs on main, a pull request's publish nothing. One that failed too: Pages may have been deployed before a
     # later job failed (the ISO's start, say), and the mirror then stayed a publish behind; one that published nothing
-    # copies what's there again, rclone sending nothing that hasn't changed)
+    # copies what's there again, rclone sending nothing that hasn't changed. One cancelled too: a newer push cancels a
+    # run that may have published already, in its ISO wait or its report)
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') &&
+      ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled') &&
       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-26.04
     container:

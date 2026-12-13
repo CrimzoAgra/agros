@@ -273,6 +273,13 @@ def epic_flatpak_records():
 def epic_flatpak_installs():
     found = epic_flatpak_records()
     names = {a: n for a, n in db.execute("SELECT appid, name FROM service_games WHERE service = 'egs'")}
+    # (the Flatpak's own titles, by catalog item: Lutris's Epic source never signed in has none, and the game was named
+    # by its artifact id, "Cowbird", its menu entry and cover lookup too)
+    try:
+        catalog = json.load(open(os.path.join(os.path.dirname(EPIC_INSTALLS), "cache/prod/catalog-cache.json"),
+                                 encoding="utf-8")).get("items") or {}
+    except (OSError, ValueError, AttributeError):
+        catalog = {}
     exe = shutil.which("flatpak") or "/usr/bin/flatpak"
     added = removed = 0
     with db:
@@ -281,7 +288,8 @@ def epic_flatpak_installs():
                              (app,)).fetchone()
             if row and row[1]:
                 continue
-            name = names.get(app) or (row[2] if row else None) or app
+            title = ((catalog.get(r["itemId"]) or {}).get("item") or {}).get("title") if isinstance(catalog, dict) else None
+            name = names.get(app) or title or (row[2] if row else None) or app
             link = f"com.epicgames.launcher://apps/{r['namespace']}%3A{r['itemId']}%3A{app}?action=launch&silent=true"
             installer_slug = f"{slugify(name)}{EPIC_SLUG}"
             config = write_game_config(installer_slug, {"game": {"exe": exe, "args": f"run com.epicgames.launcher {link}"}})
@@ -395,6 +403,12 @@ steam_game = {"exe": shutil.which("steam")}
 flatpak = shutil.which("flatpak")
 if flatpak and subprocess.run([flatpak, "info", "com.valvesoftware.Steam"], capture_output=True).returncode == 0:
     steam_game = {"exe": flatpak, "args": "run com.valvesoftware.Steam"}
+# ...through steam-start, as the menu's Steam: HDR and MangoHud set for the games installed then (game-hdr --install,
+# before and after), game-hdr's copy in its sandbox kept up to date, its own scope (your link, else the one beside this)
+start = next((p for p in (os.path.expanduser("~/.local/bin/steam-start"),
+                          os.path.join(os.path.dirname(os.path.realpath(__file__)), "steam-start")) if os.access(p, os.X_OK)), None)
+if steam_game["exe"] and start:
+    steam_game = {"exe": start, "args": "--window"}
 with db:
     db.execute("INSERT OR IGNORE INTO categories (name) VALUES ('Launchers')")
     (launchers,) = db.execute("SELECT id FROM categories WHERE name = 'Launchers'").fetchone()

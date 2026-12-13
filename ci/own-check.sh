@@ -42,6 +42,21 @@ if [[ -n ${AGROS_PUBLISHED:-} ]]; then
 fi
 cd "$dir"
 bad=0 seen=$'\n' pkgname=''  # (pkginfo's)
+# Nothing but packages, their signatures and the repo's own database (repo-add's files): anything else the repo job's
+# root wrote there (a web page, a folder) went out on Pages with the repo. And beside the repo (AGROS_OWN_TOP, the
+# folder published: out), nothing but it
+for f in * .[!.]*; do
+    case $f in
+        *.pkg.tar.zst | *.pkg.tar.zst.sig | *.pkg.tar.xz | *.pkg.tar.xz.sig) [[ -f $f && ! -L $f ]] || { echo "!! $f: not a plain file: refused"; bad=1; } ;;
+        agros.db | agros.files | agros.db.tar.gz | agros.files.tar.gz | agros.db.tar.gz.old | agros.files.tar.gz.old) ;;
+        *) echo "!! $f: neither a package nor the repo's database: refused (it would be published)"; bad=1 ;;
+    esac
+done
+if [[ -n ${AGROS_OWN_TOP:-} ]]; then
+    for f in "$AGROS_OWN_TOP"/* "$AGROS_OWN_TOP"/.[!.]*; do
+        [[ $f -ef . ]] || { echo "!! ${f##*/}: beside the repo, not part of it: refused (it would be published)"; bad=1; }
+    done
+fi
 for f in *.pkg.tar*; do
     [[ $f == *.sig ]] && continue
     # (its .PKGINFO only as makepkg writes it, the file named after it: ci/pkginfo.sh)

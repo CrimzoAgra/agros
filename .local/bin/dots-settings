@@ -67,7 +67,19 @@ import tempfile
 import time
 from fractions import Fraction
 
-HOME = pwd.getpwuid(os.getuid()).pw_dir  # not $HOME: run as you from root (sudo, su), it may be root's
+def _home():
+    """$HOME where it's this account's own folder (a test's throwaway home too), else the account's: run as you from
+    root (sudo, su), $HOME may be root's"""
+    h = os.environ.get("HOME", "")
+    try:
+        if h and os.stat(h).st_uid == os.getuid():
+            return h
+    except OSError:
+        pass
+    return pwd.getpwuid(os.getuid()).pw_dir
+
+
+HOME = _home()
 SCHEMA = f"{HOME}/.local/share/dots-settings/schema.json"
 CONFIG = f"{HOME}/.config/dots"
 SETTINGS = f"{CONFIG}/settings.json"

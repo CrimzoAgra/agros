@@ -17,7 +17,7 @@ asks, pick **DD Image mode**: in ISO mode the stick doesn't boot). Everything on
 computer from the stick: usually F11, F12 or Esc at power-on opens the boot menu.
 
 _Turn off Secure Boot in the BIOS first._ CachyOS, and so AgrOS, doesn't boot with it on. Once AgrOS is installed you
-can turn it back on with AgrOS's own keys: see [Secure Boot](#secure-boot-for-windows-games).
+can turn it back on with AgrOS's own keys: see [Secure Boot](02-installing.md#secure-boot-for-windows-games).
 
 ## 3. Run the installer
 
@@ -27,7 +27,7 @@ install, so you get the latest versions. Not connected yet? Connect (Wi-Fi from 
 after 5 minutes it gives up, and you open it again.
 
 1. Pick your language, location and keyboard.
-2. Pick the drive. **Erase disk** takes over the whole drive. To keep Windows, see [Keeping Windows](#keeping-windows)
+2. Pick the drive. **Erase disk** takes over the whole drive. To keep Windows, see [Keeping Windows](02-installing.md#keeping-windows)
    below.
 3. Create your user and password. This account is the computer's administrator: it installs updates and apps.
 4. Click **Install**. There's no desktop to choose: AgrOS is the desktop.

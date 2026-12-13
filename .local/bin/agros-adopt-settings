@@ -45,5 +45,12 @@ if ((${#replaced[@]})); then
 fi
 # (links replaced as links: a file of yours in their place is removed first, as cp won't write a link over it)
 for rel in "${replaced[@]}"; do [[ -L $skel/$rel || -L $HOME/$rel ]] && rm -f -- "${HOME:?}/$rel"; done
-cp -a --no-preserve=ownership "$skel/." "$HOME/"
+# Each file and link of /etc/skel copied to its place, not its folders: your home and your folders keep their own modes
+# (a private home stays private: /etc/skel's own 755 copied over it let other accounts read it), and a folder of yours
+# that is a link (a dotfiles manager's ~/.config) is followed, where a whole-tree copy stopped half done on it
+while IFS= read -r -d '' f; do
+    rel=${f#"$skel"/}
+    mkdir -p -- "$(dirname -- "$HOME/$rel")"
+    cp -a --no-preserve=ownership --remove-destination -- "$f" "$HOME/$rel"
+done < <(find "$skel" -mindepth 1 \( -type f -o -type l \) -print0)
 echo "Done: log out and back in for the desktop to take them."

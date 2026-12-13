@@ -34,7 +34,7 @@ rm "$t/calls"; nl
 set_ '{"nightlight": true, "nightlight.warmth": 3200, "nightlight.from": "21:00", "nightlight.to": "7:15"}'
 nl
 [[ $(cat "$t/calls") == $'stop\nstart '"$conf" ]] || fail "not restarted on a change: $(cat "$t/calls")"
-grep -qx 'temp-night=3200' "$conf" && grep -qx 'dusk-time=21:00-21:30' "$conf" && grep -qx 'dawn-time=7:15-07:45' "$conf" ||
+grep -qx 'temp-night=3200' "$conf" && grep -qx 'dusk-time=21:00-21:30' "$conf" && grep -qx 'dawn-time=07:15-07:45' "$conf" ||
     fail "warmth and hours: $(cat "$conf")"
 rm "$t/calls"
 set_ '{"nightlight": false}'

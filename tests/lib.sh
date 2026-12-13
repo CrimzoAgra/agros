@@ -83,3 +83,13 @@ caelestia_dots() {
     fi
     { mkdir -p "$_test_cache" && rm -rf "${_test_cache:?}/dots-$sha" && cp -R "$t/dots" "$_test_cache/dots-$sha"; } 2>/dev/null || true
 }
+# A home of its own (dots-settings, and any program a test runs, writes there, not into yours: with the real one a
+# test's screen settings started a revert timer that rewrote the real ~/.config/dots 15 s after the test). After
+# _test_cache, which keeps the pinned dots in the real home's cache; git's identity carried over for tests that commit
+# (its own name: many tests make $t/home themselves, and look at what's in it)
+_real_home=${HOME:-}
+mkdir -p "$t/.test-home"
+[[ -n $_real_home && -f $_real_home/.gitconfig ]] && cp "$_real_home/.gitconfig" "$t/.test-home/.gitconfig"
+export HOME=$t/.test-home
+# Nor the machine's own boot update state (update-apps read the real /var/lib/auto-update)
+export AUTO_UPDATE_DIR=${AUTO_UPDATE_DIR:-$t/no-auto-update-dir}

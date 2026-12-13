@@ -169,10 +169,13 @@ noextract_leftovers() {
     ! grep -qxF "NoExtract = $f" "$_r/etc/pacman.d/agros-noextract.conf" 2>/dev/null || rm -f "$_r/$f"
 }
 
+# _services_on <units>: each enabled on its own: one masked (Bluetooth, on a PC without it) failed a single enable of
+# them all, the rest left off, the boot's and the shutdown's updates among them, and nothing said
+_services_on() { local u; for u; do systemctl enable "$u" >/dev/null 2>&1 || true; done; }
+
 # The services on, and the keyring's password changed with yours (passwd's PAM)
 post_install() {
-    systemctl enable bluetooth.service paccache.timer auto-update.service auto-update-install.service \
-        >/dev/null 2>&1 || true
+    _services_on bluetooth.service paccache.timer auto-update.service auto-update-install.service
     # (the keyring's own user services masked: the one started at login, unlocked by PAM, is the one used)
     systemctl --global mask gnome-keyring-daemon.service gnome-keyring-daemon.socket >/dev/null 2>&1 || true
     if [[ -f $_r/etc/pam.d/passwd ]] && ! grep -q pam_gnome_keyring "$_r/etc/pam.d/passwd"; then
@@ -189,6 +192,14 @@ post_install() {
 }
 
 post_upgrade() {
+    # (the updates' services on, once, where the single enable of the install left them off: Bluetooth masked, they never
+    # enabled. Only then: an upgrade turns nothing else on, one you turned off stays off)
+    if [[ ! -e $_r/var/lib/agros/update-services-enabled ]] &&
+        [[ $(systemctl is-enabled bluetooth.service 2>/dev/null) == masked* ]] &&
+        [[ $(systemctl is-enabled auto-update.service 2>/dev/null) == disabled ]]; then
+        _services_on paccache.timer auto-update.service auto-update-install.service
+        mkdir -p "$_r/var/lib/agros" && : >"$_r/var/lib/agros/update-services-enabled"
+    fi
     pacman_includes
     agros_repo
     quiet_ufw

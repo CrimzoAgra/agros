@@ -85,9 +85,11 @@ rename_ids() {
 }
 mkdir -p "$state" && touch "$done_file"
 installed() { flatpak info "$@" >/dev/null 2>&1; }
-# (system-wide where Flatpak lets this user, else for this user: the same answer for every app)
+# (system-wide where Flatpak lets this user, else for this user: the same answer for every app. Flatpak's polkit rule
+# lets an administrator (wheel) alone: the remote's add succeeds for anyone once it's there, an install then refused)
 where=--system
-flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || where=--user
+[[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] || where=--user
+[[ $where == --system ]] && { flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || where=--user; }
 [[ $where == --user ]] && { flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1; }
 get() { flatpak install "$where" -y --noninteractive flathub "$1" </dev/null >/dev/null; }
 
@@ -179,8 +181,8 @@ librewolf_overrides() {
 # Steam: the system's folders (~/.local/share/Steam: its games, settings and login; ~/.steam: its links and registry)
 # moved, not copied (its games: gigabytes), to where Flathub's keeps them (its home in there is ~/.var/app/<id>: the
 # links inside lead to the same paths in there), while Steam is closed, each only where it has none yet. Then
-# ~/.local/share/Steam a link to its folder: Lutris and umu (Lutris's, Faugus's Proton) keep their Protons in its
-# compatibilitytools.d, shared with Steam's (they'd make a Steam folder there again). Each run, while it's installed
+# ~/.local/share/Steam a link to its folder: Lutris and umu (Lutris's Proton) keep their Protons in its
+# compatibilitytools.d, shared with Steam's (Faugus's Flatpak too: game_flatpaks) (they'd make a Steam folder there again). Each run, while it's installed
 # (Steam open at the install: it waited for the next login)
 steam_move() {
     local id=com.valvesoftware.Steam f
@@ -196,16 +198,36 @@ steam_move() {
     mkdir -p "$HOME/.local/share" && ln -s "$f" "$HOME/.local/share/Steam"
 }
 
-# File Roller: archives on USB drives (/run/media) opened and extracted too, not only your home's (Thunar's Extract and
+# File Roller: archives on USB drives and other disks (/run/media, /mnt) opened and extracted too, not only your home's (Thunar's Extract and
 # Compress run it: AgrOS's file-roller); its first window wider than its own 600x480, which left its file names about
 # 50 px (in its own settings file, as the package's was in the system's: only while it has no size of its own). Each run
 file_roller() {
     local id=org.gnome.FileRoller
     installed "$id" || return 0
-    flatpak override --user --filesystem=/run/media "$id" || return 1
+    flatpak override --user --filesystem=/run/media --filesystem=/mnt "$id" || return 1
     local keyfile=$HOME/.var/app/$id/config/glib-2.0/settings/keyfile
     grep -qx '\[org/gnome/FileRoller/UI\]' "$keyfile" 2>/dev/null && return 0
     mkdir -p "${keyfile%/*}" && printf '\n[org/gnome/FileRoller/UI]\nwindow-width=900\nwindow-height=560\n' >>"$keyfile"
+}
+
+# The game Flatpaks beside Steam's: Faugus's Proton folder is Steam's (~/.local/share/Steam/compatibilitytools.d,
+# through the link to Steam's Flatpak folder, which another Flatpak can't see: it found no folder there and didn't
+# start), so that folder let in; Protontricks sees the games drives (/run/media, /mnt), where Steam's libraries are. And
+# MangoHud's Vulkan layer for Steam's runtime (Settings' "MangoHud in every game"): its runtime doesn't download one
+# itself, and a new runtime branch needs its own. Each run, while they're installed
+game_flatpaks() {
+    local steam_protons=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/compatibilitytools.d rc=0 b
+    if installed io.github.Faugus.faugus-launcher && installed com.valvesoftware.Steam; then
+        flatpak override --user --filesystem="$steam_protons:create" io.github.Faugus.faugus-launcher || rc=1
+    fi
+    if installed com.github.Matoking.protontricks; then
+        flatpak override --user --filesystem=/run/media --filesystem=/mnt com.github.Matoking.protontricks || rc=1
+    fi
+    b=$(flatpak info com.valvesoftware.Steam 2>/dev/null | sed -n 's|^ *Runtime: org\.freedesktop\.Platform/[^/]*/||p')
+    if [[ -n $b ]] && ! installed org.freedesktop.Platform.VulkanLayer.MangoHud//"$b"; then
+        flatpak install "$where" -y --noninteractive flathub org.freedesktop.Platform.VulkanLayer.MangoHud//"$b" </dev/null >/dev/null || rc=1
+    fi
+    return $rc
 }
 
 # The Epic Games Launcher's games through game-hdr (HDR on a screen that takes it), on the latest GE-Proton, where its
@@ -237,8 +259,9 @@ for a in "${apps[@]}"; do
     # (one of these for you alone, where it can be system-wide: moved, as App Store manages those)
     if [[ $where == --system ]] && installed --user "$id" && ! installed --system "$id"; then moving+=("$id"); fi
     grep -qxF "$id" "$done_file" && continue
-    # (one you have already, from anywhere: done, its settings its own)
-    if installed "$id"; then echo "$id" >>"$done_file"; continue; fi
+    # (one you have already, from anywhere: done, its settings its own; your defaults, pins and favourites moved to its
+    # entries all the same: another account installed it system-wide, or you did before this ran)
+    if installed "$id"; then rename_ids "${renamed[$id]:-}"; echo "$id" >>"$done_file"; continue; fi
     # (LibreWolf's package open: its profile copied while it writes it, half of it; at the next login instead)
     [[ $id == io.gitlab.librewolf-community ]] && pgrep -u "$UID" -x librewolf >/dev/null && continue
     # (Steam's open: once installed, Flathub's would open in its place, fresh, before its folders were moved)
@@ -250,7 +273,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; epic_games || ok=1; file_roller || ok=1; chromium_flags || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; epic_games || ok=1; file_roller || ok=1; game_flatpaks || ok=1; chromium_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -285,6 +308,7 @@ librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
 steam_move || { failed+=("Steam's games and settings"); ok=1; }
 epic_games || { failed+=("Epic's game settings"); ok=1; }
 file_roller || { failed+=("Archives' settings"); ok=1; }
+game_flatpaks || { failed+=("the game apps' settings"); ok=1; }
 chromium_flags || { failed+=("Chromium-based apps' settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")

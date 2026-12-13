@@ -35,6 +35,7 @@ sonames() {
 for level in "$@"; do
     case $level in
         v3) dir=x86_64_v3 arches="x86_64 x86_64_v3" ;;
+        v4) dir=x86_64_v4 arches="x86_64 x86_64_v3 x86_64_v4" ;;  # (an AVX-512 CPU not Zen 4/5: Intel's, the installer's detect-architecture)
         znver4) dir=x86_64_v4 arches="x86_64 x86_64_v3 x86_64_v4" ;;
         *) echo "!! no such CPU level: $level"; exit 2 ;;
     esac

@@ -188,7 +188,9 @@ def host_pid(pid: int, ns: str | None = None) -> int:
 def game_id(client: dict) -> str:
     """The window's Steam game id, or "" if it isn't a game."""
     cls = client.get("class", "")
-    if cls.startswith("steam_app_") and cls[10:].isdigit():
+    # (Proton's steam_app_<id>: a Steam game's number, or umu's own id for one another store runs: the Epic Flatpak's,
+    # its Epic namespace. Not steam_app_default: Lutris's games and launchers, told apart by their tag)
+    if cls.startswith("steam_app_") and re.fullmatch(r"[0-9A-Za-z]+", cls[10:]) and cls[10:] != "default":
         return cls[10:]
     return steam_id(client.get("pid", -1), window=True)
 
@@ -303,7 +305,7 @@ def is_game(c: dict) -> bool:
 
 def game_icon(gid: str) -> None:
     """A Steam game with no icon of its own: made from Steam's cache (steam-icon, beside this)"""
-    if gid:
+    if gid.isdigit():
         subprocess.run([f"{HELPERS}/steam-icon", gid], capture_output=True)
 
 

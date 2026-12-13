@@ -50,7 +50,7 @@ pac agros-system post_upgrade
     fail "the NoExtract list's Include not added at upgrade: $(cat "$r/etc/pacman.conf")"
 [[ $(sed -n '/^\[agros\]$/,/^$/p' "$r/etc/pacman.conf") == $'[agros]\nSigLevel = Required DatabaseRequired\nServer = https://crimzoagra.github.io/agros/$arch\nServer = https://pub-f1a3a482900748e8b69cd81361ab96e1.r2.dev/repo/$arch' ]] ||
     fail "[agros]'s SigLevel and mirror not added at upgrade: $(cat "$r/etc/pacman.conf")"
-[[ $(calls) != *enable* ]] || fail "post_upgrade turned something on"
+[[ $(calls) != *"systemctl enable"* ]] || fail "post_upgrade turned something on"
 # (a note after it, by hand: the line still found, as at install)
 sed -i 's|^Include = /etc/pacman.d/agros-gate.conf$|& # mine|' "$r/etc/pacman.conf"
 # (found as it is, by the next install too: not added again)

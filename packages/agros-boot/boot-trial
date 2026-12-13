@@ -30,7 +30,10 @@ set -uo pipefail
 esp() {
     local d
     for d in /boot/efi /efi /boot; do
-        [[ $(findmnt -no FSTYPE --mountpoint "$d" 2>/dev/null) == vfat ]] && { echo "$d"; return 0; }
+        # (one fstab mounts on first use, x-systemd.automount: autofs there until it's looked into, then autofs and vfat
+        # both listed, the real one last)
+        [[ -d $d ]] && ls "$d" >/dev/null 2>&1
+        [[ $(findmnt -lno FSTYPE --mountpoint "$d" 2>/dev/null | tail -1) == vfat ]] && { echo "$d"; return 0; }
     done
     return 1
 }

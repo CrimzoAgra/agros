@@ -314,11 +314,11 @@ go ""
 # (CachyOS's CPU repos: something there for a day is their routine lag, only in the table; the same thing 3 days or
 # more, from first seen to the last check, needs a look; the record unreadable: the table says so, nothing asked)
 go ""
-grep -qxF "| CachyOS's CPU repos (v3, znver4) | agros-desktop resolves on each, as below them (checked 2026-11-20) |" "$t/body" ||
+grep -qxF "| CachyOS's CPU repos (v3, v4, znver4) | agros-desktop resolves on each, as below them (checked 2026-11-20) |" "$t/body" ||
     fail "the CPU repos' row: $(cat "$t/body")"
 go "cpu-new"
 grep -q '^@someone \*\*Nothing broke this week' "$t/body" || fail "a day of CachyOS's lag asked about: $(cat "$t/body")"
-grep -qxF "| CachyOS's CPU repos (v3, znver4) | 1 thing(s) found (checked 2026-11-20; said above once one has lasted 3 days) |" "$t/body" ||
+grep -qxF "| CachyOS's CPU repos (v3, v4, znver4) | 1 thing(s) found (checked 2026-11-20; said above once one has lasted 3 days) |" "$t/body" ||
     fail "the CPU repos' row with one found: $(cat "$t/body")"
 go "cpu-old cpu-new"
 grep -qxF -- "- znver4 machines: libplacebo (y): so since 2026-11-16, still on 2026-11-20 (CI's install check, ci/cpu-repos.sh): CachyOS's repos usually catch up within a day or two; this long, tell CachyOS (an issue on CachyOS-PKGBUILDS)" "$t/body" ||
@@ -326,7 +326,7 @@ grep -qxF -- "- znver4 machines: libplacebo (y): so since 2026-11-16, still on 2
 grep -q 'does not resolve on v3' "$t/body" && fail "one a day old said with it: $(cat "$t/body")"
 go "cpu-down"
 grep -q '^@someone \*\*Nothing broke this week' "$t/body" &&
-    grep -qxF "| CachyOS's CPU repos (v3, znver4) | CI's record couldn't be read |" "$t/body" || fail "the CPU repos' record unreadable: $(cat "$t/body")"
+    grep -qxF "| CachyOS's CPU repos (v3, v4, znver4) | CI's record couldn't be read |" "$t/body" || fail "the CPU repos' record unreadable: $(cat "$t/body")"
 rm -f "$t/lastbody"
 # (no run finished: none, not jq's null)
 go noruns

@@ -102,7 +102,7 @@ PATH=$t/flat:$PATH run
 python3 -I - "$steamyml" "$t/flat/flatpak" <<'P' || { echo "FAIL: the entry made for the system's Steam doesn't open Flathub's installed since: $(cat "$steamyml")"; exit 1; }
 import sys, yaml
 config = yaml.safe_load(open(sys.argv[1]))
-assert config == {"game": {"exe": sys.argv[2], "args": "run com.valvesoftware.Steam"}, "system": {"env": {"MINE": "1"}}}, config
+assert config["system"] == {"env": {"MINE": "1"}} and config["game"]["exe"].endswith("/steam-start") and config["game"]["args"] == "--window", config
 P
 rm -rf "$t/.local/share/lutris" "$t/.cache/lutris" "$t/.config/lutris"
 PATH=$t/flat run
@@ -110,7 +110,7 @@ python3 -I - "$t/.local/share/lutris/pga.db" "$t/flat/flatpak" <<'P' || { echo "
 import os, sqlite3, sys, yaml
 ((config,),) = sqlite3.connect(sys.argv[1]).execute("SELECT configpath FROM games WHERE slug = 'steam' AND installed = 1 AND runner = 'linux'").fetchall()
 game = yaml.safe_load(open(os.path.expanduser(f"~/.local/share/lutris/games/{config}.yml")))["game"]
-assert game == {"exe": sys.argv[2], "args": "run com.valvesoftware.Steam"}, game
+assert game["exe"].endswith("/steam-start") and game["args"] == "--window", game
 P
 # Flathub's Steam where newer versions of it keep it (~/.var/app/<id>/.local/share/Steam, no data/Steam): its installed
 # game joins the library (in Lutris's Steam list already: no cover download)
@@ -253,6 +253,13 @@ e=$(cat "$apps"/net.lutris.epic-game-*.desktop)
 grep -qx "X-AgrOS-WinePrefix=$(realpath -m "${ej%/*}/compat/compatdata/game/pfx")" <<<"$e" &&
     grep -qx 'X-AgrOS-WineExe=Game.exe' <<<"$e" && grep -qx 'Icon=agros_egs_game' <<<"$e" ||
     { echo "FAIL: the Epic Flatpak's game's entry lacks its prefix, .exe or own icon: $e"; exit 1; }
+# ...one Lutris's Epic source doesn't know (never signed in there): named by the Flatpak's own catalog, not its artifact id
+mkdir -p "${ej%/*}/cache/prod"
+echo '{"items": {"ci": {"item": {"id": "ci", "title": "Catalog Title"}}}}' >"${ej%/*}/cache/prod/catalog-cache.json"
+printf '%s\n' '{"version":1,"entries":0}' '{"complete":true,"dir":"/g/Cat","namespace":"ns","itemId":"ci","artifactId":"cat","platform":"Windows"}' >"$ej"
+run
+[[ $(python3 -Ic 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).execute("SELECT name FROM games WHERE service = '"'egs'"' AND service_id = '"'cat'"'").fetchone())' "$t/.local/share/lutris/pga.db") == "Catalog Title" ]] ||
+    { echo "FAIL: an Epic game Lutris's source doesn't know not named by the Flatpak's catalog"; exit 1; }
 printf '%s\n' '{"version":1,"entries":0}' >"$ej"
 run
 [[ $(python3 -Ic 'import sqlite3, sys; print(*sqlite3.connect(sys.argv[1]).execute("SELECT installed, coalesce(runner, '"'-'"') FROM games WHERE service = '"'egs'"' AND service_id = '"'game'"'").fetchone())' "$t/.local/share/lutris/pga.db") == "0 -" ]] ||

@@ -117,8 +117,8 @@ came back, or when a trim stopped working (files AgrOS skips that are installed 
 
 **What needs a person:** only a CachyOS pull request (resolve its conflict and merge it), or something held for more
 than a few days (an upstream change AgrOS's own code has to be adapted to). Everything else sorts itself out. The
-details: [Keeping itself up](../docs/how-it-works.md#keeping-itself-up) and
-[the upstream gate](../docs/how-it-works.md#updates-and-system).
+details: [Keeping itself up](https://github.com/CrimzoAgra/agros/blob/main/docs/how-it-works.md#keeping-itself-up) and
+[the upstream gate](https://github.com/CrimzoAgra/agros/blob/main/docs/how-it-works.md#updates-and-system).
 
 ## If an update goes wrong
 

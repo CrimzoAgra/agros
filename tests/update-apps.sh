@@ -573,13 +573,20 @@ printf '#!/bin/sh\nexit 0\n' >"$t/auto-update" && chmod +x "$t/auto-update"
 # shellcheck disable=SC2016
 stub pacman 'case "$1" in -Qu) cat "'"$t"'/qu" ;; -Q) [ $# = 1 ] || exit 1; [ -e "'"$t"'/in" ] && echo "$NEW" || echo "$OLD" ;; esac; true'
 stub paru 'case "$*" in *" -Su "*) echo "paru -Su" >>"'"$t"'/order"; touch "'"$t"'/in" ;; esac; true'
-watched() { rm -f "$t/order" "$t/in"; AGROS_AUTO_UPDATE=$t/auto-update HOME=$t/home XDG_STATE_HOME=$t/state \
+mkdir -p "$t/au-w"
+watched() { rm -f "$t/order" "$t/in"; AUTO_UPDATE_DIR=$t/au-w AGROS_AUTO_UPDATE=$t/auto-update HOME=$t/home XDG_STATE_HOME=$t/state \
     XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" </dev/null 2>&1; }
 echo "linux-cachyos 7.3.6-3 -> 7.3.7-1" >"$t/qu"
 out=$(OLD="linux-cachyos 7.3.6-3" NEW="linux-cachyos 7.3.7-1" watched) || true
 [[ $(cat "$t/order" 2>/dev/null) == "sudo -A $t/auto-update --pre-update"$'\n'"paru -Su"$'\n'"sudo -A $t/auto-update --watch-boots" &&
     $out == *"The next start is watched"* ]] ||
     fail "a new kernel from Settings: its boots not watched as the shutdown's install's: $(cat "$t/order" 2>/dev/null) / $out"
+# ...and the power menu's "an update waits" mark (the boot's download) gone, once it's installed
+touch "$t/au-w/ready"
+out=$(OLD="linux-cachyos 7.3.6-3" NEW="linux-cachyos 7.3.7-1" watched) || true
+grep -qx "sudo -A rm -f $t/au-w/ready" "$t/order" || fail "the power menu's update mark kept after Updates installed it: $(cat "$t/order")"
+rm -f "$t/au-w/ready"
+rm -f "$t/au-w/ready"
 echo "foo 1-1 -> 2-1" >"$t/qu"
 OLD="foo 1-1" NEW="foo 2-1" watched >/dev/null || true
 [[ $(cat "$t/order") == "paru -Su" ]] || fail "a root step for an update with no kernel, driver or systemd: $(cat "$t/order")"

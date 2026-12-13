@@ -1301,7 +1301,7 @@
               "description": "Opens video files.",
               "type": "choice",
               "open": true,
-              "default": "vlc.desktop",
+              "default": "org.videolan.VLC.desktop",
               "mime": "videos"
             },
             {
@@ -1310,7 +1310,7 @@
               "description": "Opens music and other sound files.",
               "type": "choice",
               "open": true,
-              "default": "vlc.desktop",
+              "default": "org.videolan.VLC.desktop",
               "mime": "music"
             },
             {
