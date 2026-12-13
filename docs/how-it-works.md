@@ -1680,7 +1680,9 @@ brings each change; nothing to run by hand).
   update-apps in a terminal"; built unreviewed there, the next boot took the new maintainers as reviewed), and sudo asks
   for the password in a dialog (`.local/bin/askpass`, zenity, as `SUDO_ASKPASS`), once for the whole run: each `paru`
   is a process of its own and sudo, with no terminal, remembers the password per calling process, so `update-apps`
-  asks for it and checks it first (again when wrong, three tries), keeps it for that run only in a file of yours in
+  asks for it and checks it first (again when wrong, three tries; `.local/bin/sudo-password`: by pam_unix's
+  helper, `unix_chkpwd`, as the lock screen checks it, then sudo's time stamp made with it: `sudo -S` alone counted two
+  failures toward pam_faillock's lock for each wrong one, so two typos locked the account for 10 minutes), keeps it for that run only in a file of yours in
   `$XDG_RUNTIME_DIR` (RAM), which `askpass` gives each sudo (`AGROS_ASKPASS_FILE`), and removes it when the run ends.
   Its pacman runs outside your session, as PackageKit's daemon's does: paru's sudo is `.local/bin/paru-sudo` (`paru
   --sudo`), which runs each root pacman as `sudo systemd-run --unit=agros-pacman --pipe --same-dir` (a system service;

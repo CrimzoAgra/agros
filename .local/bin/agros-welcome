@@ -140,7 +140,7 @@ if [[ ${1:-} == --system || ${1:-} == --vmware ]] && [[ ${BASH_SOURCE[0]} == "$0
         ok=
         for _ in 1 2 3; do
             pw=$("$helpers/askpass" "Your password, to install apps for the whole computer") || { echo "Not installed: no password given."; exit 1; }
-            if printf '%s\n' "$pw" | sudo -S -p '' -v 2>/dev/null; then ok=1; break; fi
+            if "$helpers/sudo-password" <<<"$pw"; then ok=1; break; fi
         done
         [[ $ok ]] || { echo "Not installed: the password was wrong three times."; exit 1; }
         printf '%s\n' "$pw" >"$pass_file"

@@ -307,7 +307,7 @@ elif [[ ! -t 0 ]] && ! sudo -n true 2>/dev/null; then
     for _ in 1 2 3; do
         pw=$(AGROS_ASKPASS_FILE='' "$helpers/askpass" "Your password, to install the updates") ||
             { echo "Not updated: no password given."; exit 1; }
-        if printf '%s\n' "$pw" | sudo -S -p '' -v 2>/dev/null; then ok=1; break; fi
+        if "$helpers/sudo-password" <<<"$pw"; then ok=1; break; fi
     done
     [[ $ok ]] || { echo "Not updated: the password was wrong three times."; exit 1; }
     printf '%s\n' "$pw" >"$pass_file"
