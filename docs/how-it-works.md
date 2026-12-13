@@ -820,7 +820,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - A place Open-Meteo can't find (misspelt) is asked for again each minute, its forecast emptied
     (`weather_geocode_retry`): Caelestia's asked again at once, in a loop, for as long as the shell ran
   - A dimmed skeleton until the first forecast or player arrives; kept updating while windows cover them, so they're
-    current whenever the desktop shows
+    current whenever the desktop shows; the glitches and the meters' shake only while that screen's workspace has no
+    window but floating ones (under a window they were drawn at the screen's rate all the same: ~400 wakeups a second,
+    ~120 without them)
   - Started by `widgets-start` once Caelestia has loaded; `user/desktop.lua` blurs behind the panels
   - The GPU meter on an AMD card reads its load and heat from its own files (`gpu_busy_percent`, the hwmon's
     `temp1_input`: FileViews, reloaded with the other meters every 2 s; where they are found once a minute), not a

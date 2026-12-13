@@ -757,10 +757,13 @@ ShellRoot {
             id: win
 
             required property ShellScreen modelData
+            // (the desktop showing on this screen: no window but floating ones on its workspace. The glitches and the
+            // shake only then: under a window they were drawn at the screen's 300 Hz all the same, ~700 wakeups a second)
+            readonly property bool shown: !(Hyprland.monitorFor(modelData)?.activeWorkspace?.toplevels?.values.some(t => !(t.lastIpcObject?.floating ?? false)) ?? false)
 
             // Glitch the big lettering every few seconds, and on every new minute
             Timer {
-                running: true
+                running: win.shown
                 repeat: true
                 interval: 6000 + Math.random() * 9000
                 onTriggered: {
@@ -773,7 +776,7 @@ ShellRoot {
                 target: clock
 
                 function onDateChanged(): void {
-                    if (clock.date.getSeconds() === 0) {
+                    if (win.shown && clock.date.getSeconds() === 0) {
                         hours.glitch();
                         minutes.glitch();
                     }
@@ -1330,10 +1333,10 @@ ShellRoot {
                         accent: root.tingling ? root.red : root.cyan
                         dots: root.magenta
 
-                        // Shake while tingling; not behind a fullscreen window (a game runs the GPU that hot, and the
-                        // widgets were redrawn under it the whole time)
+                        // Shake while tingling; not behind a window (a game runs the GPU that hot, and the widgets were
+                        // redrawn under it the whole time)
                         SequentialAnimation on rotation {
-                            running: root.tingling && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false)
+                            running: root.tingling && win.shown
                             loops: Animation.Infinite
                             onStopped: sense.rotation = 1
                             NumberAnimation { to: -1.5; duration: 70 }
