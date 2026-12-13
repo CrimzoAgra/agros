@@ -127,6 +127,10 @@ Scope {
     property bool dashboardShortcutActive
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
+    // Whether the OSD and the utilities panel open on hover (Caelestia 2.6's osd and utilities showOnHover: split_windows
+    // in patch.py binds them to those where Caelestia has them)
+    readonly property bool osdShowOnHover: true
+    readonly property bool utilitiesShowOnHover: true
 
     // caelestia-overlay: a panel opens on hover from the screen's edge only, with no button held and no window
     // being dragged (WindowDrag); open, it stays while the pointer is over it
@@ -356,13 +360,14 @@ Scope {
 
         if (panels.sidebar.offsetScale === 1) {
             // Show osd on hover
-            const showOsd = inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(screenState.osd, x >= width - root.edgePx || root.sideShared("right"));
+            const inOsdArea = inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(screenState.osd, x >= width - root.edgePx || root.sideShared("right"));
+            const showOsd = inOsdArea && (osdShowOnHover || screenState.osd);
 
             // Always update visibility based on hover if not in shortcut mode
             if (!osdShortcutActive) {
                 screenState.osd = showOsd;
                 root.panels.osd.hovered = showOsd;
-            } else if (showOsd) {
+            } else if (inOsdArea) {
                 // If hovering over OSD area while in shortcut mode, transition to hover control
                 osdShortcutActive = false;
                 root.panels.osd.hovered = true;
@@ -394,13 +399,14 @@ Scope {
         } else {
             const outOfSidebar = sidebarLeft ? x > innerX + panels.sidebar.width * (1 - panels.sidebar.offsetScale) : x < width - panels.sidebar.width * (1 - panels.sidebar.offsetScale);
             // Show osd on hover
-            const showOsd = outOfSidebar && inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(screenState.osd, x >= width - root.edgePx || root.sideShared("right"));
+            const inOsdArea = outOfSidebar && inRightPanel(panels.osdWrapper, x, y) && root.edgeHover(screenState.osd, x >= width - root.edgePx || root.sideShared("right"));
+            const showOsd = inOsdArea && (osdShowOnHover || screenState.osd);
 
             // Always update visibility based on hover if not in shortcut mode
             if (!osdShortcutActive) {
                 screenState.osd = showOsd;
                 root.panels.osd.hovered = showOsd;
-            } else if (showOsd) {
+            } else if (inOsdArea) {
                 // If hovering over OSD area while in shortcut mode, transition to hover control
                 osdShortcutActive = false;
                 root.panels.osd.hovered = true;
@@ -466,7 +472,7 @@ Scope {
         }
 
         // Show utilities on hover
-        const showUtilities = utilitiesTop ? inTopPanel(panels.utilities, x, y) && root.edgeHover(screenState.utilities, y < root.edgePx || root.sideShared("top")) : inBottomPanel(panels.utilities, x, y, true) && root.edgeHover(screenState.utilities, y >= height - root.edgePx || root.sideShared("bottom"));
+        const showUtilities = utilitiesShowOnHover && (utilitiesTop ? inTopPanel(panels.utilities, x, y) && root.edgeHover(screenState.utilities, y < root.edgePx || root.sideShared("top")) : inBottomPanel(panels.utilities, x, y, true) && root.edgeHover(screenState.utilities, y >= height - root.edgePx || root.sideShared("bottom")));
 
         // Always update visibility based on hover if not in shortcut mode
         if (!utilitiesShortcutActive) {
@@ -537,8 +543,9 @@ Scope {
         function onOsdChanged() {
             if (root.screenState.osd) {
                 // OSD became visible, immediately check if this should be shortcut mode
+                // (not on hover, it was opened by something else)
                 const inOsdArea = root.containsMouse && root.inRightPanel(root.panels.osdWrapper, root.mouseX, root.mouseY);
-                if (!inOsdArea) {
+                if (!root.osdShowOnHover || !inOsdArea) {
                     root.osdShortcutActive = true;
                 }
             } else {
@@ -568,7 +575,7 @@ Scope {
                 // pointer on the shell: off it, its last place there says nothing, (0, 0) before it ever came: the top-left
                 // corner, a bottom bar's utilities panel's, which then closed at the first move)
                 const inUtilitiesArea = root.containsMouse && root.inUtilities(root.mouseX, root.mouseY);
-                if (!inUtilitiesArea) {
+                if (!root.utilitiesShowOnHover || !inUtilitiesArea) {
                     root.utilitiesShortcutActive = true;
                 }
             } else {

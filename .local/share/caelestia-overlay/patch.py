@@ -1670,10 +1670,12 @@ def sidebar_notifs_only():
     # screen recording, quick toggles). That panel opens on its own (bottom-right corner, Super+K), with the sidebar or not
     rel = "modules/utilities/Wrapper.qml"
     s = read(rel)
-    # (Caelestia's main names the utilities' own part first, showUtils)
+    # (Caelestia's main names the utilities' own part first, showUtils; 2.6.0 asks the sidebar's own shouldBeActive)
     s = swap_one_of(s, ("    readonly property bool shouldBeActive: screenState.sidebar || (screenState.utilities",
-                        "    readonly property bool shouldBeActive: screenState.sidebar || showUtils\n"),
-                    lambda old: old.replace("screenState.sidebar || ", ""), "utilities shouldBeActive")
+                        "    readonly property bool shouldBeActive: screenState.sidebar || showUtils\n",
+                        "    readonly property bool shouldBeActive: sidebar.shouldBeActive || showUtils\n"),
+                    lambda old: old.replace("screenState.sidebar || ", "").replace("sidebar.shouldBeActive || ", ""),
+                    "utilities shouldBeActive")
     # Its contents stay built while it's hidden, so its height is known before it ever opens: the sidebar ends where
     # its top is (sidebar_shape), on any screen
     old = "        active: root.shouldBeActive || root.visible\n"
@@ -2074,10 +2076,15 @@ def launcher_fullscreen():
               "launcher ipc")
     # Every panel's key too (dashboard, power menu, sidebar, utilities, Super+K), with the whole shell, as the Super
     # menu's; not when shell.json keeps Caelestia off fullscreen windows (opened under the game, unseen)
-    sc = swap(sc, "    readonly property bool hasFullscreen: Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false\n",
-              "    readonly property bool hasFullscreen: !GlobalConfig.general.showOverFullscreen && (Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false)\n",
-              "panels over fullscreen")
-    sc = insert(sc, "import Caelestia\n", "import Caelestia.Config\n", before=False)
+    # (whatever its test: 2.6.0 asks Hypr, its special workspace too; one line, not a block. 2.6.0 imports Caelestia.Config)
+    head = "    readonly property bool hasFullscreen: "
+    if sc.count(head) != 1 or sc[sc.index(head):].split("\n", 1)[0].endswith("{"):
+        raise LookupError("panels over fullscreen")
+    i = sc.index(head) + len(head)
+    j = sc.index("\n", i)
+    sc = sc[:i] + f"!GlobalConfig.general.showOverFullscreen && ({sc[i:j]})" + sc[j:]
+    if "import Caelestia.Config\n" not in sc:
+        sc = insert(sc, "import Caelestia\n", "import Caelestia.Config\n", before=False)
     # (the shell hidden over a fullscreen window till a panel opens, the click mask: drawers/PartWindow.qml)
     # The bar kept loaded there, hidden (nothing of it drawn): unloaded, every Super press over a game made it anew, its
     # workspaces, tray and clock loaded in the background, and under the game's load they were often still missing as it
@@ -2313,8 +2320,10 @@ def lock_intro():
     surface = insert(surface, "    readonly property alias unlocking: unlockAnim.running\n", """    // caelestia-overlay (lock_intro): the height the card is laid out for: the screen's, or what its width allows
     readonly property real agrosHeight: Math.min(screen?.height ?? 0, (screen?.width ?? 0) * 0.92 / (lockContent.Tokens.sizes.lock.heightMult * lockContent.Tokens.sizes.lock.ratio))
 """, before=False)
+    # (2.6.0 shows the card unless lock.hidden)
+    card = next((a for a in ("        visible: Config.lock.enabled\n", "        visible: !Config.lock.hidden\n") if a in surface), "")
     for line in ("rotation: 180", "scale: 0"):
-        surface = drop_after(surface, "        visible: Config.lock.enabled\n", line, "lock card start")
+        surface = drop_after(surface, card, line, "lock card start")
     surface = swap(surface, "            radius: parent.radius\n",
                    "            radius: lockContent.Tokens.rounding.extraLarge * 1.5\n", "lock card background")
     surface = swap(surface, "            opacity: Colours.transparency.enabled ? Colours.transparency.base : 1\n",
@@ -2366,10 +2375,14 @@ def lock_sleep():
     # without a valid keyboard capability"), so with the lock's screens remade meanwhile typing went nowhere until a
     # click: the keyboard's state as it wakes said in the shell's log (no pointer moves to hand it over: see below)
     idle_rel = first("modules/IdleMonitors.qml", "daemons/IdleMonitors.qml")  # (main moved it)
-    idle = swap(read(idle_rel), """        function onAboutToSleep(): void {
+    idle = read(idle_rel)
+    # (2.6.0 asks SessionManager to lock, no lock of its own here: whether it's up from AgrosLock.secure, Lock.qml's)
+    session = "SessionManager.lockRequested();" in idle
+    lock_call = "SessionManager.lockRequested();" if session else "root.lock.lock.locked = true;"
+    idle = swap(idle, f"""        function onAboutToSleep(): void {{
             if (GlobalConfig.general.idle.lockBeforeSleep)
-                root.lock.lock.locked = true;
-        }
+                {lock_call}
+        }}
 """, """        function onAboutToSleep(): void {
             AgrosLock.sleeping = true; // caelestia-overlay (lock_sleep): the lock screen hidden till it wakes
             // (what plays paused: its sound not out again as the PC wakes, locked)
@@ -2391,7 +2404,7 @@ def lock_sleep():
             console.info(`caelestia-overlay: woke, locked ${root.lock.lock.locked}, lock screens with the keyboard ${AgrosLock.keyboard}`);
             AgrosLock.sleeping = false;
         }
-""", "the lock before sleep")
+""".replace("root.lock.lock.locked = true;", lock_call), "the lock before sleep")
     # The PC sleeps only once the lock is up: logind waits for a delay inhibitor (systemd-inhibit, held while awake, let
     # go as it sleeps once Hyprland has confirmed the lock, WlSessionLock.secure, or after 4 s: logind waits 5 at most).
     # Without it the PC could go to sleep before the lock was drawn, and Hyprland draws the desktop under a lock till
@@ -2425,6 +2438,9 @@ def lock_sleep():
     }
 
 """)
+    if session:
+        idle = idle.replace("function onSecureStateChanged()", "function onSecureChanged()").replace("target: root.lock.lock\n", "target: AgrosLock\n")
+        idle = idle.replace("root.lock.lock.secure", "AgrosLock.secure").replace("${root.lock.lock.locked}", "${AgrosLock.secure}")
     if "import Quickshell.Io\n" not in idle:
         idle = insert(idle, "import Quickshell\n", "import Quickshell.Io\n", before=False)
     # The lock screen opaque black under its content, never see-through: Hyprland draws the desktop under a lock till
@@ -2448,6 +2464,15 @@ def lock_sleep():
     # (AgrosLock and its import its own too, not only split_windows': with that skipped, this still fits)
     if "import qs.services\n" not in lock:
         lock = insert(lock, "import qs.components.misc\n", "import qs.services\n", before=False)
+    if session:
+        lock = insert(lock, "    Pam {\n", """    // caelestia-overlay (lock_sleep): whether Hyprland has the screen locked, for IdleMonitors.qml
+    Binding {
+        target: AgrosLock
+        property: "secure"
+        value: lock.secure
+    }
+
+""")
     # (no pointer moved to hand the keyboard over after waking: those moves onto a screen still waking (the MSI) went
     # with its flip timeouts and one that didn't wake; the keyboard comes back with the session, ~3 s after waking)
     # (each key the lock gets said in the shell's log, to see when typing reached it after waking)
@@ -3042,11 +3067,17 @@ def screen_wallpapers():
     # A wallpaper of its own for a screen, set in the Settings app (Look, Wallpaper: screens.<its description>.wallpaper
     # in ~/.config/dots/settings.json, read here as it changes); the others show Caelestia's (whose colours follow it)
     bg = "modules/background/Background.qml"
-    b = swap(read(bg), "                sourceComponent: Wallpaper {}\n",
-             "                sourceComponent: Wallpaper {\n                    screen: win.modelData\n                }\n",
-             "the background's wallpaper")
+    # (2.6.0 gives it its screen itself, and its Wallpaper.qml has it and Quickshell's import)
+    b = swap_one_of(read(bg), ("                sourceComponent: Wallpaper {}\n",
+                               "                sourceComponent: Wallpaper {\n                    screen: win.screen\n"),
+                    lambda old: old if "screen:" in old else
+                    "                sourceComponent: Wallpaper {\n                    screen: win.modelData\n                }\n",
+                    "the background's wallpaper")
     rel = "modules/background/Wallpaper.qml"
-    w = swap(read(rel), "import QtQuick\n", "import QtQuick\nimport Quickshell\n", "its imports")
+    w = read(rel)
+    if "import Quickshell\n" not in w:
+        w = swap(w, "import QtQuick\n", "import QtQuick\nimport Quickshell\n", "its imports")
+    screen = "" if "    required property ShellScreen screen\n" in w else "    property ShellScreen screen\n"  # (2.6.0's own)
     # (Caelestia's main draws it with WallpaperImpl, whose own source follows Caelestia's: given this one)
     if "    property string source: Wallpapers.current\n" not in w and "    WallpaperImpl {\n        id: impl\n" in w:
         w = swap(w, "    WallpaperImpl {\n        id: impl\n", "    WallpaperImpl {\n        id: impl\n\n"
@@ -3056,7 +3087,7 @@ def screen_wallpapers():
     property ShellScreen screen
     readonly property string own: DotsSettings.values[`screens.${Hypr.monitorFor(screen)?.description ?? ""}.wallpaper`] ?? ""
     property string source: typeof own === "string" && own !== "" ? own : Wallpapers.current
-""", "its source")
+""".replace("    property ShellScreen screen\n", screen), "its source")
     return {bg: b, rel: w, **components("services/DotsSettings.qml")}
 
 
@@ -3233,13 +3264,41 @@ def split_windows():
            if n.endswith(".qml")}
     # Main's game mode (its state in Caelestia.State, not the GameMode service of 2.5.0): the border square while it
     # squares windows (Caelestia #2240), as its own ContentWindow has it
+    part = "modules/drawers/PartWindow.qml"
     if "RuntimeState.gameMode" in read("modules/drawers/ContentWindow.qml"):
-        part = "modules/drawers/PartWindow.qml"
         out[part] = swap(out[part], "import Caelestia.Config\n", "import Caelestia.Config\nimport Caelestia.State\n",
                          "the part window's imports")
-        out[part] = swap(out[part], "borderRounding: contentItem.Config.border.rounding * (1 - fsTransitionProg)",
-                         'borderRounding: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0'
-                         " ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)", "the part window's rounding")
+        out[part] = swap(out[part], "roundingScale: 1 - fsTransitionProg",
+                         'roundingScale: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0'
+                         " ? 0 : 1) * (1 - fsTransitionProg)", "the part window's rounding")
+    # 2.6.0's switches for opening the OSD and the utilities panel on hover (osd/utilities.showOnHover), as its
+    # Interactions.qml reads them
+    if "Config.osd.showOnHover" in read("modules/drawers/Interactions.qml"):
+        ctl = "modules/drawers/Controller.qml"
+        out[ctl] = swap(out[ctl], """    readonly property bool osdShowOnHover: true
+    readonly property bool utilitiesShowOnHover: true
+""", """    readonly property bool osdShowOnHover: config?.osd.showOnHover ?? true
+    readonly property bool utilitiesShowOnHover: config?.utilities.showOnHover ?? true
+""", "the controller's hover switches")
+    # 2.6.0's screen rounding (border.screenRounding: the screen's corners drawn black, round): in each window that
+    # covers a corner, over the rest as in Caelestia's one window (each draws it where it draws the border there)
+    if os.path.exists(os.path.join(src, "modules/drawers/ScreenCorners.qml")):
+        out[part] = append_block(out[part], """
+    // caelestia-overlay (split_windows): Caelestia's screen corners, in screen coordinates
+    Loader {
+        x: -root.area.x
+        y: -root.area.y
+        width: root.screen.width
+        height: root.screen.height
+        asynchronous: true
+        active: root.contentItem.Config.border.screenRounding * root.roundingScale > 0
+
+        sourceComponent: ScreenCorners {
+            radius: root.contentItem.Config.border.screenRounding * root.roundingScale
+        }
+    }
+}
+""")
     # The lock above every menu: as it locks, the Super and power menus close, and no screen's shell holds a focus grab
     # while it's locked (Drawers.qml's, by AgrosLock.locked). Choosing Sleep left the power menu open behind the lock,
     # its grab taken up again once the shell redrew after waking, and Hyprland gave the keyboard to nothing outside it:
@@ -3254,8 +3313,9 @@ def split_windows():
                          "        return contentWin ? contentWin.interactionWrapper : partWin ? partWin.interactions : (win as QsWindow).contentItem;\n",
                          "the menus' parent")
     out |= components("services/AgrosLock.qml")
-    lock = swap(read("modules/lock/Lock.qml"), "import qs.components.misc\n", "import qs.components.misc\nimport qs.services\n",
-                "the lock's imports")
+    lock = read("modules/lock/Lock.qml")
+    if "import qs.services\n" not in lock:
+        lock = swap(lock, "import qs.components.misc\n", "import qs.components.misc\nimport qs.services\n", "the lock's imports")
     out["modules/lock/Lock.qml"] = swap(lock, """        id: lock
 
         signal unlock
@@ -3735,11 +3795,13 @@ def utilities_still():
         width = "(() => { " + " ".join(line.strip() for line in block.splitlines()[1:-1]) + " })()"
     else:
         raise LookupError("the utilities panel's width")
-    # (where it ends up: sidebarLerp 1 with the sidebar's state on, 0 off; the sidebar's offsetScale 0 when it's active)
-    for what, text in (("the panel's state beside the sidebar", "        when: root.screenState.sidebar\n"),
-                       ("the panel's lerp beside the sidebar", "            root.sidebarLerp: 1\n")):
-        if text not in wrapper:
-            raise LookupError(what)
+    # (where it ends up: sidebarLerp 1 with the sidebar's state on (2.6.0: the sidebar active), 0 off; the sidebar's
+    # offsetScale 0 when it's active)
+    beside = next((c for c in ("screenState.sidebar", "sidebar.shouldBeActive") if f"        when: root.{c}\n" in wrapper), None)
+    if not beside:
+        raise LookupError("the panel's state beside the sidebar")
+    if "            root.sidebarLerp: 1\n" not in wrapper:
+        raise LookupError("the panel's lerp beside the sidebar")
     if "    property real offsetScale: shouldBeActive ? 0 : 1\n" not in read("modules/sidebar/Wrapper.qml"):
         raise LookupError("the sidebar's slide")
     s = swap(read(rel), "import Quickshell\n", "import Quickshell\nimport Caelestia.Config\n", "the column's imports")
@@ -3748,7 +3810,7 @@ def utilities_still():
 """, f"""                horizontalStretch: 1
                 fromTop: true
                 // caelestia-overlay (utilities_still): shut, where its width ends up, not the sidebar's slide on the other side
-                implicitWidth: offsetScale < 1 ? {width} : screenState.sidebar ? (sidebar.shouldBeActive ? sidebar.width * horizontalStretch : 0) : Tokens.sizes.utilities.width
+                implicitWidth: offsetScale < 1 ? {width} : {beside} ? (sidebar.shouldBeActive ? sidebar.width * horizontalStretch : 0) : Tokens.sizes.utilities.width
 """, "the column's utilities panel")
     return {rel: s}
 def panel_keys():
@@ -3923,10 +3985,13 @@ SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactio
 # (each Caelestia drawers/ was checked against: 2.5.0's, and main's as of 2026-11-28, its sidebar shortcut mode drawers/
 # has of its own, its sidebar switch, utilities hover and toplevels count ported, its game mode rounding added above;
 # and main's as of 2026-12-04 (its Hyprland 0.57 update, #2260): ContentWindow finds the screen's special workspace by
-# address, Hypr.specialWorkspaceFor, where PartWindow keeps finding it by name, which 0.57 still gives (the same one))
+# address, Hypr.specialWorkspaceFor, where PartWindow keeps finding it by name, which 0.57 still gives (the same one);
+# and 2.6.0's (from main's of 12-04: its OSD and utilities showOnHover switches, Controller.qml's, bound above; its screen
+# rounding added above; its fullscreen test moved into Hypr.hasFullscreenWindow, the same test PartWindow makes))
 SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6e",
                 "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e",
-                "86132d4a63077e8856c9dbe50deb9ad6cae9ed75f8f5aca656309df7a47c5a83")
+                "86132d4a63077e8856c9dbe50deb9ad6cae9ed75f8f5aca656309df7a47c5a83",
+                "3ec6e0222c081ac325aedab93c96b6c4ffbe69d727b1adbee085982110cfc2cd")
 
 
 # The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists

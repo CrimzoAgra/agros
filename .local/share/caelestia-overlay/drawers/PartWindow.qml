@@ -80,7 +80,9 @@ StyledWindow {
     property real fsTransitionProg: shellHidden ? 1 : 0
     readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
-    readonly property real borderRounding: contentItem.Config.border.rounding * (1 - fsTransitionProg)
+    // (the border's corners, and Caelestia 2.6's screen corners (split_windows in patch.py), square as the shell hides)
+    readonly property real roundingScale: 1 - fsTransitionProg
+    readonly property real borderRounding: contentItem.Config.border.rounding * roundingScale
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property real borderLayoutThickness: shellHidden ? 0 : contentItem.Config.border.thickness
     // (the bar's thickness, whichever its edge: its implicitWidth)
