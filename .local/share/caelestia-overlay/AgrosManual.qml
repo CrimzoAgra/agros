@@ -20,14 +20,40 @@ PageBase {
     property var chapters: [] // { file, title }
     property string chapter // the file open; "": the list
     property string body
+    property string anchor // a heading's #slug to scroll to once the chapter's laid out ("": its top)
 
     function open(link: string): void {
-        const m = link.match(/^(?:\.\/)?(\d\d-[\w-]+\.md)(#.*)?$/);
-        if (m) {
-            chapter = m[1];
-            root.flickable.contentY = 0;
+        // (a chapter, a chapter's heading, or a heading of the one open: 02-installing.md#keeping-windows, #keeping-windows)
+        const m = link.match(/^(?:\.\/)?(\d\d-[\w-]+\.md)?(?:#([\w-]+))?$/);
+        if (m && (m[1] || m[2])) {
+            anchor = m[2] ?? "";
+            if (m[1] && m[1] !== chapter) {
+                chapter = m[1]; // (scrolled once it's loaded: FileView below)
+                root.flickable.contentY = 0;
+            } else {
+                Qt.callLater(scrollToAnchor);
+            }
         } else {
             Qt.openUrlExternally(link);
+        }
+    }
+
+    // The heading whose GitHub-style slug is the anchor: the text before it laid out as the chapter is (measure, hidden),
+    // its height where the heading starts
+    function scrollToAnchor(): void {
+        if (!anchor || !body)
+            return;
+        const slug = h => h.trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-");
+        const re = /^#{1,6} (.*)$/gm;
+        let m;
+        while ((m = re.exec(body)) !== null) {
+            if (slug(m[1]) === anchor) {
+                measure.text = body.slice(0, m.index);
+                const top = bodyText.mapToItem(root.flickable.contentItem, 0, 0).y;
+                root.flickable.contentY = Math.max(0, Math.min(top + (m.index ? measure.implicitHeight : 0),
+                                                               root.flickable.contentHeight - root.flickable.height));
+                return;
+            }
         }
     }
 
@@ -53,7 +79,10 @@ PageBase {
         FileView {
             path: root.chapter ? `${root.dir}/${root.chapter}` : ""
             printErrors: false
-            onLoaded: root.body = text()
+            onLoaded: {
+                root.body = text();
+                Qt.callLater(root.scrollToAnchor);
+            }
         }
 
         StyledText {
@@ -112,6 +141,15 @@ PageBase {
                 HoverHandler {
                     cursorShape: bodyText.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
                 }
+            }
+
+            StyledText {
+                id: measure
+
+                visible: false
+                width: bodyText.width
+                textFormat: Text.MarkdownText
+                wrapMode: Text.Wrap
             }
         }
     }
