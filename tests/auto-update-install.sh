@@ -297,7 +297,7 @@ printf '#!/bin/sh\ncase "$1" in --ping) exit 0 ;; display-message) echo "${2#--t
 chmod +x "$t/bin/plymouth"
 lists; : >"$t/splash"
 SU_HOOKS=1 "$t/auto-update" --install >/dev/null || fail "the install with its hooks failed: $(cat "$t/log")"
-[[ $(sed 's/Updates are underway (\(.*\))/\1/' "$t/splash" | paste -sd' ') == "0% 85% 92% 99% 100%" ]] ||
+[[ $(sed 's/Updates are underway (\([0-9]*%\)).*/\1/' "$t/splash" | paste -sd' ') == "0% 85% 92% 99% 100%" ]] ||
     fail "the splash not told how far the install is: $(cat "$t/splash")"
 grep -q "^( 2/2) b" "$t/log" || fail "pacman's output not passed on whole past the splash's count"
 rm "$t/bin/plymouth"

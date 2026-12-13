@@ -151,11 +151,14 @@ tidy() {
 recover() {
     [[ -e $au/installing ]] || return 0
     echo "the last install was cut off: pacman's package lists put back as they were"
-    restore
+    local rc=0
+    restore || rc=1
     if [[ -e $pacdb/db.lck ]]; then
         echo "removing the lock it left: $pacdb/db.lck"
         rm -f "$pacdb/db.lck"
     fi
+    # (not put back, a full disk: 1, so no install throws the kept lists away and leaves pacman on newer ones)
+    return $rc
 }
 # held: pacman's lock there and one of its users running (not one cut off: its lock left with nothing behind it)
 held() { [[ -e $pacdb/db.lck ]] && lock_holder; }
@@ -308,7 +311,7 @@ if [[ ${1:-} == --install ]]; then
             ((pct < 100)) || pct=99
             ((pct > last)) || continue
             last=$pct
-            say "Updates are underway ($pct%)"
+            say "Updates are underway ($pct%): don't turn off the computer"
         done
     }
     # skip <why>: nothing installed this shutdown, counted ("<shutdowns> <since> <why>", agros-check says it 3 in a row)
@@ -430,7 +433,7 @@ if [[ ${1:-} == --install ]]; then
         echo "removing a stale lock (a pacman cut off, nothing has it open): $pacdb/db.lck"
         rm -f "$pacdb/db.lck"
     fi
-    recover
+    recover || skip "pacman's package lists from before couldn't be put back (a full disk?)" keep
     # (gone once a real install runs: one with nothing to install, or nothing held back, leaves no "held back" for
     # agros-check to keep saying)
     rm -f "$au/held"
@@ -497,7 +500,7 @@ if [[ ${1:-} == --install ]]; then
     if [[ -s $db/keyrings ]]; then
         mapfile -t keys <"$db/keyrings"
         echo "the keyrings first: ${keys[*]}"
-        say "Updates are underway (0%)"
+        say "Updates are underway (0%): don't turn off the computer"
         if SNAP_PAC_SKIP=y LC_ALL='' LC_MESSAGES=C pacman -S --needed --noconfirm --config "$gated" -- "${keys[@]}"; then
             keyed=": the keyrings installed first, ${keys[*]}"
         else
@@ -580,15 +583,20 @@ if [[ ${1:-} == --install ]]; then
         echo "nothing to install"; result ok; settled; tidy; exit 0
     fi
     # The safety snapshot (snapshot), its number kept: the boots after this install are watched, and it comes back if
-    # they fail (below)
+    # they fail (below). One Updates took and armed (its install's boots not yet seen: those confirmed, rolled back or
+    # pending were skipped above) kept instead: a new one would have that install in it (a kernel that doesn't boot)
+    [[ -n $pre ]] || pre=$(/usr/lib/agros/boot-trial snapshot 2>/dev/null | sed -n 's|.*/\.snapshots/\([0-9]*\)/snapshot$|\1|p')
     [[ -n $pre ]] || pre=$(snapshot) || pre=
+    # (snapper set up and its snapshot failed, a full disk: said, as Updates says it)
+    [[ -n $pre ]] || ! snapper --no-dbus -c root list >/dev/null 2>&1 ||
+        echo "!! No snapshot to come back to could be taken: this update can't be rolled back, its boots aren't watched"
     # The boots after it watched from now, before pacman starts: an install cut off (a power cut, the PC switched off
     # during "Updates are underway", shutdown's time limit, a hook that hangs) never got to the watch below, and could
     # leave a kernel without its boot image, with no way back but the menu by hand. Armed again once it's done
     watch_boots
     # Every package is here (the download finished); the network is still up all the same (ordered after it): pacman
     # hooks may use it (hyprbars' fetches its source). Its output into the log as it goes (cut off: what it got to)
-    say "Updates are underway (0%)"
+    say "Updates are underway (0%): don't turn off the computer"
     result failed "cut off before it finished"  # (until it says otherwise: shutdown's time limit, a power cut)
     # (the AUR builds' repo for this one install: pacman's config with it last, its list in pacman's own)
     conf=$gated
@@ -694,7 +702,7 @@ if [[ ${1:-} == --install ]]; then
     fi
     result ok
     watch_boots
-    say "Updates are underway (100%)"
+    say "Updates are underway (100%): don't turn off the computer"
     # (the Qt the shells were rebuilt for, or needed no rebuild for: Updates' update-apps doesn't rebuild them again)
     [[ $target != *qt6-* ]] || /usr/lib/agros/bin/update-kinds --qt-now >"$au/qt-built"
     settled
@@ -839,9 +847,12 @@ else
     if LC_ALL='' LC_MESSAGES=C pacman -Sy --noconfirm --config "$au/rotated.conf" --dbpath "$db" --logfile /dev/null 2>"$err"; then
         synced=1
     else
-        mapfile -t stale < <(sed -nE "s/^error: failed retrieving file '([^']+)\\.db'.*/\\1/p; s/^error: failed to update ([^ ]+) .*/\\1/p" "$err" | sort -u)
+        # (a list not fetched, or one whose signature failed: "error: <repo>: signature from ... is invalid")
+        mapfile -t stale < <(sed -nE "s/^error: failed retrieving file '([^']+)\\.db'.*/\\1/p; s/^error: ([^: ]+): (signature from|key \".*\" is unknown|missing required signature).*/\\1/p" "$err" | sort -u)
         synced=${#stale[@]}
         for r in "${stale[@]}"; do [[ -s $db/sync/$r.db ]] || synced=0; done
+        # (every repo's: no network, nothing to go on with; the download said failed)
+        ((${#stale[@]} < $(pacman-conf --repo-list 2>/dev/null | wc -l))) || synced=0
         ((synced)) && echo "!! the lists of ${stale[*]} couldn't be synced: the others' updates go on, theirs from the lists from before"
     fi
 fi
@@ -867,7 +878,7 @@ if ((synced)); then
             # (power off and sleep held off while it installs: this boot's run only downloads otherwise, and its unit
             # stopped by a shutdown killed pacman halfway through AgrOS's own update code)
             if rm -f "$db/local" && mkdir "$db/local" && mount --bind "$pacdb/local" "$db/local" &&
-                LC_ALL='' LC_MESSAGES=C systemd-inhibit --what=shutdown:sleep:handle-lid-switch --mode=block \
+                LC_ALL='' LC_MESSAGES=C SNAP_PAC_SKIP=y systemd-inhibit --what=shutdown:sleep:handle-lid-switch --mode=block \
                     --who="AgrOS's update" --why="Installing AgrOS's update code" \
                     pacman -S --needed --noconfirm --dbpath "$db" -- "${first[@]}"; then
                 umount "$db/local"; rmdir "$db/local"; ln -sfnT "$pacdb/local" "$db/local"

@@ -13,7 +13,8 @@ You don't have to think about updates.
   installed first, so it's the one that decides what's downloaded.
 - **At shutdown**, it installs the system's updates and the AUR apps together, after taking a snapshot of the system
   first. These are never installed under a running desktop, where a new graphics driver or kernel can break things
-  until you restart (only **Update now** installs right away, when you ask). When an update brings a new version of
+  until you restart (only **Update now** installs right away, when you ask). Shutting down then takes a few minutes
+  longer, with the progress on screen: don't turn the computer off while it says updates are underway. When an update brings a new version of
   Qt (what the desktop shell is built on) or Python, the AUR apps built on it are rebuilt for it at boot, before it's
   installed; if that rebuild fails, the whole update waits (installed alone, they wouldn't start) and a notification
   says so. **Update all** in Settings → Updates rebuilds them the same way.
