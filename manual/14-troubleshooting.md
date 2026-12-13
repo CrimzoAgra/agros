@@ -71,10 +71,9 @@ nothing after about 5 minutes: see the ISO's
 
 ## Windows' clock is wrong after using AgrOS
 
-Windows keeps the computer's clock in local time, Linux in UTC, so each would move it by your time zone. When Windows
-is on the same drive as AgrOS (installed alongside it), AgrOS keeps the clock in local time like Windows, so this
-doesn't happen. With Windows on another drive, do it yourself: `sudo timedatectl set-local-rtc 1`. Or have Windows use
-UTC instead: in Windows, open **Terminal (Admin)** and run this, then restart (and run
+Windows keeps the computer's clock in local time, Linux in UTC, so each would move it by your time zone. When Windows is on this computer (on the same drive, or on another drive that's in the boot menu), AgrOS keeps the
+clock in local time like Windows, so this doesn't happen. If it still does (Windows isn't in the boot menu), run
+`sudo timedatectl set-local-rtc 1`. Or have Windows use UTC instead: in Windows, open **Terminal (Admin)** and run this, then restart (and run
 `sudo timedatectl set-local-rtc 0` in AgrOS if it's in local time).
 
 ```

@@ -167,6 +167,13 @@ pac post_upgrade
 rm -f "$adj" "$r/var/lib/agros/rtc-local"
 pac post_install
 [[ $(cat "$adj") == $'0.0 0 0.0\n0\nLOCAL' ]] || fail "a new install beside Windows (no adjtime yet) not in local time: $(cat "$adj" 2>&1)"
+# Windows on another drive (not on this EFI partition, but in the boot menu: boot-menu's note): local time too
+rm -f "$r/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi" "$r/var/lib/agros/rtc-local"
+printf '0.0 0 0.0\n0\nUTC\n' >"$adj"
+mkdir -p "$r/var/lib/agros" && echo "Windows Boot Manager (on /dev/nvme1n1p1)" >"$r/var/lib/agros/windows-entry"
+pac post_upgrade
+[[ $(sed -n 3p "$adj") == LOCAL ]] || fail "Windows on another drive (in the boot menu), the clock not put in local time"
+rm -f "$r/var/lib/agros/windows-entry"
 # UFW (on with everything coming in refused, the installer's step) letting in LocalSend's and Steam's local traffic,
 # from the private networks alone, once: none without UFW; a rule you delete stays deleted; ufw failing (the
 # installer's chroot), tried again; removal takes them out

@@ -1926,7 +1926,8 @@ brings each change; nothing to run by hand).
   them `2-50` and `2-15` once (`/var/lib/agros/snapper-ranges`), only where they're still the installer's values: up to
   as many, down to 2 while the disk is short of space (`SPACE_LIMIT` needs btrfs quota, which isn't on). A value of
   yours, or one set after, stays; removal puts back the ones it changed. Beside Windows (its boot manager,
-  `EFI/Microsoft/Boot/bootmgfw.efi`, on the EFI partition AgrOS shares), the same code (`windows_clock`) keeps the
+  `EFI/Microsoft/Boot/bootmgfw.efi`, on the EFI partition AgrOS shares; or on another drive, in the boot menu:
+  `/var/lib/agros/windows-entry`, `boot-menu`'s note of os-prober's entry, at the next `agros-system` update after it), the same code (`windows_clock`) keeps the
   hardware clock in local time, as Windows does (`/etc/adjtime`'s `LOCAL`; on a running system the clock written from
   the system's time with `hwclock --systohc`; in the installer its own hwclock step writes it, after the package step),
   once (`/var/lib/agros/rtc-local`): in UTC each system moved the other's clock by the time zone
