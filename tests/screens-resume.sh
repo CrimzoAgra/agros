@@ -57,11 +57,9 @@ on; ! grep -q dispatch "$t/calls" || fail "screens already on sent dpms: $(cat "
 # Not answering at first (just after waking): asked again, then switched on
 echo 0 >"$t/dpms"; echo 2 >"$t/silent"; on
 [[ $(grep -c ' monitors' "$t/calls") -ge 3 && $(cat "$t/dpms") == 1 ]] || fail "a Hyprland not answering yet not tried again: $(cat "$t/calls")"
-# Waking locked: the pointer to the middle of the other screen (the turned one: 1080 wide as laid out) and straight
-# back, the lock screen's keyboard handed over anew; not locked, the pointer left alone
+# Waking locked or not: the pointer left alone (no moves just after waking)
 touch "$t/locked"; on
-[[ $(grep -o 'cursor.move({[^}]*})' "$t/calls" | paste -sd' ') == "cursor.move({ x = 3164, y = 960 }) cursor.move({ x = 1000, y = 700 })" ]] ||
-    fail "the lock screen's keyboard not handed over anew after waking locked: $(cat "$t/calls")"
+! grep -q cursor.move "$t/calls" || fail "the pointer moved after waking locked: $(cat "$t/calls")"
 rm -f "$t/locked"; on
 ! grep -q cursor.move "$t/calls" || fail "the pointer moved after waking unlocked: $(cat "$t/calls")"
 # screens-off: each Hyprland's screens switched off (the Lua dispatcher), then the fade waited for; none, nothing
