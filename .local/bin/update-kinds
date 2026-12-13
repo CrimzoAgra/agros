@@ -197,6 +197,10 @@ proton_used() {
         # (only those there: gawk stops at a file it can't open)
         for f in "$lutris_conf"/games/*.yml "$lutris_conf/runners/wine.yml"; do [[ -f $f ]] && files+=("$f"); done
         ((${#files[@]})) && awk '/^[^ #]/ { on = /^wine:/ } on && /^ +version:/ { sub(/^ +version: */, ""); gsub(/["\047 ]/, ""); print }' "${files[@]}"
+        # (and Faugus's games', its Flatpak's or the package's: "runner": "GE-Proton10-1")
+        cat "$HOME/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher/games.json" \
+            "${XDG_CONFIG_HOME:-$HOME/.config}/faugus-launcher/games.json" 2>/dev/null |
+            sed -n 's/.*"runner": *"\([^"]*\)".*/\1/p'
     } | sed 's/-x86_64$//'
 }
 # proton_name <launcher> <folder>: the name it's known by: Steam's, its compatibilitytool.vdf's (else the folder's)
@@ -289,7 +293,9 @@ update_proton() {
                     [[ $where == lutris ]] && lutris_old+=" $d"
                     continue
                 fi
-                [[ -e $tools/$d/$mine ]] || continue
+                # (one umu fetched into Steam's folder for a Lutris game or Faugus's latest: no mark, and none ever went,
+                # 1.6 GB each. GE-Proton's there go too, when nothing uses them; anything else unmarked is yours)
+                [[ -e $tools/$d/$mine || ($where == steam && $fam == GE-Proton) ]] || continue
                 proton_running "$d" && continue
                 rm -rf "${tools:?}/$d" && echo "$label: removed $d (no game uses it)"
             done < <(proton_dirs "$pat")

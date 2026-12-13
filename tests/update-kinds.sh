@@ -24,16 +24,19 @@ stub pgrep 'echo "pgrep $*" >>'"$t"'/pgrep; [ -n "${STEAM_RUNS:-}" ]'
 # ($PS_MORE: a long list after it, as on a busy desktop: read whole, or ps is cut off mid-list and the match lost)
 stub ps 'printf "%s\n" "${PS:-}"; [ -z "${PS_MORE:-}" ] || seq 200000'
 
-# --- Proton: GE-Proton11-6 (a game's), GE-Proton11-5 (nothing's, this one's install), GE-Proton11-4 (nothing's, put
-# there by hand: never removed), the newest GE-Proton11-12 on GitHub
+# --- Proton: GE-Proton11-6 (a game's), GE-Proton11-5 (nothing's, this one's install), GE-Proton11-4 (nothing's, no mark:
+# umu's download for a Lutris game, or one put there by hand: removed too, unused), GE-Proton11-3 (no mark, a Faugus
+# game's: kept), MyProton-2 (no mark, not GE-Proton: yours, never removed), the newest GE-Proton11-12 on GitHub
 # (Steam's folder a link, as ~/.steam/root is: a running Proton's path is the real one)
 tools=$t/steam/compatibilitytools.d
 mkdir -p "$t/steam-real/compatibilitytools.d" "$t/steam-real/config" "$t/srv/GE-Proton11-12-x86_64"
 ln -s steam-real "$t/steam"
-for v in GE-Proton11-4 GE-Proton11-5 GE-Proton11-6; do
+for v in GE-Proton11-3 GE-Proton11-4 GE-Proton11-5 GE-Proton11-6 MyProton-2; do
     mkdir "$tools/$v"
     printf '"compatibilitytools"\n{\n  "compat_tools"\n  {\n    "%s" // Internal name\n    {\n    }\n  }\n}\n' "$v" >"$tools/$v/compatibilitytool.vdf"
 done
+mkdir -p "$t/home/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher"
+echo '[{"title": "A game", "runner": "GE-Proton11-3"}]' >"$t/home/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher/games.json"
 cat >"$t/steam/config/config.vdf" <<'V'
 "InstallConfigStore"
 {
@@ -127,7 +130,9 @@ echo 'runner_dir = rel' >"$t/home/.local/share/lutris/lutris.conf"
 rm -rf "$t/cwd" "$t/home/.local/share/lutris"
 [[ $(cat "$tools/GE-Proton11-12-x86_64/version" 2>/dev/null) == GE-Proton11-12 ]] || fail "the newest Proton not installed: $out"
 [[ -d $tools/GE-Proton11-6 && ! -e $tools/GE-Proton11-5 ]] || fail "the used Proton removed, or the unused one kept: $(ls "$tools")"
-[[ -d $tools/GE-Proton11-4 ]] || fail "a Proton put there by hand removed"
+[[ ! -e $tools/GE-Proton11-4 ]] || fail "an unmarked GE-Proton nothing uses (umu's) kept"
+[[ -d $tools/GE-Proton11-3 ]] || fail "the GE-Proton a Faugus game uses removed"
+[[ -d $tools/MyProton-2 ]] || fail "a Proton of another family put there by hand removed"
 [[ -e $tools/GE-Proton11-12-x86_64/.agros-installed ]] || fail "the new Proton not marked as this one's install"
 [[ $out == *"Restart Steam to see: GE-Proton11-12-x86_64"* ]] || fail "Steam's restart not said: $out"
 [[ -z $(run --list) ]] || fail "Proton still listed once installed: $(run --list)"

@@ -1876,11 +1876,13 @@ brings each change; nothing to run by hand).
     none when a newer one is there already (one you put in), beside the old ones (which release a folder is: its
     `version` file, else its name), checked against the release's
     `.sha512sum` (none, or not matching: not installed), unpacked in a hidden folder there and moved in whole, marked
-    as this one's (`.agros-installed` in it). An old one is removed only when this installed it (one you or Lutris
-    put there is never removed), it's not the newest, no game or default is on it, and it isn't running. In use:
+    as this one's (`.agros-installed` in it). An old one is removed only when this installed it, or it's a GE-Proton in Steam's
+    folder (umu fetches each release there for a Lutris game on `ge-proton` or Faugus's latest, with no mark: 1.6 GB
+    each, never removed before; another family's you or Lutris put there is never removed), it's not the newest, no game or default is on it, and it isn't running. In use:
     Steam's `config.vdf` `CompatToolMapping` (each game's and the default); Lutris's `wine:` `version:` in a game's
     config (`games/*.yml`) or the Wine runner's default (`runners/wine.yml`), in `~/.config/lutris` when that's there,
-    else its data folder (Lutris's own rule). Lutris's own `dw-proton-x86_64` is lutris.net's "dw-proton" runner (a
+    else its data folder (Lutris's own rule); Faugus's games' `runner` (its Flatpak's `games.json`, or the
+    package's). Lutris's own `dw-proton-x86_64` is lutris.net's "dw-proton" runner (a
     fixed name, no version in it): Lutris installs it once and never updates it, so the newest dwproton goes beside it
     and your games stay on it until you pick the new one. Lutris newer than 0.5.22 (its development version) also lists
     Steam's `compatibilitytools.d` and names a GE build without its folder's `-x86_64`: a folder is in use when any game
