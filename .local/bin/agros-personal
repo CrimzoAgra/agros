@@ -90,13 +90,16 @@ personal_gpg() {
     fi
 }
 
-# The folder to use on your pen drive: the one named (agros-personal [--save] <folder>), else the removable drive
-# plugged in (mounted here if it isn't; with several, the one with the file on it). Nothing found: nothing printed
+# The folder to use on your USB stick: the one named (agros-personal [--save] <folder>), else the removable drive
+# plugged in (mounted here if it isn't; with several, the one with the file on it), a USB SSD's too (its enclosure
+# says it isn't removable: its disk's transport, usb). Nothing found: nothing printed
 personal_drive() {
     [[ -n ${personal_dir:-} ]] && { echo "$personal_dir"; return; }
-    local dev rm type mnt found=()
+    local dev rm type mnt found=() usb
+    usb=$(lsblk -dnrpo NAME,TRAN 2>/dev/null | awk '$2 == "usb" { print $1 }')
     while read -r dev rm type mnt; do
-        [[ $rm == 1 && $type == part ]] || continue
+        [[ $type == part ]] || continue
+        [[ $rm == 1 ]] || { [[ -n $usb ]] && grep -qxF -- "$(lsblk -nrpo PKNAME "$dev" 2>/dev/null | head -1)" <<<"$usb"; } || continue
         mnt=$(printf '%b' "$mnt") # (lsblk -r writes a space in it as \x20)
         # (udisksctl's answer, read for its folder, in English: not the region's language)
         [[ -n $mnt ]] || mnt=$(LC_ALL=C udisksctl mount -b "$dev" 2>/dev/null | sed -n 's/^Mounted .* at \(.*\)$/\1/p')
@@ -169,6 +172,20 @@ personal_close_tray() {
 # Claude Code running (restoring only: saving copies its files first)
 personal_claude_open() { pgrep -u "$UID" -x claude >/dev/null && echo "Claude Code"; return 0; }
 
+# personal_names <app>...: as the app menu names them (Code Editor, not codium), comma-separated
+personal_names() {
+    local p n out=()
+    for p; do
+        case $p in
+            librewolf) n="Web Browser" ;; equibop) n=Discord ;; spotify) n=Spotify ;; protonvpn-app) n="Proton VPN" ;;
+            steam) n=Steam ;; lutris) n="Game Library" ;; codium) n="Code Editor" ;; nuvio) n=Nuvio ;; *) n=$p ;;
+        esac
+        out+=("$n")
+    done
+    local IFS=,
+    echo "${out[*]}" | sed 's/,/, /g'
+}
+
 # agros-personal --save: your logins on this PC onto your pen drive
 personal_save() {
     local drive open prof paths=() lw=() games=() p f staged skip=() s
@@ -178,7 +195,8 @@ personal_save() {
     [[ ! -e $drive/.git ]] && ! git -C "$drive" rev-parse --git-dir >/dev/null 2>&1 ||
         { echo "Not in a git repo: your logins go on your USB stick."; return 1; }
     open=$(personal_open)
-    [[ -z $open ]] || { echo "Close these first (their files are being written): $(echo $open)."; return 1; }
+    # shellcheck disable=SC2086  # (the apps' names, one word each)
+    [[ -z $open ]] || { echo "Close these first (their files are being written): $(personal_names $open)."; return 1; }
     for p in "${PERSONAL_PATHS[@]}"; do [[ -e $HOME/$p ]] && paths+=("$p"); done
     for f in "$HOME"/.cache/lutris/.*.auth "$HOME"/.cache/lutris/.*.token "$HOME"/.cache/lutris/auth-token; do [[ -f $f ]] && paths+=("${f#"$HOME"/}"); done
     for p in "${PERSONAL_DIRS[@]}"; do
@@ -286,7 +304,9 @@ personal_main() {
     if [[ -n $drive && -f $drive/$PERSONAL_FILE ]]; then
         personal_restore "$drive/$PERSONAL_FILE"
     else
-        echo "No $PERSONAL_FILE on a USB stick: you sign in to each app instead."
+        # (no terminal, Settings' button: no signing in to each app from there, personal_sign_in says)
+        if [[ -t 0 ]]; then echo "No saved accounts found on a USB stick: you sign in to each app instead."
+        else echo "No saved accounts found on a USB stick."; fi
         personal_sign_in
     fi
 }
@@ -298,7 +318,8 @@ personal_restore() {
     open=$(personal_open; personal_claude_open)
     # shellcheck disable=SC2086  # (the apps' names, one word each)
     [[ -z $open ]] || { personal_close_tray $open; open=$(personal_open; personal_claude_open); }
-    [[ -z $open ]] || { echo "Close these first (they'd write over what's brought back): $(echo $open)."; return 1; }
+    # shellcheck disable=SC2086  # (the apps' names, one word each)
+    [[ -z $open ]] || { echo "Close these first (they'd write over what's brought back): $(personal_names $open)."; return 1; }
     # The file's list first, and nothing done unless it's read: a mistyped passphrase here had nothing backed up, and the
     # next ask, typed right, brought everything back over your files
     # The first login's setup still going (agros-welcome: LibreWolf's profile, Claude Code's files, the same ones): waited for
@@ -359,7 +380,7 @@ personal_restore() {
         [[ ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/autostart/com.protonvpn.www.desktop ]]; then
         echo "Proton VPN starts at login only if you add it: Settings → Startup."
     fi
-    echo "Accounts back. Log out and in (the keyring): it opens with the password you logged in with on your old PC."
+    echo "Accounts back. Log out and back in to finish. If your password here isn't the one from your old PC, the first app that needs your saved passwords asks for the old one, once."
     # (however it was run: the welcome's offer answered, not made again at the next login)
     mkdir -p "$st" && touch "$st/offered"
 }

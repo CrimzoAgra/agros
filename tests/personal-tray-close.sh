@@ -62,7 +62,7 @@ restore() {
         personal_restore "$dir/none.gpg"' _ "$here/.local/bin/agros-personal" "$t" "${1-}" </dev/null 2>&1
 }
 out=$(restore) && fail "the restore went on with Lutris open"
-[[ $out == "Close these first"*lutris* ]] || fail "Lutris left open not said: $out"
+[[ $out == "Close these first"*"Game Library"* ]] || fail "Lutris left open not said: $out"
 out=$(restore closes) && fail "a file that isn't there read"
 [[ $out != *"Close these first"* ]] || fail "the restore refused after closing them: $out"
 
