@@ -57,7 +57,6 @@ package() {
     install -dm750 "$pkgdir/etc/sudoers.d"  # (as sudo has it: 755 made pacman warn at every install)
     install -Dm440 "$_root/system/sudoers/agros-papirus-folders" "$pkgdir/etc/sudoers.d/50-agros-papirus-folders"
     install -Dm644 "$_root/system/plocate/agros-prune.conf" "$pkgdir/usr/lib/systemd/system/plocate-updatedb.service.d/50-agros-prune.conf"
-    install -Dm644 "$_root/system/proton-vpn/agros-log.conf" "$pkgdir/usr/lib/systemd/system/proton.VPN.service.d/50-agros-log.conf"
     install -Dm644 "$_root/system/paccache/agros-keep.conf" "$pkgdir/usr/lib/systemd/system/paccache.service.d/50-agros-keep.conf"
     install -Dm644 "$_root/system/resolved/agros.conf" "$pkgdir/usr/lib/systemd/resolved.conf.d/50-agros.conf"
     install -Dm644 "$_root/system/udev/90-agros-btrfs-members.rules" "$pkgdir/usr/lib/udev/rules.d/90-agros-btrfs-members.rules"

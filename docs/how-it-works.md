@@ -2135,9 +2135,7 @@ brings each change; nothing to run by hand).
   click (`tests/screens-sleep.sh`)
 - **`agros-system`** also, systemd drop-ins for others' services: the daily file index (`plocate-updatedb`) leaves
   Flatpak's store, the snapshots and USB drives out (`system/plocate/agros-prune.conf`: 49 s of CPU and 3.3 GB of memory
-  a day, ~11 minutes after boot, while a game may run); Proton VPN's daemon has its "Possibly lost N samples" and
-  process-match lines dropped by their text (`LogFilterPatterns`: ~40,000 a day kept the journal under a day; a level
-  cap would drop its errors too, all written at info); pacman's package cache keeps the installed version and the one
+  a day, ~11 minutes after boot, while a game may run); pacman's package cache keeps the installed version and the one
   before it, and no package no longer installed (`system/paccache/agros-keep.conf`: `paccache -rk2`, `-ruk0`)
 - **`agros-system`** also: AgrOS's name in `/etc/os-release` and `/etc/lsb-release` (`agros-branding`, a pacman hook
   run after CachyOS's own, `zz-agros-os-release.hook`; `ID_LIKE` keeps cachyos and arch; which release, from

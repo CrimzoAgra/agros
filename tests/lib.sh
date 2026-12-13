@@ -27,6 +27,8 @@ unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 mkdir -m700 "$t/.xdg-run"
 export XDG_RUNTIME_DIR=$t/.xdg-run DBUS_SESSION_BUS_ADDRESS=unix:path=$t/.xdg-run/no-bus
 unset HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY DISPLAY
+# Nor CI's own job settings (its ring step's AGROS_SITE: the status's site read from it, not its own default)
+unset AGROS_SITE AGROS_PUBLISHED
 # Nor the machine's upstream gate (update-gate): its gated list and approved versions (and the day AgrOS's checks last
 # passed, agros-check's) the test's own, none unless it makes them (on an AgrOS machine a test read
 # /etc/pacman.d/agros-gate.conf and fetched the real approved list), nor AgrOS's key to check the list's signature with
