@@ -707,6 +707,34 @@ for (const [on, active, o, l, u, settled] of [[false, false, 1, 0, 1, true], [tr
 console.log(r.join(' '));")
     [[ $widths == "$want" ]] || fail "the column's utilities panel's width: $widths (want: $want)"
 fi
+# The dock's launch spinner (markLaunched): each launch's screen is the one focused as the dock first saw it, and its
+# spinner ends once a new game window opens (or one of its app), not on a window that was there before; run as QML's
+# JavaScript has it (no Object.fromEntries there: it threw on every look, and no spinner ever ended)
+f=$dst/modules/bar/components/Dock.qml
+fn=$(sed -n '/^    function markLaunched(): void {$/,/^    }$/p' "$f" | sed 's/(): void {/() {/')
+[[ -n $fn ]] || fail "the dock's launch spinner has no markLaunched"
+if command -v node >/dev/null && [[ -n $fn ]]; then
+    seq=$(node -e "delete Array.prototype.flatMap; delete Array.prototype.flat; delete Object.fromEntries;
+let launchBefore = {}, launchScreen = {}, launchDone = {};
+const Hypr = { focusedMonitor: { name: 'DP-2' }, toplevels: { values: [{ address: 'a', lastIpcObject: { class: 'old', tags: ['game*'] } }] } };
+const keyFor = id => id === 'steam_app_9' ? 'net.lutris.ow-1' : id, windowId = ipc => ipc?.class ?? '';
+let launching = [{ id: 'net.lutris.ow-1', line: 'net.lutris.ow-1 100' }, { id: 'net.lutris.b-2', line: 'net.lutris.b-2 100' }];
+$fn
+const r = [];
+markLaunched(); r.push(launchScreen['net.lutris.ow-1 100'], Object.keys(launchDone).length);
+Hypr.focusedMonitor = { name: 'HDMI-A-1' }; markLaunched(); r.push(launchScreen['net.lutris.ow-1 100']);
+Hypr.toplevels.values.push({ address: 'b', lastIpcObject: { class: 'steam_app_9', tags: [] } });
+markLaunched(); r.push(!!launchDone['net.lutris.ow-1 100'], !!launchDone['net.lutris.b-2 100']);
+Hypr.toplevels.values.push({ address: 'c', lastIpcObject: { class: 'x.exe', tags: ['game*', 'hdr'] } });
+markLaunched(); r.push(!!launchDone['net.lutris.b-2 100']);
+console.log(r.join(' '));" 2>&1)
+    [[ $seq == "DP-2 0 DP-2 true false true" ]] || fail "the dock's launch spinner: $seq (want: DP-2 0 DP-2 true false true)"
+elif [[ -n $fn ]]; then
+    skipped "no node: the dock's launch spinner not run"
+fi
+# ...and nothing of the overlay's calls what QML's JavaScript lacks (Object.fromEntries, Array's flat and flatMap)
+bad=$(grep -n -E 'Object\.fromEntries\(|\.flatMap\(|\.flat\(' "$here"/.local/share/caelestia-overlay/*.qml "$here"/.local/share/caelestia-overlay/drawers/*.qml "$here"/.config/quickshell/*/*.qml 2>/dev/null || true)
+[[ -z $bad ]] || fail "the overlay calls what QML's JavaScript hasn't: $bad"
 # A temperature with no sensor (a VM: Caelestia's services give 0) shows "—", not 0°C: the dashboard's CPU and GPU cards,
 # the lock screen's CPU
 for f in "$dst/modules/dashboard/performance/HeroCard.qml" "$dst/modules/lock/Resources.qml"; do

@@ -79,12 +79,15 @@ ClippingRectangle {
     // ($XDG_RUNTIME_DIR/agros-launching, lutris-overlay's dock_launching: its tray, its window, the game entries here and in
     // the app menu). Its icon shows here with a spinner from then until its window opens, 3 minutes at most (a game
     // through Steam started from closed takes half a minute and more, and nothing showed the click had done anything).
-    // On the focused screen's dock. Done once a window of that app opens, or any new game's (a game whose window is
-    // looked up to another app: its spinner would have run the 3 minutes beside it); not shown again as it closes
+    // On the dock of the screen focused as it was launched (as this dock first saw it: within moments of the click; the
+    // focus moving after it doesn't take it along). Done once a window of that app opens, or any new game's (a game
+    // whose window is looked up to another app: its spinner would have run the 3 minutes beside it); not shown again as
+    // it closes
     property string launchText
     property real launchNow: Date.now() / 1000
     property var launchDone: ({})
     property var launchBefore: ({}) // (each launch: the windows there as it was first seen)
+    property var launchScreen: ({}) // (and the screen focused then)
     readonly property var launching: launchText.split("\n").map(l => l.trim().split(/\s+/))
         .filter(p => p.length === 2 && /^\d+$/.test(p[1]) && launchNow - Number(p[1]) < 180 && !launchDone[p.join(" ")])
         .map(p => ({ id: p[0], line: p.join(" ") }))
@@ -102,15 +105,30 @@ ClippingRectangle {
     }
 
     // (each launch's window looked for as windows come and go, and every 2 s for the 3 minutes' end)
+    // (no Object.fromEntries: QML's JavaScript hasn't it, and every look threw, so no window ended a spinner)
     function markLaunched(): void {
         const all = Hypr.toplevels.values;
-        const fresh = launching.filter(l => !launchBefore[l.line]);
-        if (fresh.length)
-            launchBefore = Object.assign({}, launchBefore, Object.fromEntries(fresh.map(l => [l.line, all.map(t => t.address)])));
-        const done = launching.filter(l => all.some(t => keyFor(windowId(t.lastIpcObject)) === keyFor(l.id)
-            || (!(launchBefore[l.line] ?? []).includes(t.address) && (t.lastIpcObject?.tags ?? []).some(g => g.startsWith("game")))));
-        if (done.length)
-            launchDone = Object.assign({}, launchDone, Object.fromEntries(done.map(l => [l.line, true])));
+        let before = null, screen = null, done = null;
+        for (const l of launching) {
+            if (!(l.line in launchBefore) && !(before && l.line in before)) {
+                before = before ?? Object.assign({}, launchBefore);
+                screen = screen ?? Object.assign({}, launchScreen);
+                before[l.line] = all.map(t => t.address);
+                screen[l.line] = Hypr.focusedMonitor?.name ?? "";
+            }
+            const had = (before ?? launchBefore)[l.line] ?? [];
+            if (all.some(t => keyFor(windowId(t.lastIpcObject)) === keyFor(l.id)
+                    || (!had.includes(t.address) && (t.lastIpcObject?.tags ?? []).some(g => g.startsWith("game"))))) {
+                done = done ?? Object.assign({}, launchDone);
+                done[l.line] = true;
+            }
+        }
+        if (before) {
+            launchBefore = before;
+            launchScreen = screen;
+        }
+        if (done)
+            launchDone = done;
     }
     onLaunchingChanged: markLaunched()
     Connections {
@@ -146,7 +164,7 @@ ClippingRectangle {
         const pick = ws => ws.find(t => t.activated) ?? [...ws].sort((a, b) => rank(a) - rank(b))[0] ?? null;
         const used = new Set();
         // (games starting, by the key their window will have: a pinned one's own icon spins, another gets one)
-        const starting = new Map(monitor === Hypr.focusedMonitor ? launching.map(l => [keyFor(l.id), l.id]) : []);
+        const starting = new Map(launching.filter(l => launchScreen[l.line] === monitor?.name).map(l => [keyFor(l.id), l.id]));
         const pinned = [];
         for (const p of pins) {
             const entry = entryFor(p);
