@@ -65,14 +65,14 @@ if [[ $from =~ $hhmm && $to =~ $hhmm ]]; then
     # Each a half hour's change from the time set, within one day and in order, as gammastep takes them (dawn's start <=
     # its end <= dusk's start <= its end; else "Invalid dawn/dusk time configuration!" and no night light at all): a
     # change that would pass midnight cut at 23:59. Its night always spans midnight, so one that doesn't (From after To)
-    # comes as near as it can: one starting after midnight (To before noon) starts at 23:59; one ending before
-    # midnight ends at 00:00 (the next day's start)
+    # comes as near as it can, by the side that adds less night: starting at 23:59 (adds From's minutes after
+    # midnight) or ending at 00:00 (adds the hours from To to midnight)
     mins() { echo $((10#${1%%:*} * 60 + 10#${1#*:})); }
     hm() { printf '%02d:%02d' $(($1 / 60)) $(($1 % 60)); }
     f=$(mins "$from") t=$(mins "$to")
     if ((t < f)); then
         ds=$f de=$((f + 30 > 1439 ? 1439 : f + 30)) as=$t ae=$((t + 30 > f ? f : t + 30))
-    elif ((t < 720)); then
+    elif ((f < 1440 - t)); then
         ds=1439 de=1439 as=$t ae=$((t + 30))
     else
         ds=$f de=$((f + 30 > 1439 ? 1439 : f + 30)) as=0 ae=0
