@@ -893,7 +893,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     Hyprland's runtime folder, `dots-screens.lua`: window addresses only mean something in this session). Screens that
     stay take their windows along when their number changes (the 2nd becoming the 1st, and back). Windows parked for a
     screen stay that screen's while they wait: both screens waking from screens-off disconnect in turn (the Samsung, then
-    the MSI), and the Samsung's windows, parked on the MSI when it left too, were kept as the MSI's and went to it
+    the MSI), and the Samsung's windows, parked on the MSI when it left too, were kept as the MSI's and went to it.
+    Hyprland's stand-in while no screen is connected (`FALLBACK`) isn't a screen to it: with both off nothing moves,
+    and the first screen back alone, the Samsung, keeps the MSI's windows where they are, kept as the MSI's (they were
+    kept for the stand-in, which never returns, and all went to the Samsung when the MSI came back)
 - **Laptop lid** (`user/monitors.lua`): closed with another screen connected (docked: logind doesn't suspend), the
   laptop's panel turns off and its windows go to the other screen as above; opened, it's back with them. Closed with no
   other screen: logind suspends as usual. Booting or reloading with the lid closed keeps it off

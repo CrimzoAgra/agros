@@ -10,7 +10,11 @@ local main = dots.setting and dots.setting("screens.main") or ""
 local function is_main(m) return main ~= "" and (m.description == main or m.name == main) end
 local function screens()
     local list = {}
-    for _, m in ipairs(hl.get_monitors() or {}) do list[#list + 1] = m end
+    -- (not Hyprland's stand-in while no screen is connected: both screens off disconnect, and windows kept for it never
+    -- went back, as it never returns)
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.name ~= "FALLBACK" then list[#list + 1] = m end
+    end
     table.sort(list, function(a, b)
         if is_main(a) ~= is_main(b) then return is_main(a) end
         if a.y ~= b.y then return a.y < b.y end
@@ -338,13 +342,17 @@ local function renumber(now)
             local moved = {}
             for c = 1, 10 do
                 if gone[ko][c] then
+                    -- (one screen for another, as the Samsung waking before the MSI: nothing to merge into, the same
+                    -- workspaces, kept for the screen that left)
                     local to = c
-                    for e = 1, 10 do
-                        if not used[e] then to = e; break end
+                    if #before > 1 then
+                        for e = 1, 10 do
+                            if not used[e] then to = e; break end
+                        end
                     end
                     used[to] = true
                     for _, g in ipairs(gone[ko][c]) do
-                        moves[#moves + 1] = { window = g.window, to = to }
+                        if (ko - 1) * 10 + c ~= to then moves[#moves + 1] = { window = g.window, to = to } end
                         if not owned[g.window.address] then
                             moved[#moved + 1] = { address = g.window.address, column = c, to = to, minimised = g.minimised }
                         end
@@ -422,8 +430,9 @@ local function recheck()
     -- Only when the screens change, not at every load; from the ones handled last (two or three events per screen
     -- plugged in; unplugged and plugged back before the reload)
     local now = screens()
-    if layout(now) == layout(before) then return end
-    if #before >= 2 or #now >= 2 then renumber(now) end
+    -- (no screen at all, screens off: nothing to do till one's back, compared with the last there was)
+    if layout(now) == layout(before) or #now == 0 then return end
+    renumber(now)
     before = now
     reload(0)
 end

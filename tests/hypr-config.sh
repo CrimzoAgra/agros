@@ -622,6 +622,19 @@ SCREENS = { second }; fire("monitor.removed", first)
 first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first); load(); dots.screens_changed()
 check("the 2nd's window after both woke", where("0xs"), "12"); check("the 2nd's other window", where("0xt"), "13")
 check("the 1st's window after both woke", where("0x1"), "1")
+-- Screens off as Hyprland does it: the 2nd disconnects, then the 1st (its stand-in, FALLBACK, in their place), then
+-- the 2nd wakes alone (its reload run), then the 1st: each screen's windows back on it, none kept for the stand-in
+local fallback = { id = -1, name = "FALLBACK", description = "", x = 0, y = 0, width = 1920, height = 1080, scale = 1,
+                   transform = 0, active_workspace = ws(1) }
+WINDOWS = { win("0x1", 1), win("0x3", 3), win("0xs", 12) }
+SCREENS = { first }; fire("monitor.removed", second)
+SCREENS = { fallback }; fire("monitor.removed", first); fire("monitor.added", fallback)
+SCREENS = { fallback, second }; fire("monitor.added", second)
+SCREENS = { second }; fire("monitor.removed", fallback); load(); dots.screens_changed()
+check("the 2nd woken alone: the 1st's window", where("0x3"), "3")
+first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first); load(); dots.screens_changed()
+check("the 1st's window after screens-off", where("0x1"), "1"); check("the 1st's other window", where("0x3"), "3")
+check("the 2nd's window after screens-off", where("0xs"), "12")
 
 -- The laptop lid closed with another screen: the panel off by a rule, after any other rule for it (at load, as at
 -- every reload); opened: on again. Closed with the panel alone: left on (logind suspends)
