@@ -38,7 +38,8 @@ on the bar show which ones hold windows. Hover a dot for a live preview; rest th
 a moment and that workspace's windows show alone on the screen, the others faded out, until you move away. The dock's
 previews do the same for one window: rest on a window's preview and that window shows alone.
 
-On a laptop, swipe sideways on the touchpad to move between them.
+On a laptop, swipe sideways with four fingers on the touchpad to move between them; four fingers down puts the
+laptop to sleep.
 
 **Super+Tab** shows every workspace that holds windows. The **×** in a workspace's corner tidies it away: its windows
 move to the nearest workspace that has windows (the one before it, if the ones before and after are as near), and you

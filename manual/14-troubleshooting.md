@@ -21,6 +21,17 @@ If AgrOS's changes to the shell stop it from loading (after an update to Caelest
 them rather than not at all: the bar as Caelestia has it, no dock, and a notification says so. `agros-check` says
 why. Your changes are tried again at your next login and after each update.
 
+## A game won't start
+
+Look the game up on [ProtonDB](https://www.protondb.com): other players say what it needed. In Steam, right-click the
+game, then **Properties → Compatibility**, and pick another Proton (a GE-Proton, or Proton Experimental). Games whose
+anti-cheat refuses Linux (Valorant, Fortnite and a few others) don't run on any Linux.
+
+## No network
+
+Open **Settings → Network**: Wi-Fi networks are listed there, and a cable connects by itself. Proton VPN's kill switch, when it's on, blocks the network while the VPN isn't connected: quit Proton
+VPN (in the tray) to check.
+
 ## The login screen doesn't appear
 
 Press **Ctrl+Alt+F2**, log in with your username and password, run `sudo login-reset`, then restart. That gives you

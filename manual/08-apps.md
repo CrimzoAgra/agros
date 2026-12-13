@@ -83,7 +83,7 @@ These install when you choose **Hardware apps** after your first login, for what
 | OpenTabletDriver | Drawing tablets |
 | The camera switch | The Lenovo Legion's webcam switch |
 | The NVIDIA driver loaded early | An NVIDIA graphics card (the boot splash comes up on it). The installer already puts it in when the card is there; this catches one added later |
-| VMware Workstation, if you say yes when it asks (or later: `agros-welcome --vmware`) | Virtual machines |
+| VMware Workstation: **Install** next to it in Settings → AgrOS | Virtual machines |
 
 ## Installing more
 

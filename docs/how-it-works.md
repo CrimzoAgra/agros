@@ -12,7 +12,7 @@ desktop (RTX 2060, external monitor). Things that depend on the hardware check f
 both. The files are laid out like `$HOME`; `packages/` turns them into pacman packages.
 
 **What's not in this repo:** your personal data, meaning logins, keys, your browser profile and bookmarks (they travel
-encrypted on your pen drive, see below), and wallpapers: the default is Caelestia's own. The logo, three leaves drawn in
+encrypted on your USB stick, see below), and wallpapers: the default is Caelestia's own. The logo, three leaves drawn in
 one line width, is `agros-logo` (#bec4ee, `.local/share/icons/hicolor/scalable/apps`), installed with the icons in
 `/usr/share/icons`, so every install has it.
 
@@ -37,18 +37,17 @@ Laptop settings and lighting are in a separate repo: **legion-control-linux**.
    for the internet, said in that notification, checked every 5 s for up to 10 minutes and going on the moment it's
    back; LibreWolf open, its step runs again once it's closed (up to 15 minutes). Still offline or open after that: at
    the next login.
-3. **The one thing you run:** its notification offers *Restore accounts*. Plug in your pen drive and click it, or
-   run `agros-personal` ([Your accounts](#your-accounts)). The offer comes back at each login until it's answered
+3. **The one thing you run:** its notification offers *Restore accounts*: its buttons open Settings → AgrOS, where
+   **Restore accounts** runs `agros-personal` (plug in your USB stick first; [Your accounts](#your-accounts)). The offer comes back at each login until it's answered
    (`~/.local/state/agros/offered`); an account set up before it did (its `done` there, without the `offer-sent` mark
    the offer leaves) isn't offered it again.
 
-The same notification offers *Hardware apps* (`agros-welcome --system`). It installs the apps for
+The same notification offers *Hardware apps* (`agros-welcome --system`, Settings → AgrOS's **Install hardware apps**). It installs the apps for
 the hardware that's plugged in: Boxflat (Moza), OpenRazer + Polychromatic (Razer), Solaar (Logitech),
-OpenTabletDriver (tablets), the Legion's camera switch and, with an NVIDIA card, `agros-nvidia`. It then asks whether
-to build VMware Workstation from the AUR too (its license forbids passing it on; no by default, no question without a
-terminal); `agros-welcome --vmware` builds it alone later.
+OpenTabletDriver (tablets), the Legion's camera switch and, with an NVIDIA card, `agros-nvidia`. In a terminal it then asks whether to build VMware Workstation from the AUR too (its license forbids passing it on;
+no by default); from Settings, VMware has its own **Install** row there (`agros-welcome --vmware`).
 
-Before reinstalling, put this PC's accounts on the pen drive: `agros-personal --save` (encrypted with a passphrase
+Before reinstalling, put this PC's accounts on the USB stick: `agros-personal --save` (encrypted with a passphrase
 you pick; never in the repo).
 
 Already on CachyOS (only CachyOS: `agros-desktop` needs packages from its repos, such as `cachyos-gaming-meta`, `paru`
@@ -230,9 +229,9 @@ after it (`agros-links`, run for each user by `agros-system`'s pacman hook, and 
 still one AgrOS shipped, byte for byte (one you never edited); one you edited is kept, AgrOS's new version put beside it
 as `<file>.agros-new` (as pacman's `.pacnew`), and a notification says so once (gone once yours is updated after all,
 or is AgrOS's current one: merged by hand). A program an update took away goes from each home too (its link in
-`~/.local/bin`), and with Capri's (an app of her own since 2026-11-26) the Super menu entry `capri-update` made for it.
+`~/.local/bin`), and with Capri's (an app of her own since 2026-11-26) the app menu entry `capri-update` made for it.
 All the rest of Capri as AgrOS installed her goes too, once, where that install is (`~/.local/share/capri`'s `current`
-link or clone): her build still running first (5 s to close, then ended), her clone and builds (1.8 GB), her Super menu and Startup entries that start AgrOS's old `capri`, her
+link or clone): her build still running first (5 s to close, then ended), her clone and builds (1.8 GB), her app menu and Startup entries that start AgrOS's old `capri`, her
 log and its state; her data (chat and voice, her memory, her cache, WebKit's) too, unless her own app is installed (a
 package, a Flatpak, an AppImage, or a menu entry of hers that isn't AgrOS's old one), which uses it. Her build tools
 (rust, gtk-layer-shell, webkit2gtk-4.1, gst-plugins-good) are in `agros-retired`: removed where nothing needs them.
@@ -303,7 +302,7 @@ Spotify, Nuvio, Proton VPN (and the login keyring they keep their keys in); Lutr
 launchers installed in it (each one's Wine folder, so they come back installed and signed in); Steam's login and
 settings; VSCodium's extensions' own data; Claude Code's account, settings, skills and memories; GitHub's login;
 SteamGridDB's key (`lutris-covers`); and the weather widget's place.
-`agros-personal --save` puts them, apps closed, in `dotfiles-personal.tar.gpg` on your pen drive (the removable drive
+`agros-personal --save` puts them, apps closed, in `dotfiles-personal.tar.gpg` on your USB stick (the removable drive
 plugged in, mounted if it isn't, or the folder you name after it), encrypted with a passphrase you pick (gpg, AES-256):
 a lost drive gives nothing without it. `agros-personal` decrypts it straight into place (nothing unencrypted written
 anywhere else) and backs up what it replaces; the keyring opens with your old login password. It refuses while an app
@@ -343,7 +342,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 
 ## Settings
 
-Caelestia's own settings window (Nexus), with AgrOS's settings in it, in its style (Super menu: the gear left of the
+Caelestia's own settings window (Nexus), with AgrOS's settings in it, in its style (app menu: the gear left of the
 updates button, or "Settings": `desktop-settings.desktop`, which runs Nexus itself). It opens on Home: the settings most looked for on four cards (Look, Screens,
 Windows, Sound & network), each with a button to its whole page.
 - **`.local/share/caelestia-overlay/`**'s `nexus_pages` (in `patch.py`) puts AgrOS's pages among Nexus's own: Home
@@ -568,7 +567,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   longer fits a new Caelestia version is skipped, not broken; one that still fits but whose QML no longer loads (a
   renamed Caelestia component) is reported by `agros-check`
   - Bar:
-    - On any edge, the bottom by default (Settings › Panels › Taskbar › Position and Home's Look card, `bar.side`;
+    - On any edge, the bottom by default (Settings › Panels › Bar › Position and Home's Look card, `bar.side`;
       `bar_side` in `patch.py`, the shell rebuilt;
       `caelestia-overlay`'s build checksum includes it): on the right, the split windows' layout (`drawers/`, `barEdge`)
       is the left one mirrored: the bar and its popouts on the right, the volume pop-up, quick settings, power menu and
@@ -577,8 +576,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       layout, hit tests and popout places unchanged: its y is the screen's x), each icon and text turned back upright;
       its popouts under or over it; its window a strip along that edge, above the right one (whose part has the bar's
       far end), holding that edge's middle panel too: the dashboard drops down under a top bar's clock (in its
-      calendar's place), the Super menu rises over a bottom bar, each shown from the bar's edge (not slid in behind
-      it); a bottom bar's window as tall as the Super menu at its fullest from the start (`launcherFull`: grown as it
+      calendar's place), the app menu rises over a bottom bar, each shown from the bar's edge (not slid in behind
+      it); a bottom bar's window as tall as the app menu at its fullest from the start (`launcherFull`: grown as it
       first opened, the bar jolted). The panels the bar's edge pushes away go to the left
       border's window (`PanelsLeft.qml`; `PanelsRight.qml`'s own copies kept shut, its `away`): a top bar's notification
       centre and its pop-ups at the bottom-left (opened from the bottom edge there), a bottom bar's keep-awake panel
@@ -595,7 +594,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       (the workspaces, tray and clock stay put). It sits on the bar's middle whatever is beside it (shorter and
       scrolling if they crowd it); a new icon grows in, the dock with it, and a closed one shrinks away (not on a
       workspace switch). Along the top or bottom the open windows are right of the pinned apps. Its switches are on
-      Settings › Panels › Taskbar › Dock (`AgrosBarDock.qml`)
+      Settings › Panels › Bar › Dock (`AgrosBarDock.qml`)
     - The tray, opened, grows from its end over the dock on the bar's own colour, with the dock's padding and more before
       its first icon, its place in the bar the closed tray's: nothing beside it squeezed (`tray_over_dock`)
     - AMOLED black (Light or dark's third choice, on Home's Look card and Settings › Wallpaper & style in place of the
@@ -610,7 +609,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       settings file: dark or light, its black OLED colours with AMOLED, else the primary as its custom colour; a colour
       picked in it since kept) and Obsidian (a CSS snippet in each vault, `agros-caelestia.css`, turned on once)
     - Nothing redrawn while a panel just sits open: a text field's cursor stops blinking 10 s after the last key,
-      click or focus, solid till the next (`cursor_blink_rest`: each blink redrew the open Super menu's window ~13
+      click or focus, solid till the next (`cursor_blink_rest`: each blink redrew the open app menu's window ~13
       times, and the shell's other windows once), and the dashboard's gauges jump changes under 5 points
       (`gauges_settle`: each reading glided into the next, the open dashboard never still). Nor a window with nothing
       in it changing: a bottom bar's utilities panel, shut in the left border's column, takes at once the width it ends
@@ -660,7 +659,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       keys, so this stays); the Caps and Num Lock binds Caelestia makes for them at every shell start made once, each
       key's own taken off first (`lock_keys_once`: they piled up, another of each per restart, all run on every press)
     - The logo does nothing (no click)
-  - Super menu (launcher):
+  - app menu (launcher):
     - Pin buttons; favourites at the top, then everything A-Z
     - Search finds an app by what it is too (its launcher entry's generic name and keywords: "term" finds foot, a
       "Terminal"), after the apps found by name (`launcher_by_kind`); among those, a generic name, then keywords, with
@@ -673,7 +672,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - The keyboard back to your window as it (or the power menu) closes: open, they take it (typing, the arrows, Esc),
       and Hyprland, the window still its active one, didn't give it back (typing went nowhere until Alt+Tab): the
       active window focused again a moment after (`Drawers.qml`'s `keyboardBack`)
-    - The keyboard to the panel that takes it (`panel_keys`): the Super menu, the power menu (Esc, the arrows, Enter)
+    - The keyboard to the panel that takes it (`panel_keys`): the app menu, the power menu (Esc, the arrows, Enter)
       and the notifications opened with Super+N (Esc). Hyprland's focus grab gave it to whichever of the shell's four
       windows was under the pointer, else any, and the pointer crossing a window that took it on demand had that one
       take it: the power menu opened from the bar's button had the bar's window take it, and Super+K then a click on a
@@ -684,7 +683,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       toasts stay off fullscreen windows), with the whole shell (bar, border) while it's open, hidden again as it
       closes; so do the other panels, from their keys (dashboard, power menu, sidebar, utilities, Super+K) or from the
       shell once it shows, the shell hidden again as the last one closes
-  - Panels that open on hover (dashboard, Super menu, sidebar, volume, the bottom-right
+  - Panels that open on hover (dashboard, app menu, sidebar, volume, the bottom-right
     panel) open only from the screen's last 3
     pixels (not the last alone: Caelestia's dots' `cursor:hotspot_padding` keeps the pointer a pixel short of every
     edge), not the border's whole width, and not while a mouse button is held or a window is dragged; once open, one
@@ -912,7 +911,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - A Steam game shows in the dock under its own name and icon (Steam's shortcut for it), as in the switchers
   - Super+M minimises: the window stays in the dock, dimmed; clicking it, Alt+Tab or Super+Alt+M brings it back.
     Alt+Tab away from a fullscreen window (a game) minimises it, as on Windows; it comes back fullscreen. So does
-    an app opened or focused over a game covering its screen (from the Super menu, the dock, the bar).
+    an app opened or focused over a game covering its screen (from the app menu, the dock, the bar).
     A game taken out of fullscreen while you were elsewhere (Hyprland does it for a window on its workspace, a game in
     exclusive fullscreen does it itself) is fullscreen again as you go back to it, by hover, a click or Alt+Tab; one
     you make windowed or borderless in its own settings is left as it is (`user/windows.lua`)
@@ -1045,8 +1044,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   Steam; `game-focus` closes it and Lutris's Steam entry opens it through `flatpak` too
 - **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper. A game opens on
   the screen it was started from: the last click in the 5 minutes before that wasn't in an ordinary app's window
-  (the bar, its dock and tray menu, the Super menu, the desktop: the shell's, on no window; or a launcher's window:
-  Steam, Lutris, Faugus, Heroic, a store's launcher), or Super pressed (the Super menu): `user/windows.lua`'s
+  (the bar, its dock and tray menu, the app menu, the desktop: the shell's, on no window; or a launcher's window:
+  Steam, Lutris, Faugus, Heroic, a store's launcher), or Super pressed (the app menu): `user/windows.lua`'s
   `dots.note_input` writes it to `$XDG_RUNTIME_DIR/agros-last-input`. A click in another app doesn't count: one on
   the other screen's browser while the game loaded took it, and the game opened under the pointer. None: the focused
   screen. That screen is passed to the game (`AGROS_GAME_SCREEN`),
@@ -1144,7 +1143,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   at the next. `amoled-apps` themes LocalSend's and Obsidian's Flatpak settings (the package's in a home not moved yet);
   pictures open in gThumb's Flatpak (`mimeapps.list`: `org.gnome.gThumb`); a Flatpak whose menu entry's name isn't
   its package's (LibreOffice's, Obsidian's, LocalSend's, Proton Pass's, gThumb's) is put in its place in your default
-  apps (`mimeapps.list`), the dock's pins and the Super menu's favourites as it's installed; Task
+  apps (`mimeapps.list`), the dock's pins and the app menu's favorites as it's installed; Task
   Manager (Ctrl+Shift+Esc, the bar's menu) starts by its menu entry (`gtk-launch`: a Flatpak has no `missioncenter`)
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
@@ -1257,7 +1256,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   `agros-welcome`'s offer, which is sent again once Caelestia is back)
 - **`.local/bin/json-edit`**: a JSON settings file changed by a jq filter, under its lock, replaced whole, tried again
   while Caelestia is rewriting it (Caelestia's `shell.json`: the weather place from the place picker and
-  `agros-personal`, the Super menu and dock pins from `caelestia-pin`; Equibop's theme from `flatpak-apps`). An
+  `agros-personal`, the app menu and dock pins from `caelestia-pin`; Equibop's theme from `flatpak-apps`). An
   empty file (Caelestia mid-rewrite) is left alone, not started again; a link stays a link (its target replaced), and
   the file keeps its mode. `json-edit --lock <file> <command>`: a command
   under the same lock (`caelestia-pin`'s dock order: its check, the change and its note as one)
@@ -1456,7 +1455,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   I don't care about cookies, SponsorBlock, BlockTube, Dark Reader and Return YouTube Dislike, installed from
   addons.mozilla.org by `agros-welcome`; its backgrounds made black over it by `amoled-apps` while AMOLED is on), and the
   new tab's background picture (`newtab-wallpaper.png`: the fox and stars over black waves). Your bookmarks
-  aren't here: they travel in your LibreWolf profile on the pen drive (`agros-personal`).
+  aren't here: they travel in your LibreWolf profile on the USB stick (`agros-personal`).
   `.local/bin/firefox-bookmarks-export` writes them to a `bookmarks.html` LibreWolf can import, by hand; its `--profile`
   finds the LibreWolf profile's folder for `agros-welcome`, `agros-personal` and `dotfiles-sync` (its Flatpak's,
   `~/.var/app/io.gitlab.librewolf-community/.librewolf`, first; the package's after)
@@ -1502,10 +1501,10 @@ helper a package update just brought works before `agros-links` has linked it), 
 The `system/` files are the parts outside your home: `agros-system` and `agros-boot` install them (a pacman update
 brings each change; nothing to run by hand).
 
-- **Updates** (a page of Settings, Nexus: the overlay's `AgrosUpdates.qml`; the Super menu's "Update apps" opens it
+- **Updates** (a page of Settings, Nexus: the overlay's `AgrosUpdates.qml`; the app menu's "Update apps" opens it
   through `.local/bin/updates`, `nexus openPage update`, the overlay's `settings_open_at`; it replaced the Updates app,
   a window of its own, whose launcher entry `updates.desktop` stays as a hidden one so a copy in a home from before is
-  replaced by it and leaves the Super menu):
+  replaced by it and leaves the app menu):
   - Lists what's waiting, by app with its icon and old → new version (one too long for its column shown whole while
     its row is hovered): system and AUR apps, firmware, Flatpaks, AppImages, Proton builds, developer tools
   - A list that couldn't be made (`update-apps --list` failed, or hung for 10 minutes) says so, not "Everything is up
@@ -2189,7 +2188,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 
 `dotfiles-sync` (below) pushes to the repo you cloned (`~/Projects/agros`, which is **public**): to keep your own copy,
 fork this repo first and clone your fork. Your bookmarks and the new tab's picture are never exported into it; they're
-personal and travel in your LibreWolf profile on the pen drive.
+personal and travel in your LibreWolf profile on the USB stick.
 
 After changing settings, run `dotfiles-sync` (`-n` to see what changed first; `add <file>` to keep a new file). It
 copies your current settings into the repo (`$DOTFILES_DIR`, default `~/Projects/agros`; Legion Control into
@@ -2225,7 +2224,7 @@ Caelestia, Lutris or Hyprland updates: they check that the Caelestia and Lutris 
 fit, besides the boot update (its AUR builds, firmware, Proton and developer tools too), the account restore, the
 bookmarks export, dotfiles-sync not undoing pulled changes, the settings file Lua reads, the login screen's theme,
 lutris-covers' cover checks and the boot video mode, and that every program the configs run (login starts, keys,
-Caelestia's too, the Super menu's actions, the user services, the Quickshell apps) is installed (`config-programs`,
+Caelestia's too, the app menu's actions, the user services, the Quickshell apps) is installed (`config-programs`,
 which also holds agros-desktop to Caelestia's own list of what its dots need, its `manifest.toml`), and that each file
 of Caelestia's installed shell AgrOS names by its path (its wallpaper) is still there (`caelestia-paths`: a Caelestia
 release that moved one is held back, not put out with a first login that has no wallpaper), and that no two shortcuts

@@ -89,7 +89,8 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
   these, so they don't blow out highlights or crush shadows. Set them the way a game's HDR screen does: with HDR on
   Always, press **Calibrate**, and move the slider until the AgrOS logo is barely visible, first on white, then on
   black. Press Done to keep them, Esc to cancel.
-- **Gamma** and **Color**: how the desktop's dark tones and colors are shown in HDR.
+- **Gamma in HDR**, **Color range in HDR**, **Tone match in HDR** and **Color in HDR**: how the desktop's dark
+  tones and colors are shown in HDR.
 
 ## Default apps
 
@@ -100,7 +101,7 @@ file manager and from every other app. Each lists the installed apps that can op
 
 ## Accessibility
 
-**Mouse & keyboard > Accessibility** has a bigger **Pointer size**, a bigger **App text size** for GTK and Qt apps
+**Mouse & keyboard → Accessibility** has a bigger **Pointer size**, a bigger **App text size** for GTK and Qt apps
 (each app as it opens again; the shell's own text size is under **Wallpaper & style**) and **Reduce motion**, which
 turns the animations of windows, workspaces and the shell's panels off.
 

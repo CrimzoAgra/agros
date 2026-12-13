@@ -74,8 +74,7 @@ You don't have to think about updates.
 
 ## Settings → Updates
 
-Open **Updates** from the app menu (Settings opens on its **Updates** page), or click the button next to the app menu's
-search bar. It lists what's waiting, app
+Open **Settings** and click **Updates**, or click the button next to the app menu's search bar. It lists what's waiting, app
 by app, with old and new versions: system and AUR apps, firmware, Flatpaks, AppImages, Proton builds and developer
 tools (point at a version cut short to see all of it). **Update all** installs everything now, firmware included, and keeps the laptop awake meanwhile, closing the
 lid included. When a newer version of AgrOS's own update code is out (what decides what's safe to install), it's

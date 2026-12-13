@@ -27,7 +27,7 @@ Click **Restore accounts** in the notification after your first login (or open i
 `agros-personal`. Plug in the stick
 and type your passphrase. Everything goes straight back where it belongs, and anything it replaces is backed up first.
 Lutris and Proton VPN, open in the tray as they are after logging in (if you added them to Startup),
-are closed for it (it asks first). Proton VPN's account comes back, but not its start at login: it starts at login
+are closed for it (in a terminal it asks first). Proton VPN's account comes back, but not its start at login: it starts at login
 only if you add it, in Settings → Startup.
 
 No stick? `agros-personal` opens each app for you to sign in instead.

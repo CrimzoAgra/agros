@@ -2,7 +2,7 @@
 
 ## The bar
 
-The bar runs along the bottom of the screen (**Settings → Panels → Taskbar** moves it to another edge). From left
+The bar runs along the bottom of the screen (**Settings → Panels → Bar** moves it to another edge). From left
 to right:
 
 - **The AgrOS logo**
@@ -19,14 +19,13 @@ Right-click an empty part of the bar for the Task Manager and the floating/tilin
 ## The app menu
 
 Press **Super**, type, and press Enter. Typing what an app is finds it too ("term" for the terminal, "files"), after
-the apps whose name matches. Pinned favorites come first, then every app from A to Z. The button next to the search
+the apps whose name matches. Your favorites (**Add to favorites** in the dock's menu, or **Show first in the app menu** in Settings → Apps) come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
 Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
 app's own name at the start of its description (Thunar, gThumb, Mission Center); typing either finds it.
 
-AgrOS's own actions run inside Settings, on its **AgrOS** page: **Check my system**, **Save accounts to a pen
-drive**, **Restore accounts** and **Install hardware apps**. This manual is in Settings too, on its **Manual** page.
+AgrOS's own actions run inside Settings, on its **AgrOS** page: **Check my system**, **Save accounts to a USB stick**, **Restore accounts** and **Install hardware apps**. This manual is in Settings too, on its **Manual** page.
 
 ## Notifications
 
