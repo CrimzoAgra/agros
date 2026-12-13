@@ -234,7 +234,9 @@ mine=.agros-installed
 # (a download unpacking in $tools when this is cut off: removed on the way out, and one an earlier run left behind
 # (a power cut) at the next)
 proton_tmp=
-trap 'rm -rf "${proton_tmp:-}"' EXIT
+# (--list's folder too: its time limit, update-apps', stopped it mid-list and it stayed in /tmp; its lists' jobs stopped)
+list_tmp=
+trap 'rm -rf "${proton_tmp:-}" "${list_tmp:-}"; [[ -z ${list_tmp:-} ]] || kill $(jobs -p) 2>/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
 update_proton() {
     local fam api pat where tag url sums top want d used label rc=0 steam_new='' lutris_new='' lutris_kept='' lutris_old new_here
@@ -429,7 +431,7 @@ if [[ ${1:-} == --list ]]; then
     list_appimage() { "$helpers/appimage-update" --check 2>/dev/null | sed -n 's/^\(.*\): update available (\(.*\))$/appimage\t\1\t\t\2/p'; }
     # All at once (each mostly waits on its server: one after another took 10 seconds), each into its own file, then
     # printed in this order; offline (the repos unreachable): that line alone, as before
-    out=$(mktemp -d --tmpdir agros-list.XXXXXX)
+    out=$(mktemp -d --tmpdir agros-list.XXXXXX) list_tmp=$out
     i=0
     for f in list_repo list_aur list_firmware list_flatpak list_appimage list_proton list_dev; do
         "$f" >"$out/$i" & i=$((i + 1))
