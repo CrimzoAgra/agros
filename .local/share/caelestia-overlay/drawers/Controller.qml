@@ -483,10 +483,12 @@ Scope {
         }
 
         // Show popouts on hover (not while the launcher is open over a bottom bar: in the bar's window, over the dock,
-        // a popout's shape would run into its own)
-        if (onBar(x, y) && !WindowDrag.dragging && !(barBottom && screenState.launcher)) {
+        // a popout's shape would run into its own). Still on the bar then, nothing closed: the tray opened with the
+        // launcher open shut as the pointer moved along the bar, as if it had left it
+        const underLauncher = barBottom && screenState.launcher && onBar(x, y);
+        if (onBar(x, y) && !WindowDrag.dragging && !underLauncher) {
             root.aimPopout(x, y);
-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
+        } else if (!underLauncher && (!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
             popouts.hasCurrent = false;
             bar.closeTray();
         }

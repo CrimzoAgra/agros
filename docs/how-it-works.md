@@ -652,7 +652,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       on does nothing (Caelestia opened a special workspace); a window's icon there no longer throws "Value is
       undefined" as the window opens, before Hyprland has given its details
     - A collapsed tray that opens on a click (not hover) and closes on a click elsewhere on the bar or when the pointer
-      leaves the bar for a window (no input grab: windows still scroll while it is open); tray icons A-Z;
+      leaves the bar for a window (no input grab: windows still scroll while it is open), the Super menu open over a
+      bottom bar too (moving along the bar under it shut the tray, as if the pointer had left); tray icons A-Z;
       Spotify's tray icon shown; Steam's tray menu shows installed games only; right-clicking a tray icon with no
       standard menu (Wine apps: the Epic launcher) opens the app's own (`.local/bin/tray-menu`)
     - A "safe triangle" for bar popouts: moving towards an open popout doesn't switch to the buttons on the way
