@@ -137,7 +137,7 @@ run
     fail "a shell whose config never loaded on the changes not started again without them, said (exit $rc): $(tr '\n' ' ' <"$t/log")"
 # (each stop ends a peek: the shell without the changes doesn't end one as it starts)
 [[ $(tr '\n' ' ' <"$t/peek") == "peek_end peek_end " ]] || fail "a peek not ended at each stop: $(tr '\n' ' ' <"$t/peek")"
-grep -q "didn't load with your changes" "$t/home/.local/state/caelestia-overlay-skipped" || fail "why the changes are off not written down"
+grep -q "AgrOS's changes to the bar didn't load" "$t/home/.local/state/caelestia-overlay-skipped" || fail "why the changes are off not written down"
 # ...one on Caelestia as it comes already: nothing more to try, 3
 rm "$t/home/.local/state/caelestia-overlay-skipped"; touch "$t/noload"
 run

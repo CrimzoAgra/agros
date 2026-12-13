@@ -111,7 +111,7 @@ bus=${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 sock=${bus#unix:path=}
 if [[ -s $skipped && -z ${CAELESTIA_REBUILDING:-} && ($bus != unix:path=* || -S ${sock%%,*}) ]]; then
     DBUS_SESSION_BUS_ADDRESS=$bus setsid -f "$helpers/dots-warn" \
-        "Caelestia changed: some of your changes are off" "$(cat "$skipped")" >/dev/null 2>&1 </dev/null || true
+        "Some of AgrOS's changes to the bar are off" "$(cat "$skipped")" >/dev/null 2>&1 </dev/null || true
 fi
 # (a failed build not marked built: tried again next time)
 $failed || echo "$stamp" >"$tmp/.agros-built"

@@ -109,7 +109,7 @@ start() {
 # Still there: no second one started beside it (two shells, the bar's room doubled), nor a rebuild under it
 stop || { echo "caelestia-restart: Caelestia wouldn't stop: not restarted${1:+, not rebuilt}"; exit 3; }
 rc=0
-unloaded="Caelestia didn't load with your changes (one of them its Caelestia or Quickshell can't create), so it runs without them; its log: qs log -c caelestia"
+unloaded="After an update, AgrOS's changes to the bar didn't load, so it runs as it comes (no dock). They're tried again at your next login and after each update. Details: Settings → AgrOS → Check my system."
 if [[ ${1:-} == --rebuild ]]; then
     # (a failure the exit status too, 3: the Settings app says "Applying it failed"; the shell started again all the
     # same, and what it has then, none of your changes or the ones before, said once it's up, below; caelestia-overlay
@@ -150,7 +150,7 @@ skipped=${XDG_STATE_HOME:-$HOME/.local/state}/caelestia-overlay-skipped
 # scope of its own: run by the after-game waiter, this is its unit's main process, and its end killed the unit's
 # cgroup, a setsid'd warning in it too; without a user manager, detached)
 if [[ (${1:-} == --rebuild || ${1:-} == --without-changes || -n ${plain:-}) && -s $skipped ]]; then
-    set -- setsid -f "$helpers/dots-warn" "Caelestia changed: some of your changes are off" "$(cat "$skipped")"
+    set -- setsid -f "$helpers/dots-warn" "Some of AgrOS's changes to the bar are off" "$(cat "$skipped")"
     systemd-run --user --scope --quiet --collect "$@" >/dev/null 2>&1 </dev/null || "$@" >/dev/null 2>&1 </dev/null
 fi
 # Tray icons of apps that don't re-add them, and Spotify's window: ~/.local/bin/tray-keeper
