@@ -3749,6 +3749,30 @@ def plain_terms():
     return out
 
 
+def us_spelling():
+    # Settings' own words in US English, as the rest of AgrOS (colors, favorites, behavior, visualizers): every
+    # Tr.tr("...") text in its pages, word by word, wherever Caelestia has it (none left: nothing to do, not a skip)
+    words = (("colour", "color"), ("Colour", "Color"), ("favourite", "favorite"), ("Favourite", "Favorite"),
+             ("behaviour", "behavior"), ("Behaviour", "Behavior"), ("visualis", "visualiz"), ("centre", "center"),
+             ("Centre", "Center"))
+    def us(m):
+        text = m.group(0)
+        for old, new in words:
+            text = text.replace(old, new)
+        return text
+    out = {}
+    for dirpath, _, names in os.walk(os.path.join(src, "modules/nexus")):
+        for name in sorted(names):
+            if not name.endswith(".qml"):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, name), src)
+            text = read(rel)
+            new = re.sub(r'Tr\.tr(?:Ctx)?\("(?:[^"\\]|\\.)*"', us, text)
+            if new != text:
+                out[rel] = new
+    return out
+
+
 def nexus_title():
     # Nexus's window titled as the launcher and the manual call it, Settings, and while the search shows its results
     # (nexus_pages: in the page's place), "Search", not the page it was on before
@@ -4101,6 +4125,7 @@ FEATURES = (
     ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
     ("settings: titled Settings, Search while searching", nexus_title),
     ("settings in AgrOS's words: bar, app menu, quick settings", plain_terms),
+    ("settings in US English: colors, favorites, behavior", us_spelling),
     ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
     ("a bottom bar's quick settings, shut, still while the sidebar slides (less GPU)", utilities_still),
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),

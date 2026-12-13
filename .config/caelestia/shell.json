@@ -157,7 +157,7 @@
                     "scheme"
                 ],
                 "dangerous": false,
-                "description": "Change the current colour scheme",
+                "description": "Change the current color scheme",
                 "enabled": true,
                 "icon": "palette",
                 "name": "Scheme"
@@ -223,20 +223,20 @@
                     "poweroff"
                 ],
                 "dangerous": true,
-                "description": "Shutdown the system",
+                "description": "Shut down the computer",
                 "enabled": true,
                 "icon": "power_settings_new",
-                "name": "Shutdown"
+                "name": "Shut down"
             },
             {
                 "command": [
                     "reboot"
                 ],
                 "dangerous": true,
-                "description": "Reboot the system",
+                "description": "Restart the computer",
                 "enabled": true,
                 "icon": "cached",
-                "name": "Reboot"
+                "name": "Restart"
             },
             {
                 "command": [
