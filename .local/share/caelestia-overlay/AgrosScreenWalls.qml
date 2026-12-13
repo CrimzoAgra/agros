@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import Caelestia.Config
 import qs.components
 import qs.services
@@ -50,7 +51,7 @@ ColumnLayout {
         Repeater {
             model: root.screens
 
-            StyledClippingRect {
+            ClippingRectangle {
                 id: scr
 
                 required property var modelData

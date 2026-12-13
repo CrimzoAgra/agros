@@ -603,6 +603,34 @@ lint_new() { [[ ! -x /usr/lib/qt6/bin/qmllint ]] || python3 -I "$t/lint.py" "$1"
     "$dst/components/controls/Menu.qml") == 2 ]] || fail "menus not kept inside their window, or clamped with no window yet"
 new=$(lint_new /etc/xdg/quickshell/caelestia "$dst")
 [[ -z $new ]] || fail "the patched QML uses what Caelestia doesn't have (qmllint): $new"
+# ...and every type the built shell makes is one this Qt, Quickshell, Caelestia or the overlay has: qmllint can't
+# resolve Caelestia's own imports (qs.components...), so a component Caelestia removed passed it unseen (2.6.0 took
+# StyledClippingRect away; Settings' AgrosRow still made one and the whole shell failed to load after the update)
+gone=$(python3 -I - "$dst" <<'P'
+import glob, os, re, sys
+dst = sys.argv[1]
+known = set()
+for f in glob.glob("/usr/lib/qt6/qml/**/*.qmltypes", recursive=True):
+    for e in re.findall(r'exports:\s*\[([^\]]*)\]', open(f, encoding="utf-8", errors="replace").read()):
+        known |= {m.split("/")[-1].split(" ")[0] for m in re.findall(r'"([^"]+)"', e)}
+for f in glob.glob("/usr/lib/qt6/qml/**/qmldir", recursive=True):
+    for line in open(f, encoding="utf-8", errors="replace"):
+        p = line.split()
+        if len(p) >= 3 and p[-1].endswith(".qml"):
+            known.add(p[1] if p[0] in ("singleton", "internal") else p[0])
+qml = glob.glob(dst + "/**/*.qml", recursive=True)
+known |= {os.path.basename(f)[:-4] for f in qml}
+bad = set()
+for f in qml:
+    text = open(f, encoding="utf-8", errors="replace").read()
+    inline = set(re.findall(r"^\s*component\s+(\w+)\s*:", text, re.M))
+    for m in re.finditer(r"^\s*([A-Z]\w*)\s*\{", text, re.M):
+        if m.group(1) not in known | inline:
+            bad.add(f"{os.path.relpath(f, dst)}: {m.group(1)}")
+print(" ".join(sorted(bad)))
+P
+)
+[[ -z $gone ]] || fail "the built shell makes types nothing has (one Caelestia removed?): $gone"
 # (on any Qt: a Hyprland type imported as Quickshell passes it on not reported, a misspelt one and one used without
 # its import still are)
 mkdir -p "$t/lp/src" "$t/lp/dst"

@@ -7,6 +7,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import Quickshell
 import Quickshell.Bluetooth
 import Caelestia.Config
@@ -93,7 +94,7 @@ PageBase {
                     plain: true
                 }
 
-                StyledClippingRect {
+                ClippingRectangle {
                     id: wall
 
                     visible: !screenWalls.visible

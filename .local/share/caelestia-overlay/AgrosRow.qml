@@ -640,7 +640,7 @@ ConnectedRect {
             Repeater {
                 model: root.options
 
-                StyledClippingRect {
+                ClippingRectangle {
                     id: pic
 
                     required property var modelData
