@@ -1101,29 +1101,31 @@ def nexus_pages():
         SectionHeader {
 """, "the taskbar page's first section")
         # ...and the dock among its components, after the clock: its page (AgrosBarDock.qml) the sub-page after the
-        # clock's, the 12th (Panels' stack: its 6 pages, then the bar's 5 components)
-        taskbar = swap(taskbar, """        NavRow {
+        # clock's (Panels' stack: its pages, then the bar's components; the clock's 10 up to 2.5.0, 11 from 2.6.0)
+        clock = re.search(r"onClicked: root\.nState\.openSubPage\((\d+)\)\n        \}\n", taskbar[taskbar.find('text: Tr.tr("Clock")'):])
+        n = clock.group(1) if clock and 'text: Tr.tr("Clock")' in taskbar else "10"
+        taskbar = swap(taskbar, f"""        NavRow {{
             last: true
             icon: "schedule"
             text: Tr.tr("Clock")
             subtext: Tr.tr("Date, icon, background")
-            onClicked: root.nState.openSubPage(10)
-        }
-""", """        NavRow {
+            onClicked: root.nState.openSubPage({n})
+        }}
+""", f"""        NavRow {{
             icon: "schedule"
             text: Tr.tr("Clock")
             subtext: Tr.tr("Date, icon, background")
-            onClicked: root.nState.openSubPage(10)
-        }
+            onClicked: root.nState.openSubPage({n})
+        }}
 
         // caelestia-overlay: AgrOS's dock
-        NavRow {
+        NavRow {{
             last: true
             icon: "apps"
             text: "Dock"
             subtext: "Pinned apps and open windows"
-            onClicked: root.nState.openSubPage(11)
-        }
+            onClicked: root.nState.openSubPage({int(n) + 1})
+        }}
 """, "the taskbar page's clock row")
         comps = swap(comps, """                Component {
                     BarClock {}

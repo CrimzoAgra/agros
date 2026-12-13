@@ -202,13 +202,14 @@ for f in "$i" "$dst/modules/drawers/SnapPreview.qml"; do
 done
 # ...nor the bar's popouts on hover while a window is dragged over the bar (one dragged to the left edge to snap it
 # opened the dock's): the bar then as if the pointer were off it, whose path closes an open one
-grep -qx '        if (onBar(x, y) && !WindowDrag.dragging && !(barBottom && screenState.launcher)) {' "$i" ||
+grep -qx '        if (onBar(x, y) && !WindowDrag.dragging && !underLauncher) {' "$i" &&
+    grep -qx '        const underLauncher = barBottom \&\& screenState.launcher \&\& onBar(x, y);' "$i" ||
     fail "the bar's popouts open on hover while a window is dragged: $(grep -F 'if (onBar(x, y)' "$i")"
 # ...nor over a bottom bar while the launcher is open over it (a popout's shape would run into the launcher's), shut as
 # it opens
 grep -q 'if (root.screenState.launcher && root.barBottom)' "$i" || fail "a bottom bar's popout left open under the launcher"
-grep -q '^            popouts.hasCurrent = false;' <<<"$(grep -A2 -F '        } else if ((!popouts.currentName.startsWith("traymenu")' "$i")" ||
-    fail "the bar's popouts not closed off the bar"
+grep -q '^            popouts.hasCurrent = false;' <<<"$(grep -A2 -F '        } else if (!underLauncher && (!popouts.currentName.startsWith("traymenu")' "$i")" ||
+    fail "the bar's popouts not closed off the bar, or the tray shut moving along a bottom bar under the launcher"
 # The panels' edge hover (edgeHover): opens only at the edge, with no button held and no window dragged; an open one
 # stays while hovered, a button held over it or not
 if command -v node >/dev/null; then
@@ -714,7 +715,7 @@ f=$dst/services/Weather.qml wq=$here/.config/quickshell/widgets/shell.qml
 if command -v node >/dev/null; then
     fn=$(sed -n '/^    function fetchCoordsFromCity(cityName: string): void {$/,/^    }$/p' "$f" | sed 's/(cityName: string): void {/(cityName) {/')
     [[ -n $fn ]] || fail "Caelestia's weather has no fetchCoordsFromCity"
-    seq=$(node -e "let n = 0, loc = '1,2', city = '', cc = { tempC: 20 }, forecast = [1], hourlyForecast = [1];
+    seq=$(node -e "const Tr = { locale: { name: 'en_US' } }; let n = 0, loc = '1,2', city = '', cc = { tempC: 20 }, forecast = [1], hourlyForecast = [1];
 const Qt = { locale: () => ({ name: 'en_GB' }) };
 const Requests = { get: (url, cb) => { if (++n < 20) cb(JSON.stringify({})); } }; // (no results; 20: a loop, stopped)
 const fixCityName = c => c;
@@ -832,26 +833,29 @@ out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-o
     fail "the lock's PAM change doesn't fit Caelestia's main: $(grep 'wrong password' <<<"$out")"
 # ...its utilities panel's shouldBeActive (main names its own part showUtils, as of 2026-11: the sidebar's whole chain,
 # the four windows and the bar's side were skipped with it) and its wallpaper (drawn by WallpaperImpl, whose source is
-# its own): copies of the installed files made as main has them
+# its own): copies of the installed files made as main has them. (Only while the installed one is older: from 2.6.0 the
+# installed files have both, and the checks above patched them as they are)
 m=$t/main2 mu=modules/utilities/Wrapper.qml mw=modules/background/Wallpaper.qml mb=modules/background/Background.qml
-mr=modules/utilities/cards/Record.qml
-mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}" "$m/src/${mr%/*}" "$m/src/services"
-cp "/etc/xdg/quickshell/caelestia/$mr" "$m/src/$mr"
-sed 's/^    readonly property bool shouldBeActive: screenState.sidebar || (\(screenState.utilities.*\))$/    readonly property bool showUtils: \1\n    readonly property bool shouldBeActive: screenState.sidebar || showUtils/' \
-    "/etc/xdg/quickshell/caelestia/$mu" >"$m/src/$mu"
-grep -q 'shouldBeActive: screenState.sidebar || showUtils$' "$m/src/$mu" || fail "test setup: the utilities panel's shouldBeActive not found"
-cp "/etc/xdg/quickshell/caelestia/$mb" "$m/src/$mb"
-printf '%s\n' 'import QtQuick' 'import qs.components.widgets' 'import qs.services' '' 'Item {' '    id: root' '' \
-    '    property bool completed' '' '    Component.onCompleted: completed = true' '' '    WallpaperImpl {' '        id: impl' '' \
-    '        anchors.fill: parent' '    }' '}' >"$m/src/$mw"
-cp -as "$m/src" "$m/dst"
-out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-overlay/patch.py" "$m/src" "$m/dst" 2>&1) || true
-{ grep -q '^Patched: notification sidebar without quick settings$' <<<"$out" &&
-    grep -q '^    readonly property bool shouldBeActive: showUtils$' "$m/dst/$mu"; } ||
-    fail "the utilities panel's change doesn't fit Caelestia's main: $(grep 'without quick settings' <<<"$out")"
-{ grep -q '^Patched: a wallpaper of its own for each screen$' <<<"$out" && grep -q '^        source: root.source // ' "$m/dst/$mw" &&
-    grep -q '^    property string source: typeof own === "string"' "$m/dst/$mw"; } ||
-    fail "the screens' own wallpapers don't fit Caelestia's main: $(grep 'wallpaper of its own' <<<"$out")"
+if grep -q '^    readonly property bool shouldBeActive: screenState.sidebar || (' "/etc/xdg/quickshell/caelestia/modules/utilities/Wrapper.qml"; then
+    mr=modules/utilities/cards/Record.qml
+    mkdir -p "$m/src/${mu%/*}" "$m/src/${mw%/*}" "$m/src/${mr%/*}" "$m/src/services"
+    cp "/etc/xdg/quickshell/caelestia/$mr" "$m/src/$mr"
+    sed 's/^    readonly property bool shouldBeActive: screenState.sidebar || (\(screenState.utilities.*\))$/    readonly property bool showUtils: \1\n    readonly property bool shouldBeActive: screenState.sidebar || showUtils/' \
+        "/etc/xdg/quickshell/caelestia/$mu" >"$m/src/$mu"
+    grep -q 'shouldBeActive: screenState.sidebar || showUtils$' "$m/src/$mu" || fail "test setup: the utilities panel's shouldBeActive not found"
+    cp "/etc/xdg/quickshell/caelestia/$mb" "$m/src/$mb"
+    printf '%s\n' 'import QtQuick' 'import qs.components.widgets' 'import qs.services' '' 'Item {' '    id: root' '' \
+        '    property bool completed' '' '    Component.onCompleted: completed = true' '' '    WallpaperImpl {' '        id: impl' '' \
+        '        anchors.fill: parent' '    }' '}' >"$m/src/$mw"
+    cp -as "$m/src" "$m/dst"
+    out=$(DOTS_SETTINGS=$t/bin/dots-settings python3 "$here/.local/share/caelestia-overlay/patch.py" "$m/src" "$m/dst" 2>&1) || true
+    { grep -q '^Patched: notification sidebar without quick settings$' <<<"$out" &&
+        grep -q '^    readonly property bool shouldBeActive: showUtils$' "$m/dst/$mu"; } ||
+        fail "the utilities panel's change doesn't fit Caelestia's main: $(grep 'without quick settings' <<<"$out")"
+    { grep -q '^Patched: a wallpaper of its own for each screen$' <<<"$out" && grep -q '^        source: root.source // ' "$m/dst/$mw" &&
+        grep -q '^    property string source: typeof own === "string"' "$m/dst/$mw"; } ||
+        fail "the screens' own wallpapers don't fit Caelestia's main: $(grep 'wallpaper of its own' <<<"$out")"
+fi
 
 # Every member of Caelestia's services (Hypr.focusWorkspace, Colours.palette...) the overlay's code uses is still there:
 # a renamed one patches in fine and reads as undefined without an error (with Hypr.usingLua gone, as Caelestia plans,
