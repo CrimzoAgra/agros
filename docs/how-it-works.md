@@ -1608,7 +1608,9 @@ brings each change; nothing to run by hand).
     before their rebuild waits for it, rather than the soname guard's hook refusing every update until it comes
   - A new Qt, or a new Python series (`update-kinds`' runtimes), waits for the boot and the shutdown when the update is
     Settings' (`update-gate --runtimes-later`, its list's too): Qt's whole release (every `qt6-*` in the update, and by
-    the dry run what needs it) held, said ("installs at shutdown"); the boot's download builds what's built on it (the
+    the dry run what needs it) held, and every package in the update that depends on a held one (Arch's name them with
+    no version, so the dry run let a module built for the new Python, or a library for the new Qt, through), said
+    ("installs at shutdown"); the boot's download builds what's built on it (the
     shell's Quickshell and Caelestia) in the background and the shutdown installs them together. Installed from
     Settings, the running shell ran its old Quickshell on the new Qt until a rebuild minutes of compiling later (Nexus
     froze), and was never restarted

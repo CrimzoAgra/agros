@@ -77,7 +77,19 @@ hold_runtimes() {
         target=$("${UPDATE_KINDS:-$(dirname "$(readlink -f "$0")")/update-kinds}" --runtime-target <<<"$pending" 2>/dev/null) || target=
         later_held=$(awk -v t=" $target " '($1 ~ /^qt6-/ && t ~ / qt6-/) || ($1 == "python" && t ~ / python /) { print $1 }' \
             <<<"$pending" | sort -u | paste -sd' ')
+        # ...and what the same update built on them: Arch's packages name them with no version (python-soupsieve:
+        # "python", kcoreaddons: "qt6-base"), so the dry run let them through, a module put in the new Python's folder
+        # under the old one, a library needing the new Qt's symbols under the old Qt
         if [[ -n $later_held ]]; then
+            local names built
+            mapfile -t names < <(awk '{ print $1 }' <<<"$pending")
+            built=$(LC_ALL=C pacman -Si --config "$out" "${db[@]}" -- "${names[@]}" 2>/dev/null | awk -v held=" $later_held " '
+                /^Name *:/ { name = $3; on = 0; next }
+                /^Depends On *:/ { on = 1; sub(/^Depends On *: */, "") }
+                /^[A-Z][A-Za-z ]* *:/ && !/^Depends On/ { on = 0 }
+                on { for (i = 1; i <= NF; i++) { d = $i; sub(/[<>=].*/, "", d); if (index(held, " " d " ") && !index(held, " " name " ")) print name } }' |
+                sort -u | paste -sd' ')
+            [[ -z $built ]] || later_held+=" $built"
             echo "$later_held (installs at shutdown: what's built on it, the shell too, is rebuilt for it in the background at boot first)"
             sed -i "/^\\[options\\]/a IgnorePkg = $later_held" "$out"
         fi
