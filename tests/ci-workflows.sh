@@ -218,6 +218,8 @@ runs = [s for s in pin.get("steps", []) if "run" in s]
 if any(s.get("uses", "").split("@")[0] not in ("", "actions/checkout") for s in pin.get("steps", [])) or len(runs) != 1 or \
         runs[0].get("env", {}).get("NEXT") != "${{ needs.test.outputs.dots_next }}" or "ci/dots-next.sh pin " not in runs[0]["run"]:
     bad.append("the pin job runs more than the checkout and the pin's change, or pins what the tests said, not dots_next")
+if "github-actions[bot]" in json.dumps(jobs) or (runs and "users.noreply.github.com" not in runs[0]["run"]):
+    bad.append("a commit as github-actions[bot] (it shows among the repo's contributors), not as the owner's noreply")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)

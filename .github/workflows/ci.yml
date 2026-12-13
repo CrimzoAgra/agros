@@ -941,9 +941,13 @@ jobs:
         env:
           NEXT: ${{ needs.test.outputs.dots_next }}
           FROM: ${{ needs.test.outputs.dots_from }}
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.repository_owner_id }}
         run: |
           ci/dots-next.sh pin "$NEXT" "$FROM" || exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+          # (as the repo's owner, by their GitHub noreply address: Actions' bot as the author listed the bot among the
+          # repo's contributors)
+          git -c user.name="$OWNER" -c user.email="$OWNER_ID+$OWNER@users.noreply.github.com" \
             commit -qm "Caelestia dots: pin ${NEXT::7}" packages/agros-hyprland-settings/PKGBUILD
           # (main moved on since the checkout: tried again by the next daily run; refused otherwise, a failure to see)
           git push -q origin HEAD:main && exit 0
