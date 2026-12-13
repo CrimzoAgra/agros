@@ -83,7 +83,9 @@
     "general": {
         "apps": {
             "playback": [
-                "vlc"
+                "flatpak",
+                "run",
+                "org.videolan.VLC"
             ]
         },
         "logo": "agros-logo",
@@ -335,7 +337,6 @@
             "gammastep-indicator",
             "cups",
             "cachyos-pi",
-            "hp-uiscan",
             "micro",
             "org.libreoffice.LibreOffice",
             "org.libreoffice.LibreOffice.draw",
@@ -344,7 +345,8 @@
             "protontricks",
             "winetricks",
             "io.github.Faugus.faugus-launcher",
-            "hplip"
+            "io.mpv.Mpv",
+            "com.github.Matoking.protontricks"
         ],
         "useFuzzy": {
             "apps": true

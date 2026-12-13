@@ -4,7 +4,8 @@ AgrOS comes with CachyOS's gaming packages (Proton, Wine, MangoHud, Gamescope), 
 
 There's one Wine, CachyOS's: the `wine` command, `winetricks` and Lutris's system Wine all use it. A Windows program
 you double-click (an `.exe`) opens in Faugus Launcher, which runs it with Proton. If a program needs .NET or Internet
-Explorer's engine, Wine offers to download them the first time.
+Explorer's engine, Wine offers to download them the first time. For a Windows program you'd rather keep apart, with
+its own Wine and settings, use **Bottles** (in the app menu): each program gets a "bottle" of its own.
 
 ## Playing a Windows game
 

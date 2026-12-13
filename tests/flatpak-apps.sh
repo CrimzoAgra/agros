@@ -120,6 +120,12 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
     fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
 # Epic's Flatpak: its games set up through game-hdr (HDR, the latest GE-Proton)
 grep -qx -- --epic "$t/game-hdr-calls" || fail "the Epic Flatpak not set up through game-hdr --epic"
+# File Roller: USB drives (/run/media) let in (Thunar's Extract and Compress run it), its first window AgrOS's size in
+# its settings file (the package's was a system-wide schema override, which a Flatpak doesn't read)
+grep -q -- 'override --user --filesystem=/run/media org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
+[[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] &&
+    grep -qx window-width=900 "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" ||
+    fail "File Roller's first window not given AgrOS's size: $(cat "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" 2>&1)"
 # Steam: its folders moved (not copied: its games) where Flathub's keeps them
 st=$v/com.valvesoftware.Steam
 [[ $(cat "$st/.local/share/Steam/steamapps/a.acf" 2>/dev/null) == game && $(cat "$st/.steam/registry.vdf" 2>/dev/null) == reg &&
@@ -174,6 +180,8 @@ fa || fail "the second run failed"
 [[ ! -s $t/notes ]] || fail "something said with nothing to do: $(cat "$t/notes")"
 echo --mine >"$v/com.spotify.Client/config/spotify-flags.conf"
 echo cfg2 >"$lwn/librewolf.overrides.cfg"; fa || fail "a run with nothing to install failed"
+[[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] ||
+    fail "File Roller's window size added again"
 [[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf") == $'--mine\n--disable-features=WaylandWpColorManagerV1' ]] ||
     fail "Spotify's flags, yours there, not kept with AgrOS's: $(cat "$v/com.spotify.Client/config/spotify-flags.conf")"
 [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg2 ]] || fail "AgrOS's changed LibreWolf overrides not where its Flatpak reads them"

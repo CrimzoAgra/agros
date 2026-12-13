@@ -175,20 +175,29 @@ if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null
          | if .launcher.useFuzzy.apps == null then .launcher.useFuzzy.apps = true else . end' && touch "$mark"
 fi
 # Fewer apps in the launcher (2026-12): the ones another app already covers, or AgrOS's own tools run for you (mpv,
-# the night light's tray icon, CUPS's web page, CachyOS's package installer, HP Scan and HP's Device Manager (the driver's; Printers and Scanner do its jobs), Micro, LibreOffice's start
+# the night light's tray icon, CUPS's web page, CachyOS's package installer, Micro, LibreOffice's start
 # centre, Draw, Math and Base, Protontricks, Winetricks, Faugus: it opens an .exe double-clicked, no need to start it). Added once to a shell.json from before, the user's list kept;
 # by their exact names, so Settings > Apps can show one again. No shell.json, or one jq can't read: again next login
 mark=$state/launcher-hidden-2026-12
 if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null 2>&1; then
     "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 --argjson h '["mpv", "gammastep-indicator", "cups",
-        "cachyos-pi", "hp-uiscan", "micro", "org.libreoffice.LibreOffice", "org.libreoffice.LibreOffice.draw",
-        "org.libreoffice.LibreOffice.math", "org.libreoffice.LibreOffice.base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher", "hplip"]' \
+        "cachyos-pi", "micro", "org.libreoffice.LibreOffice", "org.libreoffice.LibreOffice.draw",
+        "org.libreoffice.LibreOffice.math", "org.libreoffice.LibreOffice.base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher"]' \
+        '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
+fi
+# ...and those of them that are Flatpaks now (2026-12-13: mpv's and Protontricks's, flatpak-apps), the same way
+mark=$state/launcher-hidden-flatpaks
+if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null 2>&1; then
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 --argjson h '["io.mpv.Mpv", "com.github.Matoking.protontricks"]' \
         '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
 fi
 # Faugus (an .exe double-clicked opens in it) makes an installer's game an app of its own in the app menu, from the
 # installer's Start menu shortcut (its auto-create-shortcuts): its own entry is hidden above. Turned on once; turned
-# off later it stays off. No config yet: one with just that, Faugus adds the rest. One jq can't read: next login
+# off later it stays off. No config yet: one with just that, Faugus adds the rest. One jq can't read: next login.
+# Its Flatpak's (flatpak-apps: the package's copied into it) where that's installed
 faugus=$HOME/.config/faugus-launcher/config.json mark=$state/faugus-auto-shortcuts
+flatpak info io.github.Faugus.faugus-launcher >/dev/null 2>&1 &&
+    faugus=$HOME/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher/config.json
 if [[ ! -e $mark ]]; then
     [[ -e $faugus ]] || { mkdir -p "${faugus%/*}" && echo '{}' >"$faugus"; }
     jq -e 'type == "object"' "$faugus" >/dev/null 2>&1 &&

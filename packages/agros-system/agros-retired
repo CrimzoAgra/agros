@@ -43,3 +43,15 @@ spicetify-cli
 spicetify-marketplace-bin
 # (Steam: Flathub's now, flatpak-apps moving each home's Steam into it. Kept where something still needs it)
 steam
+# (Flatpaks now too, 2026-12-13: VLC (its split parts go with it), File Roller, Document Scanner, Faugus, mpv and its
+# MPRIS plugin. Not Protontricks: CachyOS's gaming packages need it. Not HP's driver (hplip) nor SANE: kept where
+# they're in, one HP Deskjet's, not AgrOS's any more)
+vlc
+vlc-plugin-ffmpeg
+vlc-plugin-freetype
+vlc-plugin-ass
+file-roller
+simple-scan
+faugus-launcher
+mpv-mpris
+mpv

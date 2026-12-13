@@ -41,6 +41,13 @@ apps=(
     "com.valvesoftware.Steam|Steam"
     "com.epicgames.launcher|Epic Games"
     "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
+    "org.videolan.VLC|Media Player|$config/vlc|config/vlc"
+    "org.gnome.FileRoller|Archives|dconf:/org/gnome/FileRoller/|"
+    "org.gnome.SimpleScan|Scanner|dconf:/org/gnome/SimpleScan/|"
+    "io.github.Faugus.faugus-launcher|Faugus|$config/faugus-launcher|config/faugus-launcher"
+    "com.github.Matoking.protontricks|Protontricks"
+    "io.mpv.Mpv|mpv|$config/mpv|config/mpv"
+    "com.usebottles.bottles|Bottles"
 )
 # The menu entries a Flatpak names otherwise than its package did: renamed in your default apps (mimeapps.list), the
 # dock's pins and the Super menu's favourites once it's installed, so what you chose still opens it; one you start at
@@ -55,6 +62,8 @@ declare -A renamed=(
     [org.equicord.equibop]="equibop=org.equicord.equibop"
     [com.protonvpn.www]="proton.vpn.app.gtk=com.protonvpn.www"
     [io.gitlab.librewolf-community]="librewolf=io.gitlab.librewolf-community"
+    [org.videolan.VLC]="vlc=org.videolan.VLC"
+    [io.mpv.Mpv]="mpv=io.mpv.Mpv"
 )
 edit=$(dirname "$(readlink -f "$0")")/json-edit settings=$(dirname "$(readlink -f "$0")")/dots-settings
 rename_ids() {
@@ -187,6 +196,18 @@ steam_move() {
     mkdir -p "$HOME/.local/share" && ln -s "$f" "$HOME/.local/share/Steam"
 }
 
+# File Roller: archives on USB drives (/run/media) opened and extracted too, not only your home's (Thunar's Extract and
+# Compress run it: AgrOS's file-roller); its first window wider than its own 600x480, which left its file names about
+# 50 px (in its own settings file, as the package's was in the system's: only while it has no size of its own). Each run
+file_roller() {
+    local id=org.gnome.FileRoller
+    installed "$id" || return 0
+    flatpak override --user --filesystem=/run/media "$id" || return 1
+    local keyfile=$HOME/.var/app/$id/config/glib-2.0/settings/keyfile
+    grep -qx '\[org/gnome/FileRoller/UI\]' "$keyfile" 2>/dev/null && return 0
+    mkdir -p "${keyfile%/*}" && printf '\n[org/gnome/FileRoller/UI]\nwindow-width=900\nwindow-height=560\n' >>"$keyfile"
+}
+
 # The Epic Games Launcher's games through game-hdr (HDR on a screen that takes it), on the latest GE-Proton, where its
 # games go let in (game-hdr --epic: its shim and settings). Each run, while it's installed
 epic_games() { installed com.epicgames.launcher || return 0; "$(dirname "$(readlink -f "$0")")/game-hdr" --epic; }
@@ -229,7 +250,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; epic_games || ok=1; chromium_flags || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; epic_games || ok=1; file_roller || ok=1; chromium_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -263,6 +284,7 @@ equibop_theme || { failed+=("Discord's theme"); ok=1; }
 librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
 steam_move || { failed+=("Steam's games and settings"); ok=1; }
 epic_games || { failed+=("Epic's game settings"); ok=1; }
+file_roller || { failed+=("Archives' settings"); ok=1; }
 chromium_flags || { failed+=("Chromium-based apps' settings"); ok=1; }
 if ((${#failed[@]})); then
     list=$(printf '%s, ' "${failed[@]}")

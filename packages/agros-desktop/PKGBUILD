@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=27
+pkgver=28
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -33,8 +33,8 @@ depends=(
     fish foot starship eza zoxide direnv fastfetch fetch-git micro bat ripgrep lazygit trash-cli curl git jq
     inotify-tools                       # grub-btrfsd (CachyOS's grub-btrfs-support turns it on without it)
     # Desktop tools the configs and scripts use
-    thunar thunar-archive-plugin file-roller 7zip mpv zenity libnotify wl-clipboard cliphist
-    mpv-mpris                           # mpv in the Now Playing widget, the dashboard and the media keys (its MPRIS)
+    thunar thunar-archive-plugin 7zip zenity libnotify wl-clipboard cliphist  # (Archives' Extract and Compress in
+                                        # Thunar: File Roller's Flatpak, through AgrOS's file-roller)
     agros-thunar-usage                  # Thunar's status bar: a bar of how full the folder's drive is
     gvfs gvfs-mtp                       # Thunar's drives (USB drives, phones) in its side bar, and its Trash
     squashfs-tools                      # an AppImage's name and icon read without running it (appimage-open)
@@ -42,29 +42,29 @@ depends=(
     python-gobject python-xlib pacman-contrib paru github-cli
     gammastep geoclue                   # night light (Settings > Startup, off by default; no location without geoclue)
     # Games: CachyOS's gaming packages, Steam's controller rules (steam-devices: Steam itself is a Flatpak, below, and
-    # needs them), Lutris (every store's library), Faugus (opens an .exe double-clicked), MangoHud (GOverlay, what it
-    # shows: a Flatpak, below), Gamescope
+    # needs them), Lutris (every store's library), MangoHud (GOverlay, what it shows: a Flatpak, below), Gamescope.
+    # Faugus (opens an .exe double-clicked) and Protontricks are Flatpaks, below
     # (agros-wine first: one Wine, CachyOS's, as the system's. Before the gaming packages, whose winetricks needs a wine:
     # pacman takes one already chosen, and Arch's isn't installed beside it)
     agros-wine mesa lib32-mesa cachyos-gaming-meta steam-devices lutris libayatana-appindicator
-    python-protobuf gamescope mangohud lib32-mangohud faugus-launcher
+    python-protobuf gamescope mangohud lib32-mangohud
     wqy-zenhei xorg-fonts-misc          # games' fonts (CachyOS's gaming apps list them: Steam's CJK text, X's core fonts)
     # Apps (the Windows ones they replace)
     vscodium                            # VS Code's open-source build
     etcher-bin                          # Rufus
     scrcpy android-tools android-udev   # Phone Link
-    cups cups-pk-helper hplip sane simple-scan system-config-printer  # HP Deskjet 1050: printing and scanning
-    sane-airscan ipp-usb                # every other network or USB scanner (driverless: eSCL, WSD; IPP over USB)
-    vlc                                 # Media Player: videos and music open in it (mpv stays, for what AgrOS runs it for)
-    vlc-plugin-ffmpeg vlc-plugin-freetype vlc-plugin-ass  # (VLC's split parts: H.264, HEVC, AAC; subtitles)
+    cups cups-pk-helper system-config-printer  # printing (Scanner is a Flatpak, below)
+    ipp-usb                             # a USB printer or scanner over IPP, driverless
     # GNOME's Disks (formatting, partitions, a drive's health: no Flatpak of it)
     gnome-disk-utility
     # Your everyday apps are Flatpaks, in App Store (Bazaar) with the others: LibreOffice (Microsoft Office), Obsidian
     # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's Calculator, Clocks,
     # Weather, Maps and Camera; Text Editor (Notepad), gThumb (Photos),
     # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), Logs, GOverlay, Equibop
-    # (Discord, themed with your colours), Proton VPN, LibreWolf (Firefox without telemetry), Spotify, Steam; and
-    # Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
+    # (Discord, themed with your colours), Proton VPN, LibreWolf (Firefox without telemetry), Spotify, Steam, Epic
+    # Games, VLC (Media Player), File Roller (Archives: WinRAR), Document Scanner (HP Smart: most network and USB
+    # scanners, driverless), Faugus, Protontricks, Bottles (Windows programs, each in a Wine of its own) and mpv
+    # (AgrOS's camera test); and Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
     # the packages they replace carried over
 )
 optdepends=(

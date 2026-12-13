@@ -59,7 +59,4 @@ package() {
     install -Dm644 "$_root/system/resolved/agros.conf" "$pkgdir/usr/lib/systemd/resolved.conf.d/50-agros.conf"
     install -Dm644 "$_root/system/udev/90-agros-btrfs-members.rules" "$pkgdir/usr/lib/udev/rules.d/90-agros-btrfs-members.rules"
     install -Dm755 "$_root/system/udev/agros-btrfs-member" "$pkgdir/usr/lib/udev/agros-btrfs-member"
-    # File Roller's first window: its own 600x480 leaves its file names about 50 px (glib2's pacman hook compiles it in)
-    install -Dm644 "$_root/system/file-roller/50-agros-file-roller.gschema.override" \
-        "$pkgdir/usr/share/glib-2.0/schemas/50-agros-file-roller.gschema.override"
 }

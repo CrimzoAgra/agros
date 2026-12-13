@@ -1,0 +1,9 @@
+#!/bin/sh
+# file-roller: Archives (File Roller) as its Flatpak (org.gnome.FileRoller, flatpak-apps), else the package's while it's
+# still installed. Thunar's Extract Here, Extract To and Compress (thunar-archive-plugin's file-roller.tap) run
+# "file-roller" by name, and ~/.local/bin (this, linked by agros-links) comes first on the PATH: so they open the
+# Flatpak, which sees your home and USB drives (/run/media)
+flatpak info org.gnome.FileRoller >/dev/null 2>&1 && exec flatpak run org.gnome.FileRoller "$@"
+[ -x /usr/bin/file-roller ] && exec /usr/bin/file-roller "$@"
+echo "file-roller: Archives isn't installed (App Store: File Roller)" >&2
+exit 1

@@ -3,6 +3,9 @@
 # The first camera (usually /dev/video0); a machine with none says so instead of mpv failing
 dev=$(ls /dev/video* 2>/dev/null | head -1)
 [[ -c $dev ]] || { echo "No camera found" >&2; exit 1; }
-exec mpv --title="Camera test" --profile=low-latency --untimed --cache=no \
+# (mpv's Flatpak, flatpak-apps': the package's where it's still in)
+mpv=(mpv)
+command -v mpv >/dev/null || mpv=(flatpak run io.mpv.Mpv)
+exec "${mpv[@]}" --title="Camera test" --profile=low-latency --untimed --cache=no \
     --demuxer-lavf-o=video_size=1280x720,input_format=mjpeg,fflags=+nobuffer \
     "av://v4l2:$dev" "$@"

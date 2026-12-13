@@ -28,7 +28,7 @@ PROGRAMS = {
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
     "caelestia": "caelestia-cli", "loginctl": "systemd",
-    "vlc": "vlc",  # (shell.json's general.apps.playback)
+    "flatpak": "flatpak",  # (shell.json's general.apps.playback: VLC's Flatpak)
     # (the widgets' GPU meter: only with NVIDIA's driver loaded, which brings it)
     "nvidia-smi": "optional:nvidia-utils",
     # (its login start is off by default: agros-welcome --system installs it with a Logitech device plugged in)
@@ -213,7 +213,7 @@ for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from; flatpak-apps': its list)
 ENTRIES = {"io.gitlab.librewolf-community": "flatpak-apps:io.gitlab.librewolf-community", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
-           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "vlc": "vlc",
+           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "org.videolan.VLC": "flatpak-apps:org.videolan.VLC",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()
 flatpak_apps = open(f"{here}/.local/bin/flatpak-apps").read()

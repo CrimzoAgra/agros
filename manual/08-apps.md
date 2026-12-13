@@ -3,8 +3,7 @@
 Everything here comes installed, listed next to the Windows app it replaces.
 
 A few installed apps stay out of the app menu because another one covers them: mpv (VLC plays your videos), the
-night light's tray icon (it's in Settings), the printing web page, HP Scan and HP Device Manager (Printers and Scanner do
-their jobs, HP printers included), Micro, LibreOffice's Draw, Math and Base, Protontricks, Winetricks and Faugus (it opens an `.exe` you
+night light's tray icon (it's in Settings), the printing web page, Micro, LibreOffice's Draw, Math and Base, Protontricks, Winetricks and Faugus (it opens an `.exe` you
 double-click). To show one again, open it in
 **Settings → Apps** and turn **Hidden** off.
 
@@ -36,7 +35,7 @@ double-click). To show one again, open it in
 | **Proton VPN** | Proton VPN |
 | **USB Writer** (balenaEtcher) | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
-| **Scanner** (Document Scanner: most network and USB scanners, with no driver) and printing (HP printers included) | HP Smart |
+| **Scanner** (Document Scanner: most network and USB scanners, with no driver) and printing | HP Smart |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |
 

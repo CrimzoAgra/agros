@@ -194,7 +194,8 @@ variable, `AGROS_PUBLISHED`, points the build at another published repo to compa
 
 With the Windows ones they replace in brackets:
 
-- CachyOS gaming packages: Proton, Wine, Lutris, MangoHud, Gamescope, GOverlay, Faugus (opens an `.exe` double-clicked)
+- CachyOS gaming packages: Proton, Wine, Lutris, MangoHud, Gamescope, GOverlay; Faugus (opens an `.exe` double-clicked)
+  and Protontricks as Flatpaks
 - Equibop (Discord, themed with your colours: a Flatpak, `flatpak-apps`, Caelestia's theme mounted into it)
 - Spotify (a Flatpak, `flatpak-apps`, system-wide: one installed for you alone before is moved)
 - Every Chromium-based app (Electron's, CEF's) with Chromium's own colour management off
@@ -212,23 +213,24 @@ With the Windows ones they replace in brackets:
 - Proton VPN (a Flatpak, `flatpak-apps`: its account carried over, its start at login moved to it)
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
-- File Roller + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu)
+- File Roller (a Flatpak) + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu: `thunar-archive-plugin`
+  runs `file-roller` by name, and AgrOS's `.local/bin/file-roller`, first on the PATH, runs the Flatpak; `flatpak-apps`
+  lets it see USB drives, `/run/media`, and gives its first window AgrOS's 900x560 in its own settings file)
 - VSCodium, VS Code's open-source build (with your extensions)
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
   Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
   Clocks, Weather, Maps, Camera, Text Editor (Notepad) and Logs, gThumb
-  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, the Epic Games Launcher, and
-  Bazaar (Microsoft Store) itself
+  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, the Epic Games Launcher, VLC
+  (Media Player), File Roller (Archives), Document Scanner, Faugus, Protontricks, Bottles (Windows programs, each in a
+  Wine of its own) and mpv (the camera test's, hidden in the menu), and Bazaar (Microsoft Store) itself
 - Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
-  launcher, its own name), mpv (Media Player; with mpv-mpris, so the Now Playing widget, the dashboard and the media
-  keys see it)
+  launcher, its own name)
 - VMware Workstation (`agros-welcome --vmware`, or a yes to `--system`'s question: the AUR package, its installer from a copy on archive.org, as Broadcom
   gives it only to signed-in users; checked against the package's checksum)
-- HP Deskjet 1050 J410: HP's Linux driver (HPLIP), printing and scanning; add the printer in Print Settings once it's
-  plugged in, scan with Document Scanner
-- Other scanners: SANE's driverless backend (`sane-airscan`: eSCL and WSD, what network and most recent USB scanners
-  speak) and `ipp-usb` (IPP over USB, started by udev when such a device is plugged in), so Document Scanner finds them
-  with no driver
+- Printing (CUPS, Print Settings) and scanning: Document Scanner's Flatpak brings SANE's driverless backends
+  (`sane-airscan`, eSCL: what network and most recent USB scanners speak), and `ipp-usb` (IPP over USB, started by udev
+  when such a device is plugged in) lets it and CUPS reach USB ones with no driver. No printer maker's driver (HP's,
+  HPLIP, went: it was one HP Deskjet's)
 - balenaEtcher (Rufus), and Phone Link: scrcpy, your Android phone's screen on the computer (USB debugging on, phone
   plugged in; its screen off while mirrored, kept awake, 20 Mbit/s)
 - WhatsApp, Outlook, Teams and OneDrive: use the web versions
@@ -275,7 +277,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 | `.config/environment.d/` | `~/.local/bin` on user services' PATH; compiled game shaders kept for good (`shader-cache.conf`: the NVIDIA driver trims its cache otherwise, and Mesa keeps 1 GB only) |
 | `.config/uwsm/env.d/` | `~/.local/bin` on the desktop's PATH (uwsm replaces environment.d's PATH with the login's); Qt's harmless Wayland text-input warnings silenced; `nvidia-vaapi.sh`: hardware video decoding in LibreWolf on the NVIDIA card, only when that card drives a screen; as its trade-off it sets `MOZ_DISABLE_RDD_SANDBOX=1`, so web video is decoded outside LibreWolf's RDD sandbox (the sandbox blocks the NVIDIA driver) |
 | `.config/systemd/user/` | User services: game-focus, tray-keeper, the update check, lutris-library, and `service-failed@` (a notification when game-focus or tray-keeper keeps crashing) |
-| `.local/share/applications/` | Launcher entries (and fixed copies of a package's own, e.g. HP Scan's with an icon that exists) |
+| `.local/share/applications/` | Launcher entries (and fixed copies of a package's own, e.g. Steam's) |
 | `AGENTS.md`, `packages/AGENTS.md`, `tests/AGENTS.md`, `.agent/` | Guides for coding agents: AgrOS's rules, where things are, how to check a change (`.agent/config.md` and `local.md` for `.config/` and `.local/`, which can't hold one: they ship to users' homes). `.agent/repo-map.py` writes `.agent/REPO_MAP.md`, every file with its header's first line (not kept in git: made after each pull). An agent keeps a long task's notes in `.agent/notes/` (not in git either), so what it decided survives its context being summarised |
 
 ## Settings
@@ -336,7 +338,7 @@ Windows, Sound & network), each with a button to its whole page.
     says it opens (`dots-settings`' `MIME_KINDS`). Offered: the installed apps whose `MimeType` has one of them. On
     Nexus's Apps page after Caelestia's own "Default applications", which only set what the shell opens
     (`general.apps`; `nexus_pages` folds the `defaults` page in) (`tests/dots-settings-defaults.sh`). AgrOS's
-    `shell.json` gives the shell's media player (`general.apps.playback`, its recordings') as VLC, which
+    `shell.json` gives the shell's media player (`general.apps.playback`, its recordings') as VLC's Flatpak, which
     `mimeapps.list` opens videos and music with (Caelestia's own is mpv)
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
@@ -1013,7 +1015,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a
   game on another Wine kept), after each change to Lutris's library; `agros-links` sets Faugus's `default-runner` to
   `Proton-GE Latest` (Faugus downloads it before a game) at each login while it's CachyOS's (Faugus's own default) or
-  none. The Epic Games Launcher's Flatpak (`game-hdr --epic`, by `flatpak-apps` at each login): no launch options, and
+  none, in its Flatpak's config where that's installed (Faugus's Flatpak keeps its Protons in the same
+  `~/.local/share/Steam/compatibilitytools.d` and its games' menu entries in yours, by your home's own paths). The Epic Games Launcher's Flatpak (`game-hdr --epic`, by `flatpak-apps` at each login): no launch options, and
   its games get none of its environment; its hook installs the shim `EGL_UMU_SHIM` names as each of its Proton
   runtimes' `proton`, so AgrOS's (`~/.var/app/com.epicgames.launcher/data/agros/egl-shim`, beside copies of `game-hdr`
   and `dots-settings`, marked `egl-umu-shim` or the hook takes it for a Proton of its own) starts the game through
@@ -1049,8 +1052,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   no description gets `Comment=Game` (the menu showed its name twice). Run by `agros-scripts`' `app-names.service` at login and
   `app-names.path` whenever the menu's folders change (packages, yours with Lutris's and Steam's games, Flatpaks)
 - **`.local/bin/flatpak-apps`**: the everyday apps as Flatpaks from Flathub, so App Store (Bazaar) is the one place
-  for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Lutris, Faugus,
-  VSCodium, Files, Archives, Scanner, Disks, the media players; Steam's controller rules, `steam-devices`, which its
+  for your own apps and the system's packages are the desktop and the apps AgrOS hooks into (Lutris, VSCodium,
+  Files, Disks; Steam's controller rules, `steam-devices`, which its
   Flatpak needs). System-wide, as Bazaar
   installs them itself: it lists one installed for a single user but shows no version for it nor updates it; without a
   password for an administrator (Flatpak's polkit rule: `wheel`, the user's session at the machine, a login service's
@@ -1462,7 +1465,7 @@ brings each change; nothing to run by hand).
     next one is tried); "failed to retrieve some files" and a failed run stay red
 - **Files never unpacked** (`packages/agros-system/agros-noextract.conf` at `/etc/pacman.d/agros-noextract.conf`,
   included by `pacman.conf` the same way, at install and at upgrade): pacman's `NoExtract` for what no one on AgrOS
-  uses: docs and help pages (fish's and HPLIP's kept), the Nerd font styles nothing names (JetBrains Mono's Mono, Propo
+  uses: docs and help pages (fish's kept, and HPLIP's where it's installed), the Nerd font styles nothing names (JetBrains Mono's Mono, Propo
   and NL, Cascadia's Mono and Propo), Material Symbols' Outlined and Sharp, Hyprland's own wallpapers, the pointer's 11
   Bibata styles but the desktop's and login screen's (`Bibata-Modern-Ice`, ~295 MiB), Thunar's own "Set as wallpaper"
   plugin (Xfce's and GNOME's only: `agros-thunar-usage`'s sets it through Caelestia). A new install has them left out

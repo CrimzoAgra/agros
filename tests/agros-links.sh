@@ -21,7 +21,8 @@ cat >"$t/stub/pacman" <<'S'
 [ "$1" = -Qq ] && { printf '%s\n' $PKGS; exit 0; }
 exec /usr/bin/pacman "$@"
 S
-printf '#!/bin/sh\nexit 0\n' >"$t/stub/flatpak"
+# (flatpak info: installed, the Flatpaks listed in $t/flatpaks)
+printf '#!/bin/sh\n[ "$1" = info ] || exit 0\ngrep -qxF -- "$2" "%s/flatpaks" 2>/dev/null\n' "$t" >"$t/stub/flatpak"
 chmod +x "$t/stub/"*
 run() {
     PATH=$t/stub:$PATH HOME=$t/home XDG_STATE_HOME=$t/home/.local/state XDG_CACHE_HOME=$t/home/.cache AGROS_PACMAN_DB=$t/pacman \
@@ -182,12 +183,21 @@ rm -f "$mark" "$h/caelestia/shell.json"; run
 # later stays shown; no shell.json made for them
 mark=$t/home/.local/state/agros/launcher-hidden-2026-12
 rm -f "$mark"; echo '{"launcher": {"hiddenApps": ["^vim$", "mpv"]}, "z": 3}' >"$h/caelestia/shell.json"; run
-[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],15,15,3]' ]] ||
+[[ $(jq -c '[.launcher.hiddenApps[0:4], (.launcher.hiddenApps | length), (.launcher.hiddenApps | unique | length), .z]' "$h/caelestia/shell.json") == '[["^vim$","mpv","gammastep-indicator","cups"],13,13,3]' ]] ||
     fail "the launcher's new hidden apps not added once, or the user's list lost: $(cat "$h/caelestia/shell.json")"
 echo '{"launcher": {"hiddenApps": []}}' >"$h/caelestia/shell.json"; run
 [[ $(jq -c . "$h/caelestia/shell.json") == '{"launcher":{"hiddenApps":[]}}' ]] || fail "the launcher's hidden apps added again"
 rm -f "$mark" "$h/caelestia/shell.json"; run
 [[ ! -e $h/caelestia/shell.json ]] || fail "a missing shell.json made, for the hidden apps: $(cat "$h/caelestia/shell.json")"
+# ...and those that are Flatpaks now (mpv's, Protontricks'), the same way: once, the user's list kept
+touch "$mark"  # (the list before, 2026-12's, done: this one alone)
+mark=$t/home/.local/state/agros/launcher-hidden-flatpaks
+rm -f "$mark"; echo '{"launcher": {"hiddenApps": ["mine", "io.mpv.Mpv"]}}' >"$h/caelestia/shell.json"; run
+[[ $(jq -c .launcher.hiddenApps "$h/caelestia/shell.json") == '["mine","io.mpv.Mpv","com.github.Matoking.protontricks"]' ]] ||
+    fail "the tools' Flatpaks not hidden once, or the user's list lost: $(jq -c .launcher "$h/caelestia/shell.json")"
+echo '{"launcher": {"hiddenApps": []}}' >"$h/caelestia/shell.json"; run
+[[ $(jq -c .launcher.hiddenApps "$h/caelestia/shell.json") == '[]' ]] || fail "the tools' Flatpaks hidden again"
+rm -f "$h/caelestia/shell.json"
 # Faugus's auto-create-shortcuts: on once, the rest of its config kept; turned off later it stays off; none yet: made
 # with just that; one jq can't read left as it is
 fc=$h/faugus-launcher/config.json mark=$t/home/.local/state/agros/faugus-auto-shortcuts
@@ -203,6 +213,13 @@ echo '{"default-runner": "Proton-CachyOS Latest", "x": 1}' >"$fc"; run
 [[ $(jq -c . "$fc") == '{"default-runner":"Proton-GE Latest","x":1}' ]] || fail "Faugus's default not moved off CachyOS's Proton: $(cat "$fc")"
 rm -f "$mark"; echo 'not json' >"$fc"; run
 [[ $(cat "$fc") == 'not json' && ! -e $mark ]] || fail "a Faugus config jq can't read changed or marked done"
+# Faugus's Flatpak installed: its own config (~/.var/app/<id>/config) changed, the package's left alone
+ffc=$t/home/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher/config.json
+echo io.github.Faugus.faugus-launcher >"$t/flatpaks"; mkdir -p "${ffc%/*}"
+echo '{"default-runner": "Proton-CachyOS Latest"}' >"$ffc"; echo '{"default-runner": "Proton-CachyOS Latest"}' >"$fc"; run
+[[ $(jq -r '."default-runner"' "$ffc") == "Proton-GE Latest" && $(jq -r '."default-runner"' "$fc") == "Proton-CachyOS Latest" ]] ||
+    fail "Faugus's Flatpak's config not the one set: $(cat "$ffc") / $(cat "$fc")"
+rm -f "$t/flatpaks"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows
