@@ -111,20 +111,15 @@ run 2027-01-02 && grep -q '^libcava libcava deleted from the AUR since 2027-01-0
 # ...for good: not taken after the 14 days a maintainer change waits
 run 2027-01-30 && grep -q '^libcava libcava deleted from the AUR since 2027-01-01, now registered again' "$t/held" ||
     fail "a deleted package's name taken by another built after the wait: $(cat "$t/held")"
-# A new version settles: built before (in the record), its build files pushed to the day before: held until two days
-# after the push, said, its pin left out; first seen: built at once; pushed three days ago: built. Each not held pinned
-# to its HEAD
+# A push the day before: built at once (no wait), each not held pinned to its AUR HEAD
 run 2027-02-01 || fail "$(cat "$t/log")"
-day=$(date -u -d 2027-02-01 +%s)
-sed -i "s|^caelestia-shell .*|caelestia-shell caelestia-shell someone: $((day - 86400))|; s|^quickshell-git .*|quickshell-git quickshell-git someone: $((day - 3 * 86400))|" "$t/aur"
 PATH=$t/bin:$PATH T=$t AGROS_NOW=2027-02-01 AGROS_PUBKEY=$t/agros.asc "$here/ci/aur-maintainers.sh" https://agros.invalid/x86_64 \
     "$t/state" "$t/held" "$t/pins" >"$t/log" 2>&1 || fail "$(cat "$t/log")"
-[[ $(grep -v '^libcava ' "$t/held") == "caelestia-shell caelestia-shell its AUR build files changed on 2027-01-31 (1.0-1): its last build kept until 2027-02-02, then built" ]] ||
-    fail "a push from yesterday not left to settle: $(cat "$t/held")"
-grep -qE '^(caelestia-shell|libcava) ' "$t/pins" && fail "a held one pinned: $(grep -E '^(caelestia-shell|libcava) ' "$t/pins")"
+! grep -qv '^libcava ' "$t/held" || fail "one not held by its maintainers held: $(cat "$t/held")"
+grep -q '^libcava ' "$t/pins" && fail "a held one pinned: $(grep '^libcava ' "$t/pins")"
 [[ $(grep '^quickshell-git ' "$t/pins") == "quickshell-git quickshell-git $(printf quickshell-git | sha1sum | cut -d' ' -f1)" ]] ||
     fail "not pinned to its AUR HEAD: $(grep quickshell-git "$t/pins")"
-[[ $(grep -vc '^#' "$t/state") == $(wc -w <<<"$names") && $(wc -l <"$t/pins") == $(($(wc -w <<<"$names") - 2)) ]] ||
+[[ $(grep -vc '^#' "$t/state") == $(wc -w <<<"$names") && $(wc -l <"$t/pins") == $(($(wc -w <<<"$names") - 1)) ]] ||
     fail "not every name recorded, or not every one not held pinned: $(wc -l <"$t/pins")"
 
 # The record read back only as AgrOS signed it: another key's signature, none, or Pages failing stop the run

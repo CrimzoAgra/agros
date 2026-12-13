@@ -2354,10 +2354,8 @@ testing ring; everyone else gets it a day later, or when the owner promotes it (
   signature checked): a rebuild of one of these for a new Qt or Python, at the boot (`auto-update-aur`) or in
   `update-apps`, goes ahead only while its AUR maintainers are the ones CI last built it under and no change waits;
   otherwise the new runtime waits, as for any rebuild that can't be done.
-- **An AUR package's new push settles first**: one built before whose AUR build files changed (a new version, a fix)
-  less than 2 days ago (`AGROS_AUR_SETTLE`, by the AUR's `LastModified`) keeps its last build till then, held as
-  above and said in the job's log; a package seen for the first time is built at once. And the build files built are
-  the ones the `aur` job checked: it pins each one not held to its AUR HEAD (`git ls-remote`, no build script run; its
+- **The AUR build files built are the ones the `aur` job checked** (a new push is built at once, no wait: the
+  testing ring's day comes before any machine gets it): it pins each one not held to its AUR HEAD (`git ls-remote`, no build script run; its
   `pins` output); the `repo` job holds one whose HEAD moved since, before anything is built (`aur_pins_check`: a push
   between the two jobs, an orphan adopted and pushed to minutes after the check, was built and signed at once), and
   swaps one built from another commit for the published one after (`aur_pins_verify`). The next run checks them again
