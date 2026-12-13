@@ -37,6 +37,7 @@ repo() {
     echo 1795689167 >"$t/repo/agros-pass-time"
     echo "# checked 2026-11-16" >"$t/repo/agros-aur-maintainers"
     printf 'r12\tA fix\n' >"$t/repo/agros-news"
+    echo "1795689167 abc" >"$t/repo/agros-testing-since"
     local f
     for f in agros.db agros.db.tar.gz agros.files agros.files.tar.gz; do echo "the $f" >"$t/repo/$f"; done
     echo old >"$t/repo/agros.db.sig"
@@ -52,7 +53,7 @@ for home in agros sub; do
     repo
     out=$(sign "$t/$home") || fail "$home: not signed: $out"
     for f in new-1-1-x86_64.pkg.tar.zst other-2-1-any.pkg.tar.xz agros.db agros.db.tar.gz agros.files agros.files.tar.gz \
-        agros-approved agros-arch-ok agros-pass-time agros-aur-maintainers agros-news; do
+        agros-approved agros-arch-ok agros-pass-time agros-aur-maintainers agros-news agros-testing-since; do
         good "$t/repo/$f" || fail "$home: $f without a good signature by AgrOS's key"
     done
     cmp -s "$t/kept.sig" "$t/repo/kept-1-1-x86_64.pkg.tar.zst.sig" || fail "$home: a package kept as published signed over"
@@ -62,6 +63,12 @@ for home in agros sub; do
         fail "$home: the database changed: $(cat "$t/repo/agros.db")"
     [[ ! -e $t/repo-add-ran ]] || fail "$home: repo-add run beside the key"
 done
+# --file: that one file alone (the fleet's pause), checked; a link refused
+mkdir "$t/one" && printf '1795689167\nA bad update\n' >"$t/one/agros-pause" && echo x >"$t/one/other"
+out=$(GNUPGHOME=$t/agros AGROS_PUBKEY=$t/agros.asc PATH=$t/bin:$PATH "$here/ci/sign-repo.sh" --file "$t/one/agros-pause" 2>&1) &&
+    good "$t/one/agros-pause" && [[ ! -e $t/one/other.sig ]] || fail "--file: not that file alone signed: $out"
+ln -s other "$t/one/link"
+GNUPGHOME=$t/agros AGROS_PUBKEY=$t/agros.asc "$here/ci/sign-repo.sh" --file "$t/one/link" >/dev/null 2>&1 && fail "--file: a link signed"
 # A key whose primary key signs, with no signing subkey (AgrOS's key as it is now)
 mkdir -m700 "$t/prim"
 GNUPGHOME=$t/prim gpg --batch --quiet --passphrase '' --quick-gen-key 'Primary <test@agros.invalid>' ed25519 sign never >/dev/null 2>&1

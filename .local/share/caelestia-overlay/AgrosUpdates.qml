@@ -9,7 +9,8 @@ pragma ComponentBehavior: Bound
 // page finds the update still running and follows it again. One at a time (the log's lock). Opened from update-apps'
 // notifications (nexus updates: settings_open_at in patch.py), what the check found shown at once, and "Update now"
 // started. An account that isn't an admin's sees the list, told so, and no "Update all". With AgrOS's own packages
-// waiting, "What's new" under the system's rows: their changes since the release installed (agros-news)
+// waiting, "What's new" under the system's rows: their changes since the release installed (agros-news). AgrOS's pause of
+// its own updates said under the title (agros-ring paused)
 
 import QtQuick
 import QtQuick.Layouts
@@ -49,6 +50,8 @@ PageBase {
     // What an update installed that only takes effect after a restart ("new kernel", "new graphics driver":
     // restart-needed), looked at when the page opens and after each update; "" when none
     property string restartWhy: ""
+    // AgrOS's pause of its own updates ("<until>[: <why>]": agros-ring, as the list's check found it); "" when none
+    property string paused: ""
     // An admin's (wheel) alone can install them (update-apps uses sudo): another account sees the list, told so, and
     // no "Update all", which only failed (the boot's update installs them all the same)
     property bool admin: true
@@ -147,6 +150,7 @@ PageBase {
                     if (root.phase === "checking")
                         root.phase = "ready";
                     root.news = [];
+                    pausedProc.running = true;
                     if (root.items.some(i => i.kind === "system" && i.name.startsWith("agros-")))
                         newsProc.running = true;
                     if (root.startWhenReady) {
@@ -165,6 +169,15 @@ PageBase {
             command: ["setpriv", "--pdeathsig", "TERM", "timeout", "1m", `${Quickshell.env("HOME")}/.local/bin/agros-news`]
             stdout: StdioCollector {
                 onStreamFinished: root.news = text.split("\n").filter(l => l.trim().length > 0)
+            }
+        }
+
+        Process {
+            id: pausedProc
+
+            command: [`${Quickshell.env("HOME")}/.local/bin/agros-ring`, "paused", "--offline"]
+            stdout: StdioCollector {
+                onStreamFinished: root.paused = text.trim()
             }
         }
 
@@ -321,6 +334,16 @@ PageBase {
                                 : !root.admin && root.pending.length ? "An administrator has to install these updates"
                                 : "System, AUR apps, firmware, Flatpaks, AppImages, Proton and developer tools"
                             color: Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.body.small
+                            wrapMode: Text.Wrap
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: root.paused !== ""
+                            text: `AgrOS has paused its own updates until ${root.paused}. Arch's and CachyOS's updates still install.`
+                            textFormat: Text.PlainText
+                            color: Colours.palette.m3error
                             font: Tokens.font.body.small
                             wrapMode: Text.Wrap
                         }

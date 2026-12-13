@@ -12,6 +12,11 @@
 # of what the rest of the update brings), or pacman can't work it out: said on stderr, the update goes on as it is
 set -uo pipefail
 helpers=$(dirname "$(readlink -f "$0")")
+# (not while AgrOS has paused its own updates: agros-ring, as the update's last look found it; update-gate holds the rest)
+if "$helpers/agros-ring" paused --offline >/dev/null; then
+    echo "AgrOS's update code not updated first: AgrOS paused its own updates" >&2
+    exit 0
+fi
 qu=$(LC_ALL=C pacman -Qu "$@" 2>/dev/null | "$helpers/updates-pending")
 mapfile -t pending < <(awk '$1 == "agros-scripts" || $1 == "agros-system" || $1 == "agros-hyprbars" { print $1 }' <<<"$qu")
 newer=()

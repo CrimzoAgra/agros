@@ -33,6 +33,8 @@ names=("$name"); [[ $args == *" -- "* ]] && read -ra names <<<"${args##* -- }"
 case $1 in
     -Q) for name in "${names[@]}"; do [[ -n $(var HAVE) ]] && echo "$name $(var HAVE)"; done; true ;;
     -Si) for name in "${names[@]}"; do [[ -n $(var NEW) ]] && printf 'Name            : %s\nVersion         : %s\n\n' "$name" "$(var NEW)"; done; true ;;
+    # ([agros]'s packages: $OURS)
+    -Slq) [[ -z ${OURS:-} ]] || printf '%s\n' $OURS ;;
     # (what the update brings, "name old -> new" lines: $QU)
     -Qu) [[ -z ${QU:-} ]] || printf '%s\n' "$QU" ;;
     -Sup) conf=$(sed -n 's/.*--config \([^ ]*\) .*/\1/p' <<<"$args")
@@ -74,8 +76,11 @@ case $sig in
     *) printf '%s\n' "$APPROVED" | gpg --batch --yes -u agros@agros.invalid --detach-sign -o "$2" 2>/dev/null ;;
 esac
 C
+# (AgrOS's pause of its own updates, agros-ring paused: $PAUSE, none when empty; its arguments written down)
+# shellcheck disable=SC2016
+printf '#!/bin/bash\necho "$AGROS_PACMAN_CONF $*" >>%s/ring-calls\n[[ -n ${PAUSE:-} ]] && echo "$PAUSE"\n' "$t" >"$t/bin/agros-ring"
 chmod +x "$t/bin/"*
-export CALLS=$t/calls
+export CALLS=$t/calls AGROS_RING=$t/bin/agros-ring
 gate() { PATH=$t/bin:$PATH "$here/.local/bin/update-gate" "$t/pacman.conf" "$t/out.conf" "$@"; }
 open() { ! grep -q agros-gate "$t/out.conf"; }
 
@@ -202,4 +207,16 @@ out=$(QU=$qu SONAME_HOLD=$t/bin/no-hold HAVE_hyprland=0.58.0-1 NEW_hyprland=0.58
     fail "a new Qt not left for the shutdown by the session's Updates, or more held: $out / $(pacman-conf --config "$t/out.conf" IgnorePkg)"
 out=$(QU=$qu SONAME_HOLD=$t/bin/no-hold HAVE_hyprland=0.58.0-1 NEW_hyprland=0.58.0-1 APPROVED='hyprland 0.58.0' gate)
 [[ -z $(pacman-conf --config "$t/out.conf" IgnorePkg) && -z $out ]] || fail "a new Qt held without --runtimes-later (the boot's): $out"
+# AgrOS's pause (agros-ring paused, asked with this pacman.conf's servers; --offline at the shutdown): every [agros]
+# package held, and the gated ones with them though approved, said; none: as before
+: >"$t/ring-calls"
+out=$(PAUSE="2026-12-20 15:00: A bad update" OURS='agros-system agros-scripts' SONAME_HOLD=$t/bin/no-hold HAVE_hyprland=0.58.0-1 \
+    NEW_hyprland=0.58.1-1 APPROVED='hyprland 0.58.1' gate)
+[[ $out == "AgrOS's own updates and Hyprland's (AgrOS paused them for every machine until 2026-12-20 15:00: A bad update)" ]] &&
+    grep -qx 'IgnorePkg = agros-scripts agros-system' "$t/out.conf" && ! open || fail "paused: AgrOS's and the gated packages not held, or not said: $out / $(cat "$t/out.conf")"
+grep -qx "$t/pacman.conf paused" "$t/ring-calls" || fail "the pause not asked with this pacman.conf: $(cat "$t/ring-calls")"
+PAUSE=x OURS=agros-system SONAME_HOLD=$t/bin/no-hold HAVE_hyprland=0.58.0-1 NEW_hyprland=0.58.0-1 gate --offline >/dev/null
+grep -qx "$t/pacman.conf paused --offline" "$t/ring-calls" || fail "--offline: the pause fetched: $(cat "$t/ring-calls")"
+out=$(OURS='agros-system agros-scripts' SONAME_HOLD=$t/bin/no-hold HAVE_hyprland=0.58.0-1 NEW_hyprland=0.58.1-1 APPROVED='hyprland 0.58.1' gate)
+[[ -z $out ]] && open && ! grep -q '^IgnorePkg' "$t/out.conf" || fail "not paused: something held: $out"
 echo "ok update-gate"

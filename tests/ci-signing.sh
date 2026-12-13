@@ -125,4 +125,32 @@ for b in bad:
     print(b)
 sys.exit(1 if bad else 0)
 PY
+# The rings workflow (.github/workflows/rings.yml): nothing signed to promote (testing's set as CI signed it); the key
+# only in the pause job's one signing step, which signs that one file (ci/sign-repo.sh --file), nothing but the checkout
+# before it (the site, its packages, fetched only after the key is gone), gpg's agent stopped and the keyring removed
+python3 - "$here/.github/workflows/rings.yml" <<'PY' || fail "the rings workflow's signing: see above"
+import json, sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+bad = []
+for name, job in jobs.items():
+    if name != "pause" and "AGROS_GPG_KEY" in json.dumps(job):
+        bad.append(f"the signing key in the rings' {name} job")
+steps = jobs.get("pause", {}).get("steps", [])
+keyed = [i for i, s in enumerate(steps) if "AGROS_GPG_KEY" in json.dumps(s)]
+if len(keyed) != 1:
+    bad.append(f"the key in {len(keyed)} of the pause job's steps, not one")
+else:
+    k = keyed[0]
+    run = steps[k].get("run", "")
+    if "ci/sign-repo.sh --file " not in run or "ci/sign-repo.sh out" in run:
+        bad.append("the pause's key step signs more than the pause (ci/sign-repo.sh --file)")
+    if not ("trap " in run and "gpgconf --kill all" in run and "rm -rf" in run and run.index("trap ") < run.index("--import")):
+        bad.append("the pause's key step doesn't stop gpg's agent and remove the keyring when it ends")
+    for i, s in enumerate(steps[:k]):
+        if not s.get("uses", "").startswith("actions/checkout@"):
+            bad.append(f"the pause job runs something before the key besides the checkout: {s.get('name') or s.get('uses')}")
+for b in bad:
+    print(b)
+sys.exit(1 if bad else 0)
+PY
 echo "ok ci-signing"

@@ -32,8 +32,9 @@ permissions:
 
 # On main: the repo built first (repo), then tested (test: on what it built; when some fail, which side broke them, and
 # that held back alone, ci/test-passes.sh), installed for real as a new install gets it (install: what that fails with
-# held back too, ci/install-test.sh), then what passed put together (release), signed and put out (sign), and said
-# (report: one issue).
+# held back too, ci/install-test.sh), then what passed put together (release), signed (sign), put out as the testing
+# ring beside the stable one (publish: ci/rings.sh), and said (report: one issue). The stable ring, the ISO's start with
+# it, and the fleet's pause are .github/workflows/rings.yml's.
 # A pull request or another branch: only the tests, on the published repo.
 # AgrOS's signing key (the AGROS_GPG_KEY secret) is only ever in the sign job's signing step: repo runs AUR build
 # scripts (as its builder user, with sudo), test runs what was built and the tests, and release reads the packages with
@@ -200,6 +201,20 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The ring CI reads its own records back from (ci/rings.sh latest: the testing ring, x86_64-testing, where every
+      # run's build goes; the stable one, x86_64, while that has none yet), and the published repo the packages a run
+      # keeps come from (AGROS_PUBLISHED: a repo variable can point it elsewhere, the old repo's copy while this one's
+      # site is new). The jobs below take both from it (*ring)
+      - &ring
+        name: The published ring to read back
+        env:
+          OWNER: ${{ github.repository_owner }}
+          PUBLISHED: ${{ vars.AGROS_PUBLISHED }}
+        run: |
+          site=$(ci/rings.sh latest "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}")
+          pub=$PUBLISHED
+          [ -n "$pub" ] || pub=$(ci/rings.sh latest https://crimzoagra.github.io/agros)
+          { echo "AGROS_SITE=$site"; echo "AGROS_PUBLISHED=$pub"; } >>"$GITHUB_ENV"
       # The upstream gate's packages (agros-gate.conf) at Arch's versions, read before anything built is here: the
       # tests run this run's builds as root, which could make the approved step's list below say anything. The
       # release approves only those both lists have (one Arch moved on during the tests: neither). One not in Arch's
@@ -234,7 +249,7 @@ jobs:
           pacman-key --lsign-key BFE9289F7759E521AE60CFCD23B6096B42D05E1E
           # (signatures checked when there (the published repo's, a kept package's), not required: this run's new builds are
           # unsigned until the sign job signs what passed)
-          printf '\n[agros]\nSigLevel = Optional TrustedOnly\nServer = https://crimzoagra.github.io/agros/$arch\n' >>/etc/pacman.conf
+          printf '\n[agros]\nSigLevel = Optional TrustedOnly\nServer = %s\n' "$AGROS_SITE" >>/etc/pacman.conf
           # (each download tried again a minute later, three times: Pages answers a 503 for minutes now and then, and
           # GitHub drops a fetch; one that failed stopped the tests, nothing published, the held issue opened for it)
           for i in 1 2 3; do
@@ -279,7 +294,7 @@ jobs:
             ci/repo-db.sh /tmp/built/x86_64
             # (what this run built; the day Arch last passed the tests, published beside the repo. ?t=: the current
             # one, not a copy Pages' CDN keeps up to 10 minutes after a deploy)
-            site=https://crimzoagra.github.io/agros/x86_64
+            site=$AGROS_SITE
             day=$(curl -fsS --retry 3 "$site/agros-arch-ok?t=$(date +%s)" 2>/dev/null) || day=
             # (the ci user writes the flaky tests' names there: tests/run.sh)
             install -m 666 /dev/null /tmp/flaky
@@ -336,9 +351,9 @@ jobs:
         with:
           fetch-depth: 0  # (the packages' versions count the commits)
           persist-credentials: false
+      - *ring
       - name: Build AgrOS's own packages
         env:
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_SKIP_AUR: 1
           AGROS_HELD: /tmp/held-own
         run: |
@@ -373,14 +388,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - *ring
       - name: The AUR packages' maintainers (which to hold)
         id: aur
         shell: bash
-        env:
-          OWNER: ${{ github.repository_owner }}
         run: |
           command -v jq >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq jq >/dev/null; }
-          ci/aur-maintainers.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64" /tmp/aur-state /tmp/aur-held
+          ci/aur-maintainers.sh "$AGROS_SITE" /tmp/aur-state /tmp/aur-held
           { echo 'state<<EOF'; cat /tmp/aur-state; echo EOF; echo 'held<<EOF'; cat /tmp/aur-held; echo EOF; } >>"$GITHUB_OUTPUT"
 
   repo:
@@ -404,10 +418,9 @@ jobs:
           fetch-depth: 0  # (the packages' versions count the commits)
           # (no token left in .git/config for the AUR build scripts to read)
           persist-credentials: false
+      - *ring
       - name: Build the repo
         env:
-          # (a repo variable can point it elsewhere: the old repo's copy while this one's site is new)
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_HELD: /tmp/held/held
           AGROS_SKIP_OWN: 1
           AGROS_AUR_HELD: ${{ needs.aur.outputs.held }}
@@ -464,6 +477,7 @@ jobs:
         with:
           fetch-depth: 0  # (main's history: ci/newer.sh)
           persist-credentials: false
+      - *ring
       - uses: actions/download-artifact@v8
         with:
           name: built
@@ -493,7 +507,6 @@ jobs:
       - name: AgrOS's own packages checked
         env:
           AGROS_OWN_SUMS: ${{ needs.agros.outputs.sums }}
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_OWN_TOP: out
         run: ci/own-check.sh out/x86_64
       # (the install job makes the same hold, to install what goes out)
@@ -501,7 +514,6 @@ jobs:
         name: Held back (what broke the tests)
         if: needs.test.outputs.result != 'ok'
         env:
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_HELD: /tmp/held/held
           # (the new build that broke them, and what needs it, alone, when the tests found which: ci/test-passes.sh)
           AGROS_HOLD_ONLY: ${{ needs.test.outputs.hold }}
@@ -517,7 +529,6 @@ jobs:
       - name: Held back (what a new install fails with)
         if: (needs.test.outputs.result == 'ok' && needs.install.outputs.hold || needs.install_held.outputs.hold) != ''
         env:
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
           AGROS_HELD: /tmp/held/held
           AGROS_HOLD_ONLY: ${{ needs.test.outputs.result == 'ok' && needs.install.outputs.hold || needs.install_held.outputs.hold }}
         run: ci/build-repo.sh out/x86_64 --hold-new
@@ -537,8 +548,8 @@ jobs:
             date -u +%Y/%m/%d >out/x86_64/agros-arch-ok
             date -u +%s >out/x86_64/agros-pass-time
           else
-            ci/kept.sh https://crimzoagra.github.io/agros/x86_64/agros-arch-ok out/x86_64/agros-arch-ok
-            ci/kept.sh https://crimzoagra.github.io/agros/x86_64/agros-pass-time out/x86_64/agros-pass-time
+            ci/kept.sh "$AGROS_SITE/agros-arch-ok" out/x86_64/agros-arch-ok
+            ci/kept.sh "$AGROS_SITE/agros-pass-time" out/x86_64/agros-pass-time
           fi
       # The upstream gate's list (update-gate reads it beside the repo's database): this run's approvals added to those
       # published before (a machine on a CachyOS build a day behind Arch's still finds its version), the last 20 of
@@ -546,14 +557,14 @@ jobs:
       # with (APPROVED: read after the builds ran as root there, so only a check on GATED, never a version of its own)
       - name: Approved upstream versions
         env:
-          # (this repo's own site, where the list is published: not AGROS_PUBLISHED, which may name an older repo's)
-          OWNER: ${{ github.repository_owner }}
           RESULT: ${{ needs.test.outputs.result }}
           GATED: ${{ needs.test.outputs.gated }}
           APPROVED: ${{ needs.test.outputs.approved }}
         shell: bash
         run: |
-          site=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64
+          # (this repo's own site's newest ring, where the list was published (AGROS_SITE: *ring): not AGROS_PUBLISHED,
+          # which may name an older repo's)
+          site=$AGROS_SITE
           # (only "not published yet", a 404, starts it afresh: anything else (Pages down, a timeout) stops here rather
           # than publishing a list without the earlier approvals, which held machines a build behind: ci/kept.sh)
           ci/kept.sh "$site/agros-approved" /tmp/approved-before
@@ -575,16 +586,21 @@ jobs:
       # again before repo-add reads it (those a hold brought back too), and the database read back against them
       - name: The database
         run: ci/repo-db.sh out/x86_64
-      # Not put out when the published repo is already a newer commit's (ci/newer.sh): a re-run of an older run (its
+      # When this set came to the testing ring (agros-testing-since, signed by the sign job): the rings workflow puts it
+      # out to every machine once it has been there 24 hours (ci/rings.sh). The time published before kept while the set
+      # is the same (its packages and approved list: the daily run of a commit that hasn't changed)
+      - name: In testing since
+        run: |
+          ci/kept.sh "$AGROS_SITE/agros-testing-since" /tmp/since-before
+          ci/rings.sh since out/x86_64 /tmp/since-before
+      # Not put out when the published repo (the testing ring, every run's) is already a newer commit's (ci/newer.sh): a re-run of an older run (its
       # failed jobs re-run, a day later) published that older commit's repo over the newer one, every machine's
-      # AgrOS packages "updated" back. The sign job, Pages' deploy and the ISO then skipped, the report job silent
+      # AgrOS packages "updated" back. The sign job and Pages' deploy then skipped, the report job silent
       - name: A newer commit already published?
         id: newer
-        env:
-          OWNER: ${{ github.repository_owner }}
         run: |
           git config --global --add safe.directory '*'
-          ci/newer.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64"
+          ci/newer.sh "$AGROS_SITE"
       # What's new for Settings' Updates page (agros-news): the user-facing commits' subjects by release, signed by the
       # sign job with the database (ci/news.sh)
       - name: What's new
@@ -650,6 +666,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - *ring
       - &install-download
         uses: actions/download-artifact@v8
         with:
@@ -662,13 +679,11 @@ jobs:
       - &install-db
         name: The database
         run: ci/repo-db.sh out/x86_64
+      # (what it fails with held here too, to try again: the published ones fetched from AGROS_PUBLISHED, *ring)
       - &install-run
         name: A new install, for real
         id: install
         shell: bash
-        env:
-          # (what it fails with held here too, to try again: the published ones fetched from there)
-          AGROS_PUBLISHED: ${{ vars.AGROS_PUBLISHED || 'https://crimzoagra.github.io/agros/x86_64' }}
         run: |
           # (the published packages it keeps checked against AgrOS's key: their signatures, where they have one)
           pacman-key --add ci/agros.asc
@@ -695,6 +710,7 @@ jobs:
       - *release-tools
       - *cachyos-repo
       - *install-checkout
+      - *ring
       - *install-download
       - *install-unpack
       - *own-download
@@ -775,7 +791,7 @@ jobs:
           # (agros-cpu-repos, beside the repo: written after the signing, unsigned, read only by the weekly status, which
           # says one once it has lasted 3 days), the one this repo's site has read back for the day each was first seen
           # (not readable: started afresh)
-          site=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64
+          site=$(ci/rings.sh latest "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}")
           curl -fsS --retry 3 -o /tmp/cpu-before "$site/agros-cpu-repos?t=$(date +%s)" 2>/dev/null || : >/tmp/cpu-before
           AGROS_CPU_BEFORE=/tmp/cpu-before AGROS_CPU_STATE=out/x86_64/agros-cpu-repos ci/cpu-repos.sh v3 v4 znver4 ||
             echo "::warning::agros-desktop doesn't resolve with CachyOS's CPU repos above (their lag behind Arch's; this step's log says what): published anyway"
@@ -787,12 +803,14 @@ jobs:
           FLAKY: ${{ needs.release.outputs.flaky }}
           OWNER: ${{ github.repository_owner }}
         run: |
-          site=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64
+          site=$(ci/rings.sh latest "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}")
           from=$(date -u -d '-14 days' +%F)
           { curl -fsS --retry 3 "$site/agros-flaky?t=$(date +%s)" 2>/dev/null | awk -v from="$from" '$1 >= from && NF == 2' || :
             for n in $FLAKY; do echo "$(date -u +%F) $n"; done; } >out/x86_64/agros-flaky
-      - uses: actions/upload-pages-artifact@v5
+      # (signed and checked: the publish job puts it out as the testing ring, beside the stable one)
+      - uses: actions/upload-artifact@v7
         with:
+          name: signed
           path: out
 
   report:
@@ -841,16 +859,56 @@ jobs:
         run: ci/report.sh
 
   publish:
+    # Put out as the testing ring (x86_64-testing: the machines that get updates early, the owner's), the stable ring
+    # (x86_64: every other machine, new installs, the ISO) kept beside it as published: fetched with every signature
+    # checked, nothing signed here (ci/rings.sh publish). The rings workflow moves a testing set to the stable ring once
+    # it has been there 24 hours, and holds the fleet's pause (.github/workflows/rings.yml). Every deploy puts the whole
+    # site out, so one at a time across both workflows (the group "pages", none cancelled), each reading the site just
+    # before its deploy: neither puts out a site from before the other's change
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
+    container:
+      image: archlinux:latest
     steps:
+      # (git: main's history, for ci/newer.sh)
+      - name: Tools
+        run: pacman -Sy --noconfirm --needed git
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # (main's history: ci/newer.sh)
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed
+          path: out
+      # (asked again here, under the lock, right before the deploy: a re-run of this job alone keeps the release job's
+      # old answer, and an older run's repo went out over a newer one)
+      - name: Not over a newer commit's (ci/newer.sh)
+        env:
+          OWNER: ${{ github.repository_owner }}
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          GITHUB_OUTPUT=/tmp/newer ci/newer.sh "$(ci/rings.sh latest "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}")"
+          if grep -qx newer=true /tmp/newer; then echo "::error::The testing ring is a newer commit's already: nothing put out"; exit 1; fi
+      - name: The stable ring kept beside it
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: ci/rings.sh publish "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}" out
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
       - uses: actions/deploy-pages@v5
 
   # Caelestia's dots' pin moved on (agros-hyprland-settings' _dots): the daily run's tests all passed with it at main's
@@ -888,50 +946,13 @@ jobs:
           [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD~1)" ] || exit 1
           echo "::warning::main moved on meanwhile: the dots' pin is moved by the next daily run"
 
-  iso:
-    # A new ISO with the packages just published (agros-iso's ISO workflow; it skips when nothing changed). Not while an
-    # Arch update breaks the tests (hold-upstream): the ISO takes today's Arch, and its upstream gate holds back only
-    # Hyprland's packages, so a break elsewhere (Qt, a library Caelestia needs) went onto a new ISO
-    # Nor when the install test found a new install failing: an ISO whose install fails
-    # (!cancelled(): install_held, skipped when the tests all passed, would skip this too; publish's success says the
-    # rest went through)
-    needs: [test, publish, install, install_held]
-    if: >-
-      ${{ !cancelled() && needs.publish.result == 'success' && needs.test.outputs.result != 'hold-upstream' &&
-      (needs.test.outputs.result == 'ok' && needs.install.outputs.fails || needs.install_held.outputs.fails) != '1' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - name: Start agros-iso's ISO build
-        env:
-          GH_TOKEN: ${{ secrets.AGROS_ISO_TOKEN }}
-        run: |
-          [ -n "$GH_TOKEN" ] || { echo "::error::Add the AGROS_ISO_TOKEN secret (a token with Actions: read and write on agros-iso)"; exit 1; }
-          # Pages' CDN serves the old agros.db for up to ~10 minutes after a deploy: the ISO waits until it lists this
-          # commit's packages (agros-system's version, r<commits>.<short hash>, changes with every commit). (The steps'
-          # bash runs without pipefail: grep's status alone decides. No grep -q all the same: it would stop tar early,
-          # read as a miss were pipefail ever set)
-          db=https://crimzoagra.github.io/agros/x86_64/agros.db
-          for i in $(seq 40); do
-            curl -fsSL --retry 3 "$db" | tar -tzf - 2>/dev/null | grep -E "^agros-system-r[0-9]+\.${GITHUB_SHA::7}[0-9a-f]*-" >/dev/null && break
-            [ "$i" = 40 ] && { echo "::error::$db still doesn't list this commit's packages after 20 minutes"; exit 1; }
-            sleep 30
-          done
-          # (tried three times: GitHub's API drops a call now and then, and the new packages then waited for the next
-          # publish to reach an ISO, the Friday status saying the ISO build wasn't started)
-          for i in 1 2 3; do
-            gh workflow run iso.yml -R CrimzoAgra/agros-iso --ref main && exit 0
-            [ "$i" = 3 ] || sleep 30
-          done
-          exit 1
-
   alert:
     # Last, after every job: one that failed and that the held issue (the report job) doesn't speak for, said in an
     # issue of its own (ci/alert.sh, label ci-failed), the owner mentioned as it starts, then once a day at most while
-    # it lasts; closed by itself once a run has none. The ISO's start failing (everything went out: the held issue
-    # closed as all out) and the report job's own failure were otherwise said only by Friday's status. (!cancelled(): a
+    # it lasts; closed by itself once a run has none. The report job's own failure was otherwise said only by Friday's
+    # status. (!cancelled(): a
     # run a newer push cancelled says nothing)
-    needs: [lint, agros, aur, repo, test, install, install_held, release, sign, publish, pin, report, iso]
+    needs: [lint, agros, aur, repo, test, install, install_held, release, sign, publish, pin, report]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10

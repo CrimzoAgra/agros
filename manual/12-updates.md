@@ -51,6 +51,16 @@ You don't have to think about updates.
   If AgrOS's checks stop passing for more than about 10 days (something upstream broke them, or AgrOS's automatic
   checks stopped running), a warning after you log in says "AgrOS's checks haven't passed for N days: Hyprland
   updates wait until they do". Nothing's wrong with your computer: everything else still updates.
+- **AgrOS's own updates come a day after they're out.** Each new version of AgrOS's packages goes first to a few
+  computers that test it (the testing group). Yours gets it once it has been out for a day with no problems, or sooner
+  if AgrOS's maintainer releases it by hand. If a version turns out bad, a fix replaces it before it reaches you. To get
+  them as soon as they're out instead, and help catch problems, turn on **Get updates early (testing)** in Settings →
+  Region and services → **Updates** (it asks for an administrator's password, and applies to the whole computer).
+  Turning it off again keeps what you have until everyone else catches up.
+- **AgrOS can pause its own updates** for everyone, for a few days at most, when one of them turns out bad. Meanwhile
+  AgrOS's packages and Hyprland wait, and everything else (Arch's and CachyOS's updates, security fixes included) still
+  installs. Settings → Updates says so under its title, and so does **Check my system**. The pause ends by itself; one
+  that isn't signed by AgrOS is ignored.
 - **An app AgrOS replaces** (qView, by gThumb) is removed after the update that brings the new one, unless you
   installed it yourself or another app needs it. Its settings in your home stay.
 - **Every 6 hours** it checks again. When something's waiting, a notification offers **Update now** (to an
@@ -84,6 +94,10 @@ each release).
 
 In a terminal, `update-apps` does the same and shows what each AUR package's build script changed before building it.
 
+Each update you start here is also kept in a log that stays after you log out: `~/.local/state/agros/update-apps.log`
+(the last 10, each starting with a `=====` line with its date, and ending with how it went: `exit 0` is fine). If the
+last one finished with problems, **Check my system** says so, and **Report a problem** includes the last two.
+
 ## How updates stay safe
 
 AgrOS is built on others' work: Arch and CachyOS (the system), the AUR (Caelestia, Quickshell and the other apps AgrOS
@@ -106,9 +120,9 @@ A held Hyprland update isn't listed in Settings → Updates; the update log says
 **AgrOS's maintainer is told** by email, through GitHub issues that mention them. One issue, labeled `held`, says
 what's held back and why (or, as a heads-up, what of an upstream's next release AgrOS's changes don't fit yet), and
 closes by itself once everything goes out again. A second one, labeled `ci-failed`, says a CI job that failed and that
-the first doesn't speak for (the ISO's build not started, that issue itself not brought up to date), and closes by
-itself too. Every Friday at 17:00 Lisbon time a
-status issue says "Nothing broke this week" or what needs a look: a build failing, something held (and since when), an
+the first doesn't speak for (that issue itself not brought up to date), and closes by itself too. Every Friday at 17:00 Lisbon time a
+status issue says "Nothing broke this week" or what needs a look: a build failing, something held (and since when), the
+day-late updates stuck a week behind the testing group's or failing to move on, an
 ISO waiting for AgrOS's check of its Hyprland, a CachyOS pull request waiting or the CachyOS sync failing, a daily job
 that stopped running, Arch's newest Hyprland not approved yet, CachyOS's installer changed since AgrOS last checked
 it, or anything it couldn't check. It also checks how big

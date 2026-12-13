@@ -597,6 +597,22 @@ out=$(ROOT_RC=1 OLD="nvidia-utils 580.95-1" NEW="nvidia-utils 580.105-1" watched
 stub sudo 'exit 0'; stub pacman 'true'; stub paru 'echo "paru $*" >>"'"$t"'/paru"'
 rm -f "$t/order" "$t/in" "$t/auto-update"; : >"$t/qu"
 
+# Each run from Settings (its output to a file) kept in ~/.local/state/agros/update-apps.log, the last 10, from its
+# "===== <date> =====" line to its "===== done <date>: exit <status> =====", the status in update-apps.last-status; its
+# own output (the page's log) as it was
+kept=$t/state/agros/update-apps.log
+for i in $(seq 1 12); do printf '===== run %s =====\nold %s\n===== done then: exit 0 =====\n' "$i" "$i"; done >"$kept"
+stub paru 'exit 1'
+HOME=$t/home XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/home/.cache PATH=$t/bin:$PATH "$here/.local/bin/update-apps" \
+    </dev/null >"$t/page.log" 2>&1 && fail "a failed update exited 0"
+[[ $(grep -c '^===== ' "$kept") == 20 && $(head -1 "$kept") == "===== run 4 =====" ]] || fail "not the last 10 runs kept: $(grep '^=====' "$kept")"
+[[ $(grep -v '^===== ' "$kept" | tail -n +10) == "$(cat "$t/page.log")" ]] || fail "the run's output not kept as the page had it"
+grep -Eqx '===== done .*: exit 1 =====' <<<"$(tail -1 "$kept")" && ! grep -q '^===== ' "$t/page.log" ||
+    fail "its end not kept, or the markers in the page's log: $(tail -2 "$kept")"
+read -r rc day _ <"$t/state/agros/update-apps.last-status" && [[ $rc == 1 && $day == "$(date +%F)" ]] ||
+    fail "its status not written down: $(cat "$t/state/agros/update-apps.last-status")"
+stub paru 'echo "paru $*" >>"'"$t"'/paru"'
+
 # Run in a terminal: how it went said where it waits for a key, as the Updates app says it. A step that failed (its
 # error scrolled away above) isn't "Done.", which read as everything updated; all of it working is
 if scr=$(command -v script); then
@@ -613,7 +629,9 @@ if scr=$(command -v script); then
     [[ $out == *"Finished, with problems"* && $out != *"Done."* ]] ||
         fail "a failed update said as done in a terminal: $(tail -3 <<<"$out")"
     stub paru 'true'
+    runs=$(grep -c '^===== ' "$kept")
     out=$(term) || fail "an update with nothing failing failed in a terminal: $(tail -5 <<<"$out")"
+    [[ $(grep -c '^===== ' "$kept") == "$runs" ]] || fail "a run in a terminal kept in the log"
     [[ $out == *"Done. Press any key"* && $out != *"with problems"* ]] ||
         fail "an update with nothing failing not said as done in a terminal: $(tail -3 <<<"$out")"
 else

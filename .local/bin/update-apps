@@ -19,6 +19,8 @@
 #                         the Qt Quickshell and Caelestia were built for written down (when it isn't yet), then what's
 #                         built on it rebuilt if Qt changed since
 #   update-apps --qt-stale   whether Qt changed since they were built (exit 0: it did; agros-check's)
+#   (a run with its output to a file, Settings' Updates': kept in ~/.local/state/agros/update-apps.log, the last 10,
+#   and its exit status in update-apps.last-status beside it)
 set -uo pipefail
 helpers=$(dirname "$(readlink -f "$0")")  # (the shared helpers, beside this: notify-wait)
 
@@ -240,6 +242,36 @@ if [[ ${1:-} == --check ]]; then
     exit 0
 fi
 
+# The run's lasting log: Settings' Updates runs this with its output to a file (the page's log, in the runtime folder,
+# gone at logout), so each such run is kept in ~/.local/state/agros/update-apps.log too, the last 10, each from its
+# "===== <date> =====" line to its "===== done <date>: exit <status> =====" (the status alone in update-apps.last-status
+# beside it, "<status> <date> <time>": agros-check's and agros-report's). Not in a terminal: its output is there to
+# read, and paru's progress needs the terminal. (This run started again with AgrOS's new update code: the same run, its
+# output already going there, AGROS_KEPT_TEE)
+kept_log="${XDG_STATE_HOME:-$HOME/.local/state}/agros/update-apps.log"
+cleanup() {
+    local rc=$?
+    [[ -z ${pass_file:-} ]] || rm -f "$pass_file"
+    [[ -n ${AGROS_KEPT_TEE:-} ]] || return 0
+    # (its last lines written before this ends, and before its end's line: the unit, and the page following its log,
+    # end with it)
+    exec >&- 2>&-
+    for _ in $(seq 20); do kill -0 "$AGROS_KEPT_TEE" 2>/dev/null || break; sleep 0.1; done
+    echo "===== done $(date): exit $rc =====" >>"$kept_log"
+    printf '%s %s\n' "$rc" "$(date '+%F %R')" >"${kept_log%.log}.last-status"
+}
+trap cleanup EXIT
+if [[ ! -t 1 && -z ${AGROS_SELF_UPDATED:-} ]] && mkdir -p "${kept_log%/*}" 2>/dev/null; then
+    if [[ -s $kept_log ]]; then
+        kept=$(awk 'function run() { return /^===== / && !/^===== done / } NR == FNR { runs += run(); next } run() { n++ } n > runs - 9' \
+            "$kept_log" "$kept_log") && printf '%s\n' "$kept" >"$kept_log.new" && mv -f "$kept_log.new" "$kept_log"
+        rm -f "$kept_log.new"
+    fi
+    echo "===== $(date) =====" >>"$kept_log"
+    exec > >(tee -a "$kept_log") 2>&1
+    export AGROS_KEPT_TEE=$!
+fi
+
 if snapshot; then
     echo "This system runs from a snapshot (or the live USB), its changes in RAM: nothing updated, none of it kept."
     echo "Boot the system itself (the boot menu's first entry) to update."
@@ -264,10 +296,8 @@ fi
 # started again with AgrOS's new update code, below: the first one's, its file this run's to remove)
 if [[ -n ${AGROS_SELF_UPDATED:-} && -s ${AGROS_ASKPASS_FILE:-} ]]; then
     pass_file=$AGROS_ASKPASS_FILE
-    trap 'rm -f "$pass_file"' EXIT
 elif [[ ! -t 0 ]] && ! sudo -n true 2>/dev/null; then
     pass_file=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/update-apps-pass.XXXXXX") || { echo "!! Couldn't start: no room for the run's files"; exit 1; }
-    trap 'rm -f "$pass_file"' EXIT
     ok=
     for _ in 1 2 3; do
         pw=$(AGROS_ASKPASS_FILE='' "$helpers/askpass" "Your password, to install the updates") ||
@@ -342,6 +372,8 @@ if "${paru[@]}" -Sy --noconfirm || {
     # update-gate, soname-hold...): installed alone, then this run started again with it, at most once
     # (AGROS_SELF_UPDATED), so the update is decided by the new code (run by the old one, it missed the holds that came
     # in it). Not installed (it needs more than itself, paru failing): said, and the update goes on with the code it has
+    # (AgrOS's pause of its own updates looked up first: agros-ring, its copy then update-first's)
+    "$helpers/agros-ring" paused >/dev/null
     if [[ -z ${AGROS_SELF_UPDATED:-} ]]; then
         mapfile -t first < <("$helpers/update-first")
         if ((${#first[@]})); then

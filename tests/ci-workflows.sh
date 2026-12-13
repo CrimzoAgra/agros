@@ -171,8 +171,6 @@ rp = jobs["report"]
 if not {"install", "install_held"} <= set(needs("report")) or \
         rp["steps"][-1].get("env", {}).get("INSTALL") != "${{ %s }}" % (pick % ("note", "note")):
     bad.append("the report job doesn't say what a new install fails with (install's, or install_held's)")
-if (pick % ("fails", "fails")) not in str(jobs["iso"].get("if", "")) or "needs.publish.result == 'success'" not in str(jobs["iso"].get("if", "")):
-    bad.append("the ISO started though the new install fails, or with nothing published")
 # (the alert job last, after every other one, a job added later too; what it leaves to the held issue, only jobs the
 # report job waits for, never the ISO's or the report job's own)
 al = jobs.get("alert", {})

@@ -53,6 +53,10 @@ out=$(fetch) && grep -qx agros-approved.sig "$t/repo.meta" || fail "agros-approv
 printf 'r12\tA fix\n' >"$site/agros-news" && sign "$site/agros-news"
 out=$(fetch) && grep -qx agros-news "$t/repo.meta" && grep -qx agros-news.sig "$t/repo.meta" || fail "agros-news not mirrored: $out"
 rm "$site/agros-news" "$site/agros-news.sig"
+# (and the rings' own: when the set came to testing, the fleet's pause)
+for f in agros-testing-since agros-pause; do echo 1 >"$site/$f" && sign "$site/$f"; done
+out=$(fetch) && grep -qx agros-testing-since.sig "$t/repo.meta" && grep -qx agros-pause.sig "$t/repo.meta" || fail "the rings' files not mirrored: $out"
+rm "$site"/agros-testing-since* "$site"/agros-pause*
 
 # The upload: packages, then the lists, then the database, then the sync; from that folder to that remote
 "$here/ci/mirror.sh" upload "$t/repo" r2:b/repo/x86_64 || fail "the upload failed"

@@ -7,7 +7,8 @@
 # that comes after this one on main as main is now; newer=false otherwise (none published yet, that commit not on
 # main any more: main was pushed over, its own commit published again). To $GITHUB_OUTPUT (or stdout). The published
 # database read with its signature checked against AgrOS's key alone (ci/agros.asc), as own-check.sh reads it: a
-# database it can't read or check fails it, said, rather than guessing either way
+# database it can't read or check fails it, said, rather than guessing either way. AGROS_COMMIT: that commit instead of
+# the checkout's (the rings workflow's promotion: testing's commit, against the stable ring)
 set -uo pipefail
 site=${1:?usage: newer.sh <site>}
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -34,10 +35,12 @@ if [[ -z $pub ]]; then
     echo "-- the published agros-system (${ver:-none}) names no commit"
 elif ! c=$(git -C "$root" rev-parse -q --verify "$pub^{commit}"); then
     echo "-- the published agros-system ($ver) is from a commit main no longer has"
-elif [[ $c == "$(git -C "$root" rev-parse HEAD)" ]]; then
+elif ! head=$(git -C "$root" rev-parse -q --verify "${AGROS_COMMIT:-HEAD}^{commit}"); then
+    echo "::error::${AGROS_COMMIT:-HEAD} isn't a commit here"; exit 1
+elif [[ $c == "$head" ]]; then
     echo "-- the published agros-system ($ver) is this commit's"
-elif git -C "$root" merge-base --is-ancestor HEAD "$c" && git -C "$root" merge-base --is-ancestor "$c" origin/main; then
-    echo "!! the published repo is a newer commit's (agros-system $ver): this run's, older, isn't put out over it"
+elif git -C "$root" merge-base --is-ancestor "$head" "$c" && git -C "$root" merge-base --is-ancestor "$c" origin/main; then
+    echo "!! the published repo is a newer commit's (agros-system $ver): this one, older, isn't put out over it"
     newer=true
 else
     echo "-- the published agros-system ($ver) isn't a newer commit on main"

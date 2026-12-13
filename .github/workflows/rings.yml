@@ -1,0 +1,193 @@
+name: Rings
+
+# AgrOS's release rings (ci/rings.sh). Every build CI puts out goes to the testing ring (x86_64-testing: machines with
+# Settings' "Get updates early (testing)" on, the owner's); this moves it to the stable ring (x86_64: every other
+# machine, new installs, the ISO) once it has been in testing 24 hours with no newer build replacing it (a revert's,
+# say: that one's 24 hours start over), looked at every 2 hours; or by hand (Run workflow: promote, with testing's
+# commit). Nothing is signed for that: the stable ring is testing's set as CI signed it, every signature checked, never
+# put out over a newer commit's (ci/newer.sh). The ISO's start follows it.
+# And the fleet's pause (Run workflow: pause, days, why; unpause): a signed agros-pause beside the stable ring, which
+# stops machines on it from installing AgrOS's own and Hyprland's updates until it ends (agros-ring paused; Arch's and
+# CachyOS's updates, security fixes among them, still install). Testing has none: a fix can still be tried there.
+# Every deploy puts the whole site out: one at a time with CI's publish job (the group "pages"), each reading the site
+# just before it
+on:
+  schedule:
+    - cron: '41 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "promote: testing's build to everyone now; pause: stop AgrOS's updates for everyone; unpause"
+        type: choice
+        options: [promote, pause, unpause]
+        default: promote
+      commit:
+        description: "promote: testing's commit (7 characters or more), to be sure it's the build you mean"
+        type: string
+        required: false
+      days:
+        description: "pause: how many days (1-14); it ends by itself"
+        type: string
+        default: '3'
+      reason:
+        description: "pause: why, said on every machine (Updates, agros-check)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A look whether a promotion is due (two small files): the promote job, which deploys (an environment's deployment
+  # each time it runs), only when it is
+  due:
+    if: github.event_name == 'schedule' || inputs.action == 'promote'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Testing's set, old enough or named
+        id: due
+        env:
+          OWNER: ${{ github.repository_owner }}
+          COMMIT: ${{ inputs.commit }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] && [ -z "$COMMIT" ]; then
+            echo "::error::Name testing's commit to promote (the commit field): its packages' r<count>.<commit>"; exit 1
+          fi
+          ci/rings.sh due "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}" $COMMIT
+
+  promote:
+    needs: due
+    if: needs.due.outputs.due == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    container:
+      image: archlinux:latest
+    outputs:
+      promoted: ${{ steps.promote.outputs.promoted }}
+      commit: ${{ steps.promote.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # (main's history: ci/newer.sh)
+          persist-credentials: false
+      - name: Testing's set as the stable ring (ci/rings.sh promote)
+        id: promote
+        env:
+          OWNER: ${{ github.repository_owner }}
+          COMMIT: ${{ inputs.commit }}
+        run: ci/rings.sh promote "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}" out $COMMIT
+      # (as CI's release: the stable ring never goes back to an older commit's set)
+      - name: Not over a newer commit's (ci/newer.sh)
+        if: steps.promote.outputs.promoted == 'true'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          AGROS_COMMIT: ${{ steps.promote.outputs.commit }}
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          GITHUB_OUTPUT=/tmp/newer ci/newer.sh "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/x86_64"
+          if grep -qx newer=true /tmp/newer; then echo "::error::The stable ring is a newer commit's than testing's: nothing promoted"; exit 1; fi
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.promote.outputs.promoted == 'true'
+        with:
+          path: out
+      - uses: actions/deploy-pages@v5
+        if: steps.promote.outputs.promoted == 'true'
+
+  iso:
+    # A new ISO with the packages just promoted (agros-iso's ISO workflow; it skips when nothing changed, and builds
+    # only within a day of the last time AgrOS's checks passed on Arch, agros-pass-time, as its nightly run does)
+    needs: promote
+    if: needs.promote.outputs.promoted == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Start agros-iso's ISO build
+        env:
+          GH_TOKEN: ${{ secrets.AGROS_ISO_TOKEN }}
+          COMMIT: ${{ needs.promote.outputs.commit }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the AGROS_ISO_TOKEN secret (a token with Actions: read and write on agros-iso)"; exit 1; }
+          # Pages' CDN serves the old agros.db for up to ~10 minutes after a deploy: the ISO waits until it lists the
+          # promoted commit's packages (agros-system's version, r<commits>.<short hash>). (The steps' bash runs without
+          # pipefail: grep's status alone decides. No grep -q all the same: it would stop tar early)
+          db=https://crimzoagra.github.io/agros/x86_64/agros.db
+          for i in $(seq 40); do
+            curl -fsSL --retry 3 "$db" | tar -tzf - 2>/dev/null | grep -E "^agros-system-r[0-9]+\.${COMMIT::7}[0-9a-f]*-" >/dev/null && break
+            [ "$i" = 40 ] && { echo "::error::$db still doesn't list $COMMIT's packages after 20 minutes"; exit 1; }
+            sleep 30
+          done
+          # (tried three times: GitHub's API drops a call now and then)
+          for i in 1 2 3; do
+            gh workflow run iso.yml -R CrimzoAgra/agros-iso --ref main && exit 0
+            [ "$i" = 3 ] || sleep 30
+          done
+          exit 1
+
+  pause:
+    # The fleet's pause set or taken away: agros-pause beside the stable ring ("<until, Unix time>" then the reason, a
+    # line each), signed with AgrOS's key in its step alone, before anything is fetched (nothing but the checkout runs
+    # before it); machines honour it only with a good signature and until it ends (agros-ring), so a copy replayed later
+    # stops nothing. The rest of the site put back as published, every signature checked
+    if: github.event_name == 'workflow_dispatch' && (inputs.action == 'pause' || inputs.action == 'unpause')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The pause, signed
+        if: inputs.action == 'pause'
+        env:
+          AGROS_GPG_KEY: ${{ secrets.AGROS_GPG_KEY }}
+          DAYS: ${{ inputs.days }}
+          REASON: ${{ inputs.reason }}
+        shell: bash
+        run: |
+          [ -n "$AGROS_GPG_KEY" ] || { echo "::error::Add the AGROS_GPG_KEY secret (AgrOS's key, or a signing subkey of it, without a passphrase)"; exit 1; }
+          [[ $DAYS =~ ^([1-9]|1[0-4])$ ]] || { echo "::error::days: 1 to 14"; exit 1; }
+          mkdir -p /tmp/pause
+          { echo "$(($(date +%s) + DAYS * 86400))"; printf '%s' "$REASON" | tr -cd '[:print:]' | cut -c1-200; echo; } >/tmp/pause/agros-pause
+          cat /tmp/pause/agros-pause
+          # (the key gone when this step ends, signed or not, its agent stopped: nothing after it can read it)
+          trap 'gpgconf --kill all; rm -rf "$(gpgconf --list-dirs homedir)"' EXIT
+          echo "$AGROS_GPG_KEY" | gpg --batch --import
+          ci/sign-repo.sh --file /tmp/pause/agros-pause
+      - name: The site as published, the pause in it or out
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          ci/rings.sh site "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}" out
+          rm -f out/x86_64/agros-pause out/x86_64/agros-pause.sig
+          [ ! -f /tmp/pause/agros-pause ] || cp /tmp/pause/agros-pause /tmp/pause/agros-pause.sig out/x86_64/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+      - uses: actions/deploy-pages@v5

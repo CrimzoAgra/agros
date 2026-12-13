@@ -48,6 +48,9 @@ publish "r3.${C::7}-1"
 expect "$A" true "an older commit re-run, the newest published"
 expect "$B" true "the one before the newest re-run, the newest published"
 expect "$C" false "the newest commit, its own repo published"
+# (AGROS_COMMIT: that commit, not the checkout's: the rings' promotion of testing's commit to the stable ring)
+o=$(AGROS_COMMIT=$A at "$C") && [[ ${o##*$'\n'} == newer=true ]] || fail "AGROS_COMMIT, an older one: not newer=true: $o"
+o=$(AGROS_COMMIT=nothere at "$C") && fail "AGROS_COMMIT not a commit: read as an answer: $o"
 publish "r1.${A::7}-1"
 expect "$C" false "a newer commit, an older one published"
 publish "r9.1234567-1"
@@ -70,7 +73,7 @@ o=$(CODE=503 at "$A") && fail "Pages answering 503 read as an answer: $o"
 [[ ! -s $t/out && $o == *"(HTTP 503)"* ]] || fail "Pages' 503 not said: $o"
 
 # The workflow: the release job asks it, with main's history (a full checkout), as its output; the sign job (and so
-# Pages' deploy and the ISO after it) skipped when it says newer; the report job told
+# Pages' deploy after it) skipped when it says newer; the report job told
 python3 - "$here/.github/workflows/ci.yml" <<'PY' || fail "the workflow's newer check: see above"
 import json, sys, yaml
 jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
@@ -85,8 +88,8 @@ if not co or str(co[0].get("with", {}).get("fetch-depth")) != "0":
 if "needs.release.outputs.newer != 'true'" not in str(jobs["sign"].get("if", "")):
     bad.append("the sign job not skipped when a newer commit is published")
 need = lambda j: [j["needs"]] if isinstance(j["needs"], str) else j["needs"]
-if "sign" not in need(jobs["publish"]) or "publish" not in need(jobs["iso"]):
-    bad.append("Pages' deploy or the ISO not after the sign job")
+if "sign" not in need(jobs["publish"]):
+    bad.append("Pages' deploy not after the sign job")
 if "needs.release.outputs.newer" not in json.dumps(jobs["report"]):
     bad.append("the report job not told (NEWER)")
 for b in bad:

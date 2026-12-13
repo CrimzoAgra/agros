@@ -100,7 +100,8 @@ windows_clock() {
 # its second server, AgrOS's mirror on Cloudflare R2 (agros's mirror.yml), after its others: pacman tries GitHub Pages
 # first, the mirror when Pages can't be reached. Its line commented out (#Server = <mirror>) is yours: not added again.
 # Both taken out at removal (agros_repo remove), only as added. agros_repo restore: as add, and [agros] itself put back
-# where it's gone, last, as agros-iso has it (the boot's update, auto-update: a pacman.conf.pacnew merged whole)
+# where it's gone, last, as agros-iso has it (the boot's update, auto-update: a pacman.conf.pacnew merged whole). On the
+# testing ring (agros-ring: the servers end in $arch-testing) the mirror added is that ring's too
 _agros_sig='SigLevel = Required DatabaseRequired'
 _agros_pages='https://crimzoagra.github.io/agros/$arch'
 _agros_mirror='https://pub-f1a3a482900748e8b69cd81361ab96e1.r2.dev/repo/$arch'
@@ -123,14 +124,15 @@ agros_repo() {
             for (i = s + 1; i <= e; i++) {
                 if (line[i] ~ /^[ \t]*SigLevel[ \t]*=/) hassig = 1
                 if (index(line[i], murl)) hasmirror = 1
+                if (line[i] ~ /^[ \t]*Server[ \t]*=.*\$arch-testing[ \t]*$/) testing = "-testing"
                 if (line[i] ~ /^[ \t]*(Server|Include)[ \t]*=/) last = i
             }
             for (i = 1; i <= NR; i++) {
                 t = line[i]; sub(/[ \t]+$/, "", t)
-                if (mode == "remove" && i > s && i <= e && (t == sig || t == mirror)) continue
+                if (mode == "remove" && i > s && i <= e && (t == sig || t == mirror || t == mirror "-testing")) continue
                 print line[i]
                 if (mode == "add" && i == s && !hassig) print sig
-                if (mode == "add" && i == last && !hasmirror) print mirror
+                if (mode == "add" && i == last && !hasmirror) print mirror testing
             }
         }' "$conf") || return 0
     # (a copy beside it, its owner and mode, then put in its place: written over in place, a full disk or a power cut

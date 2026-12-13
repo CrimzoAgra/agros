@@ -33,7 +33,7 @@ case "$*" in
     else json "[$(run success 2026-11-09 50)]"; fi ;;
   "api repos/x/iso/actions/runs/51/jobs "*) json '{"jobs": [{"name": "keepalive", "conclusion": "failure"}]}' ;;
   "run list -R x/agros -w ci.yml "*)
-    if [[ $STATE == *ci-failed* || $STATE == *ci-isojob* ]]; then json "[$(run cancelled 2026-11-20 13), $(run failure 2026-11-19 12), $(run success 2026-11-18 11)]"
+    if [[ $STATE == *ci-failed* ]]; then json "[$(run cancelled 2026-11-20 13), $(run failure 2026-11-19 12), $(run success 2026-11-18 11)]"
     # (a pull request from a fork's own main branch, listed as main's: its tests on the published repo passed)
     elif [[ $STATE == *ci-pr* ]]; then json "[$(run success 2026-11-20 13 pull_request), $(run failure 2026-11-19 12), $(run success 2026-11-18 11)]"
     elif [[ $STATE == *ci-quiet* ]]; then json "[$(run success 2026-11-14 12)]"
@@ -42,11 +42,17 @@ case "$*" in
   "run list -R x/iso -w iso.yml "*)
     if [[ $STATE == *iso-failed* ]]; then json "[$(run failure 2026-11-20 22), $(run success 2026-11-18 21)]"
     else json "[$(run success 2026-11-20 21)]"; fi ;;
-  # (a failed run's jobs: CI's tests, or only its iso job (the ISO's start); the ISO's SourceForge key)
+  # (a failed run's jobs: CI's tests; the rings' promotion, or only their iso job (the ISO's start); the ISO's
+  # SourceForge key)
   "api repos/x/agros/actions/runs/12/jobs "*)
     [[ $STATE == *gh-down* ]] && exit 1
-    t=failure i=skipped; [[ $STATE != *ci-isojob* ]] || t=success i=failure
-    json "{\"jobs\": [{\"name\": \"test\", \"conclusion\": \"$t\"}, {\"name\": \"report\", \"conclusion\": \"success\"}, {\"name\": \"iso\", \"conclusion\": \"$i\"}]}" ;;
+    json '{"jobs": [{"name": "test", "conclusion": "failure"}, {"name": "report", "conclusion": "success"}]}' ;;
+  "run list -R x/agros -w rings.yml "*)
+    if [[ $STATE == *rings-* ]]; then json "[$(run failure 2026-11-20 62), $(run success 2026-11-19 61)]"
+    else json "[$(run success 2026-11-20 61)]"; fi ;;
+  "api repos/x/agros/actions/runs/62/jobs "*)
+    p=failure i=skipped; [[ $STATE != *rings-isojob* ]] || p=success i=failure
+    json "{\"jobs\": [{\"name\": \"due\", \"conclusion\": \"success\"}, {\"name\": \"promote\", \"conclusion\": \"$p\"}, {\"name\": \"iso\", \"conclusion\": \"$i\"}]}" ;;
   "api repos/x/iso/actions/runs/22/jobs "*)
     json '{"jobs": [{"name": "sourceforge", "conclusion": "failure"}, {"name": "iso", "conclusion": "skipped"}]}' ;;
   "run list -R x/iso -w cachyos-sync.yml "*)
@@ -134,6 +140,10 @@ case "$*" in
     echo "caelestia-cli Soramane:"
     [[ $STATE == *aur-new* ]] && echo "caelestia-shell Soramane: someone-else:helper 2026-11-12" || echo "caelestia-shell Soramane:"
     [[ $STATE == *aur-gone* ]] && echo "libcava mutoroglin: gone 2026-11-18" || echo "libcava mutoroglin:" ;;
+  # (each ring's agros-testing-since: the same set; with stable-behind, the stable ring's from 9 days before, testing's
+  # newer)
+  *x86_64-testing/agros-testing-since*) [[ $STATE == *stable-behind* ]] && echo "1795000000 bbb" || echo "1794400000 aaa" ;;
+  *x86_64/agros-testing-since*) echo "1794400000 aaa" ;;
   *json*) [[ $STATE == *arch-down* ]] && exit 22; [[ $STATE == *newhypr* ]] && echo '{"pkgver": "0.58.0"}' || echo '{"pkgver": "0.57.2"}' ;;
 esac
 CURL
@@ -212,13 +222,20 @@ done
 go "ci-pr"
 grep -qxF -- "- AgrOS's CI: its last run failure (2026-11-19; test failed, https://github.com/x/agros/actions/runs/12); last good 2026-11-18" "$t/body" ||
     fail "a pull request's run taken for main's: $(cat "$t/body")"
-# (a failed run says which of its jobs failed, with its page: CI's iso job alone, the ISO build not started; the ISO's
-# own, its SourceForge key; its jobs not read, said)
-go "ci-isojob iso-failed"
-for s in "AgrOS's CI: its last run failure (2026-11-19; iso failed, https://github.com/x/agros/actions/runs/12: the packages went out, but agros-iso's ISO build wasn't started (the AGROS_ISO_TOKEN secret expired or lost its access? Its log says)); last good 2026-11-18" \
+# (a failed run says which of its jobs failed, with its page: the rings' iso job alone, the ISO build not started, or
+# their promotion; the ISO's own, its SourceForge key; its jobs not read, said)
+go "rings-isojob iso-failed"
+for s in "The rings (promotion to the stable ring): its last run failure (2026-11-20; iso failed, https://github.com/x/agros/actions/runs/62: the build was promoted, but agros-iso's ISO build wasn't started (the AGROS_ISO_TOKEN secret expired or lost its access? Its log says)); last good 2026-11-19" \
     "The ISO: its last build failure (2026-11-20; sourceforge failed, https://github.com/x/iso/actions/runs/22); last good 2026-11-18"; do
     grep -qxF -- "- $s" "$t/body" || fail "a failed run's jobs not said: $s: $(cat "$t/body")"
 done
+go "rings-failed stable-behind"
+for s in "The rings (promotion to the stable ring): its last run failure (2026-11-20; promote failed, https://github.com/x/agros/actions/runs/62: machines on the stable ring may be on an older build); last good 2026-11-19" \
+    "The stable ring's build came to testing 8 days ago, and testing has had newer ones since: promote testing's by hand (Actions, Rings, Run workflow: promote)"; do
+    grep -qxF -- "- $s" "$t/body" || fail "the rings not said: $s: $(cat "$t/body")"
+done
+go ""
+grep -q "rings\|stable ring" "$t/body" && fail "the rings said when all is well: $(cat "$t/body")"
 go "ci-failed gh-down"
 grep -qF -- "- AgrOS's CI: its last run failure (2026-11-19; its jobs couldn't be read, https://github.com/x/agros/actions/runs/12)" "$t/body" ||
     fail "a failed run's jobs not read not said: $(cat "$t/body")"
@@ -294,7 +311,7 @@ go "aur-stale"
 grep -qxF -- "- CI hasn't read the AUR since 2026-11-16: whether [agros]'s AUR packages changed maintainers not checked (those it held stay held)" "$t/body" ||
     fail "the AUR not read for days not said: $(cat "$t/body")"
 go "aur-down"
-grep -qxF -- "- CI's record of [agros]'s AUR packages' maintainers couldn't be read (https://crimzoagra.github.io/agros/x86_64/agros-aur-maintainers): whether any changed not checked" "$t/body" ||
+grep -qxF -- "- CI's record of [agros]'s AUR packages' maintainers couldn't be read (https://crimzoagra.github.io/agros/x86_64-testing/agros-aur-maintainers): whether any changed not checked" "$t/body" ||
     fail "the record unreadable not said: $(cat "$t/body")"
 # (agros-iso's token: said 30 days before it expires, by GitHub's answer to it; refused, said; far off, nothing)
 for c in "2026-12-10 12:00:00 UTC|expires on 2026-12-10, in 20 days" "2027-03-01 12:00:00 UTC|" "401|is refused by GitHub"; do

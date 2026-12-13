@@ -16,7 +16,9 @@
 # against agros-keyring's key alone): none, or a bad one (a mirror or a network in between that changed it), and it's
 # as if the repo couldn't be reached, said: the kept list, nothing new let through. --offline: the kept list only (the
 # shutdown's install: no more let through than the boot downloaded). --runtimes-later (Settings' Updates and its list, in
-# the session): a new Qt, or a new Python series (update-kinds' runtimes), left for the boot and the shutdown (below)
+# the session): a new Qt, or a new Python series (update-kinds' runtimes), left for the boot and the shutdown (below).
+# While AgrOS has paused its own updates (agros-ring paused: a signed agros-pause beside the repo, its CI's rings
+# workflow), every [agros] package and the gated ones held too, said; Arch's and CachyOS's updates go on
 set -uo pipefail
 usage="usage: update-gate <pacman.conf> <out> [--dbpath <dir>] [--offline] [--runtimes-later]"
 base=${1:?$usage} out=${2:?$usage}
@@ -35,6 +37,15 @@ keyring=${AGROS_GATE_KEYRING:-/usr/share/pacman/keyrings/agros.gpg}
 if [[ $EUID -eq 0 ]]; then cache=${AGROS_GATE_CACHE:-/var/lib/agros/agros-approved}; else cache=${AGROS_GATE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/agros-approved}; fi
 mkdir -p "${cache%/*}" 2>/dev/null
 cp -- "$base" "$out" || exit 1
+# The pause (--offline: as the last fetch left it): [agros]'s packages held in <out> (pacman's own list of that repo),
+# the gated ones by the gate's Include (below), what an update would break with them held by the dry run (below)
+ring=(paused)
+((offline == 0)) || ring+=(--offline)
+pause=$(AGROS_PACMAN_CONF=$base "${AGROS_RING:-$(dirname "$(readlink -f "$0")")/agros-ring}" "${ring[@]}") || pause=
+if [[ -n $pause ]]; then
+    ours=$(pacman -Slq --config "$base" "${db[@]}" agros 2>/dev/null | sort -u | paste -sd' ')
+    [[ -z $ours ]] || sed -i "/^\[options\]/a IgnorePkg = $ours" "$out"
+fi
 read -ra gated < <(sed -n 's/^[[:space:]]*IgnorePkg[[:space:]]*=[[:space:]]*//p' "$gate" 2>/dev/null | tr '\n' ' ')
 # A library whose update would take away one an installed [agros] package loads, with no newer build of that package
 # in the same update (soname-hold: sndio 1.11's libsndio.so.9 for .so.7, libcava and with it Caelestia not starting):
@@ -72,7 +83,8 @@ hold_runtimes() {
         fi
     fi
 }
-((${#gated[@]})) || { hold_sonames; hold_runtimes; exit 0; }
+paused="AgrOS's own updates and Hyprland's (AgrOS paused them for every machine until $pause)"
+((${#gated[@]})) || { [[ -z $pause ]] || echo "$paused"; hold_sonames; hold_runtimes; exit 0; }
 # (the approved list from the [agros] repo's own servers, fetched beside its database: each in turn, as the boot's copy
 # of agros-arch-ok, so a GitHub Pages outage doesn't hold Hyprland's updates while the R2 mirror has the list. One
 # unreachable, or whose list has no good signature, gives way to the next)
@@ -134,6 +146,7 @@ if ((${#waits[@]} && !young)); then
     printf "update-gate: let through unchecked, after ${AGROS_GATE_DAYS:-14} days or more waiting for AgrOS's check: %s\n" "${waits[@]}" >&2
     waits=()
 fi
+[[ -z $pause ]] || waits+=("$paused")
 inc="Include = $gate"
 if ((${#waits[@]})); then
     printf '%s\n' "${waits[@]}"

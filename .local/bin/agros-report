@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # agros-report: one file to attach to a bug report, ~/agros-report-<date>.tar.gz (Settings' Updates page's "Report a
 # problem" runs it, then opens AgrOS's issues page). It holds agros-check's findings, the last 2 runs of the automatic
-# update's log (/var/log/auto-update.log, where this account can read it: an administrator's), this start's and the
+# update's log (/var/log/auto-update.log, where this account can read it: an administrator's), the last 2 updates run
+# from Settings (~/.local/state/agros/update-apps.log, with how the last one ended), this start's and the
 # last one's warnings and errors from the system's log (journalctl -p warning), the desktop shell's start log
 # (caelestia-start.log), Hyprland's version, AgrOS's packages and their versions, the graphics card and the kernel.
 # None of your files: what it says, its last line the file made
@@ -31,6 +32,14 @@ if [[ -r $log ]]; then
 else
     echo "($log can't be read by this account: an administrator's report has it)" >"$d/auto-update.log"
 fi
+# The last 2 updates run from Settings (update-apps' lasting log, the same "===== " lines)
+klog="${XDG_STATE_HOME:-$HOME/.local/state}/agros/update-apps.log"
+if [[ -r $klog ]]; then
+    awk 'function run() { return /^===== / && !/^===== done / } NR == FNR { runs += run(); next } run() { n++ } n > runs - 2' \
+        "$klog" "$klog" >"$d/update-apps.log"
+else
+    echo "(no update run from Settings yet)" >"$d/update-apps.log"
+fi
 timeout 60 journalctl -b 0 -p warning --no-pager -o short-iso -n 5000 >"$d/journal-this-start.txt" 2>&1
 timeout 60 journalctl -b -1 -p warning --no-pager -o short-iso -n 5000 >"$d/journal-last-start.txt" 2>&1
 cp "${XDG_STATE_HOME:-$HOME/.local/state}/agros/caelestia-start.log" "$d/caelestia-start.log" 2>/dev/null ||
@@ -41,21 +50,27 @@ cp "${XDG_STATE_HOME:-$HOME/.local/state}/agros/caelestia-start.log" "$d/caelest
     echo "== Hyprland"; timeout 10 hyprctl version 2>&1
     echo "== Graphics"; lspci -nnk 2>/dev/null | grep -EA3 'VGA|3D|Display'
     # ([agros]'s packages installed: "agros <name> <version> [installed]", or "[installed: <version>]" where another's)
+    # (the ring AgrOS's packages come from, AgrOS's pause of them, how the last update from Settings ended)
+    echo "== Updates"
+    echo "early (testing ring): $("$helpers/agros-ring" get 2>/dev/null)"
+    echo "paused by AgrOS: $("$helpers/agros-ring" paused --offline 2>/dev/null || echo no)"
+    echo "last from Settings: $(cat "${klog%.log}.last-status" 2>/dev/null || echo none) (exit status, when)"
     echo "== AgrOS's packages"; pacman -Sl agros 2>/dev/null | awk '$4 == "[installed]" { print $2, $3 } $4 == "[installed:" { print $2, $5 }' | tr -d ']'
 } >"$d/system.txt" 2>&1
 cat >"$d/README.txt" <<EOF
 AgrOS report, $(date '+%F %H:%M')
   agros-check.txt        what agros-check finds wrong
   auto-update.log        the automatic update's last 2 runs
+  update-apps.log        the last 2 updates run from Settings
   journal-this-start.txt this start's warnings and errors from the system's log
   journal-last-start.txt the last start's
   caelestia-start.log    the desktop shell's start log
-  system.txt             AgrOS's version and packages, the kernel, Hyprland's version, the graphics card
+  system.txt             AgrOS's version and packages, its updates' ring, the kernel, Hyprland's version, the graphics card
 None of your files. The logs can name your account, this computer, networks and devices: look through them first if
 that matters to you.
 EOF
 tar -czf "$out" -C "$tmp" "$name" || { echo "!! The report couldn't be written to $out"; exit 1; }
-sed -n '2,7p' "$d/README.txt" | sed 's/^  /- /'
-sed -n '8,9p' "$d/README.txt"
+sed -n '2,8p' "$d/README.txt" | sed 's/^  /- /'
+sed -n '9,10p' "$d/README.txt"
 echo "Attach it to an issue: https://github.com/CrimzoAgra/agros/issues/new/choose"
 echo "Report saved: $out"

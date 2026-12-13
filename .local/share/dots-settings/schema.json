@@ -1186,6 +1186,20 @@
               "max": 20
             }
           ]
+        },
+        {
+          "title": "Updates",
+          "settings": [
+            {
+              "key": "updates.testing",
+              "label": "Get updates early (testing)",
+              "description": "AgrOS's own updates as soon as each one is out, a day before everyone else gets them, to try them first. Off: each one comes once it has been out a day without problems. For the whole PC; asks for an administrator's password.",
+              "type": "bool",
+              "default": false,
+              "get": "agros-ring get",
+              "set": "pkexec /usr/lib/agros/bin/agros-ring set \"$VALUE\""
+            }
+          ]
         }
       ]
     },

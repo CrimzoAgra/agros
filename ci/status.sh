@@ -5,10 +5,12 @@
 #   SIZES   the size watch's out dir (ci/sizes.sh, the step before): what it found goes in the issue, and its baseline
 #           in the issue's body (a comment, unseen), next week's to compare with
 #   ci/status.sh --last-sizes   prints the last issue's baseline (for ci/sizes.sh), nothing if none
-#   (AGROS_ISO_REPO, AGROS_SITE: another ISO repo and published [agros] to look at)
+#   (AGROS_ISO_REPO, AGROS_SITE: another ISO repo and published [agros] to look at: its stable ring; the testing ring,
+#   where CI's records are, beside it, <AGROS_SITE>-testing)
 set -uo pipefail
 iso=${AGROS_ISO_REPO:-CrimzoAgra/agros-iso}
 site=${AGROS_SITE:-https://crimzoagra.github.io/agros/x86_64}
+testing=$site-testing
 here=$(cd "$(dirname "$0")/.." && pwd)
 # (last week's issue, read once: its sizes)
 last=$(gh issue list --label status --state all -L 1 --json body -q '.[0].body' 2>/dev/null)
@@ -56,11 +58,27 @@ why() {
     printf ', %s' "${GITHUB_SERVER_URL:-https://github.com}/$1/actions/runs/$2"
 }
 if [[ ${ci_last:-} != success ]]; then
-    w=$(why "$GITHUB_REPOSITORY" "${ci_id:-}")
+    problems+=("AgrOS's CI: its last run ${ci_last:-none} (${ci_day:-}$(why "$GITHUB_REPOSITORY" "${ci_id:-}")); last good ${ci_good:-none}")
+fi
+# The rings workflow (rings.yml: testing's build to the stable ring, every 2 hours; the ISO's start after it): one that
+# failed leaves every machine but the testing ring's on an older build
+read -r ring_last ring_day ring_good ring_id < <(last "$GITHUB_REPOSITORY" rings.yml) || true
+if [[ ${ring_last:-none} != success && ${ring_last:-none} != none ]]; then
+    w=$(why "$GITHUB_REPOSITORY" "${ring_id:-}")
     # (only the ISO's start failed: AGROS_ISO_TOKEN, a fine-grained token, expires; or Pages slow to serve the database)
-    [[ $w != "; iso failed,"* ]] ||
-        w+=": the packages went out, but agros-iso's ISO build wasn't started (the AGROS_ISO_TOKEN secret expired or lost its access? Its log says)"
-    problems+=("AgrOS's CI: its last run ${ci_last:-none} (${ci_day:-}$w); last good ${ci_good:-none}")
+    if [[ $w == "; iso failed,"* ]]; then
+        w+=": the build was promoted, but agros-iso's ISO build wasn't started (the AGROS_ISO_TOKEN secret expired or lost its access? Its log says)"
+    else
+        w+=": machines on the stable ring may be on an older build"
+    fi
+    problems+=("The rings (promotion to the stable ring): its last run $ring_last (${ring_day:-}$w); last good ${ring_good:-none}")
+fi
+# The stable ring a week or more behind testing (each pushed build starts its 24 hours over): promote one by hand
+# (Actions, Rings, Run workflow: promote). Each ring's agros-testing-since: "<since> <its set>"
+if read -r _ tset < <(curl -fsS --retry 3 "$testing/agros-testing-since" 2>/dev/null) &&
+    read -r ssince sset < <(curl -fsS --retry 3 "$site/agros-testing-since" 2>/dev/null) &&
+    [[ $tset != "$sset" && $ssince =~ ^[0-9]+$ ]] && ((now - ssince >= 7 * 86400)); then
+    problems+=("The stable ring's build came to testing $(((now - ssince) / 86400)) days ago, and testing has had newer ones since: promote testing's by hand (Actions, Rings, Run workflow: promote)")
 fi
 ! quiet "${ci_day:-}" 3 || problems+=("AgrOS's CI hasn't run since ${ci_day}: its daily run turned off?")
 # The ISO: a run the upstream gate held built nothing (its Upstream gate step ran, its publish job skipped), and GitHub
@@ -184,7 +202,7 @@ who() {
     [[ $m != - ]] || m="no one"
     if [[ $1 == *:?* ]]; then echo "$m, co-maintained by ${1#*:}"; else echo "$m"; fi
 }
-if r=$(curl -fsS --retry 3 "$site/agros-aur-maintainers" 2>/dev/null); then
+if r=$(curl -fsS --retry 3 "$testing/agros-aur-maintainers" 2>/dev/null); then
     checked=$(sed -n 's/^# checked //p' <<<"$r")
     n=0
     while read -r p was new since; do
@@ -200,7 +218,7 @@ if r=$(curl -fsS --retry 3 "$site/agros-aur-maintainers" 2>/dev/null); then
     [[ $checked =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && ! quiet "$checked" 3 ||
         problems+=("CI hasn't read the AUR since ${checked:-it began keeping its record}: whether [agros]'s AUR packages changed maintainers not checked (those it held stay held)")
 else
-    problems+=("CI's record of [agros]'s AUR packages' maintainers couldn't be read ($site/agros-aur-maintainers): whether any changed not checked")
+    problems+=("CI's record of [agros]'s AUR packages' maintainers couldn't be read ($testing/agros-aur-maintainers): whether any changed not checked")
     aur_cell="CI's record couldn't be read"
 fi
 # CachyOS's CPU-optimised repos (v3, v4, znver4: the installer puts them above [cachyos] on such CPUs): agros-desktop not
@@ -208,7 +226,7 @@ fi
 # agros-cpu-repos). Their lag behind Arch's is routine and gone in a day or two, nothing for anyone to do: said only
 # once the same one has lasted 3 days (first seen to last checked). The record not there or unreadable: not checked,
 # in the table (CI's own failing is said above)
-if c=$(curl -fsS --retry 3 "$site/agros-cpu-repos" 2>/dev/null); then
+if c=$(curl -fsS --retry 3 "$testing/agros-cpu-repos" 2>/dev/null); then
     checked=$(sed -n 's/^# checked //p' <<<"$c")
     n=0
     while IFS=$'\t' read -r since _ said; do
@@ -240,7 +258,7 @@ fi
 # Flaky tests (CI's record, agros-flaky: "<day> <test>" lines, a test that failed among the others and passed alone,
 # tests/run.sh): one on 2 days or more of the record's last 7 said (a flake every night was only in CI's logs). The
 # record not there, or empty: nothing said
-if f=$(curl -fsS --retry 3 "$site/agros-flaky" 2>/dev/null) && [[ -n $f ]]; then
+if f=$(curl -fsS --retry 3 "$testing/agros-flaky" 2>/dev/null) && [[ -n $f ]]; then
     # (its own name: $last is last week's issue, read for its sizes below)
     lastday=$(awk 'NF == 2 { print $1 }' <<<"$f" | sort | tail -n1)
     from=$(date -u -d "$lastday -6 days" +%F 2>/dev/null) || from=$lastday

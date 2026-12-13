@@ -5,7 +5,7 @@
 # and its mirror (a SigLevel of yours kept, a commented-out mirror line of yours counted); run again, nothing changes.
 # An upgrade adds what an older AgrOS lacked, the gate's Include too (a machine from before the gate, or a pacman.conf
 # whose .pacnew was merged, took Hyprland unchecked from a manual pacman -Syu). Removal takes out only what it added.
-# The passwords keyring's line in passwd's PAM added once and taken out at removal
+# The passwords keyring's line in passwd's PAM added once and taken out at removal. On the testing ring, its mirror
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -82,6 +82,16 @@ pac pre_remove; pac post_remove >/dev/null
     'Server = https://crimzoagra.github.io/agros/$arch' '' '[core]' 'Include = /etc/pacman.d/mirrorlist')" ]] ||
     fail "pacman.conf after the removal: $(cat "$conf")"
 [[ $(cat "$r/etc/pam.d/passwd") == 'password required pam_unix.so' ]] || fail "the keyring's line left in passwd's PAM"
+
+# On the testing ring (agros-ring: Pages' line ends in $arch-testing): the mirror added is that ring's too, and taken
+# out at removal
+printf '%s\n' '[options]' 'Architecture = auto' '' '[agros]' 'Server = https://crimzoagra.github.io/agros/$arch-testing' >"$conf"
+agros_repo
+[[ $(sed -n '/^\[agros\]/,$p' "$conf") == "$(printf '%s\n' '[agros]' 'SigLevel = Required DatabaseRequired' \
+    'Server = https://crimzoagra.github.io/agros/$arch-testing' "$mirror-testing")" ]] || fail "the testing ring's mirror: $(cat "$conf")"
+agros_repo remove
+[[ $(sed -n '/^\[agros\]/,$p' "$conf") == $'[agros]\nServer = https://crimzoagra.github.io/agros/$arch-testing' ]] ||
+    fail "the testing ring's mirror not taken out at removal: $(cat "$conf")"
 
 # Its files in /etc are backup files (one you edited kept at an upgrade, every commit being one), but for those that
 # reach every machine as they are: the upstream gate, the NoExtract list, the sudoers rule (and its folder)

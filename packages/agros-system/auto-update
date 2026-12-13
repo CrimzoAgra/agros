@@ -852,6 +852,9 @@ if ((synced)); then
     # install writes what's installed), then this started again with it, at most once. That lock already there
     # (pacman or Updates running), the install failing or needing more than itself: said, this goes on as it is
     # (not while the last update's boots are watched: installed now, a rollback wouldn't take it back)
+    # (AgrOS's pause of its own updates looked up first: agros-ring, its copy then update-first's, the gate's and the
+    # shutdown's)
+    /usr/lib/agros/bin/agros-ring paused >/dev/null
     if [[ -z ${AGROS_SELF_UPDATED:-} ]] && ! trial_pending >/dev/null; then
         mapfile -t first < <(/usr/lib/agros/bin/update-first --dbpath "$db")
         if ((${#first[@]})) && ! (set -C; : >"$pacdb/db.lck") 2>/dev/null; then

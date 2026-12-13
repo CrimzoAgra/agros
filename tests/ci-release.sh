@@ -120,13 +120,13 @@ chmod +x "$t/bin/curl"
 # (this run's: $GATED, the test job's gated step's, and $APPROVED, its approved step's; both these unless given)
 now=$(printf '%s\n' 'hyprland 0.24.0' 'hyprland 0.25.0' 'aquamarine 0.10.0')
 merge() {
-    (cd "$t/rel" && OWNER=Owner GITHUB_REPOSITORY=Owner/agros RESULT=${RESULT-ok} GATED=${GATED-$now} APPROVED=${APPROVED-$now} \
+    (cd "$t/rel" && AGROS_SITE=https://Owner.github.io/agros/x86_64-testing RESULT=${RESULT-ok} GATED=${GATED-$now} APPROVED=${APPROVED-$now} \
         PATH=$t/bin:$PATH bash -eo pipefail "$t/merge" >/dev/null 2>&1)
 }
 before=$(for i in $(seq 1 24); do echo "hyprland 0.$i.0"; done; echo "aquamarine 0.9.0"; echo '<html>not found</html>')
 BEFORE=$before merge || fail "the approved list not merged"
-grep -Eqx 'https://Owner\.github\.io/agros/x86_64/agros-approved\?t=[0-9]+' <<<"$(sed 's/.* //' "$t/urls")" ||
-    fail "the earlier list not read from this repo's site, its current copy (?t=): $(cat "$t/urls")"
+grep -Eqx 'https://Owner\.github\.io/agros/x86_64-testing/agros-approved\?t=[0-9]+' <<<"$(sed 's/.* //' "$t/urls")" ||
+    fail "the earlier list not read from this repo's site's newest ring (AGROS_SITE), its current copy (?t=): $(cat "$t/urls")"
 want=$(for i in $(seq 6 25); do echo "hyprland 0.$i.0"; done)
 got=$(cat "$t/rel/out/x86_64/agros-approved")
 [[ $(grep '^hyprland ' <<<"$got") == "$want" ]] ||

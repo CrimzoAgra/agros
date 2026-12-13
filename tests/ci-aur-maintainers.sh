@@ -110,7 +110,7 @@ run 2027-01-05 && fail "a record without its signature taken"
 CODE=503 run 2027-01-05 && fail "Pages failing read as nothing published"
 grep -q "couldn't be read (HTTP 503)" "$t/log" || fail "Pages failing not said: $(cat "$t/log")"
 
-# CI's wiring: the aur job works it out (no AUR code there) as its outputs, from this repo's site; the repo job's
+# CI's wiring: the aur job works it out (no AUR code there) as its outputs, from this repo's site (its newest ring); the repo job's
 # build holds what it says; the release publishes its record, and the sign job signs it
 python3 - "$here/.github/workflows/ci.yml" <<'PY' || fail "CI's wiring: see above"
 import sys, yaml
@@ -118,7 +118,9 @@ jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
 bad = []
 steps = {s.get("id"): s for s in jobs["aur"]["steps"] if s.get("id")}
 run = steps.get("aur", {}).get("run", "")
-if "ci/aur-maintainers.sh" not in run or "github.io" not in run:
+# (this repo's site's newest ring: AGROS_SITE, the job's ring step's, ci/rings.sh latest on github.io)
+ring = [s for s in jobs["aur"]["steps"] if "ci/rings.sh latest" in s.get("run", "") and "github.io" in s.get("run", "")]
+if "ci/aur-maintainers.sh \"$AGROS_SITE\"" not in run or not ring:
     bad.append("the aur job doesn't work out what to hold from this repo's site (step id aur)")
 outs = jobs["aur"].get("outputs", {})
 if "steps.aur.outputs.state" not in str(outs.get("state")) or "steps.aur.outputs.held" not in str(outs.get("held")):
