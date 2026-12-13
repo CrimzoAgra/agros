@@ -81,9 +81,10 @@ for p in "${mine[@]}"; do
         [[ -n $owner ]] || continue
         [[ -n ${pending[$owner]:-} && -z ${isheld[$owner]:-} && -z ${said[$owner $p $lib]:-} ]] || continue
         name=${lib%%.so.*}.so soname=${lib#*.so.}
-        # (once a package: the same library's owner, glibc, asked again for each package loading it, 22 times a check)
+        # (once a package: the same library's owner, glibc, asked again for each package loading it, 22 times a check.
+        # The first repo's block only: the one pacman installs; another repo's older Provides would say it stays)
         [[ -v prov_of[$owner] ]] || prov_of[$owner]=$(LC_ALL=C pacman -Si --config "$conf" "${db[@]}" -- "$owner" 2>/dev/null |
-            awk '/^Provides *:/ { on = 1; sub(/^Provides *: */, "") } /^[A-Z][a-zA-Z ]* *:/ && !/^Provides/ { on = 0 } on')
+            awk '/^$/ { exit } /^Provides *:/ { on = 1; sub(/^Provides *: */, "") } /^[A-Z][a-zA-Z ]* *:/ && !/^Provides/ { on = 0 } on')
         provides=${prov_of[$owner]}
         named=0
         if grep -qE "(^|[[:space:]])${name//./\\.}=" <<<"$provides"; then
