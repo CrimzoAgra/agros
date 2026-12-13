@@ -609,6 +609,19 @@ check("the screen left again", second.active_workspace.id, 5)
 first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first)
 FOCUS = 1; load(); dots.screens_changed()
 check("the column after a screen woke on a fresh workspace", shown(), "5,15")
+-- Both screens waking from screens-off one after the other (each disconnects and comes back: the Samsung, then the
+-- MSI): the 2nd's windows, parked on the 1st and not back yet, aren't taken for the 1st's own when the 1st leaves, and
+-- go back to the 2nd, the 1st's to the 1st
+FOCUS = 1; first.active_workspace = ws(1); second.active_workspace = ws(11); SCREENS = { first, second }; load()
+dots.screens_changed()
+WINDOWS = { win("0x1", 1), win("0xs", 12), win("0xt", 13) }
+SCREENS = { first }; fire("monitor.removed", second)
+check("the 2nd's window parked on the 1st", where("0xs"), "2")
+SCREENS = { first, second }; fire("monitor.added", second)
+SCREENS = { second }; fire("monitor.removed", first)
+first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first); load(); dots.screens_changed()
+check("the 2nd's window after both woke", where("0xs"), "12"); check("the 2nd's other window", where("0xt"), "13")
+check("the 1st's window after both woke", where("0x1"), "1")
 
 -- The laptop lid closed with another screen: the panel off by a rule, after any other rule for it (at load, as at
 -- every reload); opened: on again. Closed with the panel alone: left on (logind suspends)

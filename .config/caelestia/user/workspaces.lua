@@ -308,6 +308,13 @@ end
 local before = list
 local function renumber(now)
     local moves, saved, index, used, gone = {}, load_saved(), {}, {}, {}
+    -- (windows kept for another screen, parked here and not back on it yet: still that screen's, not taken for this
+    -- one's when this one leaves too. Both screens waking from screens-off disconnect one after the other, the Samsung
+    -- then the MSI, and the Samsung's windows were kept as the MSI's and went to it)
+    local owned = {}
+    for _, kept in pairs(saved) do
+        for _, e in ipairs(kept) do owned[e.address] = true end
+    end
     for k, m in ipairs(now) do index[m.name] = k end
     for _, w in ipairs(hl.get_windows() or {}) do
         local id, min = place(w)
@@ -338,7 +345,9 @@ local function renumber(now)
                     used[to] = true
                     for _, g in ipairs(gone[ko][c]) do
                         moves[#moves + 1] = { window = g.window, to = to }
-                        moved[#moved + 1] = { address = g.window.address, column = c, to = to, minimised = g.minimised }
+                        if not owned[g.window.address] then
+                            moved[#moved + 1] = { address = g.window.address, column = c, to = to, minimised = g.minimised }
+                        end
                     end
                 end
             end
@@ -346,7 +355,12 @@ local function renumber(now)
         end
     end
     apply(moves, saved)
-    for screen, moved in pairs(merged) do saved[screen] = moved end
+    -- (added to what's kept for that screen already: it left again before what it had went back)
+    for screen, moved in pairs(merged) do
+        local all = saved[screen] or {}
+        for _, e in ipairs(moved) do all[#all + 1] = e end
+        saved[screen] = all
+    end
     save(saved)
 end
 
