@@ -111,6 +111,67 @@ agros-iso's `pacman.conf` files have both the `SigLevel` line and the mirror. On
 `agros-system`'s install adds each under `[agros]` where it's missing (a `SigLevel` of yours stays; a `#Server =` line
 of yours for the mirror counts, not added again), and its removal takes them out.
 
+#### Two rings: testing first, then everyone
+
+Pages holds the repo twice. Every build CI puts out goes to the **testing ring**, `x86_64-testing/`; the **stable
+ring**, `x86_64/` (every machine by default, new installs, the ISO), gets a testing set only once it has been there 24
+hours with no newer build replacing it, or when the owner promotes it by hand. A push that reverts a bad build is a
+newer build: its 24 hours start over, and the bad one never reaches the stable ring.
+
+- **Which ring a machine is on** is pacman.conf's: `[agros]`'s `Server` lines end in `$arch` or `$arch-testing` (pacman
+  makes that `x86_64-testing`). Settings > Region and services > Updates, "Get updates early (testing)" (off by default;
+  `updates.testing` in the schema), runs `agros-ring set true|false` through `pkexec`, which moves Pages' and R2's lines
+  to that ring and leaves any other server line as it is (`agros-ring get` is the row's value). Everything that reads
+  the servers follows it: pacman, `update-gate`'s approved list, the boot's copies of `agros-arch-ok` and
+  `agros-aur-maintainers`, the pause below. `agros-system`'s `agros_repo` adds the mirror in the ring the Pages line is
+  in and takes either out at removal; `auto-update`'s `conf_repair` and `pacman-rotated` don't look at the path. A
+  pacman.conf merged whole from a `.pacnew` comes back on the stable ring. Back to stable, what's installed stays until
+  the stable ring catches up (pacman never goes back a version).
+- **CI** (`ci.yml`) reads its own records back from the testing ring (`ci/rings.sh latest`, its `*ring` step: the
+  approved list, the day Arch passed, the AUR maintainers, the kept packages, `ci/newer.sh`'s "never over a newer
+  commit"), falling back to the stable ring while there is no testing ring yet. The release writes
+  `agros-testing-since` (`ci/rings.sh since`: "<epoch> <fingerprint>" of the set's package file names and approved list;
+  the time published before kept while the set is the same, so the daily run of an unchanged commit doesn't restart
+  the clock), signed with the rest. The publish job (`ci/rings.sh publish`) puts this run's signed set out as the
+  testing ring and the stable ring beside it as published, fetched with `ci/mirror.sh fetch` (every signature checked
+  against `ci/agros.asc`; a new repo with none yet: the testing set), testing's `agros-arch-ok` and `agros-pass-time`
+  over the stable ring's (whether AgrOS's checks pass on Arch is CI's word, not a build's: `agros-check`'s 10 days, the
+  ISO's day).
+- **Promotion** is `.github/workflows/rings.yml`, every 2 hours: `ci/rings.sh due` looks at the two rings'
+  `agros-testing-since` (cheap: the deploying job, an environment deployment each time, runs only when one is due), then
+  `ci/rings.sh promote` fetches both rings with every signature checked, requires testing's `agros-testing-since` signed
+  and 24 hours old (`AGROS_SOAK_HOURS`), and puts testing's set out as the stable ring too, byte for byte: nothing is
+  signed, so nothing is re-signed that the sign job didn't sign. `ci/newer.sh` with `AGROS_COMMIT` (testing's commit)
+  refuses it when the stable ring is a newer commit's. By hand: Actions > Rings > Run workflow, `promote`, with testing's
+  commit (7 characters or more: the set is promoted only if testing still has that commit's, whatever its age). The
+  ISO's start (`iso`, which was CI's) follows a promotion: agros-iso builds from the stable ring; its own day check
+  (`agros-pass-time`) is what stops an ISO while an Arch update breaks the tests.
+- **One deploy at a time**: every Pages deploy puts the whole site out, so CI's publish job and the rings workflow's
+  jobs share the concurrency group `pages` (none cancelled) and each reads the site just before its deploy, never
+  putting back a site from before the other's change.
+- **The mirror** copies both rings, to `repo/x86_64` and `repo/x86_64-testing`, after each CI run and each rings run.
+- **The weekly status** reads CI's records from the testing ring, says a failed rings run (its `iso` job alone: the
+  ISO's start), and says when the stable ring's build came to testing a week or more ago while testing has newer ones
+  (each push restarts the 24 hours: then promote by hand).
+
+#### Pausing AgrOS's updates for every machine
+
+Actions > Rings > Run workflow, `pause` (days, 1 to 14, and why), or `unpause`. The pause job writes `agros-pause`
+("<until, Unix time>" and the reason, a line each), signs it with AgrOS's key in its one signing step
+(`ci/sign-repo.sh --file`, nothing but the checkout before it), then puts the site out again as published with it in
+the stable ring (or without it). It is the stable ring's alone: a promotion keeps it, and the testing ring never has
+one, so a fix can still be tried there. On a machine (`agros-ring paused`): fetched from `[agros]`'s servers in turn
+and kept (`/var/lib/agros/agros-pause`, or `~/.cache/agros-pause` for an account's own checks), a server's 404 taking
+it away and none answering keeping the copy; honoured only with a good signature by AgrOS's key (`gpgv` against
+`agros-keyring`'s key alone, as `update-gate`'s list) and until its end. A forged or unsigned one is said and passed
+over; a genuine one replayed later is past its end, so no one can stop updates for longer than the owner did. While it
+holds, `update-gate` adds every `[agros]` package to `IgnorePkg` and keeps the gate's Include (Hyprland's set held), its
+dry run holding what would break with them, and says "AgrOS's own updates and Hyprland's (AgrOS paused them ...)";
+`update-first` doesn't install AgrOS's update code first. Arch's and CachyOS's updates, security fixes among them, go
+on: the pause is for a bad AgrOS build, not a stop of everything. The boot's download and Settings' Updates look it up
+first (`agros-ring paused`), the shutdown's install reads the copy (`--offline`, no more than the boot saw).
+`agros-check` notes it, Settings' Updates says it under its title, `agros-report` puts it in `system.txt`.
+
 | Package | What it is |
 |---|---|
 | `agros-desktop` | The meta package: every package the desktop is made of (Hyprland, Caelestia, the apps, PipeWire with its JACK, gvfs for Thunar's drives, USB sticks and Trash, fonts, themes). Hardware apps are optional |
@@ -185,10 +246,10 @@ with the same change made, and with its night light still started, as AgrOS ship
 
 The CI needs two repository secrets: `AGROS_GPG_KEY`, AgrOS's key itself without a passphrase, kept only there (no
 other copy, and no revocation certificate; the same secret in both repos); and `AGROS_ISO_TOKEN`, a fine-grained token
-for `agros-iso` only with **Actions: Read and write**, which starts agros-iso's ISO build after each publish (the `iso`
-job fails without it). It also needs GitHub Pages turned on with "GitHub Actions" as its source. An optional repository
-variable, `AGROS_PUBLISHED`, points the build at another published repo to compare with (default
-`https://crimzoagra.github.io/agros/x86_64`).
+for `agros-iso` only with **Actions: Read and write**, which starts agros-iso's ISO build after each promotion to the
+stable ring (the rings workflow's `iso` job fails without it). It also needs GitHub Pages turned on with "GitHub Actions" as its source. An optional repository
+variable, `AGROS_PUBLISHED`, points the build at another published repo to compare with (default: AgrOS's newest ring,
+`https://crimzoagra.github.io/agros/x86_64-testing`, or `x86_64` while that has none).
 
 ### The apps
 
@@ -1257,7 +1318,9 @@ helper a package update just brought works before `agros-links` has linked it), 
   Left for a person (`agros-check`'s note): changes that overlap, a previous version no longer cached, a `.pacnew` the
   upgrade before left too (a newer one written over it: a merge from the last one would undo that version's changes),
   and the files a bad merge locks you out with (`passwd`, `group`, `shadow`, `gshadow`, `sudoers`, `fstab`,
-  `crypttab`, `nsswitch.conf`, `pam.d/`, `security/`, `sudoers.d/`) (`tests/pacnew-merge.sh`)
+  `crypttab`, `nsswitch.conf`, `pam.d/`, `security/`, `sudoers.d/`). The merge is written beside the file (its owner
+  and mode) and renamed over it: a full disk leaves yours whole, with a "!!" line (`tests/pacnew-merge.sh`,
+  `tests/pacnew-merge-atomic.sh`)
 - **`.local/bin/soname-broken`**: `[agros]`'s installed packages that no longer load, to reinstall from `[agros]`: one
   of the libraries their own programs load (ELF `NEEDED`, `readelf`, as `soname-hold` reads them) is gone from the
   system (not in `/usr/lib`, not in the loader's cache, `ldconfig -p`, nor among the package's own files), and
@@ -1464,6 +1527,14 @@ brings each change; nothing to run by hand).
     carries on (its log: `$XDG_RUNTIME_DIR/update-apps.log`), and the page opened again follows it. Logged out of, its
     pacman carries on (below, `paru-sudo`), the rest of the run ends; the page opened after the next login says "An
     install started earlier (before a logout) is still finishing", waits for it, then lists what's left
+  - Each run from there is kept past the logout too: `update-apps`, its output going to a file (not a terminal), copies
+    it into `~/.local/state/agros/update-apps.log` as it goes (`tee`), the last 10 runs, each from its `===== <date> =====`
+    line to `===== done <date>: exit <status> =====` (written after the run's last line, into that file alone), and the
+    status in `update-apps.last-status` beside it ("<status> <date> <time>"). `agros-check` notes a last run that ended
+    with problems; `agros-report` takes the last 2 runs and the status. A run in a terminal isn't kept (its output is
+    on screen, and paru's progress needs the terminal)
+  - Under its title, while AgrOS has paused its own updates (`agros-ring paused`, as the list's check found it): "AgrOS
+    has paused its own updates until ... Arch's and CachyOS's updates still install."
   - Its log's errors in red, but not pacman's "failed retrieving file ... from <mirror>" (that mirror lacked it, the
     next one is tried); "failed to retrieve some files" and a failed run stay red
 - **Files never unpacked** (`packages/agros-system/agros-noextract.conf` at `/etc/pacman.d/agros-noextract.conf`,
@@ -2172,7 +2243,8 @@ it's out).
 ### Keeping itself up
 
 On `main` CI builds the repo first, then tests what it built, then puts out what passed, so an upstream change that
-breaks something holds back that one piece, never the rest (`.github/workflows/ci.yml`):
+breaks something holds back that one piece, never the rest (`.github/workflows/ci.yml`). What it puts out goes to the
+testing ring; everyone else gets it a day later, or when the owner promotes it ("Two rings", in "How it's packaged"):
 
 - **AgrOS's own packages apart from the AUR's.** The `agros` job builds `packages/*` alone (no AUR code there, no
   privileges), beside the `repo` job (which waits only for the `aur` job's short look at the AUR, below), and hands the
@@ -2297,8 +2369,9 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   cancelled run neither tests nor reports; pushes closer together than a run, about 15 minutes, publish only the
   last), but a re-run of an older run (its failed jobs re-run a day later) would put that
   commit's repo out over the newer one, every machine's AgrOS packages then "updated" back. The release asks first
-  (`ci/newer.sh`: is the published `agros-system`'s commit one after this run's on `main` as it now is?), and when it
-  is, nothing is signed or put out (no ISO either) and the report job says nothing.
+  (`ci/newer.sh`: is the published `agros-system`'s commit, the testing ring's, one after this run's on `main` as it now
+  is?), and when it is, nothing is signed or put out and the report job says nothing. A promotion asks the same of the
+  stable ring for testing's commit (`AGROS_COMMIT`).
 - **One issue** (`ci/report.sh`, label `held`) says what was held back or why nothing went out (or, as "Heads-up", what
   of upstream's next release doesn't fit), brought up to date by each run and closed by itself once one puts everything
   out again with none of these. A check of upstream's next release that couldn't fetch it opens none (an open one stays
@@ -2314,14 +2387,15 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
   download: read as nothing held, it closed the issue as all out. A test report too long for an issue, GitHub's 65536 characters, is cut short, said: the
   run's `report` artifact has it all.)
 - **A job the held issue doesn't speak for** (`ci/alert.sh`, the `alert` job, after every other on main, label
-  `ci-failed`): the ISO's start failing (everything went out, the held issue closed: the `AGROS_ISO_TOKEN` secret
-  expired?), the report job's own failure (then every failed job), a job added later. Said in an issue of its own, the
+  `ci-failed`): the report job's own failure (then every failed job), a job added later. (The ISO's start is the rings
+  workflow's now, after a promotion: the weekly status says it failing.) Said in an issue of its own, the
   owner mentioned as it starts and then once a day at most while it lasts, as the held issue does (`ci/told.sh`);
   closed by itself once a run has none.
 - **Every Friday at 17:00 Lisbon time** an issue (`ci/status.sh`, `.github/workflows/status.yml`, label `status`, last
   week's closed once it's made; making it tried three times, then the run fails) says whether anything needs a look: the
-  last CI and ISO runs on main (not a pull request's; a failed one with the jobs that failed and its page, CI's iso job
-  alone said as the ISO build not started, its `AGROS_ISO_TOKEN` the likely cause; an ISO run the upstream gate held,
+  last CI, rings and ISO runs on main (not a pull request's; a failed one with the jobs that failed and its page, the
+  rings' iso job alone said as the ISO build not started, its `AGROS_ISO_TOKEN` the likely cause; the stable ring a
+  week or more behind testing; an ISO run the upstream gate held,
   which built nothing and which GitHub shows as a success, too), what's held (and since when), CachyOS changes waiting
   for a merge (agros-iso's CachyOS sync, since when) and the sync's own failures (its ISO check's are the pull request's
   to say), the R2 mirror's last run failing (machines that fall back to it get older packages) and either repo's
@@ -2361,7 +2435,10 @@ breaks something holds back that one piece, never the rest (`.github/workflows/c
 #### Pulling back a bad release or ISO
 
 - **A bad `[agros]` release**: revert the commit on `main` (`git revert <commit>`, pushed), then start CI by hand
-  (Actions, CI, Run workflow: `workflow_dispatch`) if the push doesn't. The revert is a new commit, so its packages count
+  (Actions, CI, Run workflow: `workflow_dispatch`) if the push doesn't. A bad build usually stops in the testing ring:
+  the revert's build replaces it there, and its 24 hours start over. One that already reached the stable ring: pause
+  AgrOS's updates first (Actions, Rings, Run workflow: `pause`), so machines that haven't installed it don't, then
+  promote the revert's build by hand once it's out and checked, and `unpause`. The revert is a new commit, so its packages count
   one more (`r<commits>`) and every machine takes them as an update; never push `main` back to the old commit (the
   count would go down, machines keep the newer bad build, and `ci/newer.sh` refuses to publish over it). An AUR
   package's bad build: its line in `ci/republish.txt` makes the rebuild go out as its next release.

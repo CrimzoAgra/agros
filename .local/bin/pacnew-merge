@@ -61,9 +61,15 @@ while IFS= read -r -d '' new; do
     [[ -n $file ]] || { echo "$path.pacnew: $pkg $old no longer in pacman's cache: left for a person"; continue; }
     tmp=$(mktemp -d) || continue
     if bsdtar -xOf "$file" "${path#/}" >"$tmp/base" 2>/dev/null && diff3 -m "$mine" "$tmp/base" "$new" >"$tmp/merged" 2>/dev/null; then
-        mkdir -p "$(dirname "$backup/$rel")" && cp -a "$mine" "$backup/$rel.$(date +%Y%m%d-%H%M%S)" &&
-            cat "$tmp/merged" >"$mine" && rm -f "$new" &&
+        # (written beside yours, its owner and mode, then renamed over it: a full disk leaves yours whole)
+        if mkdir -p "$(dirname "$backup/$rel")" && cp -a "$mine" "$backup/$rel.$(date +%Y%m%d-%H%M%S)" &&
+            cp -a "$mine" "$mine.agros-merge" && cat "$tmp/merged" >"$mine.agros-merge" && mv -f "$mine.agros-merge" "$mine"; then
+            rm -f "$new"
             echo "$path.pacnew: $pkg's change ($old to $now) merged into $path (yours before it: $backup/$rel.*)"
+        else
+            rm -f "$mine.agros-merge"
+            echo "!! $path.pacnew: $pkg's change couldn't be written (a full disk?): $path left as it was, for a person"
+        fi
     else
         echo "$path.pacnew: $pkg's change and yours overlap: left for a person"
     fi
