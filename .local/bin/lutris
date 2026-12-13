@@ -55,12 +55,17 @@ if ! current && ! pgrep -u "$UID" -f "^([^ ]*/)?python[0-9.]* $out/bin/lutris( |
     fi
     exec 9>&-
 fi
-# Steam games start Steam through steam-start (in the tray, not its window) when it's closed. Only when there's no
-# Steam runner config yet: one you made in Lutris stays
+# Steam games start Steam through steam-start (in the tray, not its window) when it's closed; every game through
+# game-hdr (HDR, MangoHud: its prefix, also written at Steam's start, for whoever plays only here). Only when there are
+# no such settings yet: yours made in Lutris stay. Where Lutris reads them: its config folder when there is one (a
+# home from an older Lutris), else its data folder
 data="${XDG_DATA_HOME:-$HOME/.local/share}/lutris"  # (where Lutris keeps it, as lutris-covers reads it)
-runners="$data/runners"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/lutris"
+[[ -d $conf ]] || conf=$data
+runners="$conf/runners"
 [[ -e $runners/steam.yml ]] || { mkdir -p "$runners" &&
     printf 'steam:\n  runner_executable: %s\n' "$HOME/.local/bin/steam-start" >"$runners/steam.yml"; }
+[[ -e $conf/system.yml ]] || printf 'system:\n  prefix_command: %s\n' "$HOME/.local/bin/game-hdr" >"$conf/system.yml"
 # Lutris's icons (its runtime's: the stores' badges on the covers) come file by file at its first start and count as
 # done even with some failed (no network yet), never fetched again: missing Steam's, they go with the runtime list
 # (fetched again only 6 hours after the last), so this start fetches both
