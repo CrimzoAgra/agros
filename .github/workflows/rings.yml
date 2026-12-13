@@ -66,7 +66,7 @@ jobs:
     needs: due
     if: needs.due.outputs.due == 'true'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -107,7 +107,11 @@ jobs:
         if: steps.promote.outputs.promoted == 'true'
         with:
           path: out
+      # (GitHub Pages' own wait, 30 minutes, not its 10: a slow Pages, stuck syncing, timed the release out
+      # with everything built, tested and signed, 2026-12-13)
       - uses: actions/deploy-pages@v5
+        with:
+          timeout: 1800000
         if: steps.promote.outputs.promoted == 'true'
 
   iso:
@@ -147,7 +151,7 @@ jobs:
     # stops nothing. The rest of the site put back as published, every signature checked
     if: github.event_name == 'workflow_dispatch' && (inputs.action == 'pause' || inputs.action == 'unpause')
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -190,4 +194,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out
+      # (GitHub Pages' own wait, 30 minutes, not its 10: a slow Pages, stuck syncing, timed the release out
+      # with everything built, tested and signed, 2026-12-13)
       - uses: actions/deploy-pages@v5
+        with:
+          timeout: 1800000

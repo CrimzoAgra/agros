@@ -873,7 +873,7 @@ jobs:
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -914,7 +914,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out
+      # (GitHub Pages' own wait, 30 minutes, not its 10: a slow Pages, stuck syncing, timed the release out
+      # with everything built, tested and signed, 2026-12-13)
       - uses: actions/deploy-pages@v5
+        with:
+          timeout: 1800000
 
   # Caelestia's dots' pin moved on (agros-hyprland-settings' _dots): the daily run's tests all passed with it at main's
   # newest commit 3 days old or more (ci/dots-next.sh, ci/test-passes.sh), and this run went out. A commit of its own on
