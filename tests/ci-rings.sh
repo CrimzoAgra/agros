@@ -153,6 +153,8 @@ if "ci/rings.sh promote" not in pr or "ci/newer.sh" not in pr or "AGROS_COMMIT" 
     bad.append("rings.yml: promote not through ci/rings.sh promote and ci/newer.sh on testing's commit")
 if "x86_64-testing" not in mi or "Rings" not in mi:
     bad.append("mirror.yml doesn't mirror both rings, after the rings workflow too")
+if "ci/rings.sh latest" not in mi:
+    bad.append("mirror.yml fetches the testing ring before it's published (ci/rings.sh latest)")
 for b in bad:
     print(b)
 sys.exit(1 if bad else 0)

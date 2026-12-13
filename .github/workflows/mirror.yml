@@ -73,8 +73,13 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
         run: |
-          for ring in x86_64 x86_64-testing; do
-            site=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/$ring
+          # (the testing ring once it's published, ci/rings.sh latest: before CI's first good run with rings it has none,
+          # and its 404 failed every mirror run)
+          base=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/} rings=x86_64
+          [ "$(ci/rings.sh latest "$base")" = "$base/x86_64-testing" ] && rings="x86_64 x86_64-testing"
+          echo "RINGS=$rings" >>"$GITHUB_ENV"
+          for ring in $rings; do
+            site=$base/$ring
             for i in 1 2 3; do
               rm -rf "/tmp/repo/$ring" "/tmp/repo/$ring".*
               mkdir -p /tmp/repo
@@ -93,6 +98,6 @@ jobs:
           RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
-          for ring in x86_64 x86_64-testing; do
+          for ring in $RINGS; do
             ci/mirror.sh upload "/tmp/repo/$ring" "r2:$R2_BUCKET/repo/$ring"
           done
