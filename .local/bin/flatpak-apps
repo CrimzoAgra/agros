@@ -188,7 +188,14 @@ steam_move() {
     local id=com.valvesoftware.Steam f
     installed "$id" || return 0
     if ! pgrep -u "$UID" -x steam >/dev/null; then
+        # (Flathub's Steam opened before the move, the installs after it still running: its fresh folders, with no
+        # games, set aside for yours)
+        local fresh=
+        [[ -d $HOME/.local/share/Steam/steamapps && ! -L $HOME/.local/share/Steam && -d $HOME/.var/app/$id/.local/share/Steam ]] &&
+            ! compgen -G "$HOME/.var/app/$id/.local/share/Steam/steamapps/appmanifest_*.acf" >/dev/null && fresh=.agros-fresh-$(date +%s)
         for f in .local/share/Steam .steam; do
+            [[ -z $fresh || ! -d $HOME/$f || -L $HOME/$f || ! -e $HOME/.var/app/$id/$f ]] ||
+                mv "$HOME/.var/app/$id/$f" "$HOME/.var/app/$id/$f$fresh" || return 1
             [[ -d $HOME/$f && ! -L $HOME/$f && ! -e $HOME/.var/app/$id/$f ]] || continue
             mkdir -p "$(dirname "$HOME/.var/app/$id/$f")" && mv "$HOME/$f" "$HOME/.var/app/$id/$f" || return 1
         done
