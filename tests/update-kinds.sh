@@ -132,6 +132,11 @@ rm -rf "$t/cwd" "$t/home/.local/share/lutris"
 [[ -d $tools/GE-Proton11-6 && ! -e $tools/GE-Proton11-5 ]] || fail "the used Proton removed, or the unused one kept: $(ls "$tools")"
 [[ ! -e $tools/GE-Proton11-4 ]] || fail "an unmarked GE-Proton nothing uses (umu's) kept"
 [[ -d $tools/GE-Proton11-3 ]] || fail "the GE-Proton a Faugus game uses removed"
+# (umu's of a release newer than the one installed, not 3 days out yet: kept)
+cp -r "$tools/GE-Proton11-4" "$tools/GE-Proton11-13" 2>/dev/null || mkdir "$tools/GE-Proton11-13"
+run proton >/dev/null
+[[ -d $tools/GE-Proton11-13 ]] || fail "an unmarked GE-Proton newer than the one installed (umu's, not 3 days out) removed"
+rm -rf "$tools/GE-Proton11-13"
 [[ -d $tools/MyProton-2 ]] || fail "a Proton of another family put there by hand removed"
 [[ -e $tools/GE-Proton11-12-x86_64/.agros-installed ]] || fail "the new Proton not marked as this one's install"
 [[ $out == *"Restart Steam to see: GE-Proton11-12-x86_64"* ]] || fail "Steam's restart not said: $out"

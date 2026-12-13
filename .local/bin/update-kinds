@@ -289,6 +289,8 @@ update_proton() {
             used=$(proton_used "$where")
             while read -r d; do
                 [[ $(proton_ver "$d") == "$tag" ]] && continue
+                # (nor one newer than it: umu's of a release not yet 3 days out)
+                [[ $(printf '%s\n' "$(proton_ver "$d")" "$tag" | sort -V | tail -1) == "$tag" ]] || continue
                 if proton_in_use "$where" "$d" "$used"; then
                     [[ $where == lutris ]] && lutris_old+=" $d"
                     continue
