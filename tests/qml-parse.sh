@@ -18,7 +18,7 @@ syntax() {
 }
 
 files=()
-for f in "$here"/.config/quickshell/*/*.qml "$here"/.local/share/caelestia-overlay/*.qml \
+for f in "$here"/.config/quickshell/*/*.qml "$here"/.local/share/caelestia-overlay/*.qml "$here"/.local/share/caelestia-overlay/drawers/*.qml \
     "$here"/.local/share/caelestia-greeter/shell.qml "$here"/.local/share/dots-settings/*.qml; do
     [[ ${f##*/} == *-block.qml ]] && continue  # (fragments patch.py puts in Caelestia's files: checked there, below)
     files+=("$f")

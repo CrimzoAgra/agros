@@ -25,6 +25,16 @@ run() { PATH=$t/bin:$PATH XDG_DATA_HOME=$t/share XDG_DATA_DIRS=$t/none "$here/.l
 
 [[ $(run org.cachyos.cachyos-pi 0) == cachyos-pi ]] || fail "reverse-DNS class against a short StartupWMClass"
 [[ $(run lutris 0) == net.lutris.Lutris ]] || fail "short class against a reverse-DNS id"
+# started <pid>...: each stand-in's program in place (its command line no longer this script's), not a fixed wait
+started() {
+    local p i
+    for p; do
+        for i in {1..100}; do
+            [[ $(tr -d '\0' <"/proc/$p/cmdline" 2>/dev/null) != "$(tr -d '\0' <"/proc/$$/cmdline")" ]] && break
+            sleep 0.05
+        done
+    done
+}
 cp /bin/sleep "$t/bin/mytool"
 "$t/bin/mytool" 30 >/dev/null 2>&1 & p1=$!
 # (the stand-ins' output off the runner's pipe: the Wine one's sleep, a child left by kill, held it open 30 s)
@@ -32,7 +42,7 @@ cp /bin/sleep "$t/bin/mytool"
 mkdir -p "$t/lo"; printf '#!/bin/sh\n' >"$t/lo/soffice"; chmod +x "$t/lo/soffice"; ln -s "$t/lo/soffice" "$t/bin/libreoffice"
 cp /bin/sleep "$t/lo/soffice.bin"; "$t/lo/soffice.bin" 30 >/dev/null 2>&1 & p3=$!
 (exec -a /usr/bin/wine64 bash -c 'sleep 30; :' x "/games/My Game/Game.exe") >/dev/null 2>&1 & p2=$!
-sleep 0.2
+started $p1 $p2 $p3
 [[ $(run sun-awt-X11-XFramePeer $p1) == tool ]] || fail "by program: the shown app over the hidden one ($(run x $p1))"
 [[ $(run game.exe-unknown $p2) == game ]] || fail "a Wine window by its .exe"
 [[ $(run soffice $p3) == libreoffice-startcenter ]] || fail "LibreOffice's soffice window: Start Center ($(run soffice $p3))"
@@ -41,7 +51,7 @@ sleep 0.2
 (export WINEPREFIX=$t/epic/pfx; exec -a 'C:\\Epic\\EpicWebHelper.exe' bash -c 'sleep 30; :') >/dev/null 2>&1 & p4=$!
 (export WINEPREFIX=$t/epic; exec -a 'Z:\\games\\Game64.exe' bash -c 'sleep 30; :' x 'Z:\games\Game64.exe') >/dev/null 2>&1 & p5=$!
 (export WINEPREFIX=$t/ea; exec -a 'C:\\EA\\EADesktop.exe' bash -c 'sleep 30; :') >/dev/null 2>&1 & p6=$!
-sleep 0.2
+started $p4 $p5 $p6
 [[ $(run steam_app_default $p4) == net.lutris.epic-games-store-4 ]] || fail "a Lutris launcher's window by its prefix ($(run steam_app_default $p4))"
 [[ $(run steam_app_default $p5) == net.lutris.some-epic-game-9 ]] || fail "a game in its launcher's prefix by its .exe ($(run steam_app_default $p5))"
 [[ $(run steam_app_default $p6) == net.lutris.ea-app-1 ]] || fail "another launcher's window by its own prefix ($(run steam_app_default $p6))"

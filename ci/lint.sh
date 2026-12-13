@@ -13,7 +13,7 @@ while IFS= read -r -d '' f; do
     first=
     [[ $f == *.sh ]] || IFS= read -r first <"$f" 2>/dev/null || true
     [[ $f == *.sh || $first =~ $shebang ]] && scripts+=("$f")
-done < <(find .local/bin .local/share packages system ci -type f -print0)
+done < <(find .local/bin .local/share packages system ci .githooks -type f -print0)
 printf '%s\0' "${scripts[@]}" .config/uwsm/env.d/*.sh | sc -S warning || rc=1
 # The tests (their own .shellcheckrc: what they source followed)
 printf '%s\0' tests/*.sh tests/fixtures/*.sh | sc -S warning || rc=1

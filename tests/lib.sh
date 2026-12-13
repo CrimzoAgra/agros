@@ -3,6 +3,8 @@
 # shellcheck disable=SC2034  # (used by the tests that source this)
 here=$(cd "$(dirname "$0")/.." && pwd)
 t=$(mktemp -d)
+# (what a test and the scripts it runs make in TMPDIR goes with it: helpers' mktemp folders were left in /tmp)
+export TMPDIR=$t
 # A test's own cleanup (stand-ins to stop) registered with on_exit '<commands>', not a trap of its own (it replaced this
 # one, and $t stayed): run at exit with errexit off (a kill of one already gone failed a test that had passed), then
 # $t removed, the test's own status kept

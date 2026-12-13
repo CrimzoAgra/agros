@@ -40,7 +40,10 @@ sed -e "s|/var/lib/auto-update|$t/au|g" -e "s|/var/lib/pacman|$t/pac|g" -e "s|/v
     -e "s|/usr/lib/agros/bin/|$here/.local/bin/|g" \
     -e "s|/var/lib/agros/|$t/agros/|g" -e "s|/usr/share/pacman/keyrings/agros.gpg|$t/agros.gpg|g" \
     -e "s|/usr/share/agros/retired|$t/retired|g" -e "s|/usr/lib/agros/boot-trial|$t/boot-trial|g" \
+    -e "s|/usr/lib/agros/boot-rollback|$t/boot-rollback|g" \
     "$au/auto-update" >"$t/auto-update"
+# (agros-boot's boot-rollback: noted, never the machine's: as root it mounted the real disk and pruned its old systems)
+printf '#!/bin/sh\necho "boot-rollback $*" >>%s/calls\n' "$t" >"$t/boot-rollback"; chmod +x "$t/boot-rollback"
 # (agros-boot's boot-trial: noted; pending only with $TRIAL_PENDING, said; the snapshot armed $TRIAL_SNAP, none else)
 printf '#!/bin/sh\nif [ "$1" = pending ]; then [ -n "$TRIAL_PENDING" ] && echo "not confirmed yet"; exit $?; fi\nif [ "$1" = snapshot ]; then [ -n "$TRIAL_SNAP" ] && echo "$TRIAL_SNAP"; exit $?; fi\necho "boot-trial $*" >>%s/calls\n' "$t" >"$t/boot-trial"; chmod +x "$t/boot-trial"
 sed -e "s|/var/lib/auto-update|$t/au|g" -e "s|/usr/lib/agros/auto-update-aur|$t/auto-update-aur|g" \

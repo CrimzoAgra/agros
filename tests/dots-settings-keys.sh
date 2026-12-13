@@ -5,7 +5,8 @@
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-vars=$HOME/.config/hypr/variables.lua
+# (the runner's own Caelestia, read only: lib.sh's HOME is the test's, where it never is)
+vars=$_real_home/.config/hypr/variables.lua
 [[ -f $vars ]] || { echo "skip dots-settings-keys (no Caelestia)"; exit 0; }
 mkdir -p "$t/.config/hypr"
 cp -R "$here/.config/caelestia" "$t/.config/"

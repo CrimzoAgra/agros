@@ -2,7 +2,7 @@
 
 - One bash file per test, `tests/<name>.sh`, usually named after the script or package it checks. `tests/run.sh` runs
   them all in parallel (`tests/run.sh <name>` for one), each in a throwaway home. Linux only (on Windows, name the
-  tests instead); CI runs them all on every push, as root.
+  tests instead); CI runs them all on every push, as an ordinary user (`ci`).
 - Shape (copy `tests/user-units.sh` or `tests/qs-colours.sh`, the shortest):
 
   ```bash

@@ -13,10 +13,13 @@ ln -s "$t/victim" "$t/a/theme.json.tmp"
 [[ ! -e $t/victim ]] || fail "theme.json written through a link left in the theme folder"
 [[ $(stat -c %a "$t/a/theme.json") == 644 ]] || fail "theme.json isn't readable by all: $(stat -c %a "$t/a/theme.json")"
 [[ -z $(find "$t/a" -name 'theme.json.?*' ! -name theme.json.tmp) ]] || fail "temporary files left: $(ls "$t/a")"
-if [[ -f $HOME/.local/state/caelestia/scheme.json ]]; then
-    "$here/.local/share/caelestia-greeter/make-theme.sh" "$t/b"
-    (($(jq '.colours | length' "$t/b/theme.json") > 0)) || fail "colours not copied"
-fi
+# Caelestia's colours copied (a scheme of the test's own, in its HOME: the user's home as getent gives it)
+mkdir -p "$HOME/.local/state/caelestia" "$t/gbin"
+echo '{"name": "dynamic", "colours": {"background": "0d0e12", "onBackground": "e5e4f0"}}' >"$HOME/.local/state/caelestia/scheme.json"
+printf '#!/bin/sh\necho "u:x:1000:1000::%s:/bin/bash"\n' "$HOME" >"$t/gbin/getent" && chmod +x "$t/gbin/getent"
+PATH=$t/gbin:$PATH "$here/.local/share/caelestia-greeter/make-theme.sh" "$t/b"
+[[ $(jq -c .colours "$t/b/theme.json") == '{"background":"0d0e12","onBackground":"e5e4f0"}' ]] ||
+    fail "colours not copied: $(jq -c .colours "$t/b/theme.json")"
 # The main screen for the login card (no Settings app choice: nobody has no home): the one with workspace 1, by
 # connector and model; outside Hyprland (no hyprctl answer) the last one kept
 mkdir -p "$t/bin"
