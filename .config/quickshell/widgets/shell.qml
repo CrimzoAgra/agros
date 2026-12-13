@@ -134,6 +134,26 @@ ShellRoot {
 
     // CPU temperature: k10temp or zenpower (AMD), coretemp (Intel), cpu_thermal (ARM); hwmon numbers change between
     // boots. None of them (a VM): no temperature shown
+    // An AMD card's load and edge heat (its files found by the GPU meter's look below, once a minute)
+    FileView {
+        id: gpuBusy
+
+        onLoaded: {
+            const u = parseInt(text());
+            if (!isNaN(u))
+                root.gpu = u / 100;
+        }
+    }
+
+    FileView {
+        id: gpuHeat
+
+        onLoaded: {
+            const h = parseInt(text());
+            root.gpuTemp = isNaN(h) ? 0 : Math.round(h / 1000);
+        }
+    }
+
     FileView {
         id: tempFile
 
@@ -160,6 +180,11 @@ ShellRoot {
             uptimeFile.reload();
             if (tempFile.path)
                 tempFile.reload();
+            if (gpuBusy.path) {
+                gpuBusy.reload();
+                if (gpuHeat.path)
+                    gpuHeat.reload();
+            }
         }
     }
 
@@ -173,12 +198,21 @@ ShellRoot {
     // line; looked for again every minute (a screen moved to another card), every 10 s while there's none
     Process {
         running: true
-        command: ["sh", "-c", "if [ -d /sys/module/nvidia ]; then while :; do on=$(\"$1\" --id); if [ -n \"$on\" ]; then timeout 60 nvidia-smi --id=\"$on\" --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits -l 2; [ $? = 124 ] && continue; fi; echo off; sleep 10; done; fi\nwhile :; do d=; for s in /sys/class/drm/card*-*/status; do [ \"$(cat \"$s\" 2>/dev/null)\" = connected ] || continue; n=${s%/status}; n=${n##*/}; c=/sys/class/drm/${n%%-*}/device; [ -r \"$c/gpu_busy_percent\" ] && { d=$c; break; }; done\n  if [ -z \"$d\" ]; then echo off; sleep 10; continue; fi\n  t=; for l in \"$d\"/hwmon/hwmon*/temp*_label; do [ \"$(cat \"$l\" 2>/dev/null)\" = edge ] && { t=${l%_label}_input; break; }; done\n  n=; while [ ${#n} -lt 30 ]; do u=$(cat \"$d/gpu_busy_percent\" 2>/dev/null) || break; h=$(cat \"$t\" 2>/dev/null); echo \"$u, ${h%???}\"; sleep 2; n=x$n; done\ndone", "sh", `${root.home}/.local/bin/nvidia-screen`]
+        command: ["sh", "-c", "if [ -d /sys/module/nvidia ]; then while :; do on=$(\"$1\" --id); if [ -n \"$on\" ]; then timeout 60 nvidia-smi --id=\"$on\" --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits -l 2; [ $? = 124 ] && continue; fi; echo off; sleep 10; done; fi\nwhile :; do d=; for s in /sys/class/drm/card*-*/status; do [ \"$(cat \"$s\" 2>/dev/null)\" = connected ] || continue; n=${s%/status}; n=${n##*/}; c=/sys/class/drm/${n%%-*}/device; [ -r \"$c/gpu_busy_percent\" ] && { d=$c; break; }; done\n  if [ -z \"$d\" ]; then echo off; sleep 10; continue; fi\n  t=; for l in \"$d\"/hwmon/hwmon*/temp*_label; do [ \"$(cat \"$l\" 2>/dev/null)\" = edge ] && { t=${l%_label}_input; break; }; done\n  echo \"amd $d/gpu_busy_percent ${t:-none}\"; sleep 60\ndone", "sh", `${root.home}/.local/bin/nvidia-screen`]
         stdout: SplitParser {
             onRead: line => {
                 if (line.trim() === "off") {
+                    gpuBusy.path = "";
+                    gpuHeat.path = "";
                     root.gpu = -1;
                     root.gpuTemp = 0; // (its last heat would keep the stats tingling)
+                    return;
+                }
+                // (an AMD card's counter files: read by the 2 s timer, no process each time)
+                const amd = line.trim().split(" ");
+                if (amd[0] === "amd") {
+                    gpuBusy.path = amd[1];
+                    gpuHeat.path = amd[2] === "none" ? "" : amd[2];
                     return;
                 }
                 const [u, t] = line.split(",").map(s => parseInt(s));
