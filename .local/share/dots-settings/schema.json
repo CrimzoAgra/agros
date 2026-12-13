@@ -6,7 +6,7 @@
       "icon": "select_window",
       "groups": [
         {
-          "title": "Behaviour",
+          "title": "Behavior",
           "settings": [
             {
               "key": "windows.mode",
@@ -56,7 +56,7 @@
             {
               "key": "windows.titlebars",
               "label": "Title bars",
-              "description": "Title bars with minimise, maximise and close buttons on floating windows.",
+              "description": "Title bars with minimize, maximize and close buttons on floating windows.",
               "type": "bool",
               "default": true,
               "apply": "hypr"
@@ -352,7 +352,7 @@
             {
               "key": "nightlight.warmth",
               "label": "Warmth at night",
-              "description": "The screens' colour at night, in kelvin: lower is warmer (6500 is no change).",
+              "description": "The screens' color at night, in kelvin: lower is warmer (6500 is no change).",
               "type": "number",
               "min": 2500,
               "max": 6000,
@@ -402,7 +402,7 @@
             {
               "key": "look.wallpaper",
               "label": "Wallpaper",
-              "description": "Pictures in Pictures/Wallpapers (add your own there). The colours follow it with the Dynamic scheme. With more than one screen, each can have its own below.",
+              "description": "Pictures in Pictures/Wallpapers (add your own there). The colors follow it with the Dynamic scheme. With more than one screen, each can have its own below.",
               "type": "image",
               "open": true,
               "get": "cat ~/.local/state/caelestia/wallpaper/path.txt 2>/dev/null",
@@ -416,8 +416,8 @@
           "settings": [
             {
               "key": "look.scheme",
-              "label": "Colour scheme",
-              "description": "Dynamic: colours taken from the wallpaper.",
+              "label": "Color scheme",
+              "description": "Dynamic: colors taken from the wallpaper.",
               "type": "choice",
               "open": true,
               "get": "jq -r .name ~/.local/state/caelestia/scheme.json 2>/dev/null",
@@ -456,8 +456,8 @@
             },
             {
               "key": "look.variant",
-              "label": "Colour style",
-              "description": "How colours are picked from the wallpaper or scheme: Tonal spot is calm, Vibrant and Expressive bolder.",
+              "label": "Color style",
+              "description": "How colors are picked from the wallpaper or scheme: Tonal spot is calm, Vibrant and Expressive bolder.",
               "type": "choice",
               "open": true,
               "get": "jq -r .variant ~/.local/state/caelestia/scheme.json 2>/dev/null",
@@ -727,7 +727,7 @@
             },
             {
               "key": "caelestia-shell.bar.tray.recolour",
-              "label": "Tray icons in the scheme's colours"
+              "label": "Tray icons in the scheme's colors"
             }
           ]
         },
@@ -890,7 +890,7 @@
             },
             {
               "key": "caelestia-shell.background.visualiser.enabled",
-              "label": "Music visualiser",
+              "label": "Music visualizer",
               "description": "Bars on the wallpaper moving with what plays."
             }
           ]
@@ -1026,7 +1026,7 @@
             },
             {
               "key": "caelestia-shell.lock.recolourLogo",
-              "label": "Logo in the scheme's colours"
+              "label": "Logo in the scheme's colors"
             },
             {
               "key": "caelestia-shell.lock.enableFprint",
@@ -1243,14 +1243,14 @@
             {
               "key": "games.close_clients",
               "label": "Closing a game closes its client",
-              "description": "The store launcher (EA App, Ubisoft Connect, Epic...) closes a minute after the game, Steam 15 s after it when it's only in its tray (however it was started). One with its window open stays, unless Lutris started it just to launch the game (Epic shows its window again as the game ends: minimised, then closed). What still runs of a closed Proton game two minutes on (one that doesn't exit) is ended too.",
+              "description": "The store launcher (EA App, Ubisoft Connect, Epic...) closes a minute after the game, Steam 15 s after it when it's only in its tray (however it was started). One with its window open stays, unless Lutris started it just to launch the game (Epic shows its window again as the game ends: minimized, then closed). What still runs of a closed Proton game two minutes on (one that doesn't exit) is ended too.",
               "type": "bool",
               "default": true
             },
             {
               "key": "games.launchers_minimised",
-              "label": "Store launchers start minimised",
-              "description": "EA App, Ubisoft Connect and Epic, when a game starts them, open minimised in the dock.",
+              "label": "Store launchers start minimized",
+              "description": "EA App, Ubisoft Connect and Epic, when a game starts them, open minimized in the dock.",
               "type": "bool",
               "default": true,
               "apply": "hypr"
@@ -1424,7 +1424,7 @@
             },
             {
               "key": "keys.minimise",
-              "label": "Minimise the window",
+              "label": "Minimize the window",
               "type": "keys",
               "default": [
                 "SUPER + M"
@@ -1433,7 +1433,7 @@
             },
             {
               "key": "keys.restore",
-              "label": "Bring back the last minimised window",
+              "label": "Bring back the last minimized window",
               "type": "keys",
               "default": [
                 "SUPER + ALT + M"
@@ -1442,7 +1442,7 @@
             },
             {
               "key": "keys.maximise",
-              "label": "Maximise the window",
+              "label": "Maximize the window",
               "type": "keys",
               "default": [
                 "SUPER + ALT + F"

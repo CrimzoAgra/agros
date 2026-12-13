@@ -5,22 +5,22 @@
 Windows behave the way they do on Windows:
 
 - New windows open in the middle of the screen at a standard size. Several in a row cascade down and to the right.
-- Floating windows have a title bar with **minimise**, **maximise** and **close**. Double-click the title bar to
-  maximise; drag a maximised window to un-maximise it.
+- Floating windows have a title bar with **minimize**, **maximize** and **close**. Double-click the title bar to
+  maximize; drag a maximized window to un-maximize it.
 - Resize by dragging any edge or corner.
-- Drag a window to the top edge of the screen to maximise it, to the left, right or bottom edge for that half, or into a
+- Drag a window to the top edge of the screen to maximize it, to the left, right or bottom edge for that half, or into a
   corner for a quarter. A see-through box shows where it will go. Drag it away and it gets its old size back. Snap one
   into a half and your other windows there are offered for the empty half: click one to fill it, or press Esc. Snapping
   works in floating mode (not tiling), and not for games or fullscreen windows. An edge with another screen beyond it
   doesn't snap: the window goes on across to that screen.
 - Two snapped windows next to each other (side by side, or one above the other) share their edge: drag the gap
   between them to resize both at once. When the gaps between windows change (Game mode, or the Settings app), snapped
-  and maximised windows move to fit the new gaps and stay side by side.
+  and maximized windows move to fit the new gaps and stay side by side.
 - A window can always be dragged back: its title bar never ends up out of reach.
 - The panels on the screen's edges (dashboard, app menu, notifications, volume, quick settings) open when the
   pointer touches the very edge (on a side with another screen beyond, near it: the pointer goes on across there), and
   not while you drag something.
-- Minimised windows stay in the dock, dimmed. Click them, or press Alt+Tab, to bring them back.
+- Minimized windows stay in the dock, dimmed. Click them, or press Alt+Tab, to bring them back.
 - In the Alt+Tab switcher, the **×** in a window's corner closes it (as its own close button would), and the switcher
   stays open.
 

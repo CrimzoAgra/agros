@@ -6,7 +6,7 @@ Open **Settings** from the app menu. Changes apply straight away. The search box
 page.
 
 - **Home**: the settings most looked for
-- **Look & feel**: **Wallpaper & style** (the wallpaper, with a ring round the one in use, colour scheme, light, dark
+- **Look & feel**: **Wallpaper & style** (the wallpaper, with a ring around the one in use, color scheme, light, dark
   or AMOLED black, fonts, gaps, borders, rounded corners and transparency), **Windows** (floating or tiling, focus on
   click or hover, cascading new windows, title bars) and **Panels** (the bar, dashboard, sidebar and quick settings,
   the app menu, the lock screen, idle and sleep, the power menu)
@@ -29,7 +29,7 @@ page.
   shell has) and **About**
 
 A setting you've changed has a ↺ button that puts it back as AgrOS set it; not the ones kept by the system or by
-Caelestia (the window mode, the keyboard layout, the wallpaper and colours): pick those again. A note under a setting
+Caelestia (the window mode, the keyboard layout, the wallpaper and colors): pick those again. A note under a setting
 says where AgrOS relies on it.
 
 ## Screen off and sleep
@@ -89,7 +89,7 @@ A screen that supports HDR has an **HDR** option among its settings on the Displ
   these, so they don't blow out highlights or crush shadows. Set them the way a game's HDR screen does: with HDR on
   Always, press **Calibrate**, and move the slider until the AgrOS logo is barely visible, first on white, then on
   black. Press Done to keep them, Esc to cancel.
-- **Gamma** and **Colour**: how the desktop's dark tones and colours are shown in HDR.
+- **Gamma** and **Color**: how the desktop's dark tones and colors are shown in HDR.
 
 ## Default apps
 

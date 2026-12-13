@@ -35,7 +35,7 @@ grep -q 'askpass" "Your password, to install apps for the whole computer"' "$her
     grep -qF 'paru -S --needed --noconfirm --skipreview ${SUDO_ASKPASS:+--sudoflags -A}' "$here/.local/bin/agros-welcome" ||
     fail "agros-welcome --system can't get a password with no terminal"
 out=$(cd "$t" && bash -c ". '$here/.local/bin/agros-personal'; personal_sign_in" </dev/null 2>&1) && fail "signing in with no terminal said done"
-[[ $out == "Plug in the pen drive with your accounts and try again"* ]] || fail "no terminal and no drive not said: $out"
+[[ $out == "Plug in the USB stick with your accounts and try again"* ]] || fail "no terminal and no drive not said: $out"
 grep -qF -- '--yes -o "$drive/$PERSONAL_FILE.new"' "$here/.local/bin/agros-personal" || fail "a leftover .new asks gpg's overwrite question with no terminal"
 # The manual: in agros-scripts, linked into each home where the page reads it; each chapter a title
 grep -qF 'cp -R --no-preserve=ownership manual "$pkgdir/usr/lib/agros/share/agros-manual"' "$here/packages/agros-scripts/PKGBUILD" ||

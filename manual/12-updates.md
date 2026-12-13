@@ -103,9 +103,9 @@ you. When one breaks something, only that piece waits; the rest keeps updating.
 
 A held Hyprland update isn't listed in Settings → Updates; the update log says it "waits for AgrOS's check".
 
-**AgrOS's maintainer is told** by email, through GitHub issues that mention them. One issue, labelled `held`, says
+**AgrOS's maintainer is told** by email, through GitHub issues that mention them. One issue, labeled `held`, says
 what's held back and why (or, as a heads-up, what of an upstream's next release AgrOS's changes don't fit yet), and
-closes by itself once everything goes out again. A second one, labelled `ci-failed`, says a CI job that failed and that
+closes by itself once everything goes out again. A second one, labeled `ci-failed`, says a CI job that failed and that
 the first doesn't speak for (the ISO's build not started, that issue itself not brought up to date), and closes by
 itself too. Every Friday at 17:00 Lisbon time a
 status issue says "Nothing broke this week" or what needs a look: a build failing, something held (and since when), an

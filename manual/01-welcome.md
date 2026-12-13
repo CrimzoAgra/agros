@@ -8,8 +8,8 @@ to piece together.
 
 - **A modern desktop**: [Hyprland](https://hyprland.org) with the [Caelestia](https://github.com/caelestia-dots/shell)
   shell. A bar along the bottom with a dock, a Super-key menu for apps, notifications, desktop widgets (clock,
-  weather, calendar, system meters, music), and colours taken from your wallpaper.
-- **Windows-style habits**: windows float and open in the middle, with title bars, minimise and maximise.
+  weather, calendar, system meters, music), and colors taken from your wallpaper.
+- **Windows-style habits**: windows float and open in the middle, with title bars, minimize and maximize.
   Alt+Tab switches windows, and Ctrl+Shift+Esc opens a task manager.
 - **Your apps, installed**: a browser, Discord, Spotify, an office suite, an image viewer, a video player, a code editor
   and more. See [Apps](08-apps.md).
@@ -22,6 +22,6 @@ to piece together.
 ## What it isn't
 
 AgrOS holds none of your personal data. Logins, browser profiles and keys stay yours: you carry them on an encrypted
-pen drive and restore them after installing (see [Your accounts](13-accounts.md)).
+USB stick and restore them after installing (see [Your accounts](13-accounts.md)).
 
 Next: [Installing](02-installing.md)

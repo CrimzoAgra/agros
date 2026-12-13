@@ -10,7 +10,7 @@ double-click). To show one again, open it in
 | App | Instead of |
 |---|---|
 | **Web Browser** (LibreWolf): Firefox without the telemetry, with the Lagoon theme | Chrome, Edge |
-| **Equibop**, themed in your colours | Discord |
+| **Equibop**, themed in your colors | Discord |
 | **Spotify** | Spotify |
 | **LibreOffice** | Microsoft Office |
 | **Text Editor** | Notepad |
@@ -29,7 +29,7 @@ double-click). To show one again, open it in
 | **Proton Pass**: your passwords | |
 | **App Store** (Bazaar): browse and install more apps (from Flathub) | Microsoft Store |
 | **Code Editor** (VSCodium), VS Code's open-source build | VS Code |
-| **Files** (Thunar): the bar at the bottom shows how full the drive is (it changes colour when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
+| **Files** (Thunar): the bar at the bottom shows how full the drive is (it changes color when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
 | **Archives** (File Roller) + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
 | **Torrents** (qBittorrent) | qBittorrent |
 | **Proton VPN** | Proton VPN |

@@ -1,11 +1,11 @@
-# Your accounts and the pen drive
+# Your accounts and the USB stick
 
 AgrOS holds none of your personal data, so a fresh install starts signed out of everything. To avoid signing in to every
-app again, carry your logins on a pen drive.
+app again, carry your logins on a USB stick.
 
 ## Saving them (before reinstalling)
 
-Plug in a USB stick and open **Save accounts to a pen drive** in Settings → **AgrOS**, or run:
+Plug in a USB stick and open **Save accounts to a USB stick** in Settings → **AgrOS**, or run:
 
 ```bash
 agros-personal --save
@@ -34,7 +34,7 @@ No stick? `agros-personal` opens each app for you to sign in instead.
 
 ## Another person on this PC
 
-Each person gets an account of their own, with their own desktop, settings, apps' logins and pen drive. To add one,
+Each person gets an account of their own, with their own desktop, settings, apps' logins and USB stick. To add one,
 open **Settings → People** as an administrator, type their login name (lowercase, like `anna`) in **Add a person**
 and press Enter: a window asks for their full name (the login screen shows it; you can leave it out), whether they're
 an administrator (who can install updates and apps and change the whole PC) and for their password. The same page

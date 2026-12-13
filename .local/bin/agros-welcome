@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AgrOS's first login (agros-welcome.service, once per account): what a package can't do because it's per user, or
-# can't be redistributed, then the offer to bring your accounts back from your pen drive.
+# can't be redistributed, then the offer to bring your accounts back from your USB stick.
 #   agros-welcome            your account's part, at your first login (the service runs it; again by hand is fine)
 #   agros-welcome --system   the system's part, with sudo (with no terminal, Settings' AgrOS page: a password
 #                            dialog): the apps for hardware that's plugged in (Razer, Logitech, Moza, tablets, the
@@ -201,7 +201,7 @@ caelestia_setup() {
     # again (after a pull), it would replace the wallpaper and colours you've picked since
     local mark="$st/wallpaper-set"
     if [[ -e $mark ]]; then
-        echo "Wallpaper and colours left as you have them."
+        echo "Wallpaper and colors left as you have them."
         return $rc
     fi
     # Then the colours from it (Caelestia starts on its fixed teal scheme). In that order: the dynamic scheme is refused
@@ -213,9 +213,9 @@ caelestia_setup() {
     local wall=/etc/xdg/quickshell/caelestia/assets/wallpaper.webp
     if HYPRLAND_INSTANCE_SIGNATURE=$sig caelestia wallpaper -f "$wall" 2>/dev/null; then
         if HYPRLAND_INSTANCE_SIGNATURE=$sig caelestia scheme set -n dynamic >/dev/null 2>&1; then
-            echo "Wallpaper and colours set."
+            echo "Wallpaper and colors set."
         else
-            echo "!! Wallpaper set, but not its colours (run: caelestia scheme set -n dynamic)"
+            echo "!! Wallpaper set, but not its colors (run: caelestia scheme set -n dynamic)"
         fi
         mkdir -p "${mark%/*}" && touch "$mark"
         # (the login screen's copy of them, as caelestia-start does once it sets them)
@@ -529,7 +529,7 @@ offer() {
     local text admin=
     # (the system's part offered to an admin (wheel) only: another account can't sudo, and its terminal only failed)
     [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] && admin=1
-    text="Restore accounts: plug in your pen drive to bring back your logins, keys and browser profile."
+    text="Restore accounts: plug in your USB stick to bring back your logins, keys and browser profile."
     [[ -z $admin ]] || text+=" Hardware apps: the apps for the devices plugged in (Razer, Logitech, Moza, tablets), and VMware if you want it."
     text+=" Later: Restore accounts${admin:+ and Install hardware apps} are in Settings → AgrOS, and the AgrOS manual in Settings → Manual."
     setsid -f bash -c '

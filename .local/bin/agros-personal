@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Your accounts (logins, keys, LibreWolf profile, GitHub login...) back from your pen drive: the one thing to run after
+# Your accounts (logins, keys, LibreWolf profile, GitHub login...) back from your USB stick: the one thing to run after
 # installing AgrOS. Decrypted straight into place with your passphrase; never in a repo.
-#   agros-personal [folder]          restore, from the pen drive plugged in (or that folder); without the file on one,
+#   agros-personal [folder]          restore, from the USB stick plugged in (or that folder); without the file on one,
 #                                    each app is opened for you to sign in
-#   agros-personal --save [folder]   put this PC's accounts on the pen drive (encrypted, apps closed)
+#   agros-personal --save [folder]   put this PC's accounts on the USB stick (encrypted, apps closed)
 set -euo pipefail
 personal_dir=
 mode=restore
@@ -173,10 +173,10 @@ personal_claude_open() { pgrep -u "$UID" -x claude >/dev/null && echo "Claude Co
 personal_save() {
     local drive open prof paths=() lw=() games=() p f staged skip=() s
     drive=$(personal_drive)
-    [[ -n $drive ]] || { echo "No pen drive found: plug it in, or name its folder (agros-personal --save <folder>)."; return 1; }
+    [[ -n $drive ]] || { echo "No USB stick found: plug it in, or name its folder (agros-personal --save <folder>)."; return 1; }
     # (a folder anywhere in one, not only its top: a subfolder of the dotfiles repo is in it too)
     [[ ! -e $drive/.git ]] && ! git -C "$drive" rev-parse --git-dir >/dev/null 2>&1 ||
-        { echo "Not in a git repo: your logins go on your pen drive."; return 1; }
+        { echo "Not in a git repo: your logins go on your USB stick."; return 1; }
     open=$(personal_open)
     [[ -z $open ]] || { echo "Close these first (their files are being written): $(echo $open)."; return 1; }
     for p in "${PERSONAL_PATHS[@]}"; do [[ -e $HOME/$p ]] && paths+=("$p"); done
@@ -286,7 +286,7 @@ personal_main() {
     if [[ -n $drive && -f $drive/$PERSONAL_FILE ]]; then
         personal_restore "$drive/$PERSONAL_FILE"
     else
-        echo "No $PERSONAL_FILE on a pen drive: you sign in to each app instead."
+        echo "No $PERSONAL_FILE on a USB stick: you sign in to each app instead."
         personal_sign_in
     fi
 }
@@ -395,7 +395,7 @@ EOF
 
 personal_sign_in() {
     # (no terminal: Settings' AgrOS page, which can't answer its questions)
-    [[ -t 0 ]] || { echo "Plug in the pen drive with your accounts and try again, or open each app and sign in to it."; return 1; }
+    [[ -t 0 ]] || { echo "Plug in the USB stick with your accounts and try again, or open each app and sign in to it."; return 1; }
     personal_weather
     local app name cmd r
     for app in "${PERSONAL_APPS[@]}"; do

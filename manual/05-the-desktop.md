@@ -7,7 +7,7 @@ to right:
 
 - **The AgrOS logo**
 - **Workspaces**: the dots. Hover one to preview it, click to go there
-- **The dock**: pinned apps and the ones that are open. Minimised windows are dimmed. Right-click an app to pin it,
+- **The dock**: pinned apps and the ones that are open. Minimized windows are dimmed. Right-click an app to pin it,
   unpin it or force-quit it
 - **The tray**: click the arrow to open it
 - **The clock**, then **status icons** (sound, network, Bluetooth, battery) that open their panels on hover
@@ -19,7 +19,7 @@ Right-click an empty part of the bar for the Task Manager and the floating/tilin
 ## The app menu
 
 Press **Super**, type, and press Enter. Typing what an app is finds it too ("term" for the terminal, "files"), after
-the apps whose name matches. Pinned favourites come first, then every app from A to Z. The button next to the search
+the apps whose name matches. Pinned favorites come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
 Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
@@ -39,10 +39,10 @@ Pop-ups appear in the corner. To see older ones, move the pointer to the top edg
 Behind your windows sit a clock, the weather with a 3-day forecast, a calendar, system meters and a music player. To set
 the weather's town, hover the town name on the weather panel, click the pencil, type, and pick it from the list.
 
-## Wallpaper and colours
+## Wallpaper and colors
 
 Open **Settings → Look & feel → Wallpaper & style** and click a picture, or right-click a picture in Thunar and pick
-**Set as wallpaper**. Colours across the desktop and the apps (Discord, VSCodium, LibreWolf...) follow the
+**Set as wallpaper**. Colors across the desktop and the apps (Discord, VSCodium, LibreWolf...) follow the
 wallpaper; the same page sets light, dark or AMOLED black. (Typing `>wallpaper` in the app menu works too.)
 
 ## Lock screen

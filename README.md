@@ -55,7 +55,7 @@ The manual lives in [`manual/`](manual/).
 - [Settings](manual/11-settings.md)
 - [Updates](manual/12-updates.md), [how they stay safe](manual/12-updates.md#how-updates-stay-safe) and
   [if one goes wrong](manual/12-updates.md#if-an-update-goes-wrong)
-- [Your accounts and the pen drive](manual/13-accounts.md), and
+- [Your accounts and the USB stick](manual/13-accounts.md), and
   [another person on this PC](manual/13-accounts.md#another-person-on-this-pc)
 - [Troubleshooting](manual/14-troubleshooting.md)
 

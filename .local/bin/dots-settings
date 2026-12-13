@@ -166,7 +166,7 @@ def desktop_entry(path):
 # How an app of yours starts at login (Startup's choice for each): minimised (Lutris, Proton VPN... in their
 # tray, LOGIN_EXEC; any other app's first window minimised, user/apps.lua by AGROS_START_MINIMISED) or as it opens
 # from the menu. Kept in its entry (MODE), with the app's own command (OWN_EXEC) to switch back
-MODES = [{"value": "minimised", "label": "Minimised"}, {"value": "normal", "label": "Open normally"}]
+MODES = [{"value": "minimised", "label": "Minimized"}, {"value": "normal", "label": "Open normally"}]
 MODE, OWN_EXEC = "X-AgrOS-Startup-Mode", "X-AgrOS-Exec"
 
 
@@ -901,14 +901,14 @@ def screens_groups():
                            " as in a game: with HDR on Always, the logo on black, moved until it's barely seen. The"
                            " desktop's own black is always true black."),
                 {"key": f"screens.{d}.gamma", "label": "Gamma in HDR", "type": "choice", "default": "", "apply": "hypr",
-                 "description": "How the desktop's dark tones and colours are shown with HDR always on. 2.2, as most"
+                 "description": "How the desktop's dark tones and colors are shown with HDR always on. 2.2, as most"
                                 " screens show SDR: deeper shadows. sRGB: lighter ones. 2.4 to 2.6: denser mid-tones"
-                                " and colours, for a screen whose HDR leaves them whitish.",
+                                " and colors, for a screen whose HDR leaves them whitish.",
                  "options": [{"value": "", "label": "2.2"}, {"value": "srgb", "label": "sRGB"}] + [
                      {"value": g, "label": g} for g in ("2.4", "2.5", "2.6")]},
-                {"key": f"screens.{d}.wideness", "label": "Colour range in HDR", "type": "choice", "default": "",
+                {"key": f"screens.{d}.wideness", "label": "Color range in HDR", "type": "choice", "default": "",
                  "apply": "hypr",
-                 "description": "How far the desktop's colours reach toward everything this screen can show, with HDR"
+                 "description": "How far the desktop's colors reach toward everything this screen can show, with HDR"
                                 " always on, each keeping its hue. 0%: exactly as the apps made them (sRGB), which"
                                 " looks tame beside HDR games. 100%: as wide as the screen's own SDR mode shows them.",
                  "options": [{"value": "", "label": "0%"}] + [
@@ -917,12 +917,12 @@ def screens_groups():
                  "apply": "hypr", "placeholder": "None", "pattern": r"(\d+:\d+(,\d+:\d+){0,5})?",
                  "format": "up to 6 pairs of levels (1-254), each above the one before, like 177:165,228:217",
                  "description": "For a screen whose HDR mode shows the desktop's mid-tones lighter than its SDR mode:"
-                                " pairs of grey levels, the one its SDR mode shows as bright as its HDR mode shows the"
-                                " second. Found by eye in each mode: a grey matched to fine black and white lines."
+                                " pairs of gray levels, the one its SDR mode shows as bright as its HDR mode shows the"
+                                " second. Found by eye in each mode: a gray matched to fine black and white lines."
                                 " Measured with the gamma above as it is set; empty: none."},
-                {"key": f"screens.{d}.saturation", "label": "Colour in HDR", "type": "choice", "default": "",
+                {"key": f"screens.{d}.saturation", "label": "Color in HDR", "type": "choice", "default": "",
                  "apply": "hypr",
-                 "description": "How vivid the desktop's colours are with HDR always on. 100%: as they're meant (they can"
+                 "description": "How vivid the desktop's colors are with HDR always on. 100%: as they're meant (they can"
                                 " look pale next to this screen's own SDR mode, which stretches them).",
                  "options": [{"value": "", "label": "100%"}] + [
                      {"value": str(n), "label": f"{n}%"} for n in (110, 120, 130, 140, 150)]},

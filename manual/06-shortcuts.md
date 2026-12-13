@@ -27,9 +27,9 @@ another window, or press **Ctrl+Alt+Esc**, to have them back.
 |---|---|
 | Alt+Tab | Switch windows |
 | Super+Tab | Switch workspaces |
-| Super+M | Minimise |
-| Super+Alt+M | Bring back the last minimised window |
-| Super+Alt+F | Maximise |
+| Super+M | Minimize |
+| Super+Alt+M | Bring back the last minimized window |
+| Super+Alt+F | Maximize |
 | Super+F | Fullscreen |
 | Super+Alt+Space | Floating or tiling, for every window |
 | Super+P | Keep the window on every workspace |
@@ -60,7 +60,7 @@ too, without Shift.
 | Ctrl+Alt+R | Record the screen |
 | Super+Alt+R | Record the screen with sound |
 | Super+Shift+Alt+R | Record an area |
-| Super+Shift+C | Colour picker |
+| Super+Shift+C | Color picker |
 | Super+V | Clipboard history |
 | Super+. | Emoji |
 

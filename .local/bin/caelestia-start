@@ -55,7 +55,7 @@ fi
         {
             PATH=$later:$PATH caelestia wallpaper -f /etc/xdg/quickshell/caelestia/assets/wallpaper.webp &&
                 PATH=${prepare:+$later:}$PATH caelestia scheme set -n dynamic &&
-                { [[ -z $prepare ]] || touch "$again"; } && touch "$mark" && echo "wallpaper and colours set" &&
+                { [[ -z $prepare ]] || touch "$again"; } && touch "$mark" && echo "wallpaper and colors set" &&
                 { rm -f "$later/sudo"; rmdir "$later"; }
             # (the login screen's copy of them now: greeter-theme-sync at Hyprland's start ran before they were
             # there, and the first reboot came up on a login screen with neither)
@@ -75,7 +75,7 @@ fi
 # (current.lua kept Caelestia's own colours until the next scheme change). Set again now Hyprland is there, beside the
 # shell's start, not before it (the wallpaper and the shell's colours are there already); the folder icons' with them
 if [[ -e $again ]]; then
-    { caelestia scheme set -n dynamic && rm -f "$again" && echo "colours set again, for Hyprland"; } >>"$log" 2>&1 9>&- &
+    { caelestia scheme set -n dynamic && rm -f "$again" && echo "colors set again, for Hyprland"; } >>"$log" 2>&1 9>&- &
 fi
 # (even when the build failed: Caelestia as it comes, rather than no bar at all; it daemonizes and returns. Its CLI
 # failing (a Python update it isn't rebuilt for yet): the qs it runs, directly)
