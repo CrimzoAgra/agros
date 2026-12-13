@@ -835,7 +835,10 @@ rotated() { /usr/lib/agros/bin/pacman-rotated "$@"; }
 # CachyOS's security fixes among them, that repo's from its list from before, said. An error naming no repo's list
 # (pacman's lock, a full disk): nothing downloaded, as before)
 synced=0
-if hold=$(rollback_hold); then
+# (started again with AgrOS's new update code, just after this sync: the lists as they are, not synced twice)
+if [[ -n ${AGROS_SYNCED:-} ]]; then
+    synced=1
+elif hold=$(rollback_hold); then
     # (nothing downloaded: the system's updates wait after one was rolled back, said by agros-check too)
     echo "$hold"
     : >"$err"
@@ -883,7 +886,7 @@ if ((synced)); then
                     pacman -S --needed --noconfirm --dbpath "$db" -- "${first[@]}"; then
                 umount "$db/local"; rmdir "$db/local"; ln -sfnT "$pacdb/local" "$db/local"
                 rm -f "$pacdb/db.lck"
-                SECONDS=$SECONDS AGROS_SELF_UPDATED=1 exec "$0" "$@"
+                SECONDS=$SECONDS AGROS_SELF_UPDATED=1 AGROS_SYNCED=1 exec "$0" "$@"
             fi
             ! mountpoint -q "$db/local" || umount "$db/local"
             [[ -L $db/local ]] || { rmdir "$db/local" 2>/dev/null; ln -sfnT "$pacdb/local" "$db/local"; }
@@ -995,7 +998,7 @@ users=()
 ((apps)) && mapfile -t users < <("$each_user" --list)
 for user in "${users[@]}"; do
     uid=$(id -u "$user")
-    echo "-- $user"
+    echo "-- $user ($(date +%T))"  # (the time: a 16-minute boot run said nothing of which part took it)
     # (what it has to say (a new Proton: restart Steam, pick it in Lutris) handed back on fd 3, a file of root's, and
     # said on that user's desktop once they're logged in: agros-each-user --notify. A few lines at most)
     notes=$(mktemp)

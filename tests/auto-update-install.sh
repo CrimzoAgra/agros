@@ -679,7 +679,7 @@ grep -qx "notify-later --user $(id -un) -a Steam -i steam New Proton: GE-Proton1
 # Each user's commands not reading the list of users (their stdin elsewhere): two users, both run
 next_day; : >"$t/calls"; : >"$t/log"
 TWO_USERS=1 FETCHED=1 KINDS_NOTE=$'steam\tNew Proton: GE-Proton11-12\tRestart Steam' "$t/auto-update" </dev/null || fail "the boot with two users failed"
-[[ $(grep -c "^-- $(id -un)$" "$t/log") == 2 && $(grep -c 'update-kinds --boot' "$t/calls") == 2 ]] && ! grep -q '^stdin' "$t/calls" ||
+[[ $(grep -c "^-- $(id -un) ([0-9:]*)$" "$t/log") == 2 && $(grep -c 'update-kinds --boot' "$t/calls") == 2 ]] && ! grep -q '^stdin' "$t/calls" ||
     fail "a user's command read the list of users: $(grep '^stdin' "$t/calls") $(grep -c "^-- " "$t/log")"
 # Flatpaks from a file: reinstalled as the user under root's hold; not with too little of the run's 4 h left
 next_day; : >"$t/calls"
