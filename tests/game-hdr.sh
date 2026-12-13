@@ -89,6 +89,7 @@ for v in GE-Proton11-9 GE-Proton11-12; do
     mkdir -p "$tools/$v-x86_64"
     printf '"compatibilitytools"\n{\n\t"compat_tools"\n\t{\n\t\t"%s-x86_64" // Internal name\n\t\t{\n\t\t}\n\t}\n}\n' "$v" \
         >"$tools/$v-x86_64/compatibilitytool.vdf"
+    echo "$(($(date +%s) - 7 * 86400)) $v" >"$tools/$v-x86_64/version"  # (out a week: past the 3 days' wait)
 done
 cv=$steam/config/config.vdf
 mkdir -p "${cv%/*}"
@@ -102,6 +103,7 @@ HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
 grep -q '"name"		"proton_9"' "$cv" || fail "a game's own Proton changed"
 mkdir -p "$tools/GE-Proton11-17-x86_64"
 sed 's/11-9/11-17/' "$tools/GE-Proton11-9-x86_64/compatibilitytool.vdf" >"$tools/GE-Proton11-17-x86_64/compatibilitytool.vdf"
+cp "$tools/GE-Proton11-9-x86_64/version" "$tools/GE-Proton11-17-x86_64/"
 HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
 [[ $(default) == GE-Proton11-17-x86_64 ]] || fail "the default it set not moved on to a newer GE-Proton: $(default)"
 mapping proton_experimental
@@ -157,6 +159,6 @@ EPIC=1 HOME=$eh XDG_RUNTIME_DIR=$t/run PATH=$t/epicbin:$PATH python3 "$here/.loc
 cmp -s "$here/.local/bin/game-hdr" "$ed/game-hdr" && cmp -s "$here/.local/bin/dots-settings" "$ed/dots-settings" &&
     [[ -x $ed/egl-shim ]] && grep -q egl-umu-shim "$ed/egl-shim" && bash -n "$ed/egl-shim" ||
     fail "--epic: its files not in the Flatpak's data folder, or the shim unmarked or broken"
-grep -qxF "override --user --env=EGL_UMU_SHIM=$ed/egl-shim --env=EGL_PROTON_PIN=GE-Proton --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro --filesystem=xdg-run/agros-last-input:ro --filesystem=~/Games:create --filesystem=/run/media com.epicgames.launcher" "$t/epic-calls" ||
+grep -qxF "override --user --env=EGL_UMU_SHIM=$ed/egl-shim --env=EGL_PROTON_PIN=GE-Proton --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro --filesystem=xdg-run/agros-last-input:ro --filesystem=~/Games:create --filesystem=/run/media --filesystem=/mnt com.epicgames.launcher" "$t/epic-calls" ||
     fail "--epic: the Flatpak's settings not set: $(grep override "$t/epic-calls")"
 echo "ok game-hdr"

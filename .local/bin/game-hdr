@@ -122,9 +122,19 @@ def env_for(cmd: list[str], env: dict) -> dict:
 
 
 def default_proton(root: str) -> None:
-    """Steam's default Proton on the newest GE-Proton in its compatibilitytools.d (see --install)"""
+    """Steam's default Proton on the newest GE-Proton in its compatibilitytools.d (see --install) that's out
+    AGROS_PROTON_WAIT days (3), as update-kinds waits: umu fetches each release the day it's out (a Lutris game on
+    ge-proton, Faugus's latest), into the same folder, and it made that the default for every Steam game"""
     names = []
+    settled = time.time() - float(os.environ.get("AGROS_PROTON_WAIT") or 3) * 86400
     for vdf in glob.glob(f"{glob.escape(root)}/compatibilitytools.d/GE-Proton*/compatibilitytool.vdf"):
+        # (its build's time: the first word of its version file; else the folder's)
+        try:
+            built = float(open(os.path.join(os.path.dirname(vdf), "version"), encoding="utf-8").read().split()[0])
+        except (OSError, ValueError, IndexError):
+            built = os.path.getmtime(os.path.dirname(vdf))
+        if built > settled:
+            continue
         try:
             m = re.search(r'"compat_tools"\s*\{\s*"([^"]+)"', open(vdf, encoding="utf-8", errors="replace").read())
         except OSError:
@@ -241,10 +251,11 @@ def epic() -> None:
     put(f"{data}/egl-shim", EPIC_SHIM)
     open(LAST_INPUT, "a").close()
     # (and where its games go: ~/Games, its own default, which its sandbox otherwise has no room for, and the games
-    # drives, /run/media, agros-drives': as Steam's)
+    # drives, /run/media, agros-drives', and /mnt, where fstab's usually go: as Steam's)
     subprocess.run(["flatpak", "override", "--user", f"--env=EGL_UMU_SHIM={data}/egl-shim", "--env=EGL_PROTON_PIN=GE-Proton",
                     "--filesystem=xdg-config/dots:ro", "--filesystem=xdg-run/hypr:ro",
                     "--filesystem=xdg-run/agros-last-input:ro", "--filesystem=~/Games:create", "--filesystem=/run/media",
+                    "--filesystem=/mnt",
                     EPIC], check=True)
 
 
@@ -337,10 +348,13 @@ def install() -> None:
             with open(conf + ".tmp", "w", encoding="utf-8") as f:
                 f.write(new)
             os.replace(conf + ".tmp", conf)
-    # Lutris: its command prefix, only when there are no Lutris system settings yet
-    data = os.environ.get("XDG_DATA_HOME", f"{HOME}/.local/share")
-    system = f"{data}/lutris/system.yml"
-    if os.path.isdir(f"{data}/lutris") and not os.path.exists(system) and not os.path.exists(f"{HOME}/.config/lutris/system.yml"):
+    # Lutris: its command prefix, only when there are no Lutris system settings yet. Where Lutris reads them: its
+    # config folder when there is one (a home from an older Lutris), else its data folder (as the lutris wrapper)
+    data = f"{os.environ.get('XDG_DATA_HOME') or HOME + '/.local/share'}/lutris"
+    conf = f"{os.environ.get('XDG_CONFIG_HOME') or HOME + '/.config'}/lutris"
+    conf = conf if os.path.isdir(conf) else data
+    system = f"{conf}/system.yml"
+    if os.path.isdir(conf) and not os.path.exists(system):
         with open(system, "w") as f:
             f.write(f"system:\n  prefix_command: {SELF}\n")
 

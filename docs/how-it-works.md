@@ -1063,10 +1063,13 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   `~/.local/bin/game-hdr` leads in there; with no `hyprctl` in there it asks Hyprland's socket for the focused
   screen), the wrapper of AgrOS's old `nvidia-shader-fix` taken out (a Cyberpunk 2077 fix for the system's Steam, which
   AgrOS no longer installs: gone, a game naming it wouldn't start), and as Lutris's
-  command prefix when there are no Lutris system settings yet. It also starts every game with `MANGOHUD=1` while
+  command prefix when there are no Lutris system settings yet (in `~/.config/lutris` when that folder exists, as Lutris
+  reads it, else its data folder; the `lutris` wrapper writes it too, for whoever plays only there). It also starts every game with `MANGOHUD=1` while
   Settings' `games.mangohud` is on (off by default), unless the game's launch options set `MANGOHUD` themselves.
   And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
-  Play for every game not set otherwise) on the newest GE-Proton in `compatibilitytools.d`: its Vulkan layer
+  Play for every game not set otherwise) on the newest GE-Proton in `compatibilitytools.d` that's out
+  `AGROS_PROTON_WAIT` days (3, by its `version` file: umu fetches each release the day it's out into the same folder,
+  and that had become every Steam game's default at once): its Vulkan layer
   (`WINE_WAYLAND_STEAM_OVERLAY_LAYER`, which GE-Proton sets itself with the Wayland driver and Steam's overlay
   loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
   X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
