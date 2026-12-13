@@ -15,7 +15,8 @@ optdepends=('snapper: snapshots before updates, listed in the boot menu'
             'snap-pac: snapshots around pacman transactions'
             'grub-btrfs: snapshots in the GRUB menu')
 install=agros-boot.install
-backup=('etc/mkinitcpio.conf.d/90-agros-plymouth.conf' 'etc/mkinitcpio.conf.d/91-agros-snapshot-overlay.conf')
+backup=('etc/mkinitcpio.conf.d/90-agros-plymouth.conf' 'etc/mkinitcpio.conf.d/91-agros-snapshot-overlay.conf'
+        'etc/mkinitcpio.conf.d/92-agros-initrd-modules.conf')
 _root=$(realpath "${startdir}/../..")
 # What it's made from (package() below): its version counts only the commits that touch these, not every AgrOS commit, as
 # each new version makes every boot image again (it ships a file mkinitcpio's pacman hook watches, usr/lib/initcpio/*).
@@ -52,6 +53,9 @@ package() {
     install -Dm755 snapshot-overlay "$pkgdir/usr/lib/agros/snapshot-overlay"
     install -Dm644 snapshot-overlay.service "$pkgdir/usr/lib/agros/snapshot-overlay.service"
     install -Dm644 mkinitcpio-snapshot-overlay.conf "$pkgdir/etc/mkinitcpio.conf.d/91-agros-snapshot-overlay.conf"
+    install -Dm644 initrd-modules-hook "$pkgdir/usr/lib/initcpio/install/agros-initrd-modules"
+    install -Dm644 agros-initrd-modprobe.conf "$pkgdir/usr/lib/agros/initcpio/agros-initrd-modprobe.conf"
+    install -Dm644 mkinitcpio-initrd-modules.conf "$pkgdir/etc/mkinitcpio.conf.d/92-agros-initrd-modules.conf"
     # (the boots after an update counted, the system from before it brought back when they fail: GRUB's menu script,
     # the watch at each boot, and boot-rollback, put in the boot image by the hook above)
     install -Dm755 grub-agros-trial "$pkgdir/etc/grub.d/01_agros-trial"

@@ -1,0 +1,12 @@
+#!/bin/bash
+# agros-boot: drivers kept out of the boot image (initrd) alone, loaded by the system once it's up. Logitech's HID++
+# driver (hid_logitech_hidpp): a wireless headset's (PRO X 2) probe asks it for its features, 5 s at a time, and the
+# boot image can't hand over to the system until udev's done with it, ~7 s each boot. Its keys and its keyboards still
+# work there (hid-generic, hid-logitech-dj); the system loads it after, with the rest of its devices
+build() {
+    add_file /usr/lib/agros/initcpio/agros-initrd-modprobe.conf /etc/modprobe.d/agros-initrd.conf
+}
+
+help() {
+    echo "Keeps Logitech's HID++ driver out of the boot image (it held the hand-over to the system ~7 s)"
+}
