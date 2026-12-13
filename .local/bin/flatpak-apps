@@ -198,13 +198,14 @@ steam_move() {
     mkdir -p "$HOME/.local/share" && ln -s "$f" "$HOME/.local/share/Steam"
 }
 
-# File Roller: archives on USB drives and other disks (/run/media, /mnt) opened and extracted too, not only your home's (Thunar's Extract and
+# File Roller: archives on USB drives and other disks (/run/media, /mnt) and in /tmp, /var/tmp (its own /tmp else: Extract Here
+# there found nothing) opened and extracted too, not only your home's (Thunar's Extract and
 # Compress run it: AgrOS's file-roller); its first window wider than its own 600x480, which left its file names about
 # 50 px (in its own settings file, as the package's was in the system's: only while it has no size of its own). Each run
 file_roller() {
     local id=org.gnome.FileRoller
     installed "$id" || return 0
-    flatpak override --user --filesystem=/run/media --filesystem=/mnt "$id" || return 1
+    flatpak override --user --filesystem=/run/media --filesystem=/mnt --filesystem=/tmp --filesystem=/var/tmp "$id" || return 1
     local keyfile=$HOME/.var/app/$id/config/glib-2.0/settings/keyfile
     grep -qx '\[org/gnome/FileRoller/UI\]' "$keyfile" 2>/dev/null && return 0
     mkdir -p "${keyfile%/*}" && printf '\n[org/gnome/FileRoller/UI]\nwindow-width=900\nwindow-height=560\n' >>"$keyfile"

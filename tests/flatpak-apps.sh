@@ -126,7 +126,7 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
 grep -qx -- --epic "$t/game-hdr-calls" || fail "the Epic Flatpak not set up through game-hdr --epic"
 # File Roller: USB drives (/run/media) let in (Thunar's Extract and Compress run it), its first window AgrOS's size in
 # its settings file (the package's was a system-wide schema override, which a Flatpak doesn't read)
-grep -q -- 'override --user --filesystem=/run/media --filesystem=/mnt org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
+grep -q -- 'override --user --filesystem=/run/media --filesystem=/mnt --filesystem=/tmp --filesystem=/var/tmp org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
 [[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] &&
     grep -qx window-width=900 "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" ||
     fail "File Roller's first window not given AgrOS's size: $(cat "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" 2>&1)"
