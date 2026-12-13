@@ -71,11 +71,13 @@ case "\$1 \$2" in
 "remote-add --system") [ -z "\${NO_SYSTEM:-}" ] ;;
 "list --app") cat "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
 "info --show-location") echo "$t/loc/\$3" ;;
+"list --system") cat "$t/runtimes-system" 2>/dev/null ;;
+"list --user") cat "$t/runtimes-user" 2>/dev/null ;;
 "info --system") grep -qx "\$3" "$t/installed-system" 2>/dev/null ;;
 "info --user") grep -qx "\$3" "$t/installed-user" 2>/dev/null ;;
 info*) grep -qx "\$2" "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
 "install --system"|"install --user") [ "\$last" = "\${FAIL_ID:-}" ] && exit 1; echo "\$last" >>"$t/installed-\${2#--}" ;;
-"uninstall --user") sed -i "/^\$last\\$/d" "$t/installed-user" ;;
+"uninstall --user") [ ! -e "$t/installed-user" ] || sed -i "/^\$last\\$/d" "$t/installed-user" ;;
 esac
 S
 cat >"$sb/dconf" <<'S'
@@ -204,6 +206,14 @@ printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"
 fa || true
 grep -q 'flathub com.valvesoftware.Steam$' "$t/calls" && [[ -L $h/.local/share/Steam && -d $st/.local/share/Steam/steamapps ]] ||
     fail "Steam closed again: not installed and moved at the next run"
+# A runtime installed for you that's system-wide too (the same ref): yours taken away, one an app of yours needs too
+# (the system's is the same); one only you have kept
+printf '%s\n' org.gnome.Platform/x86_64/50 org.freedesktop.Platform.GL.default/x86_64/26.08 >"$t/runtimes-system"
+printf '%s\n' org.gnome.Platform/x86_64/50 org.freedesktop.Platform.GL.default/x86_64/26.08 org.kde.Platform/x86_64/6.9 >"$t/runtimes-user"
+: >"$t/calls"; fa || fail "a run with runtimes installed twice failed"
+grep -qx -- 'uninstall --user -y --noninteractive --force-remove -- org.gnome.Platform/x86_64/50 org.freedesktop.Platform.GL.default/x86_64/26.08' "$t/calls" ||
+    fail "the runtimes installed for you and system-wide not taken away (or one only you have taken): $(grep uninstall "$t/calls")"
+rm -f "$t/runtimes-system" "$t/runtimes-user"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_WHEEL=1 fa || fail "a standard account's run failed"
