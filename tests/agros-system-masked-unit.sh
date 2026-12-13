@@ -21,7 +21,8 @@ stub ufw 'exit 1'
 stub hwclock 'exit 0'
 # shellcheck source=/dev/null
 (set +e; PATH=$t/bin:$PATH; . "$here/packages/agros-system/agros-system.install"; post_install; post_upgrade) >/dev/null 2>&1
-[[ -e $r/etc/systemd/system/multi-user.target.wants/auto-update.service &&
-    -e $r/etc/systemd/system/multi-user.target.wants/auto-update-install.service ]] ||
+# (-L: the links point at /usr/lib as the installed machine sees it, not inside the throwaway root)
+[[ -L $r/etc/systemd/system/multi-user.target.wants/auto-update.service &&
+    -L $r/etc/systemd/system/multi-user.target.wants/auto-update-install.service ]] ||
     fail "with bluetooth.service masked, the automatic update's services were never enabled: $(ls -R "$r/etc/systemd/system"); systemctl said: $(cat "$t/systemctl.err" 2>/dev/null)"
 echo "ok agros-system-masked-unit"
