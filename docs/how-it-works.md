@@ -360,6 +360,10 @@ Windows, Sound & network), each with a button to its whole page.
   shortcuts as chips (+ records one, over the whole window: `AgrosKeyCapture.qml`), pictures. Changes are saved at
   once and applied together a moment after the last one; one that restarts the shell (a Features switch) waits until
   the window is closed (`AgrosSettings.qml`)
+- Settings in AgrOS's words (`plain_terms`): the Panels page's Taskbar, Launcher and Utilities are **Bar**, **App
+  menu** and **Quick settings** (their panels' titles too), the pages' descriptions say what's on them, the idle
+  inhibitor card is the **Keep awake button**; and in US English throughout (`us_spelling`: every `Tr.tr` text of its
+  pages, word by word, colors, favorites, behavior, visualizers, wherever Caelestia has them)
 - Nexus's own parts the overlay corrects: its window titled "Settings — <page>", as the launcher and the manual call
   it, and "Settings — Search" while the search's results show (`nexus_title`); on Wallpaper & style, the wallpaper set
   ringed and its name in the scheme's primary colour, as is the featured one when set, or the folder holding it among
@@ -818,6 +822,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - A dimmed skeleton until the first forecast or player arrives; kept updating while windows cover them, so they're
     current whenever the desktop shows
   - Started by `widgets-start` once Caelestia has loaded; `user/desktop.lua` blurs behind the panels
+  - The GPU meter on an AMD card reads its load and heat from its own files (`gpu_busy_percent`, the hwmon's
+    `temp1_input`: FileViews, reloaded with the other meters every 2 s; where they are found once a minute), not a
+    process every 2 s
   - Font: `.local/share/fonts/Bangers-Regular.ttf` (Google Fonts, SIL Open Font License)
 - **`.config/quickshell/sidedock/pins.json`**: the dock's pinned apps (`caelestia-pin dock`; the folder is named after
   a separate dock it once had)
@@ -1145,6 +1152,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   its package's (LibreOffice's, Obsidian's, LocalSend's, Proton Pass's, gThumb's) is put in its place in your default
   apps (`mimeapps.list`), the dock's pins and the app menu's favorites as it's installed; Task
   Manager (Ctrl+Shift+Esc, the bar's menu) starts by its menu entry (`gtk-launch`: a Flatpak has no `missioncenter`)
+- **`.local/bin/flatpak-apps`** also: a runtime installed both for you and system-wide (an app installed for you
+  pulled in its own copy) has yours removed at each login (`dedupe_runtimes`: `--force-remove`, your apps run on the
+  system's, then whatever that left unused): 3.7 GB on a machine that had them all twice
 - **`.local/bin/agros-drives`**: the games drives ready at login, their Steam libraries in Steam. A user service
   (`agros-scripts`' `agros-drives.service`, at every login; not on the live USB, where it mounted the disk AgrOS goes
   on and the installer offered no "Erase disk" for it) mounts each internal partition with a Linux filesystem
@@ -1982,6 +1992,10 @@ brings each change; nothing to run by hand).
   couldn't log in on it. Nothing's added twice. Only the root is
   overlaid: `/home` and the other subvolumes are the real ones. Making a snapshot the system for good is Btrfs
   Assistant's restore (CachyOS's installer puts it in on Btrfs), as the manual says
+- **`agros-boot`** also: Logitech's HID++ driver (`hid_logitech_hidpp`) kept out of the boot image only
+  (`agros-initrd-modules`, a mkinitcpio hook adding a modprobe blacklist to the image, by
+  `/etc/mkinitcpio.conf.d/92-agros-initrd-modules.conf`): probing a wireless headset held the boot ~6.5 s before the
+  switch to the system, which loads the driver as usual
 - **`agros-boot`** also: no text at boot or shutdown, only the splash. `boot-menu` adds the kernel options missing from
   the normal entries' line (`GRUB_CMDLINE_LINUX_DEFAULT`), through `boot-video-mode --quiet-boot`, the one place that
   edits that line. The file is a shell script: a `KEY=` line sets the options, each `KEY+=` after it adds to
@@ -2106,6 +2120,12 @@ brings each change; nothing to run by hand).
   wakes them all). A screen gone, the pointer is moved to where it is: Hyprland hands the lock screen's keyboard to the
   screen under the pointer only as the pointer moves, so with the one that had it gone, typing went nowhere till a
   click (`tests/screens-sleep.sh`)
+- **`agros-system`** also, systemd drop-ins for others' services: the daily file index (`plocate-updatedb`) leaves
+  Flatpak's store, the snapshots and USB drives out (`system/plocate/agros-prune.conf`: 49 s of CPU and 3.3 GB of memory
+  a day, ~11 minutes after boot, while a game may run); Proton VPN's daemon has its "Possibly lost N samples" and
+  process-match lines dropped by their text (`LogFilterPatterns`: ~40,000 a day kept the journal under a day; a level
+  cap would drop its errors too, all written at info); pacman's package cache keeps the installed version and the one
+  before it, and no package no longer installed (`system/paccache/agros-keep.conf`: `paccache -rk2`, `-ruk0`)
 - **`agros-system`** also: AgrOS's name in `/etc/os-release` and `/etc/lsb-release` (`agros-branding`, a pacman hook
   run after CachyOS's own, `zz-agros-os-release.hook`; `ID_LIKE` keeps cachyos and arch; which release, from
   `agros-system`'s version (`r<commits>.<commit>`, its own each release): `VERSION_ID=r<commits>` and `BUILD_ID` the
