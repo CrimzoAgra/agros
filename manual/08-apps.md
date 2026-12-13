@@ -36,6 +36,7 @@ double-click). To show one again, open it in
 | **USB Writer** (balenaEtcher) | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
 | **Scanner** (Document Scanner: most network and USB scanners, with no driver) and printing | HP Smart |
+| **Bottles**: a Windows program kept apart, in a Wine of its own (games run with Proton: see Gaming) | |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |
 
@@ -44,6 +45,31 @@ off: Proton VPN is the VPN.
 
 VSCodium opens on an empty window; the windows you had a folder open in come back. Claude Code asks whether to trust a
 folder the first time you start it in that folder.
+
+## Flatpaks and system apps
+
+Most of your apps are **Flatpaks**: each one brings its own libraries with it, so an update to the system can't break
+it, and it updates on its own, at boot, with the rest. They're managed in App Store, where you can remove any of them
+(it stays removed), and each keeps its settings in its own folder, `~/.var/app/<app>`.
+
+These are Flatpaks: Web Browser (LibreWolf), Discord (Equibop), Spotify, LibreOffice, Text Editor, Photos, Media
+Player (VLC), Calculator, Paint, Notes, Clocks, Camera, Weather, Maps, Nearby Sharing, Task Manager, Sound Mixer,
+System Logs, Proton Pass, Archives (File Roller), Torrents, Proton VPN, Scanner, Nuvio, ArtCraft, App Store itself, and
+for games Steam, the Epic Games Launcher, Faugus, Protontricks, Bottles and Game Overlay. mpv, which the camera test
+uses, is one too.
+
+The rest are part of the system, and update with it (Settings → Updates), because a sandbox would get in their way:
+
+| App | Why it isn't a Flatpak |
+|---|---|
+| **Files** (Thunar), the terminal, the bar and Settings | They're the desktop itself: they open, move and manage everything else |
+| **Lutris** | AgrOS changes Lutris's own code (Epic's games through its Flatpak, the latest GE-Proton, menu entries, the tray), which a Flatpak doesn't allow |
+| **Code Editor** (VSCodium) | Its terminal and extensions (Claude Code) use the system's own tools: git, compilers, the commands you install |
+| **Wine** and Winetricks | CachyOS's gaming packages need the system's Wine (games themselves run with Proton, in Steam, Lutris or Faugus) |
+| **Disks**, **Snapshots** (Btrfs Assistant), **Print Settings**, **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
+
+Archives being a Flatpak changes nothing in Files: **Extract** and **Compress** in the right-click menu open it as
+before, for archives in your home folder and on USB drives.
 
 ## Hardware apps
 
@@ -62,11 +88,8 @@ These install when you choose **Hardware apps** after your first login, for what
 ## Installing more
 
 - **App Store** (Bazaar, in the app menu). Search, click **Install**; apps from it update themselves with the
-  rest of the system. Your everyday apps are there too, as Flatpaks: LibreOffice, Obsidian, qBittorrent, Pinta,
-  LocalSend, Proton Pass, Calculator, Clocks, Weather, Maps, Camera, Text Editor,
-  Photos, Task Manager, Sound Mixer, System Logs, Game Overlay, Discord (Equibop), Proton VPN, the web browser
-  (LibreWolf), Spotify, Steam, the Epic Games Launcher and App Store itself. Remove one there and it stays removed.
-  (The desktop and the apps AgrOS sets up for you, like Lutris, are part of the system and update with it.)
+  rest of the system. Your everyday apps are there too, as Flatpaks (see **Flatpaks and system apps**, above).
+  Remove one there and it stays removed.
 - **From the repos**: `paru <name>` in a terminal searches Arch's packages and the AUR, Arch's community collection;
   `paru -S <name>` installs one.
 - **Flatpaks**: `flatpak install <name>`.
