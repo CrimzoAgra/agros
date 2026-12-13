@@ -1698,7 +1698,8 @@ brings each change; nothing to run by hand).
   same first one failed every boot; the update check and Updates' own sync try once more with it too, so a mirror
   serving a list its signature isn't for doesn't read as "Couldn't check for updates"). Still failing for a repo whose list a sync before left (its server down: `[agros]`'s Pages and R2
   both): the others' updates go on, Arch's and CachyOS's security fixes among them, that repo's from its list from
-  before, said; an error that names no repo's list stops the download, as before.
+  before, said (a repo whose list's signature fails on each server too: `error: <repo>: signature from ... is
+  invalid`); an error that names no repo's list, or one naming every repo (no network), stops the download, as before.
   - Not on a snapshot booted from the menu (the root an overlay in RAM): nothing downloaded or installed, said in the
     log
   - **AgrOS's own update code first** (`update-first`): at shutdown, once the boot's lists are in pacman's place and
@@ -1719,7 +1720,9 @@ brings each change; nothing to run by hand).
     pacman's own in place of the half made ones, then the link back. The safety snapshot is taken before that install,
     at boot or at shutdown (`pre_update`, its number kept in `/var/lib/auto-update/pre-update` until the shutdown's
     install uses it), so a rollback takes AgrOS's own code back too; the shutdown with nothing else to install still
-    arms the boots' watch with it
+  arms the boots' watch with it. A snapshot Updates armed (its install's boots not seen yet) is the one the shutdown's
+  install watches with too, not a new one with that install in it; snapper set up and its snapshot failing: said ("!!
+  No snapshot to come back to"). The splash says "don't turn off the computer" with each percentage
   - **AUR apps** (`packages/agros-system/auto-update-aur`, after the download; an app whose AUR maintainer
     or co-maintainers changed since its last build (a co-maintainer can push its build files too), or one its repo
     dropped (signed, now foreign), isn't built: left for `update-apps` in a terminal, where paru shows its build files
@@ -1890,7 +1893,8 @@ brings each change; nothing to run by hand).
   closed to it, is told to ask an administrator to run Updates. One that failed for a conflict isn't sent to Updates,
   which can't settle it either: "settle the conflict in a terminal (Updates can't): sudo pacman -Syu asks what to do"
   (another account: to ask an administrator to). An install cut off
-  has pacman's lists put back, and its lock removed, at the next boot or install; a lock another pacman left (an
+  has pacman's lists put back, and its lock removed, at the next boot or install (lists that can't be put back, a full
+  disk: nothing installed, the kept copies and the unfinished mark left for the next try, never thrown away); a lock another pacman left (an
   Updates run cut off by a power cut), with nothing running that takes it and nothing having it open, is taken out at
   the next boot too, not left for the session's installs to fail on. The boot's run (download, Flatpaks,
   AUR builds and all, everything it started: nothing it runs as a user leaves its unit) stops after 4 h; a Flatpak from
