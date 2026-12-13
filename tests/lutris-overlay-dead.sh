@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Every Lutris overlay change that steps aside without a word when its text isn't there (reap_children, flathub_steam)
+# Every Lutris overlay change that steps aside without a word when its text isn't there (reap_children)
 # still changes the installed Lutris: one that changes nothing on it is dead code, a fix Lutris made itself, kept and
-# maintained for nothing, and never said as left out (vulkaninfo_once, egs_refresh and bnet_not_installed went so,
+# maintained for nothing, and never said as left out (vulkaninfo_once, egs_refresh, bnet_not_installed and flathub_steam went so,
 # Lutris 0.5.23 doing them itself)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
@@ -18,7 +18,6 @@ while read -r change file mark; do
     grep -qF -- "$mark" "$t/root/lutris/$file" 2>/dev/null || dead+=("$change ($file)")
 done <<'L'
 reap_children util/system.py lutris-overlay: no zombie
-flathub_steam util/steam/config.py lutris-overlay: flathub_steam
 L
 ((${#dead[@]} == 0)) || fail "changes that change nothing on the installed Lutris $(pacman -Q lutris 2>/dev/null | cut -d' ' -f2): ${dead[*]}"
 echo "ok lutris-overlay-dead"

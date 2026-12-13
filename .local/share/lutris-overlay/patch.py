@@ -410,17 +410,6 @@ def reap_children():
          '        __import__("threading").Thread(target=child.wait, daemon=True).start()  # lutris-overlay: no zombie\n')
 
 
-# Flathub's Steam: Lutris looks for it only in data/Steam, where older versions of it kept their folder; newer ones keep
-# it in .local/share/Steam (as steam-installed-games reads), so Lutris saw no Steam at all (no installed game, none
-# added). Left out without a word where a newer Lutris changed that list
-def flathub_steam():
-    rel, old = "util/steam/config.py", """    "~/.var/app/com.valvesoftware.Steam/data/Steam",
-"""
-    if old not in read(rel):
-        return
-    edit(rel, old, old + '    "~/.var/app/com.valvesoftware.Steam/.local/share/Steam",  # lutris-overlay: flathub_steam\n')
-
-
 # Battle.net among Lutris's sources (sidebar, Games view): Lutris turns on only GOG, Epic, EA, Ubisoft and Steam, each
 # at its start while still unset, so Battle.net never showed. It's one of them now; switched off in Lutris's
 # preferences, it stays off (no longer unset)
@@ -816,7 +805,7 @@ try:
 except (OSError, ValueError):
     values = {}
 changes = [c for c in (sections, steam_placeholder, hide_uninstalled, launchers_apart, same_size_covers, start_hidden, startup_once,
-                        rounded_covers, store_icons, window_after_game, reap_children, flathub_steam, library_refresh, tray_games, sync_all, revive_installed,
+                        rounded_covers, store_icons, window_after_game, reap_children, library_refresh, tray_games, sync_all, revive_installed,
                         bnet_source, rockstar_source, bnet_login, source_page_ids, source_icons, tall_covers, egs_flatpak, services_on_desktop, desktop_value_only, steam_shader_cache) if values.get(f"lutris.{c.__name__}") is not False]
 while True:
     try:
