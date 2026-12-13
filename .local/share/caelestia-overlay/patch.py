@@ -3719,7 +3719,9 @@ def lock_keys_once():
     # next config reload. Each key's own taken off first, so there's one of each
     rel = "services/Hypr.qml"
     s = read(rel)
-    for key in ("Caps_Lock", "Num_Lock"):
+    # (each key it binds: Caps and Num Lock, and from 2.6.0 Caps Lock by its keycode too, code:66)
+    keys = {"Caps_Lock", "Num_Lock"} | set(re.findall(r"'eval hl\.bind\(\"([^\"]+)\", ", s))
+    for key in sorted(keys):
         s = swap(s, f"'eval hl.bind(\"{key}\", ", f"'eval pcall(hl.unbind, \"{key}\") hl.bind(\"{key}\", ", f"the {key} bind")
     return {rel: s}
 

@@ -1034,7 +1034,13 @@
             },
             {
               "key": "caelestia-shell.lock.enableHowdy",
-              "label": "Face (Howdy)"
+              "label": "Face (Howdy)",
+              "or": "caelestia-shell.lock.enableFaceAuth"
+            },
+            {
+              "key": "caelestia-shell.lock.enableFaceAuth",
+              "label": "Face (Howdy)",
+              "or": "caelestia-shell.lock.enableHowdy"
             }
           ]
         },

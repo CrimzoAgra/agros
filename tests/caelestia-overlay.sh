@@ -82,7 +82,9 @@ hl = { dsp = { global = function(g) return g end },
        unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end }
 for _ = 1, 2 do for line in os.getenv("EVALS"):gmatch("[^\n]+") do assert(load(line))() end end
 table.sort(binds); print(table.concat(binds, " "))')
-    [[ $left == "Caps_Lock Num_Lock" ]] || fail "Caps and Num Lock's binds after two shell starts: $left"
+    # (one of each key it binds: Caps and Num Lock, and 2.6.0's code:66, Caps Lock by its keycode)
+    [[ " $left " == *" Caps_Lock "* && " $left " == *" Num_Lock "* && $left == "$(tr ' ' '\n' <<<"$left" | LC_ALL=C sort -u | paste -sd' ')" ]] ||
+        fail "Caps and Num Lock's binds after two shell starts: $left"
 else
     skipped "no lua: Caps and Num Lock's binds not run"
 fi

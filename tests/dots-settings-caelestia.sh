@@ -166,12 +166,17 @@ for k in mine:
     s = settings[k]
     assert s["type"] in ("bool", "number", "choice", "text", "json"), (k, s["type"])
     assert s["type"] != "choice" or s.get("open") or s["default"] in [o["value"] for o in s["options"]], (k, s["default"])
-# Every option the hand-written pages name is in this Caelestia (a renamed one would quietly vanish from its page)
+# Every option the hand-written pages name is in this Caelestia (a renamed one would quietly vanish from its page); one
+# renamed between the Caelestia versions AgrOS fits gets a row under each name, each naming the other ("or"): one of
+# the two is there, the other's row not shown
 with open(ds.SCHEMA) as f:
-    named = [s["key"] for p in json.load(f)["pages"] for g in p["groups"] for s in g.get("settings", [])
+    named = [s for p in json.load(f)["pages"] for g in p["groups"] for s in g.get("settings", [])
              if s["key"].startswith(tuple(ds.CAELESTIA_FILES))]
 found = {f"{p}.{o['key']}" for p, opts in options.items() for o in opts}
-assert not set(named) - found, f"not options of the Caelestia installed: {sorted(set(named) - found)}"
+missing = sorted(s["key"] for s in named if s["key"] not in found and s.get("or") not in found)
+assert not missing, f"not options of the Caelestia installed: {missing}"
+both = sorted(s["key"] for s in named if s["key"] in found and s.get("or") in found)
+assert not both, f"a renamed option's two rows both shown: {both}"
 
 # Options whose names end in "Changed" are options too (only signals are skipped)
 with open(f"{ds.CAELESTIA_CONFIG}/caelestia-config.qmltypes") as f:
