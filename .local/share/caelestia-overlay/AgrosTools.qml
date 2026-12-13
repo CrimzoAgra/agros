@@ -56,10 +56,10 @@ PageBase {
         {
             title: "Your accounts",
             actions: [
-                { id: "save", icon: "save", title: "Save accounts to a pen drive", button: "Save", args: ["agros-personal", "--save"],
+                { id: "save", icon: "save", title: "Save accounts to a USB stick", button: "Save", args: ["agros-personal", "--save"],
                     text: "Your logins, keys and browser profile, encrypted on the USB stick plugged in, before reinstalling. Close your apps first; a dialog asks for the passphrase that locks it" },
                 { id: "restore", icon: "restore", title: "Restore accounts", button: "Restore", args: ["agros-personal"],
-                    text: "Back from your pen drive, after installing: a dialog asks for its passphrase. Lutris and Proton VPN, open in the tray only, are closed for it" }
+                    text: "Back from your USB stick, after installing: a dialog asks for its passphrase. Lutris and Proton VPN, open in the tray only, are closed for it" }
             ]
         },
         {

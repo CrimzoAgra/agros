@@ -293,7 +293,7 @@ ColumnLayout {
         visible: root.appId !== ""
         icon: "favorite"
         filled: root.favourite
-        label: root.favourite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+        label: root.favourite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
         onTriggered: {
             const apps = GlobalConfig.launcher.favouriteApps;
             GlobalConfig.launcher.favouriteApps = root.favourite ? apps.filter(a => !Strings.testRegexList([a], root.appId)) : [...apps, root.appId]; // patterns too

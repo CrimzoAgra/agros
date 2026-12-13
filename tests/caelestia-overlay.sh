@@ -478,7 +478,7 @@ bgq=$dst/modules/background/Background.qml
     grep -q 'icon: "arrow_forward"' "$n/common/PageBase.qml"; } || fail "Nexus's back and forward missing, or its close button still in its window"
 # (Wallpaper & style's Colours: AgrOS's colour settings, while Caelestia's is a placeholder)
 grep -q 'Page under construction' /etc/xdg/quickshell/caelestia/modules/nexus/pages/wallandstyle/ColourSelect.qml &&
-    ! grep -q 'onlyGroups: \["Colours"\]' "$n/pages/wallandstyle/ColourSelect.qml" && fail "Colours still a page under construction"
+    ! grep -q 'onlyGroups: \["Colors"\]' "$n/pages/wallandstyle/ColourSelect.qml" && fail "Colors still a page under construction"
 for f in "$n"/common/Agros*.qml "$n"/pages/Agros*.qml "$dst/services/AgrosSettings.qml"; do
     for ty in Variants ScriptModel Process StdioCollector Singleton FileView; do
         ! grep -qE "^\s*$ty \{|: $ty \{" "$f" || grep -qE '^import Quickshell(\.Io)?$' "$f" || fail "$f uses $ty without importing Quickshell"

@@ -56,7 +56,7 @@
 
             icon: "favorite"
             active: root.menuPinned
-            tip: root.menuPinned ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            tip: root.menuPinned ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             onClicked: root.toggleMenuPin()
         }
     }

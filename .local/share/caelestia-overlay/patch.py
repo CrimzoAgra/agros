@@ -1235,7 +1235,7 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
-    title: Tr.tr("Colours")
+    title: Tr.tr("Colors")
     isSubPage: true
 
     AgrosSections {
@@ -1243,7 +1243,7 @@ PageBase {
         anchors.top: parent.top
         width: root.cappedWidth
         pageIds: ["look"]
-        onlyGroups: ["Colours"]
+        onlyGroups: ["Colors"]
     }
 }
 """
@@ -3720,6 +3720,32 @@ def lock_keys_once():
     return {rel: s}
 
 
+def plain_terms():
+    # Settings' words for the desktop's parts as the manual and the rest of AgrOS say them (a Windows user looks for the
+    # app menu and quick settings, not a launcher and utilities): the Panels page's rows and its panels' titles, the
+    # pages' descriptions, a few switches' words. Each in Caelestia's own words, swapped as they are
+    out = {}
+    for rel, pairs in (
+        ("modules/nexus/pages/PanelsPage.qml", (('Tr.tr("Taskbar")', 'Tr.tr("Bar")'), ('Tr.tr("Launcher")', 'Tr.tr("App menu")'),
+                                                ('Tr.tr("Utilities")', 'Tr.tr("Quick settings")'))),
+        ("modules/nexus/pages/panels/TaskbarPanel.qml", (('title: Tr.tr("Taskbar")', 'title: Tr.tr("Bar")'),)),
+        ("modules/nexus/pages/panels/LauncherPanel.qml", (('title: Tr.tr("Launcher")', 'title: Tr.tr("App menu")'),)),
+        ("modules/nexus/pages/panels/UtilitiesPanel.qml", (('title: Tr.tr("Utilities")', 'title: Tr.tr("Quick settings")'),
+                                                           ('Tr.tr("Show the idle inhibitor card")', 'Tr.tr("Show the Keep awake button")'))),
+        ("modules/nexus/PageRegistry.qml", (('Tr.tr("Dashboard, taskbar, launcher, sidebar")',
+                                             'Tr.tr("Bar, app menu, dashboard, quick settings, lock and sleep")'),
+                                            ('Tr.tr("Poll intervals, lyrics backend")', 'Tr.tr("Notifications, media player, volume, battery")'))),
+        ("modules/nexus/pages/apps/AppInfo.qml", (('text: Tr.tr("Launcher")', 'text: Tr.tr("App menu")'),
+                                                  ('Tr.tr("Pin to the top of the launcher")', 'Tr.tr("Show first in the app menu")'),
+                                                  ('Tr.tr("Hide from the launcher")', 'Tr.tr("Hide from the app menu")'))),
+    ):
+        text = read(rel)
+        for old, new in pairs:
+            text = swap(text, old, new, f"{rel}: {old}")
+        out[rel] = text
+    return out
+
+
 def nexus_title():
     # Nexus's window titled as the launcher and the manual call it, Settings, and while the search shows its results
     # (nexus_pages: in the page's place), "Search", not the page it was on before
@@ -4006,7 +4032,7 @@ FEATURES = (
     ("the dock's place kept when it's off", dock_space),
     ("bluetooth pairing", bluetooth),
     ("Spotify tray icon", spotify_tray),
-    ("favourites first, all A-Z", favourites_az),
+    ("favorites first, all A-Z", favourites_az),
     ("app menu finds apps by what they are too: term, files...", launcher_by_kind),
     ("brightness on built-in screens only", internal_brightness),
     ("bar logo does nothing", logo_inert),
@@ -4016,7 +4042,7 @@ FEATURES = (
     ("lock screen dimmed like the login screen", lock_tint),
     ("lock screen text cursor", lock_cursor),
     ("critical battery hibernates, or suspends where it can't", battery_suspend),
-    ("the power menu: log out, sleep, restart, shut down, Shut down in its colour, an update's mark", power_menu),
+    ("the power menu: log out, sleep, restart, shut down, Shut down in its color, an update's mark", power_menu),
     ("the power menu: Restart into Windows, where the boot menu has it", windows_restart),
     ("lock screen: a wrong password said at once", lock_instant_fail),
     ("Scroll Lock icon", scroll_lock),
@@ -4031,7 +4057,7 @@ FEATURES = (
     ("tray opens on click", tray_click),
     ("lock badges re-read at login", lock_refresh),
     ("notification sidebar without quick settings", sidebar_notifs_only),
-    ("notifications in neutral colours", notifs_neutral),
+    ("notifications in neutral colors", notifs_neutral),
     ("AMOLED black: the shell's backgrounds pure black in dark mode, when Settings says so", amoled),
     ("clicking a notification runs its action and brings its app forward", notif_click),
     ("notification sidebar: no divider, ends above quick settings", sidebar_shape),
@@ -4064,11 +4090,12 @@ FEATURES = (
     ("lock screen: each screen's own wallpaper", lock_main_screen),
     ("the bar's popout kept across the gaps between its entries", bar_gaps),
     ("the tray opens over the dock, nothing beside it squeezed", tray_over_dock),
-    ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviours", split_windows),
+    ("the shell in four windows, each redrawn on its own (less GPU), with its panels' behaviors", split_windows),
     ("the bar on the right, top or bottom, when Settings puts it there", bar_side),
     ("going to sleep: locked first, media paused, the screens black at once, typing on the lock after waking", lock_sleep),
     ("Caps and Num Lock badges' keys bound once, not again at each shell restart", lock_keys_once),
     ("settings: titled Settings, Search while searching", nexus_title),
+    ("settings in AgrOS's words: bar, app menu, quick settings", plain_terms),
     ("settings: the wallpaper set marked among the wallpapers", wallpaper_current),
     ("a bottom bar's quick settings, shut, still while the sidebar slides (less GPU)", utilities_still),
     ("Esc closes the open panels; the power menu and Super+N's notifications take the keyboard", panel_keys),
