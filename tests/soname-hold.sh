@@ -17,8 +17,8 @@ cat >"$t/bin/pacman" <<'P'
 case " $* " in
     *" -Sl "*) printf '%s\n' 'agros libcava 1.0.0-1 [installed]' 'agros notmine 1-1' ;;
     *" -Qu "*) for p in $PENDING; do echo "$p 1-1 -> 2-1"; done ;;
-    *" -Qlq "*) [[ ${*: -1} == libcava ]] && printf '%s\n' "$T/usr/lib/" "$T/usr/lib/libcava.so.1" ;;
-    *" -Ql -- "*) [[ " $* " == *" sndio "* ]] && echo "sndio $T/usr/lib/libsndio.so.7" ;;
+    *" -Ql -- "*) [[ " $* " == *" sndio "* ]] && echo "sndio $T/usr/lib/libsndio.so.7"
+                  [[ " $* " == *" libcava "* ]] && printf 'libcava %s\n' "$T/usr/lib/" "$T/usr/lib/libcava.so.1"; true ;;
     *" -Si "*) [[ ${*: -1} == sndio ]] && printf 'Version         : 2-1\nProvides        : %s\nDepends On      : glibc\n' "$PROVIDES" ;;
 esac
 exit 0
@@ -74,9 +74,9 @@ case " $* " in
     *" -Sddp "*" glslang "*) echo "file://$T/pkgs/$GLSLANG" ;;
     *" -Sddp "*" mesa "*) echo "https://mirror.invalid/extra/mesa-2-1.pkg.tar.zst" ;;
     *" -Qi -- glslang "*) echo "Required By     : hyprland libplacebo shaderc" ;;
-    *" -Qlq -- hyprland "*) echo "$T/usr/bin/Hyprland" ;;
     *" -Ql -- "*) [[ " $* " == *" glslang "* ]] && echo "glslang $T/usr/lib/libglslang.so.16"
-                  [[ " $* " == *" mesa "* ]] && echo "mesa $T/usr/lib/libgbm.so.1" ;;
+                  [[ " $* " == *" mesa "* ]] && echo "mesa $T/usr/lib/libgbm.so.1"
+                  [[ " $* " == *" hyprland "* ]] && echo "hyprland $T/usr/bin/Hyprland"; true ;;
 esac
 exit 0
 P

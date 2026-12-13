@@ -15,8 +15,8 @@ cat >"$t/bin/pacman" <<'P'
 case " $* " in
     *" -Sl "*) echo 'agros libcava 1.0.0-1 [installed]' ;;
     *" -Qu "*) echo "sndio 1.10-1 -> 1.11-1" ;;
-    *" -Qlq "*) [[ ${*: -1} == libcava ]] && echo "$T/usr/lib/libcava.so.1" ;;
-    *" -Ql -- "*) [[ " $* " == *" sndio "* ]] && echo "sndio $T/usr/lib/libsndio.so.7" ;;
+    *" -Ql -- "*) [[ " $* " == *" sndio "* ]] && echo "sndio $T/usr/lib/libsndio.so.7"
+                  [[ " $* " == *" libcava "* ]] && echo "libcava $T/usr/lib/libcava.so.1"; true ;;
     *" -Si "*) [[ ${*: -1} == sndio ]] && printf '%s\n' 'Repository      : cachyos-extra-znver4' 'Version         : 1.11-1' \
         'Provides        : libsndio.so=9-64' 'Depends On      : glibc' '' 'Repository      : extra' 'Version         : 1.10-1' \
         'Provides        : libsndio.so=7-64' 'Depends On      : glibc' '' ;;
