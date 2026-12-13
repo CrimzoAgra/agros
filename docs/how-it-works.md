@@ -390,8 +390,9 @@ Windows, Sound & network), each with a button to its whole page.
     your file (so Caelestia's default, and an update's new one, apply). A few options AgrOS relies on carry a note
     (`caelestia-managed` in the schema), shown under the row's description; the app menu's pins can only be changed
     from the app menu
-  - `idle.screen`, `idle.sleep` (and `idle.screen_battery`, `idle.sleep_battery` where there's a battery): plain rows
-    for the screen-off and sleep times, read from and written into Caelestia's list of idle entries
+  - `idle.screen`, `idle.sleep`, `idle.poweroff` (and `idle.screen_battery`, `idle.sleep_battery` where there's a battery),
+    on a page of their own, **Power & sleep** (`power`, the `bedtime` page in Nexus's System): plain rows for the
+    screen-off, sleep and power-off times (power off: `systemctl poweroff`, not while sound plays, Never at first), read from and written into Caelestia's list of idle entries
     (`general.idle.timeouts`; an `idle` setting, `dots-settings`' `idle_value` / `idle_with`): the first entry that
     turns the screens off (`dpms off`) or sleeps (suspend or hibernate), on battery the ones that wait while charging
     (`inhibitWhenCharging`). Never turns that entry off (`enabled: false`); one missing is added as AgrOS ships them.

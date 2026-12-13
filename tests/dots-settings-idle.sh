@@ -50,12 +50,13 @@ def rows():
     return {k: s for k, s in ds.all_settings(ds.schema(lists=False)).items() if k.startswith("idle.")}
 
 
-# No battery: the two rows, AgrOS's times read from its list (screen off 10 minutes, sleep 30)
-assert set(rows()) == {"idle.screen", "idle.sleep"}, rows().keys()
+# No battery: the three rows, AgrOS's times read from its list (screen off 10 minutes, sleep 30, power off never)
+assert set(rows()) == {"idle.screen", "idle.sleep", "idle.poweroff"}, rows().keys()
+assert json.loads(run("get", "idle.poweroff")) == ""
 assert json.loads(run("get", "idle.screen")) == "600" and json.loads(run("get", "idle.sleep")) == "1800"
 # A battery: its rows too, read from the entries that wait while charging (5 and 15 minutes)
 open(f"{t}/power/BAT0", "w").close()
-assert set(rows()) == {"idle.screen", "idle.sleep", "idle.screen_battery", "idle.sleep_battery"}, rows().keys()
+assert set(rows()) == {"idle.screen", "idle.sleep", "idle.poweroff", "idle.screen_battery", "idle.sleep_battery"}, rows().keys()
 assert json.loads(run("get", "idle.screen_battery")) == "300" and json.loads(run("get", "idle.sleep_battery")) == "900"
 # Changed: that entry's timeout, nothing else in the list
 before = timeouts()
@@ -91,10 +92,19 @@ got = timeouts()
 assert got[:3] == CAELESTIA_DEFAULT, got
 assert got[3] == {"enabled": True, "idleAction": "dpms off", "inhibitWhenAudio": False, "inhibitWhenCharging": True,
                   "respectInhibitors": True, "returnAction": "dpms on", "timeout": 120}, got[3]
-# The JSON field is not on the page any more (in All Caelestia options only)
+# Power off after: an entry of its own (systemctl poweroff, not under sound playing), then read back
+run("set", "idle.poweroff", '"3600"')
+assert {"enabled": True, "idleAction": ["systemctl", "poweroff"], "inhibitWhenAudio": True, "inhibitWhenCharging": False,
+        "respectInhibitors": True, "timeout": 3600} in timeouts(), timeouts()
+assert json.loads(run("get", "idle.poweroff")) == "3600" and json.loads(run("get", "idle.sleep")) == "600"
+run("set", "idle.poweroff", '""')
+assert json.loads(run("get", "idle.poweroff")) == ""
+# On a page of their own, Power and sleep; the JSON field not on it (in All Caelestia options only)
 pages = ds.schema(lists=False)["pages"]
-session = next(p for p in pages if p["id"] == "session")
-assert not any(s["key"] == ds.IDLE_KEY for g in session["groups"] for s in g["settings"]), "the JSON field still there"
+power = next(p for p in pages if p["id"] == "power")
+assert {"idle.screen", "idle.sleep", "idle.poweroff"} <= {s["key"] for g in power["groups"] for s in g["settings"]}
+assert not any(s["key"].startswith("idle.") for p in pages if p["id"] != "power" for g in p["groups"] for s in g["settings"])
+assert not any(s["key"] == ds.IDLE_KEY for g in power["groups"] for s in g["settings"]), "the JSON field still there"
 # Not live ("values", scripts'): no idle rows (nothing to read them from), no crash
 assert not any(k.startswith("idle.") for k in ds.all_settings(ds.schema(live=False))), "idle rows with no Caelestia"
 P

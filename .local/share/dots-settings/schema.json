@@ -1039,7 +1039,33 @@
           ]
         },
         {
-          "title": "Idle and sleep",
+          "title": "Power menu",
+          "settings": [
+            {
+              "key": "caelestia-shell.session.enabled",
+              "label": "Power menu",
+              "description": "Log out, sleep, restart, shut down: Ctrl+Alt+Del, or the keys set in Shortcuts."
+            },
+            {
+              "key": "caelestia-shell.session.vimKeybinds",
+              "label": "Vim keys"
+            },
+            {
+              "key": "caelestia-shell.general.showOverFullscreen",
+              "label": "Over fullscreen apps and games",
+              "description": "The power menu and the app menu open over a fullscreen game or video."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "title": "Power and sleep",
+      "icon": "bedtime",
+      "groups": [
+        {
+          "title": "When the PC is left alone",
           "settings": [
             {
               "key": "caelestia-shell.general.idle.lockBeforeSleep",
@@ -1088,6 +1114,15 @@
               "battery": true
             },
             {
+              "key": "idle.poweroff",
+              "label": "Power off after",
+              "description": "How long the PC waits, untouched, before it shuts down (Never: it doesn't). Only sooner than Sleep after counts, as the PC sleeps first otherwise. Not while sound plays.",
+              "type": "choice",
+              "open": true,
+              "default": "",
+              "idle": "poweroff"
+            },
+            {
               "key": "session.hibernate",
               "label": "Hibernate before the battery runs out",
               "description": "A laptop asleep hibernates (saved to the disk, off) before its battery is empty, so nothing's lost. Uses a swap file the size of the memory; a terminal asks for an administrator's password.",
@@ -1096,25 +1131,6 @@
               "only_if": "agros-hibernate battery",
               "get": "agros-hibernate status >/dev/null 2>&1 && echo true || echo false",
               "set": "setsid -f foot -T 'AgrOS: hibernation' sh -c '/usr/lib/agros/bin/agros-hibernate \"$0\"; echo; read -rp \"Enter closes this window \" _' \"$([ \"$VALUE\" = true ] && echo enable || echo disable)\""
-            }
-          ]
-        },
-        {
-          "title": "Power menu",
-          "settings": [
-            {
-              "key": "caelestia-shell.session.enabled",
-              "label": "Power menu",
-              "description": "Log out, sleep, restart, shut down: Ctrl+Alt+Del, or the keys set in Shortcuts."
-            },
-            {
-              "key": "caelestia-shell.session.vimKeybinds",
-              "label": "Vim keys"
-            },
-            {
-              "key": "caelestia-shell.general.showOverFullscreen",
-              "label": "Over fullscreen apps and games",
-              "description": "The power menu and the app menu open over a fullscreen game or video."
             }
           ]
         }

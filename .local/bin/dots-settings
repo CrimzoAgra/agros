@@ -42,7 +42,7 @@ or "value<TAB>label"; "open": a value not listed is kept), keys, number ("min", 
 Caelestia's own options: a key caelestia-shell.<option> (its shell.json) or caelestia-tokens.<option> (its
 shell-tokens.json, sizes and timings): type, default and choices come from the installed Caelestia
 (caelestia-options.qml), so the schema only gives the label and description, and one Caelestia no longer has isn't
-shown; "from": "caelestia-options" lists every one of them, by area. An "idle" setting ("screen" or "sleep", "battery":
+shown; "from": "caelestia-options" lists every one of them, by area. An "idle" setting ("screen", "sleep" or "poweroff", "battery":
 true for the entries that wait while charging) is one entry's time in Caelestia's idle list (seconds; "" for never). Saved in Caelestia's file (through json-edit),
 which Caelestia watches: they apply at once. The default is AgrOS's own value where it ships one (/etc/skel), else
 Caelestia's. caelestia-vars.<variable>: one of Caelestia's Hyprland variables (gaps, borders...), through
@@ -673,7 +673,7 @@ def caelestia_fill(s, option):
     return s
 
 
-# Screen-off and sleep times as plain rows (Lock and session > Idle and sleep: "idle": "screen" or "sleep", "battery":
+# Screen-off, sleep and power-off times as plain rows (Power and sleep: "idle": "screen", "sleep" or "poweroff", "battery":
 # the entries that wait while charging, so only count on battery), read from and written into Caelestia's list of
 # idle entries (its JSON field stays in All Caelestia options). The first entry of that kind is the row's: its
 # timeout in seconds, "" when it's off or there's none (Never)
@@ -686,10 +686,12 @@ POWER = "/sys/class/power_supply"
 
 
 def idle_kind(entry):
-    """Which row an idle entry is: "screen" (dpms off), "sleep" (suspend or hibernate), or None (lock, a command...)"""
+    """Which row an idle entry is: "screen" (dpms off), "sleep" (suspend or hibernate), "poweroff", or None (lock, a
+    command...)"""
     action = entry.get("idleAction") if isinstance(entry, dict) else None
     text = " ".join(map(str, action)) if isinstance(action, list) else str(action or "")
-    return "screen" if text.startswith("dpms off") else "sleep" if re.search(r"suspend|hibernate", text) else None
+    return ("screen" if text.startswith("dpms off") else "sleep" if re.search(r"suspend|hibernate", text)
+            else "poweroff" if re.search(r"\bpoweroff\b", text) else None)
 
 
 def idle_entry(timeouts, kind, battery):
@@ -714,8 +716,10 @@ def idle_with(timeouts, kind, battery, value):
         if value:
             timeouts[i]["timeout"] = int(value)
     elif value:
-        timeouts.append({"enabled": True, "idleAction": "dpms off" if kind == "screen" else ["systemctl", "suspend"],
-                         "inhibitWhenAudio": False, "inhibitWhenCharging": battery, "respectInhibitors": True,
+        action = {"screen": "dpms off", "sleep": ["systemctl", "suspend"], "poweroff": ["systemctl", "poweroff"]}[kind]
+        timeouts.append({"enabled": True, "idleAction": action,
+                         # (not shut down under a film playing untouched)
+                         "inhibitWhenAudio": kind == "poweroff", "inhibitWhenCharging": battery, "respectInhibitors": True,
                          **({"returnAction": "dpms on"} if kind == "screen" else {}), "timeout": int(value)})
     return timeouts
 

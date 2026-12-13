@@ -795,7 +795,8 @@ def nexus_pages():
     places = [("        // Appearance\n", True, [("Home", "home", "The settings most looked for", "home", "AgrosHome {}")]),
               ("        // Connectivity\n", False, [("Display", "monitor", "Screens, their arrangement, night light", "connectivity", "AgrosDisplay {}")]),
               ("        // System\n", True, [("Mouse & keyboard", "mouse", "Pointer, touchpad, keyboard layout", "connectivity", "input")]),
-              ("        // Shell\n", True, [("Features", "auto_awesome", "Games, Lutris, the shell's extras", "system", "features"),
+              ("        // Shell\n", True, [("Power & sleep", "bedtime", "Screen off, sleep and power off times", "system", "power"),
+                                          ("Features", "auto_awesome", "Games, Lutris, the shell's extras", "system", "features"),
                                           ("AgrOS", "handyman", "Check my system, your accounts, hardware apps", "system", "AgrosTools {}"),
                                           ("Manual", "menu_book", "How AgrOS works", "system", "AgrosManual {}"),
                                           ("Startup", "rocket_launch", "Apps started at login", "system", "startup"),
@@ -832,12 +833,12 @@ def nexus_pages():
              ("look", "Look & feel", ["palette", "select_window", "dock_to_bottom"]),
              ("devices", "Devices", ["monitor", "volume_up", "mouse", "devices_other", "wifi"]),
              ("apps", "Apps & shortcuts", ["apps", "rocket_launch", "keyboard"]),
-             ("system", "System", ["update", "handyman", "auto_awesome", "build", "globe", "group", "tune", "menu_book", "info"])]
+             ("system", "System", ["update", "bedtime", "handyman", "auto_awesome", "build", "globe", "group", "tune", "menu_book", "info"])]
     # (Nexus's Plugins page: a placeholder, nothing on it yet: left out until Caelestia fills it)
     drop = {"extension"}
     agros = {"palette": ["look", "panels"], "dock_to_bottom": ["panels", "bar", "launcher", "session"], "build": ["notifs", "region"],
              "monitor": ["screens"], "mouse": ["input"], "auto_awesome": ["features"], "rocket_launch": ["startup"],
-             "select_window": ["windows"], "keyboard": ["keys"], "apps": ["defaults"], "tune": ["caelestia"], "group": ["users"]}
+             "select_window": ["windows"], "keyboard": ["keys"], "apps": ["defaults"], "tune": ["caelestia"], "group": ["users"], "bedtime": ["power"]}
 
     def items(text, head):
         """The list at head ("readonly property list<var> pages: ["): where its items start and end, and each item
