@@ -222,6 +222,8 @@ if [[ ${1:-} == --check ]]; then
     # (nor while Updates is installing them: what it's installing announced as waiting)
     ! systemctl --user is-active -q agros-update-apps 2>/dev/null || exit 0
     all=$(list_updates)
+    # (an AUR app held for review left out: "Update now" never installs it, and it came back after every update)
+    all=$(awk -F'\t' -v h=" $(held_aur | paste -sd' ') " '!($1 == "aur" && index(h, " " $2 " "))' <<<"$all")
     list=$(grep -v '^offline' <<<"$all" | cut -f2 | sed '/^$/d' | sort -u)
     [[ -n $list ]] || exit 0
     seen="${XDG_CACHE_HOME:-$HOME/.cache}/update-apps-notified"
@@ -261,6 +263,9 @@ cleanup() {
     printf '%s %s\n' "$rc" "$(date '+%F %R')" >"${kept_log%.log}.last-status"
 }
 trap cleanup EXIT
+# (stopped, its unit's SIGTERM: the cleanup still runs, the password file never left behind; bash runs no EXIT trap on
+# a signal it doesn't trap)
+trap 'exit 143' TERM INT HUP
 if [[ ! -t 1 && -z ${AGROS_SELF_UPDATED:-} ]] && mkdir -p "${kept_log%/*}" 2>/dev/null; then
     if [[ -s $kept_log ]]; then
         kept=$(awk 'function run() { return /^===== / && !/^===== done / } NR == FNR { runs += run(); next } run() { n++ } n > runs - 9' \
