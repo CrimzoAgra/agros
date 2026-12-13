@@ -21,7 +21,7 @@ update-desktop-database -q "$flat/applications"; update-desktop-database -q "$mi
 cp "$here/.config/mimeapps.list" "$cfg/mimeapps.list"
 bad=()
 for m in application/x-ms-dos-executable application/x-msi; do
-    got=$(HOME=$t/home XDG_CONFIG_HOME=$cfg XDG_DATA_HOME=$mine XDG_DATA_DIRS=$flat XDG_CURRENT_DESKTOP= xdg-mime query default "$m")
+    got=$(HOME=$t/home XDG_CONFIG_HOME=$cfg XDG_DATA_HOME=$mine XDG_DATA_DIRS=$flat XDG_CURRENT_DESKTOP='' xdg-mime query default "$m")
     [[ $got == io.github.Faugus.faugus-launcher.desktop ]] || bad+=("$m -> ${got:-none}")
 done
 ((${#bad[@]} == 0)) || fail "a .exe double-clicked doesn't open in Faugus: $(printf '%s; ' "${bad[@]}")"

@@ -27,9 +27,9 @@ run() { PATH=$t/bin:$PATH XDG_DATA_HOME=$t/share XDG_DATA_DIRS=$t/none "$here/.l
 [[ $(run lutris 0) == net.lutris.Lutris ]] || fail "short class against a reverse-DNS id"
 # started <pid>...: each stand-in's program in place (its command line no longer this script's), not a fixed wait
 started() {
-    local p i
+    local p
     for p; do
-        for i in {1..100}; do
+        for _ in {1..100}; do
             [[ $(tr -d '\0' <"/proc/$p/cmdline" 2>/dev/null) != "$(tr -d '\0' <"/proc/$$/cmdline")" ]] && break
             sleep 0.05
         done

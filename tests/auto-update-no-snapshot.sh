@@ -7,6 +7,7 @@ set -euo pipefail
 h=$(dirname "$0")/auto-update-install.sh
 eval "$(sed -n '/^set -euo pipefail$/,/^boot() {/{/^set -euo pipefail$/d;p}' "$h")"
 # snapper set up (its list works) but its create failing, as on a full disk
+# shellcheck disable=SC2154  # ($t: the harness's, eval'd above)
 cat >"$t/bin/snapper" <<EOF
 #!/bin/sh
 case " \$* " in *" create "*) echo "snapper \$*" >>"$t/calls"; echo "Creating snapshot failed: No space left on device" >&2; exit 1 ;; esac
