@@ -31,7 +31,7 @@ case ${1:-} in
             ((i < 3)) || { echo "!! Caelestia's dots couldn't be fetched: nothing tried" >&2; exit 0; }
             sleep "${AGROS_RETRY_WAIT:-60}"
         done
-        next=$(git -C "$g/d" rev-list -1 --before="$before" HEAD)
+        next=$(git -C "$g/d" rev-list --first-parent -1 --before="$before" HEAD)  # (main's own tips: not a merged branch's commit)
         if [[ -z $next || $next == "$pin" ]]; then
             echo "-- Caelestia's dots: the pin (${pin:0:7}) is main's newest commit $days days old or more" >&2
         elif ! git -C "$g/d" merge-base --is-ancestor "$pin" "$next" 2>/dev/null; then

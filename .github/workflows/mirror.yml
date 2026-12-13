@@ -48,11 +48,16 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          FORK: ${{ github.event.repository.fork }}
         run: |
           if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET" ]; then
             echo "ok=true" >>"$GITHUB_OUTPUT"
-          else
+          elif [ "$FORK" = true ]; then
             echo "::warning::No mirror: add the R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET secrets (agros-iso's)"
+          else
+            # (AgrOS's own repo: a mirror gone stale with every run green, the weekly status saying nothing)
+            echo "::error::No mirror: the R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY or R2_BUCKET secret is missing"
+            exit 1
           fi
       - uses: actions/checkout@v7
         if: steps.secrets.outputs.ok == 'true'
