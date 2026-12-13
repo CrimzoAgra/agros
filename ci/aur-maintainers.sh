@@ -2,7 +2,7 @@
 # Who can change the build files of each AUR package [agros] carries (aur/packages.txt, and quickshell-git), and which
 # of them CI holds for now (CI's aur job, a job of its own: no AUR build script runs there, and what it finds goes on
 # as that job's outputs, which no other job can change):
-#   ci/aur-maintainers.sh <site> <state> <held>
+#   ci/aur-maintainers.sh <site> <state> <held> [<pins>]
 # CI builds these unreviewed and AgrOS's key signs them for every machine, so one whose AUR maintainers changed (an
 # orphan adopted, a co-maintainer added: one can push its build files too) isn't built from theirs at once: its last
 # build stays, as published, for AGROS_AUR_WAIT days (14) from the day CI first saw the change (time for the AUR's own
@@ -21,10 +21,17 @@
 # status says when that's days ago). Writes <state> (the new one, which the release publishes) and <held> ("<name>
 # <base> <why>" each one to hold: build-repo.sh's AGROS_AUR_HELD). The AUR not answering: the state as it was, those it
 # held still held.
+# A new version settles first: one whose AUR build files changed (a push: a new version, a fix) less than
+# AGROS_AUR_SETTLE days ago (2, by the AUR's LastModified) keeps its last build till then, as Caelestia's dots wait
+# (ci/dots-next.sh): an update the same day went to every machine unseen, a bad push or a hijacked account's with it.
+# First seen (no build yet): built. <pins> ("<name> <base> <commit>" each, the AUR's HEAD of its build files now, git
+# ls-remote, no build script run): those not held, for the repo job to build exactly these (published.sh's
+# aur_pins_check and aur_pins_verify)
 # (AGROS_NOW: another day than today; AGROS_PUBKEY: another key file, a test's)
 set -uo pipefail
-usage="usage: aur-maintainers.sh <site> <state> <held>"
-site=${1:?$usage} state=${2:?$usage} heldf=${3:?$usage}
+usage="usage: aur-maintainers.sh <site> <state> <held> [<pins>]"
+site=${1:?$usage} state=${2:?$usage} heldf=${3:?$usage} pins=${4:-}
+settle=${AGROS_AUR_SETTLE:-2}
 root=$(cd "$(dirname "$0")/.." && pwd)
 days=${AGROS_AUR_WAIT:-14}
 today=$(date -u -d "${AGROS_NOW:-now}" +%F)
@@ -64,10 +71,11 @@ why() {
     fi
 }
 : >"$heldf"
+[[ -z $pins ]] || : >"$pins"
 # (-g: the address's [] taken as they are, not as curl's ranges)
 if ! a=$(curl -gfsS --retry 3 "https://aur.archlinux.org/rpc/v5/info?$(printf 'arg[]=%s&' "${names[@]}")" 2>/dev/null) ||
     [[ $(jq -r .type <<<"$a" 2>/dev/null) != multiinfo ]] ||
-    ! now=$(jq -r '.results[] | "\(.Name) \(.PackageBase) \(.Maintainer // "-"):\(.CoMaintainers // [] | sort | join(","))"' <<<"$a"); then
+    ! now=$(jq -r '.results[] | "\(.Name) \(.PackageBase) \(.Maintainer // "-"):\(.CoMaintainers // [] | sort | join(",")) \(.LastModified // 0) \(.Version)"' <<<"$a"); then
     echo "!! The AUR couldn't be read: its packages' maintainers as CI last saw them, those held still held"
     cp "$h/before" "$state"
     while read -r n was waiting since; do
@@ -78,7 +86,7 @@ fi
 {
     echo "# checked $today"
     for n in "${names[@]}"; do
-        read -r _ base is < <(awk -v n="$n" '$1 == n' <<<"$now") || true
+        read -r _ base is changed version < <(awk -v n="$n" '$1 == n' <<<"$now") || true
         read -r _ was waiting since < <(awk -v n="$n" '$1 == n' "$h/before") || true
         if [[ -z ${base:-} ]]; then
             [[ ${waiting:-} == gone ]] || since=$today
@@ -86,6 +94,11 @@ fi
             echo "$n $n $(why "$n" "${was:--}" gone "$since")" >>"$heldf"
         elif [[ -z ${was:-} || $was == "$is" ]]; then
             echo "$n $is"
+            # (built before, its build files pushed to within the last days: the last build kept till they've settled)
+            if [[ -n ${was:-} && ${changed:-0} =~ ^[0-9]+$ ]] &&
+                (($(date -u -d "$today" +%s) < changed + settle * 86400)); then
+                echo "$n $base its AUR build files changed on $(date -u -d "@$changed" +%F) ($version): its last build kept until $(date -u -d "@$((changed + settle * 86400))" +%F), then built" >>"$heldf"
+            fi
         elif [[ ${waiting:-} == gone ]]; then
             # (back under others after it was deleted: its name was free for anyone to take, so not a maintainer
             # change that's taken after the wait; held for good, a person decides)
@@ -99,7 +112,15 @@ fi
             echo "$n $was $is $since"
             echo "$n $base $(why "$n" "$was" "$is" "$since")" >>"$heldf"
         fi
-        base='' was='' waiting='' since=''
+        base='' was='' waiting='' since='' changed='' version=''
     done
 } >"$state"
+# (each not held: the commit of its build files now, which the repo job builds)
+if [[ -n $pins ]]; then
+    while read -r n base _; do
+        grep -q "^$n " "$heldf" && continue
+        c=$(git ls-remote "https://aur.archlinux.org/$base.git" HEAD 2>/dev/null | cut -f1) || c=
+        [[ $c =~ ^[0-9a-f]{40}$ ]] && echo "$n $base $c" >>"$pins"
+    done <<<"$now"
+fi
 cat "$heldf"

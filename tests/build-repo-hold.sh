@@ -306,4 +306,55 @@ o=$(KEEP='' unchanged_run)
 [[ $o == "keepme buildme noclone" ]] && ! grep -qE '^(repo-add|pacman)' "$t/calls" ||
     fail "nothing kept, yet the list cut or the repo changed: $o / $(cat "$t/calls")"
 grep -qF -- '    aur_unchanged' "$here/ci/build-repo.sh" || fail "build-repo.sh builds the unchanged AUR packages (no aur_unchanged)"
+
+# The AUR build files built are the ones the aur job checked (AGROS_AUR_PINS): one whose AUR HEAD moved since, held
+# before anything's built (fenced); one built from another commit than its pin, swapped for the published one after
+(
+    rm -f "${out:?}"/*
+    aur_held=() held=()
+    # (git: the AUR's HEADs, $t/heads' "<base> <commit>"; a clone's, its .git/agros-head)
+    git() {
+        case $1 in
+            ls-remote) local b=${2##*/}; awk -v b="${b%.git}" '$1 == b { print $2 "\tHEAD" }' "$t/heads" ;;
+            -C) cat "$2/.git/agros-head" ;;
+            config) echo "git $*" >>"$t/fence" ;;
+        esac
+    }
+    a=$(printf a%.0s {1..40}) b=$(printf b%.0s {1..40}) c=$(printf c%.0s {1..40})
+    printf '%s\n' "app $a" "lonely $a" >"$t/heads"
+    export AGROS_AUR_PINS="app app $a
+lonely lonely $b"
+    aur_pins_check
+    [[ -z ${aur_held[app]:-} ]] || fail "one whose AUR HEAD is its pin held: ${aur_held[app]}"
+    [[ ${aur_held[lonely]:-} == "its AUR build files changed after CI checked who can push them"* ]] ||
+        fail "one whose AUR HEAD moved since the check not held: ${aur_held[lonely]:-}"
+    grep -qF "url.file:///nonexistent/agros-held/lonely.git.insteadOf" "$t/fence" || fail "the moved one not fenced off"
+    # (built: app from a commit pushed during the build)
+    mkdir -p "$t/paru/app/.git" && echo "$c" >"$t/paru/app/.git/agros-head"
+    pkg "$out" app 9-1
+    AGROS_PARU_CLONE=$t/paru aur_pins_verify >/dev/null
+    [[ ! -e $out/app-9-1-x86_64.pkg.tar.zst && -e $out/app-1-1-x86_64.pkg.tar.zst ]] ||
+        fail "one built from build files pushed after the check not swapped for the published one: $(ls "$out")"
+    grep -q "^app: built from AUR build files pushed after" <<<"$(printf '%s\n' "${held[@]}")" || fail "the swap not said: ${held[*]}"
+    # (its pin's commit: kept as built)
+    rm -f "${out:?}"/*; held=(); echo "$a" >"$t/paru/app/.git/agros-head"; pkg "$out" app 9-1
+    AGROS_PARU_CLONE=$t/paru aur_pins_verify >/dev/null
+    [[ -e $out/app-9-1-x86_64.pkg.tar.zst && ${#held[@]} == 0 ]] || fail "one built from its pin's build files held: ${held[*]}"
+) || exit 1
+# A new AUR dependency (not in aur/packages.txt, never published): left out, what needs it held as published, said;
+# the rest kept as built
+(
+    rm -f "${out:?}"/*; held=()
+    root=$t/root; mkdir -p "$root/aur"; printf 'app\nbuilt-dep\n' >"$root/aur/packages.txt"
+    pkg "$out" app 9-1 'depend = shiny-new>=1' 'depend = glibc'
+    pkg "$out" shiny-new 1-1
+    pkg "$out" built-dep 3-1
+    new_deps_hold >/dev/null
+    got=$(cd "$out" && ls ./*.pkg.tar.zst | sed 's|^\./||' | paste -sd' ')
+    [[ $got == *"app-1-1-x86_64.pkg.tar.zst"* && $got != *shiny-new* && $got != *app-9-1* && $got == *built-dep-3-1* ]] ||
+        fail "a new AUR dependency not left out with what needs it held, or the rest touched: $got"
+    grep -q "^app: it needs shiny-new now, a new AUR dependency" <<<"$(printf '%s\n' "${held[@]}")" || fail "the hold not said: ${held[*]}"
+    grep -qF -- '    new_deps_hold' "$here/ci/build-repo.sh" && grep -qF -- '    aur_pins_check' "$here/ci/build-repo.sh" &&
+        grep -qF -- '    aur_pins_verify' "$here/ci/build-repo.sh" || fail "build-repo.sh doesn't run the AUR pins' checks or new_deps_hold"
+) || exit 1
 echo "ok build-repo-hold"

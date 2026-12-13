@@ -240,3 +240,73 @@ aur_unchanged() {
     asb repo-add -q "$out/agros.db.tar.gz" "${new[@]/#/$out/}" && pacman -Sy --noconfirm >/dev/null ||
         echo "!! the AUR packages kept unbuilt not added to the repo here: what needs them may not build"
 }
+
+# out_drop <name>: this run's file of that package (by its .PKGINFO's name) and its signature out of the repo
+out_drop() {
+    local f
+    for f in "$out"/*.pkg.tar*; do
+        [[ $f == *.sig ]] && continue
+        [[ $(bsdtar -xOf "$f" .PKGINFO 2>/dev/null | sed -n 's/^pkgname = //p') == "$1" ]] && rm -f "$f" "$f.sig"
+    done
+    return 0
+}
+
+# The AUR build files built are the ones whose maintainers CI checked: AGROS_AUR_PINS, the aur job's ("<name> <base>
+# <commit>" each, the AUR's HEAD of its build files as it checked who can push them, git ls-remote). A push between that
+# job and this one's clone (an orphan adopted and pushed to minutes after the check) was built at once, signed and
+# published, then held from the published one: the new maintainer's build. aur_pins_check, before anything is built:
+# one whose AUR HEAD moved since held this run (fenced as aur_fence's); aur_pins_verify, after: one built from another
+# commit than its pin (pushed during the build) swapped for the published one. The next run checks them again
+aur_pins_check() {
+    local n b c now
+    while read -r n b c; do
+        [[ -n $c && -z ${aur_held[$n]:-} ]] || continue
+        now=$(git ls-remote "https://aur.archlinux.org/$b.git" HEAD 2>/dev/null | cut -f1) || now=
+        [[ -n $now && $now != "$c" ]] || continue
+        aur_held[$n]="its AUR build files changed after CI checked who can push them (${c:0:9} to ${now:0:9}): the published one kept, the next run checks again"
+        asb git config --global "url.file:///nonexistent/agros-held/$b.git.insteadOf" "https://aur.archlinux.org/$b.git"
+    done <<<"${AGROS_AUR_PINS:-}"
+}
+aur_pins_verify() {
+    local n b c d head
+    while read -r n b c; do
+        [[ -n $c && -z ${aur_held[$n]:-} ]] || continue
+        for d in "${AGROS_PARU_CLONE:-/home/builder/.cache/paru/clone}/$b" "$work/$b"; do
+            [[ -d $d/.git ]] && head=$(asb git -C "$d" rev-parse HEAD 2>/dev/null) && [[ $head != "$c" ]] || continue
+            out_drop "$n"
+            hold "$n" "built from AUR build files pushed after CI checked who can push them (${head:0:9}, not ${c:0:9}): the next run checks again"
+            break
+        done
+    done <<<"${AGROS_AUR_PINS:-}"
+}
+
+# new_deps_hold: a new AUR dependency (paru builds what an AUR package newly needs; caelestia-shell's are added to the
+# build) that aur/packages.txt doesn't list and was never published, left out, and what needs it held, its published
+# one kept, said: ci/own-check.sh refuses a name it doesn't know, and that stopped the whole release, AgrOS's own fixes
+# too, until a person listed it. Listed (its review), it's built at the next run
+new_deps_hold() {
+    local f name known info d unknown=()
+    known=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$root/aur/packages.txt"; printf '%s\n' quickshell-git cachyos-calamares)
+    if pub_db >/dev/null 2>&1; then known+=$'\n'$(awk '/^%NAME%$/ { getline; print }' "$pubdb"/*/desc /dev/null); fi
+    for f in "$out"/*.pkg.tar*; do
+        [[ $f == *.sig ]] && continue
+        name=$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null | sed -n 's/^pkgname = //p')
+        [[ -z $name || $name == agros-* ]] && continue
+        grep -qxF -- "$name" <<<"$known" && continue
+        echo "!! $name: a new AUR dependency aur/packages.txt doesn't list: left out"
+        unknown+=("$name")
+        rm -f "$f" "$f.sig"
+    done
+    ((${#unknown[@]})) || return 0
+    for f in "$out"/*.pkg.tar*; do
+        [[ $f == *.sig || ! -e $f ]] && continue
+        info=$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null) || continue
+        for d in $(sed -n 's/^depend = \([^<>=]*\).*/\1/p' <<<"$info"); do
+            printf '%s\n' "${unknown[@]}" | grep -qxF -- "$d" || continue
+            name=$(sed -n 's/^pkgname = //p' <<<"$info")
+            rm -f "$f" "$f.sig"
+            hold "$name" "it needs $d now, a new AUR dependency aur/packages.txt doesn't list: add it there (its review), and it's built"
+            break
+        done
+    done
+}

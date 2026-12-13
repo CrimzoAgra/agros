@@ -345,6 +345,8 @@ if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
     # The AUR packages CI holds, unbuilt (AGROS_AUR_HELD, ci/aur-maintainers.sh: their AUR maintainers changed days ago,
     # or the AUR no longer has them): their build files fenced off, each kept as published (keep_held, published.sh)
     aur_fence
+    # (and those whose AUR build files moved since that check: AGROS_AUR_PINS, aur_pins_check)
+    aur_pins_check
     fetch_why="its AUR build files couldn't be fetched, three tries a minute apart (the AUR down?)"
     # ninja's status lines for steps with no description (blank) left out
     # (and makepkg's note that it builds in the sources it unpacked: paru unpacks, then builds, always)
@@ -395,6 +397,9 @@ if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
     for p in "${aur[@]}"; do
         out_has "${p#*/}" || hold "${p#*/}" "it didn't build from the AUR (the build's log above)"
     done
+    # (built from other build files than CI checked: aur_pins_verify; a new AUR dependency: new_deps_hold)
+    aur_pins_verify
+    new_deps_hold
 fi
 
 # 3. CachyOS's installer, rebuilt against the libraries of today (CachyOS's own copy can lag behind an Arch update:

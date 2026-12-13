@@ -149,7 +149,9 @@ if [st for st in jobs["repo"]["steps"] if st.get("with", {}).get("name") == "agr
 rb = [st for st in jobs["repo"]["steps"] if "ci/build-repo.sh out/x86_64" in st.get("run", "")]
 if not rb or rb[0].get("env", {}).get("AGROS_AUR_HELD") != "${{ needs.aur.outputs.held }}" or \
         "${{ needs.aur.outputs.state }}" not in [st.get("env", {}).get("STATE") for st in rs] or \
-        au.get("outputs", {}) != {"state": "${{ steps.aur.outputs.state }}", "held": "${{ steps.aur.outputs.held }}"} or \
+        au.get("outputs", {}) != {"state": "${{ steps.aur.outputs.state }}", "held": "${{ steps.aur.outputs.held }}",
+                                  "pins": "${{ steps.aur.outputs.pins }}"} or \
+        rb[0].get("env", {}).get("AGROS_AUR_PINS") != "${{ needs.aur.outputs.pins }}" or \
         "aur" not in needs("release") or "needs.aur.result == 'success'" not in str(jobs["release"].get("if", "")):
     bad.append("the aur job's outputs not what the repo job holds and the release publishes")
 for jn in ("install", "install_held", "release"):

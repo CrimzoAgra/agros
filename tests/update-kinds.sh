@@ -133,7 +133,7 @@ rm -rf "$t/cwd" "$t/home/.local/share/lutris"
 [[ ! -e $tools/GE-Proton11-4 ]] || fail "an unmarked GE-Proton nothing uses (umu's) kept"
 [[ -d $tools/GE-Proton11-3 ]] || fail "the GE-Proton a Faugus game uses removed"
 # (umu's of a release newer than the one installed, not 3 days out yet: kept)
-cp -r "$tools/GE-Proton11-4" "$tools/GE-Proton11-13" 2>/dev/null || mkdir "$tools/GE-Proton11-13"
+mkdir "$tools/GE-Proton11-13"
 run proton >/dev/null
 [[ -d $tools/GE-Proton11-13 ]] || fail "an unmarked GE-Proton newer than the one installed (umu's, not 3 days out) removed"
 rm -rf "$tools/GE-Proton11-13"

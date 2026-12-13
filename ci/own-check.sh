@@ -9,7 +9,7 @@
 # The rest must be ones the run builds: in aur/packages.txt, Quickshell or CachyOS's installer (built apart), or
 # published before (the AUR packages those need), one file each; and none may replace another package (pacman -Syu
 # swaps the system's for it unasked: sudo, say) or ship pacman's keyrings or settings. A new AUR dependency is refused
-# too, said, until aur/packages.txt lists it.
+# too, said, until aur/packages.txt lists it (build-repo.sh leaves one out first, new_deps_hold: this is the backstop).
 # Every package, AgrOS's own too, read first: its .PKGINFO only as makepkg writes it (ci/pkginfo.sh), as repo-add,
 # which the release runs after this, runs a line of another kind as code. Read here with bsdtar alone
 set -euo pipefail

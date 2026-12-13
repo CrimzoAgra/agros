@@ -26,8 +26,9 @@ while (($#)); do case $1 in -o) o=$2; shift ;; -w) w=1 ;; esac; shift; done
 if [[ $url == *aur.archlinux.org/rpc/* ]]; then
     [[ -z ${AUR_DOWN:-} ]] || exit 22
     grep -o 'arg\[\]=[^&]*' <<<"$url" | cut -d= -f2 | while read -r n; do
-        read -r _ base who < <(awk -v n="$n" '$1 == n' "$T/aur") || continue
-        jq -n --arg n "$n" --arg b "$base" --arg w "$who" '{Name: $n, PackageBase: $b,
+        read -r _ base who lm < <(awk -v n="$n" '$1 == n' "$T/aur") || continue
+        jq -n --arg n "$n" --arg b "$base" --arg w "$who" --arg lm "${lm:-0}" '{Name: $n, PackageBase: $b,
+            LastModified: ($lm | tonumber), Version: "1.0-1",
             Maintainer: ($w | split(":")[0] | if . == "-" then null else . end),
             CoMaintainers: ($w | split(":")[1] | if . == "" then [] else split(",") end)}'
     done | jq -s '{type: "multiinfo", results: .}'
@@ -40,6 +41,15 @@ f=$T/site/${url%%\?*}; f=$T/site/${f##*/} code=${CODE:-}
 if [[ -n $w ]]; then printf %s "$code"; else [[ $code == 200 ]] || exit 22; fi
 C
 mkdir "$t/bin" && mv "$t/curl" "$t/bin/" && chmod +x "$t/bin/curl"
+# (git ls-remote: each base's HEAD, its name's sha1; $T/moved's bases another)
+cat >"$t/bin/git" <<'G'
+#!/bin/bash
+[[ $1 == ls-remote ]] || exit 1
+b=${2##*/}; b=${b%.git}
+grep -qx "$b" "$T/moved" 2>/dev/null && b=$b-moved
+printf '%s\tHEAD\n' "$(printf %s "$b" | sha1sum | cut -d' ' -f1)"
+G
+chmod +x "$t/bin/git"
 # The AUR as CI would see it: each name aur/packages.txt lists, and Quickshell, with its maintainers
 names=$({ sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$here/aur/packages.txt" | grep .; echo quickshell-git; } | LC_ALL=C sort -u)
 for n in $names; do echo "$n $n someone:"; done >"$t/aur"
@@ -101,6 +111,22 @@ run 2027-01-02 && grep -q '^libcava libcava deleted from the AUR since 2027-01-0
 # ...for good: not taken after the 14 days a maintainer change waits
 run 2027-01-30 && grep -q '^libcava libcava deleted from the AUR since 2027-01-01, now registered again' "$t/held" ||
     fail "a deleted package's name taken by another built after the wait: $(cat "$t/held")"
+# A new version settles: built before (in the record), its build files pushed to the day before: held until two days
+# after the push, said, its pin left out; first seen: built at once; pushed three days ago: built. Each not held pinned
+# to its HEAD
+run 2027-02-01 || fail "$(cat "$t/log")"
+day=$(date -u -d 2027-02-01 +%s)
+sed -i "s|^caelestia-shell .*|caelestia-shell caelestia-shell someone: $((day - 86400))|; s|^quickshell-git .*|quickshell-git quickshell-git someone: $((day - 3 * 86400))|" "$t/aur"
+PATH=$t/bin:$PATH T=$t AGROS_NOW=2027-02-01 AGROS_PUBKEY=$t/agros.asc "$here/ci/aur-maintainers.sh" https://agros.invalid/x86_64 \
+    "$t/state" "$t/held" "$t/pins" >"$t/log" 2>&1 || fail "$(cat "$t/log")"
+[[ $(grep -v '^libcava ' "$t/held") == "caelestia-shell caelestia-shell its AUR build files changed on 2027-01-31 (1.0-1): its last build kept until 2027-02-02, then built" ]] ||
+    fail "a push from yesterday not left to settle: $(cat "$t/held")"
+grep -qE '^(caelestia-shell|libcava) ' "$t/pins" && fail "a held one pinned: $(grep -E '^(caelestia-shell|libcava) ' "$t/pins")"
+[[ $(grep '^quickshell-git ' "$t/pins") == "quickshell-git quickshell-git $(printf quickshell-git | sha1sum | cut -d' ' -f1)" ]] ||
+    fail "not pinned to its AUR HEAD: $(grep quickshell-git "$t/pins")"
+[[ $(grep -vc '^#' "$t/state") == $(wc -w <<<"$names") && $(wc -l <"$t/pins") == $(($(wc -w <<<"$names") - 2)) ]] ||
+    fail "not every name recorded, or not every one not held pinned: $(wc -l <"$t/pins")"
+
 # The record read back only as AgrOS signed it: another key's signature, none, or Pages failing stop the run
 SIGNER=other run 2027-01-03
 run 2027-01-04 && fail "a record signed by another key taken"
@@ -123,11 +149,16 @@ ring = [s for s in jobs["aur"]["steps"] if "ci/rings.sh latest" in s.get("run", 
 if "ci/aur-maintainers.sh \"$AGROS_SITE\"" not in run or not ring:
     bad.append("the aur job doesn't work out what to hold from this repo's site (step id aur)")
 outs = jobs["aur"].get("outputs", {})
-if "steps.aur.outputs.state" not in str(outs.get("state")) or "steps.aur.outputs.held" not in str(outs.get("held")):
+if "ci/aur-maintainers.sh \"$AGROS_SITE\" /tmp/aur-state /tmp/aur-held /tmp/aur-pins" not in run:
+    bad.append("the aur job doesn't pin the build files it checked (a 4th file)")
+if ("steps.aur.outputs.state" not in str(outs.get("state")) or "steps.aur.outputs.held" not in str(outs.get("held"))
+        or "steps.aur.outputs.pins" not in str(outs.get("pins"))):
     bad.append(f"the aur job doesn't hand them on as its outputs: {outs}")
 build = [s for s in jobs["repo"]["steps"] if "ci/build-repo.sh" in s.get("run", "")]
 if not build or "needs.aur.outputs.held" not in str(build[0].get("env", {}).get("AGROS_AUR_HELD")):
     bad.append("the repo job's build not told what to hold (AGROS_AUR_HELD)")
+if not build or "needs.aur.outputs.pins" not in str(build[0].get("env", {}).get("AGROS_AUR_PINS")):
+    bad.append("the repo job's build not told which build files to build (AGROS_AUR_PINS)")
 rel = [s for s in jobs["release"]["steps"] if "agros-aur-maintainers" in s.get("run", "")]
 if not rel or "needs.aur.outputs.state" not in str(rel[0].get("env", {})):
     bad.append("the release doesn't publish the record from the aur job's output")

@@ -2354,6 +2354,17 @@ testing ring; everyone else gets it a day later, or when the owner promotes it (
   signature checked): a rebuild of one of these for a new Qt or Python, at the boot (`auto-update-aur`) or in
   `update-apps`, goes ahead only while its AUR maintainers are the ones CI last built it under and no change waits;
   otherwise the new runtime waits, as for any rebuild that can't be done.
+- **An AUR package's new push settles first**: one built before whose AUR build files changed (a new version, a fix)
+  less than 2 days ago (`AGROS_AUR_SETTLE`, by the AUR's `LastModified`) keeps its last build till then, held as
+  above and said in the job's log; a package seen for the first time is built at once. And the build files built are
+  the ones the `aur` job checked: it pins each one not held to its AUR HEAD (`git ls-remote`, no build script run; its
+  `pins` output); the `repo` job holds one whose HEAD moved since, before anything is built (`aur_pins_check`: a push
+  between the two jobs, an orphan adopted and pushed to minutes after the check, was built and signed at once), and
+  swaps one built from another commit for the published one after (`aur_pins_verify`). The next run checks them again
+- **A new AUR dependency** (paru builds what an AUR package newly needs; Caelestia's are added to its build) that
+  `aur/packages.txt` doesn't list and was never published: left out, what needs it held as published, said in the held
+  issue (`new_deps_hold`). `ci/own-check.sh` refuses such a name too, and stopped the whole release, AgrOS's own fixes
+  with it, until a person listed it. Listing it is its review: it's built at the next run
 - **On CachyOS's packages** (the agros, repo and test jobs' first step): CachyOS's x86-64-v3 repos above `[cachyos]`
   and Arch's, as the installer sets up a machine whose CPU has them (most). `[agros]`'s AUR builds are built against
   them and the tests run on them: CachyOS rebuilds Arch's packages a day or more later, Qt among them, whose private

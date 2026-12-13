@@ -382,6 +382,7 @@ jobs:
     outputs:
       state: ${{ steps.aur.outputs.state }}
       held: ${{ steps.aur.outputs.held }}
+      pins: ${{ steps.aur.outputs.pins }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -394,8 +395,9 @@ jobs:
         shell: bash
         run: |
           command -v jq >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq jq >/dev/null; }
-          ci/aur-maintainers.sh "$AGROS_SITE" /tmp/aur-state /tmp/aur-held
-          { echo 'state<<EOF'; cat /tmp/aur-state; echo EOF; echo 'held<<EOF'; cat /tmp/aur-held; echo EOF; } >>"$GITHUB_OUTPUT"
+          ci/aur-maintainers.sh "$AGROS_SITE" /tmp/aur-state /tmp/aur-held /tmp/aur-pins
+          { echo 'state<<EOF'; cat /tmp/aur-state; echo EOF; echo 'held<<EOF'; cat /tmp/aur-held; echo EOF
+            echo 'pins<<EOF'; cat /tmp/aur-pins; echo EOF; } >>"$GITHUB_OUTPUT"
 
   repo:
     # The [agros] pacman repo: built on every push to main and daily (what doesn't build: the published one kept,
@@ -424,6 +426,8 @@ jobs:
           AGROS_HELD: /tmp/held/held
           AGROS_SKIP_OWN: 1
           AGROS_AUR_HELD: ${{ needs.aur.outputs.held }}
+          # (the commit of each one's build files the aur job checked: only those built)
+          AGROS_AUR_PINS: ${{ needs.aur.outputs.pins }}
         run: |
           git config --global --add safe.directory '*'
           mkdir -p /tmp/held && : >/tmp/held/held
