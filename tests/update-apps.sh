@@ -25,7 +25,7 @@ run() { HOME=$t/home PATH=$t/bin:$PATH "$here/.local/bin/update-apps" --list; }
 out=$(run)
 want=$(printf 'system\tlinux\t6.1-1\t6.2-1\naur\tequibop\t1.0-1\t1.1-1\nflatpak\tcom.spotify.Client\t1.2\t1.3')
 [[ $out == "$want" ]] || fail "the list: $out"
-stub checkupdates 'exit 1'
+stub checkupdates 'exit 1'; stub fakeroot 'exit 1'  # (its sync past the first mirror failing too)
 [[ $(run) == offline* ]] || fail "offline not said: $(run)"
 stub checkupdates 'exit 2'; stub paru 'true'; stub flatpak 'true'; : >"$t/qu"
 [[ -z $(run) ]] || fail "nothing waiting, still listed: $(run)"
@@ -317,6 +317,16 @@ wait || true
 { grep -q -- " -Sy --noconfirm$" "$t/paru" && grep -qE -- " --config [^ ]+ -Su --noconfirm( --ignore [^ ]+)?$" "$t/paru"; } ||
     fail "paru not run once the boot's download was done, through the gate: $(cat "$t/paru" 2>/dev/null)"
 rm "$t/bin/sleep"
+# The lists' sync failing (a mirror serving a list its signature isn't for): once more with each mirror list's next
+# mirror first (pacman-rotated), then the update as before
+# shellcheck disable=SC2016  # (expanded by the stand-in)
+stub paru 'echo "paru $*" >>"'"$t"'/paru"; case "$*" in *--config*-Sy\ *) ;; *" -Sy "*) exit 1 ;; esac'
+rm -f "$t/paru"
+out=$(HOME=$t/home XDG_STATE_HOME=$t/state XDG_CACHE_HOME=$t/home/.cache AUTO_UPDATE_DIR=$t/none PATH=$t/bin:$PATH \
+    "$here/.local/bin/update-apps" </dev/null 2>&1) || true
+grep -qE -- " --config [^ ]+/pacman.conf -Sy --noconfirm$" "$t/paru" && grep -qE -- " -Su --noconfirm" "$t/paru" &&
+    grep -q "tried again with each mirror list's next mirror first" <<<"$out" ||
+    fail "a failed sync not tried again past the first mirror: $(cat "$t/paru") / $out"
 # A newer keyring waiting (weeks offline): installed first, on its own, then the rest (a package signed with a key the
 # keyring here lacks failed the whole update); one pacman.conf holds back ("[ignored]") left out
 rm -f "$t/paru"; stub systemctl 'exit 1'

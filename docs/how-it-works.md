@@ -1616,8 +1616,9 @@ brings each change; nothing to run by hand).
   USB devices until a reboot): the system, kernel and CachyOS gaming packages, the AUR apps, and firmware. The keyrings
   (Arch's, CachyOS's, AgrOS's) are downloaded alone first and installed first: a key expired on the machine doesn't stop
   the rest's download for good. A sync or a download that fails is tried once more with each mirror list's next mirror
-  first (`rotated`: pacman doesn't go on to the next mirror for a file whose signature fails, and the same first one
-  failed every boot). Still failing for a repo whose list a sync before left (its server down: `[agros]`'s Pages and R2
+  first (`.local/bin/pacman-rotated`: pacman doesn't go on to the next mirror for a file whose signature fails, and the
+  same first one failed every boot; the update check and Updates' own sync try once more with it too, so a mirror
+  serving a list its signature isn't for doesn't read as "Couldn't check for updates"). Still failing for a repo whose list a sync before left (its server down: `[agros]`'s Pages and R2
   both): the others' updates go on, Arch's and CachyOS's security fixes among them, that repo's from its list from
   before, said; an error that names no repo's list stops the download, as before.
   - Not on a snapshot booted from the menu (the root an overlay in RAM): nothing downloaded or installed, said in the

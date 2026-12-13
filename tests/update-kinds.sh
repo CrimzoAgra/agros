@@ -336,6 +336,17 @@ wait "$l1" "$l2"
 ! grep -q '^offline' "$t/list1" "$t/list2" ||
     fail "two lists at once: one said offline (checkupdates' lock): $(cat "$t/list1" "$t/list2")"
 flock -n "$t/home/.local/state/agros/update-list.lock" true || fail "the list's lock held past the list (paru's job)"
+# checkupdates failing (its first mirror serving a list its signature isn't for, every check): its copy synced once more
+# with each mirror list's next mirror first (pacman-rotated), not said offline; that failing too, offline
+stub checkupdates 'exit 1'
+# shellcheck disable=SC2016  # (expanded by the stand-in)
+stub fakeroot 'echo "$*" >"'"$t"'/fr"; [ ! -e "'"$t"'/fr-fails" ]'
+out=$(CHECKUPDATES_DB=$t/cdb run --list)
+! grep -q '^offline' <<<"$out" && grep -qE -- "^-- pacman -Sy --disable-sandbox-filesystem --config [^ ]+/pacman.conf --dbpath $t/cdb " "$t/fr" ||
+    fail "a failed check not synced again past the first mirror: $out / $(cat "$t/fr" 2>/dev/null)"
+touch "$t/fr-fails"
+[[ $(CHECKUPDATES_DB=$t/cdb run --list) == offline* ]] || fail "both syncs failing not said offline"
+rm "$t/fr-fails"
 
 # Quickshell's own check failing for the Qt here, no Qt update pending: that Qt taken as new (what's built on it rebuilt
 # for it); an older Quickshell's other exit status (no such option), or none installed, isn't one; a pending Qt update

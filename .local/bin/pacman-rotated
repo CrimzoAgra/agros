@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# pacman-rotated <pacman.conf> <out.conf>: that pacman.conf with each mirror list it includes taken with its first mirror
+# last (the lists' copies beside <out.conf>). pacman doesn't go on to the next mirror for a database or a package whose
+# signature fails (a mirror caught mid-sync, or one serving a list newer than its signature): every sync through that
+# first mirror failed until it was fixed. The boot's update (auto-update), the update check (update-kinds --list) and
+# Updates (update-apps) try once more with this
+set -euo pipefail
+(($# == 2)) || { echo "usage: pacman-rotated <pacman.conf> <out.conf>" >&2; exit 2; }
+out_dir=$(dirname "$2")
+cp "$1" "$2"
+while read -r inc; do
+    [[ -r $inc ]] || continue
+    awk '/^[[:space:]]*Server[[:space:]]*=/ && first == "" { first = $0; next } { print } END { if (first != "") print first }' \
+        "$inc" >"$out_dir/${inc##*/}.rotated"
+    sed -i "s|^\\([[:space:]]*Include[[:space:]]*=[[:space:]]*\\)${inc}[[:space:]]*\$|\\1$out_dir/${inc##*/}.rotated|" "$2"
+done < <(sed -n 's/^[[:space:]]*Include[[:space:]]*=[[:space:]]*\([^[:space:]]*mirrorlist[^[:space:]]*\).*/\1/p' "$1" | sort -u)

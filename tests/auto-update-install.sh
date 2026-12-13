@@ -560,14 +560,6 @@ SY_ERR_FIRST="error: core: signature from \"x\" is invalid" "$t/auto-update" >/d
 # (that copy of this machine's pacman.conf: its mirror lists, as Arch's and CachyOS's have them, the rotated ones)
 ! grep -q '^Include *= */etc/pacman.d/.*mirrorlist' /etc/pacman.conf || grep -q "^Include *= *$t/au/.*mirrorlist.rotated$" "$t/au/rotated.conf" ||
     fail "the sync tried again with the same mirrors: $(grep Include "$t/au/rotated.conf")"
-# (rotated, auto-update's own: each mirror list the copy includes with its first mirror last, the rest as it was)
-eval "$(sed -n '/^rotated() {$/,/^}$/p' "$au/auto-update")"
-printf '%s\n' 'Server = a' 'Server = b' '# c' 'Server = c' >"$t/my-mirrorlist"
-printf '%s\n' '[options]' "Include = $t/agros-gate.conf" '[core]' "Include = $t/my-mirrorlist" >"$t/rc"
-(au=$t/au; rotated "$t/rc" "$t/rc.out")
-grep -qx "Include = $t/au/my-mirrorlist.rotated" "$t/rc.out" && grep -qx "Include = $t/agros-gate.conf" "$t/rc.out" &&
-    [[ $(grep '^Server' "$t/au/my-mirrorlist.rotated" | paste -sd,) == "Server = b,Server = c,Server = a" ]] ||
-    fail "the mirror lists not rotated: $(cat "$t/rc.out" "$t/au/my-mirrorlist.rotated" 2>&1)"
 # Still failing for one repo's list only, a list from before there: the others' updates go on, said; none from before:
 # nothing downloaded, as for an error naming no repo (above)
 echo old >"$t/au/db/sync/agros.db"

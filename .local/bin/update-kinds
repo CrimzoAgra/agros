@@ -388,12 +388,21 @@ if [[ ${1:-} == --list ]]; then
     # "offline" (Updates opened while the 6-hourly check ran: "Couldn't check for updates"), its exit then taking away
     # the first's lock. The second waits for the first (seconds), 5 min at most, then goes on as before
     list_repo() {
-        local lock rc=0 copy gated repo
+        local lock rc=0 copy gated repo rot
         lock=${XDG_STATE_HOME:-$HOME/.local/state}/agros/update-list.lock
         { mkdir -p "${lock%/*}" && exec 7>>"$lock" && flock -w 300 7; } 2>/dev/null
         checkupdates >/dev/null 2>&1 || rc=$?
-        if ((rc == 1)); then printf 'offline\t\t\t\n'; return; fi
         copy=${CHECKUPDATES_DB:-${TMPDIR:-/tmp}/checkup-db-${UID}/}
+        # (failing, its sync once more with each mirror list's next mirror first, as checkupdates syncs: a mirror serving
+        # a list its signature isn't for failed every check, read as offline, until that mirror was fixed)
+        if ((rc == 1)); then
+            rot=$(mktemp -d --tmpdir agros-rotated.XXXXXX)
+            "$helpers/pacman-rotated" /etc/pacman.conf "$rot/pacman.conf" 2>/dev/null &&
+                fakeroot -- pacman -Sy --disable-sandbox-filesystem --config "$rot/pacman.conf" --dbpath "$copy" \
+                    --logfile /dev/null >/dev/null 2>&1 && rc=0
+            rm -rf "$rot"
+        fi
+        if ((rc == 1)); then printf 'offline\t\t\t\n'; return; fi
         gated=$(mktemp --tmpdir agros-pacman.XXXXXX.conf)
         "$helpers/update-gate" /etc/pacman.conf "$gated" --dbpath "$copy" --runtimes-later >/dev/null 2>&1 || cp /etc/pacman.conf "$gated"
         repo=$(LC_ALL=C pacman -Qu --config "$gated" --dbpath "$copy" 2>/dev/null | "$helpers/updates-pending")

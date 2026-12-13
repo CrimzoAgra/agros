@@ -813,19 +813,9 @@ gated=$au/pacman.conf
 # (download-failed), for the shutdown's note that agros-check says: an expired key, a dependency that can't be had.
 # In English: "error:" is what's looked for)
 err=$au/download-err
-# rotated <pacman.conf> <out>: it with each mirror list it includes taken with its first mirror last (copies beside
-# it). pacman doesn't go on to the next mirror for a database or a package whose signature fails (a mirror caught
-# mid-sync, or serving a bad file): the same first one failed every boot's download
-rotated() {
-    local inc
-    cp "$1" "$2"
-    while read -r inc; do
-        [[ -r $inc ]] || continue
-        awk '/^[[:space:]]*Server[[:space:]]*=/ && first == "" { first = $0; next } { print } END { if (first != "") print first }' \
-            "$inc" >"$au/${inc##*/}.rotated"
-        sed -i "s|^\\([[:space:]]*Include[[:space:]]*=[[:space:]]*\\)${inc}[[:space:]]*\$|\\1$au/${inc##*/}.rotated|" "$2"
-    done < <(sed -n 's/^[[:space:]]*Include[[:space:]]*=[[:space:]]*\([^[:space:]]*mirrorlist[^[:space:]]*\).*/\1/p' "$1" | sort -u)
-}
+# rotated <pacman.conf> <out>: it with each mirror list's first mirror last (pacman-rotated: pacman doesn't go on to the
+# next mirror for a database or a package whose signature fails, and the same first one failed every boot's download)
+rotated() { /usr/lib/agros/bin/pacman-rotated "$@"; }
 # (the lists synced; failing, once more with each mirror list's next mirror first. Still failing for a repo whose list
 # a sync before left (its server down: Pages and R2 both, or a mirror's): the others' updates go on, Arch's and
 # CachyOS's security fixes among them, that repo's from its list from before, said. An error naming no repo's list
