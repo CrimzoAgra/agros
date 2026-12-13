@@ -664,9 +664,12 @@ def lock_cursor():
 
 def scroll_lock():
     # A Scroll Lock icon with Caps and Num Lock at the bottom of the bar (state: ScrollLock.qml)
+    # (the overlay's LockStatus.qml replaces Caelestia's whole: only over the one it was made from, LOCKSTATUS_FROM,
+    # so a release that changes it (a fix, a property StatusIcons sets) skips this, not loses that change silently)
     icons = read("modules/bar/components/status/LockStatus.qml")
-    if "keyboard_capslock_badge" not in icons or "looks_one" not in icons or "ScrollLock" in icons:
-        raise LookupError("LockStatus.qml")
+    now = hashlib.sha256(icons.encode()).hexdigest()
+    if now not in LOCKSTATUS_FROM:
+        raise LookupError(f"LockStatus.qml changed since the overlay's was made from it (now {now})")
     status = read("modules/bar/components/StatusIcons.qml")
     old = "            return !Hypr.capsLock && !Hypr.numLock;\n"
     status = swap(status, old, "            return !Hypr.capsLock && !Hypr.numLock && !ScrollLock.on;\n", "lockStatus collapsed")
@@ -4014,6 +4017,8 @@ SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactio
 # address, Hypr.specialWorkspaceFor, where PartWindow keeps finding it by name, which 0.57 still gives (the same one);
 # and 2.6.0's (from main's of 12-04: its OSD and utilities showOnHover switches, Controller.qml's, bound above; its screen
 # rounding added above; its fullscreen test moved into Hypr.hasFullscreenWindow, the same test PartWindow makes))
+# Caelestia's LockStatus.qml the overlay's own was made from (2.5.0 and 2.6.0: the same file)
+LOCKSTATUS_FROM = ("d9b5b0af2957b0e7a78dad963d550bb7ab94b835a04eb5fdd42bbf9a39811342",)
 SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6e",
                 "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e",
                 "86132d4a63077e8856c9dbe50deb9ad6cae9ed75f8f5aca656309df7a47c5a83",
