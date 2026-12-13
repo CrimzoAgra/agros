@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every link in the manual works where people read it, Settings' Manual page (AgrosManual.qml): a web address, or
-# another chapter (NN-name.md, its #section a heading there). The page opens anything else as a URL, so a link into
-# docs/ or a bare #section went nowhere
+# another chapter (NN-name.md, its #section a heading there), or a #section of the same one. The page opens anything
+# else as a URL, so a link into docs/ went nowhere
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -30,10 +30,14 @@ for f in sorted(glob.glob(f"{here}/manual/*.md")):
         if not c:
             bad.append(f"{name}: {link} doesn't open from Settings' Manual page")
             continue
-        target = f"{here}/manual/{c.group(1)}"
+        if not (c.group(1) or c.group(2)):
+            bad.append(f"{name}: {link} doesn't open from Settings' Manual page")
+            continue
+        target = f"{here}/manual/{c.group(1) or name}"
+        section = (c.group(2) or "").lstrip("#")
         if not os.path.exists(target):
             bad.append(f"{name}: {link}: no such chapter")
-        elif c.group(2) and c.group(2)[1:] not in {slug(h) for h in re.findall(r"^#+ (.+)$", open(target).read(), re.M)}:
+        elif section and section not in {slug(h) for h in re.findall(r"^#+ (.+)$", open(target).read(), re.M)}:
             bad.append(f"{name}: {link}: no such section")
 if bad:
     print("\n".join(bad))
