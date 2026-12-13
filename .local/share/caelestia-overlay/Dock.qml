@@ -9,10 +9,12 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Widgets
 import Caelestia.Config
 import qs.components
 import qs.components.containers
+import qs.components.controls
 import qs.services
 import qs.utils
 import qs.modules.launcher.services
@@ -73,6 +75,52 @@ ClippingRectangle {
         }
     }
 
+    // Games starting: steam-start writes "<window id> <unix time>" for each game it's handed
+    // ($XDG_RUNTIME_DIR/agros-launching). Its icon shows here with a spinner from then until a window of it opens, 3
+    // minutes at most (Steam started from closed takes half a minute and more before the game's window, and nothing
+    // showed the click had done anything). On the focused screen's dock; one whose window opened is done, not shown
+    // again as that window closes
+    property string launchText
+    property real launchNow: Date.now() / 1000
+    property var launchDone: ({})
+    readonly property var launching: launchText.split("\n").map(l => l.trim().split(/\s+/))
+        .filter(p => p.length === 2 && /^\d+$/.test(p[1]) && launchNow - Number(p[1]) < 180 && !launchDone[p.join(" ")])
+        .map(p => ({ id: p[0], line: p.join(" ") }))
+
+    FileView {
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/agros-launching`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            root.launchNow = Date.now() / 1000;
+            root.launchText = text();
+        }
+        onLoadFailed: root.launchText = ""
+    }
+
+    // (each launch's window looked for as windows come and go, and every 2 s for the 3 minutes' end)
+    function markLaunched(): void {
+        const live = new Set(Hypr.toplevels.values.map(t => keyFor(windowId(t.lastIpcObject))));
+        const done = launching.filter(l => live.has(keyFor(l.id)));
+        if (done.length)
+            launchDone = Object.assign({}, launchDone, Object.fromEntries(done.map(l => [l.line, true])));
+    }
+    onLaunchingChanged: markLaunched()
+    Connections {
+        target: Hypr.toplevels
+
+        function onValuesChanged(): void {
+            root.markLaunched();
+        }
+    }
+    Timer {
+        running: root.launching.length > 0
+        interval: 2000
+        repeat: true
+        onTriggered: root.launchNow = Date.now() / 1000
+    }
+
     readonly property var items: {
         if (!DesktopEntries.applications.values.length || root.entriesRead < 0)
             return [];
@@ -91,6 +139,8 @@ ClippingRectangle {
         };
         const pick = ws => ws.find(t => t.activated) ?? [...ws].sort((a, b) => rank(a) - rank(b))[0] ?? null;
         const used = new Set();
+        // (games starting, by the key their window will have: a pinned one's own icon spins, another gets one)
+        const starting = new Map(monitor === Hypr.focusedMonitor ? launching.map(l => [keyFor(l.id), l.id]) : []);
         const pinned = [];
         for (const p of pins) {
             const entry = entryFor(p);
@@ -98,12 +148,15 @@ ClippingRectangle {
                 continue;
             used.add(entry.id);
             const ws = groups.get(entry.id) ?? [];
-            pinned.push({ uid: "pin:" + entry.id, key: entry.id, entry, wins: ws, win: pick(ws), pinned: true });
+            pinned.push({ uid: "pin:" + entry.id, key: entry.id, entry, wins: ws, win: pick(ws), pinned: true, launching: starting.has(entry.id) });
         }
         const out = [...groups].filter(([k]) => !used.has(k)).map(([k, ws]) => {
             const entry = entryFor(windowId(ws[0].lastIpcObject));
             return { uid: "app:" + k, key: entry?.id ?? k, entry, wins: ws, win: pick(ws), pinned: false };
         });
+        for (const [k, id] of starting)
+            if (!used.has(k) && !groups.has(k))
+                out.push({ uid: "app:" + k, key: k, entry: entryFor(id), launchId: id, wins: [], win: null, pinned: false, launching: true });
         const sep = out.length && pinned.length ? [{ uid: "sep", sep: true }] : [];
         return pinsFirst ? pinned.concat(sep, out) : out.concat(sep, pinned);
     }
@@ -141,7 +194,7 @@ ClippingRectangle {
     onItemsChanged: {
         const key = JSON.stringify([root.entriesRead, monitor?.activeWorkspace?.id ?? -1, items.map(i => [i.uid, i.key ?? "", i.entry?.id ?? "",
             i.entry?.icon ?? "", i.entry?.name ?? "",
-            !!i.pinned, i.win?.address ?? "", (i.wins ?? []).map(t => [t.address, t.workspace?.name ?? "", !!t.activated])])]);
+            !!i.pinned, !!i.launching, i.win?.address ?? "", (i.wins ?? []).map(t => [t.address, t.workspace?.name ?? "", !!t.activated])])]);
         if (key === shownKey)
             return;
         shownKey = key;
@@ -492,6 +545,8 @@ ClippingRectangle {
                                 if (wasDragged)
                                     return;
                                 const d = cell.modelData;
+                                if (d.launching && !d.win)
+                                    return; // (starting: clicked again, it was launched twice)
                                 if (event.button === Qt.MiddleButton) {
                                     if (d.win)
                                         root.closeSoon([d.win]);  // its popout may be showing it
@@ -509,7 +564,7 @@ ClippingRectangle {
                     //   bounds: box around the artwork; coverage: how much of the image it fills (0-1);
                     //   reach: distance from the artwork's centre to its farthest pixel (square icons' corners)
                     // (Icons.windowApps: the bar's and switcher's icon too)
-                    readonly property string iconSource: Quickshell.iconPath(modelData.entry?.icon ?? Icons.windowApps?.iconName(root.windowId(modelData.win?.lastIpcObject)) ?? "", "application-x-executable")
+                    readonly property string iconSource: Quickshell.iconPath(modelData.entry?.icon ?? Icons.windowApps?.iconName(modelData.launchId ?? root.windowId(modelData.win?.lastIpcObject)) ?? "", "application-x-executable")
                     property rect bounds: Qt.rect(0.06, 0.06, 0.88, 0.88)
                     property real coverage: 0.77
                     property real reach: 0.62
@@ -577,6 +632,18 @@ ClippingRectangle {
                         anchors.verticalCenterOffset: (0.5 - cell.bounds.y - cell.bounds.height / 2) * implicitSize
                         implicitSize: Math.round(Math.min(target / Math.max(0.5, extent), clearRadius / Math.max(0.3, cell.reach)))
                         source: cell.iconSource
+                        opacity: cell.modelData.launching ? 0.6 : 1 // (starting: dimmed under its spinner)
+                    }
+
+                    // A game starting (root.launching): a spinner on the ring the running indicator draws
+                    CircularIndicator {
+                        anchors.fill: parent
+                        anchors.margins: indicator.inset
+                        implicitSize: 0
+                        strokeWidth: indicator.stroke
+                        bgColour: "transparent"
+                        running: !!cell.modelData.launching
+                        visible: running
                     }
 
                     // Running indicator: a dot on the left per window (up to 5, side by side along the circle). When one

@@ -8,7 +8,8 @@ to right:
 - **The AgrOS logo**
 - **Workspaces**: the dots. Hover one to preview it, click to go there
 - **The dock**: pinned apps and the ones that are open. Minimized windows are dimmed. Right-click an app to pin it,
-  unpin it or force-quit it
+  unpin it or force-quit it. A Steam game you start shows its icon with a spinner until its window opens (Steam can
+  take half a minute to start)
 - **The tray**: click the arrow to open it
 - **The clock**, then **status icons** (sound, network, Bluetooth, battery) that open their panels on hover
 - **The power menu** (its button): log out, sleep, restart and shut down, and restart into Windows if it's on this

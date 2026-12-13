@@ -18,7 +18,7 @@ cp "$here/.local/bin/steam-start" "$t/.local/bin/"  # (beside the stubs: it runs
 stub systemd-run 'while [ "${1#-}" != "$1" ]; do shift; done; exec "$@"' "$t/bin"
 # (id the real one: with PATH only $t/bin, steam-start's pgrep got an empty -u, and the test took any)
 ln -s "$(command -v id)" "$t/bin/id"
-for c in readlink dirname sh; do ln -s "$(command -v $c)" "$t/bin/$c"; done  # (its own folder: game-hdr beside it)
+for c in readlink dirname sh date awk mv; do ln -s "$(command -v $c)" "$t/bin/$c"; done  # (its own folder: game-hdr beside it)
 run() {
     rm -f "$t/ran"; HOME=$t XDG_RUNTIME_DIR=$t PATH=$t/bin "$t/.local/bin/steam-start" "$@" || fail "exit $?"
     sed -E 's/^(systemd-run --user --scope --quiet --collect --unit=app-steam-)[0-9]+ .*/\1N/' "$t/ran" 2>/dev/null
@@ -50,6 +50,19 @@ stub pgrep "exit 1" "$t/bin"
 stub pgrep "exit 0" "$t/bin"
 [[ $(run steam://rungameid/42) == "$fi$pg"$'\nsteam -silent steam://rungameid/42' ]] || fail "Steam running: $(run steam://rungameid/42)"
 [[ $(run --window) == "$fi$pg"$'\nsteam ' ]] || fail "Steam running, its window: $(run --window)"
+
+# Each game asked for noted for the dock's spinner, Steam running or not ("steam_app_<id> <time>"; ones 3 minutes old
+# dropped, others kept); not a store page or no game
+now=$(date +%s)
+printf 'steam_app_7 %s\nsteam_app_8 %s\n' $((now - 200)) $((now - 10)) >"$t/agros-launching"
+run steam://rungameid/42 >/dev/null
+run --window steam://store >/dev/null
+grep -qx "steam_app_42 [0-9]*" "$t/agros-launching" && grep -q '^steam_app_8 ' "$t/agros-launching" &&
+    ! grep -q '^steam_app_7 ' "$t/agros-launching" && [[ $(wc -l <"$t/agros-launching") == 2 ]] ||
+    fail "the games launched not noted for the dock, or an old one kept: $(cat "$t/agros-launching")"
+stub pgrep "exit 1" "$t/bin"
+rm -f "$t/agros-launching"; run steam://rungameid/1091500 >/dev/null
+grep -qx "steam_app_1091500 [0-9]*" "$t/agros-launching" || fail "a game launched with Steam closed not noted for the dock"
 
 # Steam's launcher entry: its main one and every action through steam-start --window, Steam's own id and icon, shown
 # for Flathub's Steam too (no TryExec of the system's), whose own entry is hidden: one Steam in the menu

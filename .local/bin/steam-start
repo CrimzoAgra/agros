@@ -23,6 +23,19 @@ elif command -v steam >/dev/null; then
 else
     exit 0
 fi
+# Each game asked for noted for the dock ("steam_app_<id> <unix time>" a line, $XDG_RUNTIME_DIR/agros-launching; ones
+# 3 minutes old dropped): its icon with a spinner until the game's window opens (Steam started from closed takes half
+# a minute and more, and nothing showed the click had done anything)
+launching=${XDG_RUNTIME_DIR:-/tmp}/agros-launching
+for a; do
+    case $a in
+    steam://rungameid/[0-9]*)
+        id=${a#steam://rungameid/} id=${id%%[!0-9]*} now=$(date +%s)
+        { awk -v now="$now" 'now - $2 < 180' "$launching" 2>/dev/null; echo "steam_app_$id $now"; } >"$launching.new" &&
+            mv -f "$launching.new" "$launching"
+        ;;
+    esac
+done
 # Already running: it takes the arguments (and game-hdr's install needs Steam closed)
 pgrep -u "$(id -u)" -x steam >/dev/null && exec $run "$@"
 bin=$(dirname "$(readlink -f "$0")")
