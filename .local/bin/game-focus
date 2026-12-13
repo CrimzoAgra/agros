@@ -274,7 +274,7 @@ def launcher(cmd: bytes) -> bool:
     return any(n in cmd for n in LAUNCHERS)
 
 
-games_open: dict[str, dict] = {}  # game window address -> {"prefix": its Wine prefix or "", "steam": a Steam game}
+games_open: dict[str, dict] = {}  # game window address -> {"prefix": its Wine prefix or "", "steam": a Steam game: its id a number, not umu's Epic one}
 
 
 def environ(pid: int) -> dict:
@@ -316,7 +316,7 @@ def remember_games(clients: list) -> None:
     for c in clients:
         if c["address"] not in games_open and is_game(c):
             env = environ(c.get("pid", -1))
-            games_open[c["address"]] = {"prefix": prefix_of(env), "steam": bool(game_id(c)), "run": env.get(RUN, b""),
+            games_open[c["address"]] = {"prefix": prefix_of(env), "steam": game_id(c).isdigit(), "run": env.get(RUN, b""),
                                         "gid": game_id(c), "proton": c.get("class", "").startswith("steam_app_")}
             try:
                 game_icon(game_id(c))
