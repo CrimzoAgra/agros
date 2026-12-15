@@ -163,8 +163,8 @@ proton_any() {
     return 1
 }
 # proton_wanted <where> <family> <pattern>: this family kept up to date in $tools: where it's there already, and
-# GE-Proton in Steam's always, once Steam has run (installed when missing): game-hdr puts Steam's default Proton on it.
-# Only a folder
+# GE-Proton in Steam's always, once Steam has run (installed when missing): game-hdr puts Steam's default Proton on it,
+# whose Vulkan layer gives Steam's overlay the mouse and keyboard in HDR games (Proton's Wayland driver). Only a folder
 # named in full: what's removed is inside it, never in a folder a relative runner_dir of lutris.conf would name from
 # wherever this runs
 proton_wanted() {

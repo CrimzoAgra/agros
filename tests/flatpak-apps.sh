@@ -136,6 +136,18 @@ st=$v/com.valvesoftware.Steam
     ! -e $h/.steam ]] || fail "Steam's folders not moved into its Flatpak's: $(ls -A "$h" "$st" 2>&1)"
 # ...~/.local/share/Steam a link to it (Lutris's and umu's Protons, in its compatibilitytools.d, shared with it)
 [[ $(readlink "$h/.local/share/Steam") == "$st/.local/share/Steam" ]] || fail "the home's .local/share/Steam not a link to Flathub's Steam's"
+# ...and its overlay's Vulkan layer listed in its home (Steam can't in there: a game then ran its overlay library
+# without the layer, each input holding a frame 50 ms after 40 minutes), 64- and 32-bit; one already there kept (checked after the runs below)
+for a in "x86_64 64" "i386 32"; do
+    python3 - "$st/.local/share/vulkan/implicit_layer.d/steamoverlay_${a% *}.json" "${a#* }" "$h" <<'EOF' || fail "Steam's overlay layer (${a% *}) not listed in its Flatpak's home"
+import json, sys
+layer = json.load(open(sys.argv[1]))["layer"]
+assert layer["name"] == f"VK_LAYER_VALVE_steam_overlay_{sys.argv[2]}", layer
+assert layer["library_path"] == f"{sys.argv[3]}/.local/share/Steam/steamrt{sys.argv[2]}/steamoverlayvulkanlayer.so", layer
+assert layer["enable_environment"] == {"ENABLE_VK_LAYER_VALVE_steam_overlay_1": "1"}, layer
+EOF
+done
+echo own >"$st/.local/share/vulkan/implicit_layer.d/steamoverlay_i386.json"
 # Equibop: its login carried over; its themes folder an empty one, where Flatpak mounts the one Caelestia writes (yours,
 # copied over with the rest, moved into that one), readable in its sandbox, with the keyring; Caelestia's theme turned
 # on in its settings
@@ -218,4 +230,5 @@ rm -f "$t/runtimes-system" "$t/runtimes-user"
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_WHEEL=1 fa || fail "a standard account's run failed"
 grep -qx org.gnome.Maps "$t/installed-user" && [[ ! -s $t/installed-system ]] || fail "a standard account's apps not installed for it alone"
+[[ $(cat "$st/.local/share/vulkan/implicit_layer.d/steamoverlay_i386.json") == own ]] || fail "Steam's overlay layer file, already there, overwritten by a later run"
 echo "ok flatpak-apps"

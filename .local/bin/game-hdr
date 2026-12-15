@@ -10,16 +10,15 @@
                          Steam's environment would reach every game it starts), and all of it with Settings' "HDR for
                          games on an HDR screen" (games.hdr) off. And MangoHud (MANGOHUD=1: its FPS and temperatures over
                          the game) in every game with Settings' "MangoHud in every game" (games.mangohud) on, unless the
-                         game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without). A game on
-                         the Wayland driver starts without Steam's overlay (no Shift+Tab there: without_overlay())
+                         game's own launch options set MANGOHUD already (MANGOHUD=0 keeps one without)
   game-hdr --install     in every installed Steam game's launch options (Steam closed: steam-start runs it just before
                          starting Steam and once it has closed, for the games installed meanwhile; the old
                          nvidia-shader-fix's taken out); Lutris's command prefix when there are no Lutris system
                          settings yet
                          (yours stay). And Steam's default Proton (Steam Play's, for every game
-                         not set otherwise) kept on the newest GE-Proton installed, with games.hdr on (picked for
-                         its bridge giving Steam's overlay the mouse and keyboard under the Wayland driver; that bridge
-                         is what without_overlay() now keeps out). Only while the default is CachyOS's
+                         not set otherwise) kept on the newest GE-Proton installed, with games.hdr on: its Vulkan layer
+                         gives Steam's overlay (Shift+Tab, in-game purchases) the mouse and keyboard under Proton's
+                         Wayland driver, which CachyOS's Proton leaves without any. Only while the default is CachyOS's
                          Proton, none, or the one this set last (~/.local/state/agros/steam-default-proton): one you
                          picked stays, and so does a game's own. Flathub's Steam the same, this copied into its sandbox
                          for its launch options (sandbox()); in there it reads Settings, the screen last clicked and
@@ -115,21 +114,11 @@ def env_for(cmd: list[str], env: dict) -> dict:
     screen = launch_screen()
     if screen and "AGROS_GAME_SCREEN" not in env:
         env = {**env, "AGROS_GAME_SCREEN": screen}  # (where the game's window goes: user/apps.lua)
-    if wanted() and not any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")) \
-            and screen and load("dots-settings").supports_hdr(screen):
-        env = {**env, **HDR_ENV}
-    return without_overlay(env)
-
-
-def without_overlay(env: dict) -> dict:
-    """Steam's overlay (gameoverlayrenderer.so in LD_PRELOAD) left out of a game on Proton's Wayland driver: there
-    GE-Proton's bridge hands it every key and pointer event, and after some 40 minutes of play each one held the game's
-    next frame 50 ms (Overwatch: 300 fps down to 100 while the mouse moved, until restarted; steam-for-linux#11446)"""
-    if all(env.get(k, "0") in ("", "0") for k in ("PROTON_ENABLE_WAYLAND", "PROTON_USE_WAYLAND")):
+    if not wanted() or any(k in env for k in ("PROTON_ENABLE_WAYLAND", "PROTON_ENABLE_HDR")):
         return env
-    kept = [p for p in re.split(r"[:\s]+", env.get("LD_PRELOAD", "")) if os.path.basename(p) != "gameoverlayrenderer.so"]
-    env = {k: v for k, v in env.items() if k != "LD_PRELOAD"}
-    return {**env, "LD_PRELOAD": ":".join(filter(None, kept))} if any(kept) else env
+    if not screen or not load("dots-settings").supports_hdr(screen):
+        return env
+    return {**env, **HDR_ENV}
 
 
 def default_proton(root: str) -> None:
