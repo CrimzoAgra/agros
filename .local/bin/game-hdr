@@ -22,7 +22,9 @@
                          Proton, none, or the one this set last (~/.local/state/agros/steam-default-proton): one you
                          picked stays, and so does a game's own. Flathub's Steam the same, this copied into its sandbox
                          for its launch options (sandbox()); in there it reads Settings, the screen last clicked and
-                         Hyprland's socket, which steam-start lets it see
+                         Hyprland's socket, which steam-start lets it see. And Steam's overlay as bright as the desktop
+                         in an HDR game: agros-overlay-white's Vulkan layer copied in there too, named for each Proton
+                         game started in HDR with the screen's white (overlay_white())
   game-hdr --epic        the Epic Games Launcher's Flatpak the same, through a shim of AgrOS's in its Proton runtimes
                          (no MangoHud there: the Flatpak can't load Flatpak's Vulkan layers), on the latest GE-Proton
 """
@@ -44,6 +46,11 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 SETTINGS = os.environ.get("DOTS_SETTINGS_FILE", f"{HOME}/.config/dots/settings.json")
 HDR_ENV = {"PROTON_ENABLE_WAYLAND": "1", "PROTON_ENABLE_HDR": "1", "DXVK_HDR": "1"}
 DEFAULT_SET = f"{HOME}/.local/state/agros/steam-default-proton"
+# agros-overlay-white's Vulkan layer: the package's file, its name, and where Flathub's Steam's Vulkan finds the layers
+# a game can name (under the sandbox's home, which is ~ in there)
+WHITE_SO = os.environ.get("AGROS_OVERLAY_WHITE_SO", "/usr/lib/agros/vulkan/agros-overlay-white.so")
+WHITE_LAYER = "VK_LAYER_AGROS_overlay_white"
+WHITE_JSON = ".local/share/vulkan/explicit_layer.d/agros_overlay_white.json"
 
 
 def load(name):
@@ -83,7 +90,8 @@ def launch_screen() -> str | None:
     return focused_screen()
 
 
-def focused_screen() -> str | None:
+def monitors() -> list:
+    """Hyprland's screens (hyprctl -j monitors); none when it can't be asked"""
     try:
         if shutil.which("hyprctl"):
             out = subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True, timeout=3).stdout
@@ -93,9 +101,31 @@ def focused_screen() -> str | None:
                 s.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket.sock")
                 s.sendall(b"j/monitors")
                 out = b"".join(iter(lambda: s.recv(65536), b""))
-        return next((m["name"] for m in json.loads(out) if m.get("focused")), None)
-    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
-        return None
+        found = json.loads(out)
+        return [m for m in found if isinstance(m, dict)] if isinstance(found, list) else []
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        return []
+
+
+def focused_screen() -> str | None:
+    return next((m["name"] for m in monitors() if m.get("focused") and "name" in m), None)
+
+
+def overlay_white(cmd: list[str], env: dict, screen: str) -> dict:
+    """What turns AgrOS's Vulkan layer on for a Proton game started in HDR on screen: Steam's overlay draws its white
+    at a fixed 203 nits there, greyed out beside a desktop at Settings' brightness, and the layer gives it the screen's
+    desktop white instead (as Hyprland has it, in nits). Named in VK_INSTANCE_LAYERS, which puts it below Steam's own
+    layer. Only where the layer is (Flathub's Steam's sandbox: sandbox()); a game whose launch options set either
+    variable already is left alone (AGROS_OVERLAY_WHITE=0 keeps one without)"""
+    if "AGROS_OVERLAY_WHITE" in env or "VK_INSTANCE_LAYERS" in env or not os.path.exists(f"{HOME}/{WHITE_JSON}"):
+        return {}
+    if not any(os.path.basename(arg) == "proton" for arg in cmd):
+        return {}
+    try:
+        nits = round(float(next(m["sdrMaxLuminance"] for m in monitors() if m.get("name") == screen)))
+    except (StopIteration, KeyError, TypeError, ValueError, OverflowError):
+        return {}
+    return {"VK_INSTANCE_LAYERS": WHITE_LAYER, "AGROS_OVERLAY_WHITE": str(nits)} if 80 <= nits <= 10000 else {}
 
 
 def steam_itself(cmd: list[str]) -> bool:
@@ -118,7 +148,7 @@ def env_for(cmd: list[str], env: dict) -> dict:
         return env
     if not screen or not load("dots-settings").supports_hdr(screen):
         return env
-    return {**env, **HDR_ENV}
+    return {**env, **HDR_ENV, **overlay_white(cmd, env, screen)}
 
 
 def default_proton(root: str) -> None:
@@ -204,7 +234,15 @@ def copy_into(folder: str) -> None:
 def sandbox() -> None:
     """Flathub's Steam: copied into its sandbox's home, where the launch options' path (SELF) leads in there (its ~ is
     ~/.var/app/com.valvesoftware.Steam: this home's ~/.local/bin, or /usr/lib/agros, isn't seen in there)"""
-    copy_into(os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/bin"))
+    home = os.path.expanduser("~/.var/app/com.valvesoftware.Steam")
+    copy_into(f"{home}/.local/bin")
+    # (and agros-overlay-white's layer with the file that tells Vulkan of it: overlay_white())
+    if os.path.exists(WHITE_SO):
+        put(f"{home}/.local/lib/agros-overlay-white.so", open(WHITE_SO, "rb").read())
+        layer = {"name": WHITE_LAYER, "type": "GLOBAL", "library_path": f"{HOME}/.local/lib/agros-overlay-white.so",
+                 "api_version": "1.3.0", "implementation_version": "1",
+                 "description": "Steam's overlay as bright as the desktop in an HDR game (AgrOS)"}
+        put(f"{home}/{WHITE_JSON}", json.dumps({"file_format_version": "1.0.0", "layer": layer}, indent=4).encode())
 
 
 # The Epic Games Launcher's Flatpak: no launch options, and its games get none of its environment. Its hook puts the

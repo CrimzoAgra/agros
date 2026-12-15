@@ -186,6 +186,7 @@ first (`agros-ring paused`), the shutdown's install reads the copy (`--offline`,
 | `agros-keyring` | The repo's signing key |
 | `agros-vmware` | In a VMware VM, the desktop on its virtual graphics card: a shim that lets Hyprland and the login screen use its buffers (only there, only with `vmwgfx`; Hyprland gets it from a drop-in for its uwsm unit, `wayland-wm@hyprland.desktop.service.d`, so no app started through uwsm loads it) |
 | `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf) |
+| `agros-overlay-white` | Steam's overlay as bright as the desktop in an HDR game: a Vulkan layer that changes the one number Steam's own layer draws its white with (203 nits, fixed) for the screen's desktop white; `game-hdr` copies it into Flathub's Steam and names it for the Proton games it starts in HDR |
 | `agros-wine` | One Wine: CachyOS's (`wine-cachyos-opt`, in `/opt`) first on the PATH (`profile.d`, fish's `vendor_conf.d`, `environment.d`), standing in for Arch's `wine` that `winetricks` needs (provides it, no conflict: a machine that has Arch's keeps updating, with it unused; `agros-desktop` lists this before the gaming packages, so new installs never get Arch's, ~600 MB, nor its Mono and Gecko, ~430 MB). Wine fetches Mono or Gecko itself when a program needs them; a double-clicked `.exe` opens in Faugus Launcher (Proton) |
 
 The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, darkly, ...) are built into the same
@@ -209,8 +210,9 @@ either has moved. (On 2026-11-17 CachyOS moved the recipe from `cachyos-dev`, as
 that branch's installer installs every package-list group, `platform:` or not, so AgrOS's list lost its handheld kernel
 group first. Their own ISO builds `cachyos-staging`: `cachyos` plus their newest work.) Most of AgrOS's own packages are
 versioned by the repo's commits (one built again from the same commit with other contents fails CI: a build that isn't
-reproducible); `agros-vmware` and `agros-thunar-usage`, compiled, by the commits that touch their own folder
-(`2.r<count>.<commit>`, `1.r<count>.<commit>`: the `2.` keeps `agros-vmware` above the `1-1` published before, with no
+reproducible); `agros-vmware`, `agros-thunar-usage` and `agros-overlay-white`, compiled, by the commits that touch
+their own folder (`2.r<count>.<commit>`, `1.r<count>.<commit>`: the `2.` keeps `agros-vmware` above the `1-1`
+published before, with no
 epoch, whose `:` would go in the file's name); `agros-boot` by the commits that touch what it's made from (its folder,
 `system/boot-video-mode`, the login screen's `screenmode.py`: `1.r<count>.<commit>`, the `1.` keeping it above the whole
 repo's `r<count>` it had before), as each new version makes every boot image again (it ships a file mkinitcpio's pacman
@@ -1111,7 +1113,19 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
   (Shift+Tab, in-game purchases). The layer draws the overlay's pointer as a see-through surface of its own over the
   game, so a game on the Wayland driver is left out of the rule that ignores every window's alpha (`user/apps.lua`,
-  `force_rgbx`): with it the pointer sat on a black square. Only while the default is CachyOS's Proton, none, or the one it set last
+  `force_rgbx`): with it the pointer sat on a black square. And the overlay as bright as the desktop there: in an HDR
+  game Steam's own layer draws the overlay with its white at 203 nits, a number fixed in it (Steam's "SDR content
+  brightness" is gamescope's alone), greyed out beside a desktop at Settings' brightness. It hands that to its shader
+  in one push constant (16 bytes for the fragment stage, `{203.0, 0, 0, 0}`), and `agros-overlay-white`'s Vulkan layer
+  puts the screen's desktop white in its place (Hyprland's `sdrMaxLuminance` as the game starts, in
+  `AGROS_OVERLAY_WHITE`), nothing else. `--install` copies the layer into Flathub's Steam's home
+  (`.local/lib/agros-overlay-white.so`, listed in `.local/share/vulkan/explicit_layer.d/`), and the wrapper names it
+  in `VK_INSTANCE_LAYERS` for a Proton game it starts in HDR: a layer named there loads below every implicit one,
+  Steam's too (as GE-Proton's
+  `VK_LAYER_GE_hdr_colorspace`, which is what tells Steam's layer the game is in HDR), and one that's missing or of
+  the other architecture is only a line in the log. A game whose launch options set `AGROS_OVERLAY_WHITE` (`0`: none)
+  or `VK_INSTANCE_LAYERS` is left alone; a Steam that sends its white otherwise gets its own 203 back. Steam's
+  default Proton is changed only while it is CachyOS's Proton, none, or the one it set last
   (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own. The games outside Steam
   the same, the latest GE-Proton: `lutris-library` moves each Lutris game on CachyOS's Proton or a set GE-Proton build
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a

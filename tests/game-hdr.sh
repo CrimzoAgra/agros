@@ -3,7 +3,8 @@
 # a game's own setting, Settings' games.hdr off and Steam itself left alone. --install: in every installed game's Steam
 # launch options (not Proton's or the redistributables' entries), the old nvidia-shader-fix's taken out (it no longer
 # exists: the game wouldn't start), the file not written again by a second run; Lutris's command prefix only where there
-# are no Lutris system settings yet
+# are no Lutris system settings yet. Steam's overlay's brightness layer (agros-overlay-white) named for a Proton game
+# started in HDR, and copied into Flathub's Steam's sandbox
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -18,8 +19,8 @@ def edid(eotf):
 open(f"{t}/sys/class/drm/card0-DP-1/edid", "wb").write(edid(0x01))
 open(f"{t}/sys/class/drm/card0-DP-2/edid", "wb").write(edid(0x05))
 P
-# (hyprctl: the focused screen is $FOCUS)
-printf '#!/bin/sh\necho "[{\\"name\\":\\"DP-1\\",\\"focused\\":$([ "$FOCUS" = DP-1 ] && echo true || echo false)},{\\"name\\":\\"DP-2\\",\\"focused\\":$([ "$FOCUS" = DP-2 ] && echo true || echo false)}]"\n' >"$t/bin/hyprctl"
+# (hyprctl: the focused screen is $FOCUS; the HDR screen's desktop white is $WHITE nits, 600)
+printf '#!/bin/sh\necho "[{\\"name\\":\\"DP-1\\",\\"sdrMaxLuminance\\":80,\\"focused\\":$([ "$FOCUS" = DP-1 ] && echo true || echo false)},{\\"name\\":\\"DP-2\\",\\"sdrMaxLuminance\\":${WHITE:-600},\\"focused\\":$([ "$FOCUS" = DP-2 ] && echo true || echo false)}]"\n' >"$t/bin/hyprctl"
 # (steam-start: Lutris's Steam runner, its environment printed)
 printf '#!/bin/sh\nenv\n' >"$t/bin/steam-start"
 chmod +x "$t/bin/"*
@@ -32,6 +33,29 @@ hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
 }
 [[ $(hdr DP-2) == "1 wayland" ]] || fail "a game on an HDR screen not started in HDR: $(hdr DP-2)"
 [[ $(hdr DP-1) == "-" ]] || fail "a game on an SDR screen started in HDR: $(hdr DP-1)"
+# Steam's overlay as bright as the desktop: AgrOS's Vulkan layer named for a Proton game started in HDR, with the
+# screen's desktop white; only where the layer is (Flathub's Steam's sandbox), not for a game that isn't Proton's or on
+# an SDR screen, and a game's own setting kept
+printf '#!/bin/sh\necho "${VK_INSTANCE_LAYERS:--} ${AGROS_OVERLAY_WHITE:--}"\n' >"$t/bin/proton"
+chmod +x "$t/bin/proton"
+white() {  # white <focused screen> [env...]: the layers named for a Proton game and the white it's given
+    local f=$1; shift
+    env -u PROTON_ENABLE_HDR -u PROTON_ENABLE_WAYLAND -u VK_INSTANCE_LAYERS -u AGROS_OVERLAY_WHITE "$@" HOME="$home" \
+        FOCUS="$f" SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" env "$t/bin/proton" run game.exe
+}
+[[ $(white DP-2) == "- -" ]] || fail "the overlay's layer named where it isn't installed: $(white DP-2)"
+mkdir -p "$home/.local/share/vulkan/explicit_layer.d"
+touch "$home/.local/share/vulkan/explicit_layer.d/agros_overlay_white.json"
+[[ $(white DP-2) == "VK_LAYER_AGROS_overlay_white 600" ]] || fail "a Proton game in HDR without the overlay's layer and the screen's white: $(white DP-2)"
+[[ $(white DP-2 WHITE=250.4) == "VK_LAYER_AGROS_overlay_white 250" ]] || fail "the screen's white not in whole nits: $(white DP-2 WHITE=250.4)"
+[[ $(white DP-1) == "- -" ]] || fail "the overlay's layer named for a game on an SDR screen: $(white DP-1)"
+[[ $(white DP-2 AGROS_OVERLAY_WHITE=0) == "- 0" ]] || fail "a game kept without the overlay's layer got it: $(white DP-2 AGROS_OVERLAY_WHITE=0)"
+[[ $(white DP-2 VK_INSTANCE_LAYERS=mine) == "mine -" ]] || fail "a game's own Vulkan layers changed: $(white DP-2 VK_INSTANCE_LAYERS=mine)"
+[[ $(white DP-2 WHITE=0) == "- -" ]] || fail "a screen with no white of its own given the layer: $(white DP-2 WHITE=0)"
+r=$(env -u PROTON_ENABLE_HDR -u PROTON_ENABLE_WAYLAND -u VK_INSTANCE_LAYERS HOME="$home" FOCUS=DP-2 SYSFS="$t/sys" PATH="$t/bin:$PATH" \
+    python3 "$here/.local/bin/game-hdr" sh -c 'echo "${VK_INSTANCE_LAYERS:--} ${PROTON_ENABLE_HDR:--}"')
+[[ $r == "- 1" ]] || fail "the overlay's layer named for a game that isn't Proton's: $r"
+rm -r "$home/.local/share/vulkan"
 # The screen it was started from (last clicked on, in the 2 minutes before: Hyprland's note), not the focused one: HDR
 # decided for it, and the screen passed on to the game (AGROS_GAME_SCREEN: its window goes there)
 screen() { env -u AGROS_GAME_SCREEN HOME="$home" FOCUS="$1" SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" sh -c 'echo "${AGROS_GAME_SCREEN:--} ${PROTON_ENABLE_HDR:--}"'; }
@@ -120,13 +144,20 @@ fh=$t/flathub fsteam=$t/flathub/.var/app/com.valvesoftware.Steam/.local/share/St
 mkdir -p "$fsteam/steamapps" "$fsteam/userdata/1/config"
 cp "$steam/steamapps/appmanifest_100.acf" "$fsteam/steamapps/"
 printf '"UserLocalConfigStore"\n{\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n' >"$fsteam/userdata/1/config/localconfig.vdf"
-HOME=$fh python3 "$here/.local/bin/game-hdr" --install
+echo layer >"$t/overlay-white.so"
+HOME=$fh AGROS_OVERLAY_WHITE_SO=$t/overlay-white.so python3 "$here/.local/bin/game-hdr" --install
 grep -qF "\"$fh/.local/bin/game-hdr %command%\"" "$fsteam/userdata/1/config/localconfig.vdf" ||
     fail "Flathub's Steam's games without it: $(cat "$fsteam/userdata/1/config/localconfig.vdf")"
 for f in game-hdr dots-settings; do
     cmp -s "$here/.local/bin/$f" "$fh/.var/app/com.valvesoftware.Steam/.local/bin/$f" && [[ -x $fh/.var/app/com.valvesoftware.Steam/.local/bin/$f ]] ||
         fail "$f not copied into Flathub's Steam's sandbox"
 done
+# ...and agros-overlay-white's layer, with the file that tells the sandbox's Vulkan where it is in there (its ~)
+fl=$fh/.var/app/com.valvesoftware.Steam/.local
+cmp -s "$t/overlay-white.so" "$fl/lib/agros-overlay-white.so" || fail "the overlay's layer not copied into Flathub's Steam's sandbox"
+[[ $(jq -r '.layer.name + " " + .layer.library_path' "$fl/share/vulkan/explicit_layer.d/agros_overlay_white.json") == \
+    "VK_LAYER_AGROS_overlay_white $fh/.local/lib/agros-overlay-white.so" ]] ||
+    fail "the overlay's layer not told to the sandbox's Vulkan: $(cat "$fl/share/vulkan/explicit_layer.d/agros_overlay_white.json" 2>&1)"
 # ...where there's no hyprctl: the focused screen asked of Hyprland's socket
 python3 -I - "$here/.local/bin/game-hdr" "$t" <<'P' || fail "with no hyprctl, the focused screen not asked of Hyprland's socket"
 import importlib.machinery, importlib.util, os, socket, sys, threading

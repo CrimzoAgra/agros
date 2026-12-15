@@ -1,0 +1,29 @@
+# Maintainer: Filipe Agra
+# Steam's overlay as bright as the desktop in an HDR game: a Vulkan layer (overlay-white.c) that game-hdr copies into
+# Flathub's Steam and names for the games it starts in HDR
+pkgname=agros-overlay-white
+# (its version from the commits that touch it, as agros-vmware's: compiled, so CI can't tell a change from a rebuild)
+pkgver=0
+pkgrel=1
+pkgdesc="AgrOS: Steam's overlay as bright as the desktop in an HDR game (a Vulkan layer)"
+arch=('x86_64')
+url='https://github.com/CrimzoAgra/agros'
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('vulkan-headers')
+source=('overlay-white.c')
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$startdir" && printf '1.r%s.%s' "$(git rev-list --count HEAD -- .)" "$(git log -1 --format=%h -- .)"
+}
+
+build() {
+    # (hidden but for the loader's one function and the test's; -z defs: every symbol it uses found)
+    # shellcheck disable=SC2086  # (the flags, split into words on purpose)
+    gcc $CFLAGS $LDFLAGS -shared -fPIC -fvisibility=hidden -Wl,-z,defs -o agros-overlay-white.so overlay-white.c
+}
+
+package() {
+    install -Dm755 -t "$pkgdir/usr/lib/agros/vulkan" agros-overlay-white.so
+}
