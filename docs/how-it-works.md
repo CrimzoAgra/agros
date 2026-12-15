@@ -659,6 +659,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     - Workspaces and the tray arrow light up under the mouse like the power button; clicking the workspace you're
       on does nothing (Caelestia opened a special workspace); a window's icon there no longer throws "Value is
       undefined" as the window opens, before Hyprland has given its details
+    - A workspace shows its minimised windows' icons too, dimmed as in the dock (they wait on `special:minimised-N`,
+      so they had left it: a game left with Alt+Tab never showed, the bar hidden whenever the game does)
     - A collapsed tray that opens on a click (not hover) and closes on a click elsewhere on the bar or when the pointer
       leaves the bar for a window (no input grab: windows still scroll while it is open), the Super menu open over a
       bottom bar too (moving along the bar under it shut the tray, as if the pointer had left); tray icons A-Z;

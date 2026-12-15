@@ -358,6 +358,11 @@ grep -q '"sidebar_shape": ("sidebar_notifs_only",)' "$here/.local/share/caelesti
 # The bar's window icons with a window Hyprland hasn't given its details yet (no lastIpcObject): no TypeError as it opens
 grep -qF 'Icons.getAppCategoryIcon(modelData.lastIpcObject?.class ?? "", "terminal")' "$dst/modules/bar/components/workspaces/Workspace.qml" ||
     fail "the bar's window icons not guarded against a window with no details yet"
+# A workspace in the bar shows its minimised windows too (they wait on special:minimised-N), their icons dimmed
+grep -qF 't.workspace?.address === `special:minimised-${ws}`' "$dst/services/Hypr.qml" ||
+    fail "a workspace's minimised windows not among its windows in the bar"
+grep -qF 'modelData.workspace?.address === root.ws ? 1 : 0.5' "$dst/modules/bar/components/workspaces/Workspace.qml" ||
+    fail "a minimised window's icon not dimmed in the bar's workspaces"
 # Window peek: its pictures in the drawers' window, its service, and the previews that set it (the dock's single
 # window and its tiles: that window; the workspace preview: its whole workspace)
 { grep -q 'PeekLayer {' "$dst/modules/drawers/Drawers.qml" && [[ -f $dst/modules/drawers/PeekLayer.qml && -f $dst/services/WindowPeek.qml ]] &&

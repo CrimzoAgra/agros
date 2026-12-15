@@ -2102,6 +2102,24 @@ def launcher_fullscreen():
     return {shortcuts: sc, bw: w}
 
 
+def minimised_in_workspaces():
+    # A workspace in the bar shows its minimised windows too, dimmed as in the dock: they wait on special:minimised-N
+    # (user/windows.lua), so their icons left it, and a game left with Alt+Tab never had one (the bar is hidden
+    # whenever the game shows)
+    # shortcut: a workspace with only minimised windows isn't listed unless it's the one you're on (Workspaces.qml
+    # goes by Hyprland's workspaces, and that one is gone); list it there when someone misses it
+    hypr = "services/Hypr.qml"
+    h = swap(read(hypr), "t => t.workspace?.address === ws && !isToplevelIgnored(t, ignoredTags)",
+             "t => (t.workspace?.address === ws || t.workspace?.address === `special:minimised-${ws}`)"
+             " && !isToplevelIgnored(t, ignoredTags)", "a workspace's windows")
+    rel = "modules/bar/components/workspaces/Workspace.qml"
+    w = swap(read(rel), "                    opacity: LazyListView.adding || LazyListView.removing ? 0 : 1\n",
+             "                    opacity: LazyListView.adding || LazyListView.removing ? 0 :"
+             " modelData.workspace?.address === root.ws ? 1 : 0.5 // caelestia-overlay: a minimised window's, dimmed\n",
+             "window icon's opacity")
+    return {hypr: h, rel: w}
+
+
 def workspace_hover():
     # Each workspace in the bar lights up under the mouse like the power button (Caelestia's StateLayer: hover
     # highlight, click ripple). It takes the clicks too, doing what the shared click area over them did, except that
@@ -4101,6 +4119,7 @@ FEATURES = (
     ("notification sidebar as tall as its notifications, at most half the screen, a shadow where it scrolls", sidebar_fit),
     ("app menu over fullscreen windows", launcher_fullscreen),
     ("workspaces highlighted on hover", workspace_hover),
+    ("minimised windows in the bar's workspaces, dimmed", minimised_in_workspaces),
     ("notification sidebar with Super+K, merged with quick settings", sidebar_with_utilities),
     ("bar right-click menu: Task Manager, floating/tiling", bar_menu),
     ("dashboard calendar and weather in the system language", dashboard_language),
