@@ -694,6 +694,17 @@ check("the 2nd woken alone: the 1st's window", where("0x3"), "3")
 first.active_workspace = ws(2); SCREENS = { first, second }; fire("monitor.added", first); load(); dots.screens_changed()
 check("the 1st's window after screens-off", where("0x1"), "1"); check("the 1st's other window", where("0x3"), "3")
 check("the 2nd's window after screens-off", where("0xs"), "12")
+-- The 2nd screen gone and back with no reload between (the PC waking with a game open: the reload waits for the game
+-- to close): its window back on it at once, not left on the 1st's workspace till then, and no reload asked for
+FOCUS = 1; first.active_workspace = ws(1); second.active_workspace = ws(11); SCREENS = { first, second }; load()
+dots.screens_changed()
+WINDOWS = { win("0x1", 1), win("0xs", 11) }
+SCREENS = { first }; fire("monitor.removed", second)
+check("the 2nd's window parked on the 1st as it left", where("0xs"), "2")
+RELOADED = nil
+SCREENS = { first, second }; fire("monitor.added", second)
+check("back on the 2nd as it returns, no reload run", where("0xs"), "11")
+check("and none asked for", RELOADED, nil)
 
 -- The laptop lid closed with another screen: the panel off by a rule, after any other rule for it (at load, as at
 -- every reload); opened: on again. Closed with the panel alone: left on (logind suspends)

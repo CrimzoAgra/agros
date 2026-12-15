@@ -900,7 +900,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     (onto the same number once there are no empty ones). Plugged in again, its windows go back to their own workspaces
     on it, the ones still where they were put (one you've moved since stays). It's remembered by the screen's make,
     model and serial, so a different screen gets nothing, and survives the config reloads screen changes make (in
-    Hyprland's runtime folder, `dots-screens.lua`: window addresses only mean something in this session). Screens that
+    Hyprland's runtime folder, `dots-screens.lua`: window addresses only mean something in this session). A screen
+    back while the config is still the one loaded for these screens (it left and returned with no reload between: the
+    PC waking with a game open, whose close the reload waits for) gets its windows back at once, with no reload: the
+    Samsung's window stayed on the MSI's workspace 2 until Overwatch closed. Screens that
     stay take their windows along when their number changes (the 2nd becoming the 1st, and back). Windows parked for a
     screen stay that screen's while they wait: both screens waking from screens-off disconnect in turn (the Samsung, then
     the MSI), and the Samsung's windows, parked on the MSI when it left too, were kept as the MSI's and went to it.

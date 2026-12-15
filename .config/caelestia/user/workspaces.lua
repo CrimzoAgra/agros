@@ -434,6 +434,13 @@ local function recheck()
     if layout(now) == layout(before) or #now == 0 then return end
     renumber(now)
     before = now
+    -- Back to the screens this config was loaded for (one that left and returned with no reload between: the Samsung
+    -- as the PC wakes, a game open, which a reload waits for): nothing to load, what it had goes back now. Waiting
+    -- for the reload left its window on the other screen's workspace until the game closed. A moment later, once
+    -- Hyprland is done with the screen
+    if layout(now) == loaded then
+        return hl.timer(function() if layout() == loaded then dots.screens_changed() end end, { timeout = 1, type = "oneshot" })
+    end
     reload(0)
 end
 hl.on("monitor.added", recheck)
