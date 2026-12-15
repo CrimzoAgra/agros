@@ -1951,6 +1951,8 @@ for _, w in ipairs({
     check("title bar counted where the plugin draws one (" .. w.class .. " " .. table.concat(w.tags, ",") .. ")",
         dots.titlebar_height(w) == 0, no_bar(w))
 end
+-- (apps that draw their own title bar get this one too, like every window)
+check("Steam's window has the bar", dots.titlebar_height({ class = "steam", tags = {}, floating = true, fullscreen = 0 }), 32)
 for _, fn in ipairs(handlers["window.open"] or {}) do fn(menu) end
 check("an X11 menu: left where it is", result().x, nil)
 hl.dispatch = hdispatch

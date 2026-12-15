@@ -32,24 +32,20 @@ for k, v in pairs({ surface = "131318", surfaceContainer = "1f1f25", onSurface =
 local alpha = string.format("%02x", math.floor(math.max(0, math.min(1, tonumber(vars.windowOpacity) or 1)) * 255))
 -- This bar is the only set of window buttons: GTK apps (LibreWolf too, and any installed later) draw none, as the GTK
 -- button layout has none (agros-welcome: window_buttons); VSCodium's are hidden (window.controlsStyle); Electron and Qt apps
--- draw none under Hyprland unless they draw their own title bar. Apps that can't hide theirs get no bar from here (a
--- second close button would be redundant), listed by class as Hyprland can't tell which those are: Steam, Proton VPN (its own minimise and close)
-local own_title_bar = { "steam", "proton.vpn.app.gtk" }
+-- draw none under Hyprland unless they draw their own title bar. Apps that draw their own (Steam, Proton VPN) get this
+-- bar all the same: every window looks and maximises alike
 local height = 32
 -- dots.titlebar_height: windows.lua's maximise leaves room for the bar above a window that has one. None exactly where
 -- the rules at the end give none, by the same tags and classes: fullscreen windows, Caelestia's game tag (games; a
 -- store launcher, which under Proton or Lutris gets it too with the class steam_app_default, has its bar, tagged
--- store_launcher by apps.lua), Proton's steam_app_<id>, X11 menus and pop-ups (Caelestia's xwl_popup tag), apps with
--- their own. As Hyprland applies those rules, the last that matches winning: a store launcher's bar given back over
--- Proton's class too (one a Steam game starts, the EA app, has that game's steam_app_<id>), not over the rules after it
+-- store_launcher by apps.lua), Proton's steam_app_<id>, X11 menus and pop-ups (Caelestia's xwl_popup tag). As Hyprland
+-- applies those rules, the last that matches winning: a store launcher's bar given back over Proton's class too (one a
+-- Steam game starts, the EA app, has that game's steam_app_<id>), not over the rules after it
 function dots.titlebar_height(win)
     if not win.floating or win.fullscreen ~= 0 then return 0 end
     local tags = {}
     for _, t in ipairs(win.tags or {}) do tags[t:gsub("%*$", "")] = true end
     if tags.xwl_popup then return 0 end
-    for _, c in ipairs(own_title_bar) do
-        if win.class == c then return 0 end
-    end
     if tags.store_launcher then return height end
     if tags.game or (win.class or ""):match("^steam_app_%d+$") then return 0 end
     return height
@@ -134,6 +130,3 @@ hl.window_rule({ match = { tag = "game" }, ["hyprbars:no_bar"] = true })  -- Lut
 hl.window_rule({ match = { tag = "store_launcher", float = true, fullscreen = false }, ["hyprbars:no_bar"] = false })
 -- XWayland popups (Caelestia's xwl_popup tag: menus and pop-ups of X11 apps, Wine's included) float, but aren't windows
 hl.window_rule({ match = { tag = "xwl_popup" }, ["hyprbars:no_bar"] = true })
-local classes = {}
-for i, c in ipairs(own_title_bar) do classes[i] = c:gsub("%.", "\\.") end
-hl.window_rule({ match = { class = "^(" .. table.concat(classes, "|") .. ")$" }, ["hyprbars:no_bar"] = true })

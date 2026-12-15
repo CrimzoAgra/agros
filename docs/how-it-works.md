@@ -1020,11 +1020,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     40 px wide and the bar's full height, side by side at the right edge, no background until hovered
     (a rounded rectangle inside the button: faint white for minimise and maximise, the power button's red for close)
   - The only window buttons there are: GTK apps (LibreWolf included, and any installed later) draw none (the GTK button
-    layout, set by `agros-welcome`), VSCodium's are hidden (`window.controlsStyle`); Steam, which can't turn its own
-    off, gets no bar
+    layout, set by `agros-welcome`), VSCodium's are hidden (`window.controlsStyle`); apps that can't turn their own
+    off (Steam, Proton VPN) get the bar all the same, so every window looks and maximises alike
   - None on fullscreen windows or games (the `game` tag: Proton's `steam_app_<id>`, Lutris's, the Epic Flatpak's,
     gamescope's and native Steam games; often borderless over the whole screen), X11 menus and pop-ups (Caelestia's `xwl_popup` tag, Wine's
-    included), nor apps with their own buttons (Steam, Proton VPN)
+    included)
   - The hyprbars plugin with my patch (`.local/share/hyprbars/hyprbars.patch`: hover highlight, restore icon,
     un-maximise on drag, square buttons; it also hooks Hyprland's drag start, for any window, bar or not: a drag of a
     maximised window by the app's own title bar or edges, and edge resizes moving one edge only; and every drag for
