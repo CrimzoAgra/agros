@@ -32,6 +32,16 @@ hdr() {  # hdr <focused screen> [env...]: the game's PROTON_ENABLE_HDR, or "-"
 }
 [[ $(hdr DP-2) == "1 wayland" ]] || fail "a game on an HDR screen not started in HDR: $(hdr DP-2)"
 [[ $(hdr DP-1) == "-" ]] || fail "a game on an SDR screen started in HDR: $(hdr DP-1)"
+# Steam's overlay: out of a game on the Wayland driver (there each key and pointer event came to hold a frame 50 ms),
+# whatever else is preloaded kept; a game on XWayland keeps it
+preload() {  # preload <focused screen> [more of LD_PRELOAD]: the game's LD_PRELOAD, or "-"
+    env -u PROTON_ENABLE_HDR -u PROTON_ENABLE_WAYLAND HOME="$home" FOCUS="$1" SYSFS="$t/sys" PATH="$t/bin:$PATH" \
+        LD_PRELOAD="/s/steamrt64/gameoverlayrenderer.so:/s/steamrt32/gameoverlayrenderer.so${2:-}" \
+        python3 "$here/.local/bin/game-hdr" sh -c 'echo "${LD_PRELOAD:--}"' 2>/dev/null
+}
+[[ $(preload DP-2) == "-" ]] || fail "a game on the Wayland driver started with Steam's overlay: $(preload DP-2)"
+[[ $(preload DP-2 :/usr/lib/mine.so) == "/usr/lib/mine.so" ]] || fail "another preload lost: $(preload DP-2 :/usr/lib/mine.so)"
+[[ $(preload DP-1) == *32/gameoverlayrenderer.so ]] || fail "a game on XWayland lost Steam's overlay: $(preload DP-1)"
 # The screen it was started from (last clicked on, in the 2 minutes before: Hyprland's note), not the focused one: HDR
 # decided for it, and the screen passed on to the game (AGROS_GAME_SCREEN: its window goes there)
 screen() { env -u AGROS_GAME_SCREEN HOME="$home" FOCUS="$1" SYSFS="$t/sys" PATH="$t/bin:$PATH" python3 "$here/.local/bin/game-hdr" sh -c 'echo "${AGROS_GAME_SCREEN:--} ${PROTON_ENABLE_HDR:--}"'; }

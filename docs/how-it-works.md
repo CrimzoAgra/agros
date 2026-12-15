@@ -1079,7 +1079,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   starts with Proton's Wayland driver and HDR (`PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 DXVK_HDR=1`; XWayland has
   no HDR); elsewhere as it is. A game whose launch options set either already is left alone (`PROTON_ENABLE_HDR=0`
   keeps one in SDR), so is Steam itself (Lutris's Steam runner: its environment would reach every game), and all of it
-  with Settings' `games.hdr` off. `--install` (by `steam-start`, Steam closed: before it starts and after it closes)
+  with Settings' `games.hdr` off. A game on the Wayland driver starts without Steam's overlay
+  (`gameoverlayrenderer.so` taken out of its `LD_PRELOAD`, anything else in there kept; a game on XWayland keeps it):
+  with it, each key and pointer event came to hold the game's next frame 50 ms after some 40 minutes of play
+  (Overwatch: 300 fps down to 100 while the mouse moved or a key was held, until the game was restarted;
+  steam-for-linux#11446), GE-Proton's bridge below handing the overlay every one. `--install` (by `steam-start`, Steam closed: before it starts and after it closes)
   puts it in every installed game's Steam launch options (Flathub's Steam's too: there it copies itself and
   `dots-settings` into the sandbox's home, `~/.var/app/com.valvesoftware.Steam/.local/bin`, where the launch options'
   `~/.local/bin/game-hdr` leads in there; with no `hyprctl` in there it asks Hyprland's socket for the focused
@@ -1091,11 +1095,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
   Play for every game not set otherwise) on the newest GE-Proton in `compatibilitytools.d` that's out
   `AGROS_PROTON_WAIT` days (3, by its `version` file: umu fetches each release the day it's out into the same folder,
-  and that had become every Steam game's default at once): its Vulkan layer
+  and that had become every Steam game's default at once). It was picked for its Vulkan layer
   (`WINE_WAYLAND_STEAM_OVERLAY_LAYER`, which GE-Proton sets itself with the Wayland driver and Steam's overlay
-  loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
-  X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
-  (Shift+Tab, in-game purchases). Only while the default is CachyOS's Proton, none, or the one it set last
+  loaded), which gives Steam's overlay the mouse and keyboard under Proton's Wayland driver (the overlay takes them
+  through X11 only, `gameoverlayrenderer.so` hooking `XNextEvent`...: under CachyOS's Proton it showed and took no
+  click); with the overlay now left out of those games (above), the layer stays off. Only while the default is CachyOS's Proton, none, or the one it set last
   (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own. The games outside Steam
   the same, the latest GE-Proton: `lutris-library` moves each Lutris game on CachyOS's Proton or a set GE-Proton build
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a
