@@ -24,6 +24,10 @@ hl.window_rule({ match = { class = "^agros-install$" }, float = true, opaque = t
 -- shortcut: an app whose own menus have rounded corners or shadows (X11's) may show them black; a rule after this one
 -- giving that app force_rgbx = false if one does
 hl.window_rule({ match = { class = ".*" }, no_blur = true, force_rgbx = true })
+-- ...but not a game on Wine's own Wayland driver (game-hdr's HDR games): with Steam's overlay open, GE-Proton draws
+-- the pointer as a see-through surface of its own over the game, and with its alpha ignored the pointer sat on a
+-- black square. (The game's own picture has no alpha to show: its swapchain is opaque)
+hl.window_rule({ match = { tag = "game", xwayland = false }, force_rgbx = false })
 -- HDR in a window (a video, a game) brighter than the screen can show (its peak, as calibrated, or its EDID's): its
 -- highlights rolled off above a knee and the rest left as it is ("limited"), not Hyprland's default curve, which
 -- compresses every level (a picture mastered to 10,000 nits had its white, 203 nits, shown at about 109)

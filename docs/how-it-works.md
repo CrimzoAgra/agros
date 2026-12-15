@@ -1109,7 +1109,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (`WINE_WAYLAND_STEAM_OVERLAY_LAYER`, which GE-Proton sets itself with the Wayland driver and Steam's overlay
   loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
   X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
-  (Shift+Tab, in-game purchases). Only while the default is CachyOS's Proton, none, or the one it set last
+  (Shift+Tab, in-game purchases). The layer draws the overlay's pointer as a see-through surface of its own over the
+  game, so a game on the Wayland driver is left out of the rule that ignores every window's alpha (`user/apps.lua`,
+  `force_rgbx`): with it the pointer sat on a black square. Only while the default is CachyOS's Proton, none, or the one it set last
   (`~/.local/state/agros/steam-default-proton`): one you picked stays, so does a game's own. The games outside Steam
   the same, the latest GE-Proton: `lutris-library` moves each Lutris game on CachyOS's Proton or a set GE-Proton build
   (an install script's pick), and the Wine runner's default, to Lutris's `ge-proton` (umu keeps it on the newest; a

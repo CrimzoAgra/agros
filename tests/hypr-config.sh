@@ -485,6 +485,11 @@ PY
 grep -qx '    windowOpacity = 1,' "$here/.config/caelestia/hypr-vars.lua" || fail "windows not solid alike (hypr-vars.lua)"
 grep -qx 'hl.window_rule({ match = { class = ".\*" }, no_blur = true, force_rgbx = true })' "$here/.config/caelestia/user/apps.lua" ||
     fail "windows still blurred behind, or their own alpha shown (apps.lua)"
+# (a game on Wine's Wayland driver keeps its surfaces' alpha: the pointer GE-Proton draws over it for Steam's overlay
+# sat on a black square. After the rule for every window: the later one wins)
+awk '/force_rgbx = true/ { all = NR } /^hl.window_rule\(\{ match = \{ tag = "game", xwayland = false \}, force_rgbx = false \}\)$/ { game = NR }
+     END { exit !(all && game > all) }' "$here/.config/caelestia/user/apps.lua" ||
+    fail "a Wayland game's surfaces drawn without their alpha: the overlay's pointer on a black square (apps.lua)"
 # (HDR in a window brighter than the screen: its highlights rolled off, the rest kept, not every level compressed)
 grep -qx 'hl.window_rule({ match = { class = ".\*" }, tonemap = "limited" })' "$here/.config/caelestia/user/apps.lua" ||
     fail "HDR windows on Hyprland's default tone mapping (apps.lua)"
