@@ -959,9 +959,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     tells the app nothing; `layout_aware = false`, or the window changes handler and its app is told on the way).
     Hyprland keeps both states with the workspace, so the same is set again where it waits (`layout_aware = true`
     there, or the game waiting fullscreen on that workspace is taken out of it); there an app that leaves
-    fullscreen itself (a video over) is heard, and it comes back as a window. It waits the size of its screen and
-    gets its place as a window back just before it returns, so it isn't seen growing to fullscreen while the
-    shell's borders go. Brought back, a window tagged
+    fullscreen itself (a video over) is heard, and it comes back as a window. It waits the size of its screen, so
+    it isn't seen growing to fullscreen while the shell's borders go, and gets its place as a window back only as
+    it leaves fullscreen (a `window.fullscreen` hook): given before it returned, an X11 app (Nuvio) drew at that
+    size first. Brought back, a window tagged
     `minimised_fullscreen` that still holds fullscreen is set fullscreen again, after a fullscreen window on the
     workspace it returns to is minimised. A game isn't tagged: it waits fullscreen as it always did, no app arrives
     fullscreen to take that from it, and it's only ever moved (with Hyprland's state dropped under it and the game

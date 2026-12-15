@@ -984,7 +984,7 @@ do
     sent = {}
     ACTIVE = b; dots.focus_window("0xfa", true)
     check("Alt+Tab from a second fullscreen window back to the first: fullscreen", state(a), "2 2 0 1")
-    check("its place as a window put back before it's fullscreen", sizes(), "800x600 fullscreen")
+    check("fullscreen with no other size on the way", sizes(), "fullscreen")
     check("its two states kept together again", a.sync, nil)
     check("the second waits, its app not told", state(b), "0 2 0 special:minimised-1")
     ACTIVE = a; dots.focus_window("0xfc", true)
@@ -1003,9 +1003,31 @@ do
     check("its two states kept together again", b.sync, nil)
     check("its tag gone", #b.tags, 0)
     local own = window("0xfo", 2)
+    own.at, own.size = { x = 50, y = 40 }, { x = 640, y = 480 }
     WINDOWS[#WINDOWS + 1] = own
     sent = {}; dots.minimise_window(own, true)
     check("a fullscreen window minimised by you: last in Alt+Tab", last(own), "+minimised_last")
+    -- Its place as a window is put back as it leaves fullscreen, not on its way back to it: an X11 app draws each
+    -- size it's given, so one back from a game was seen at its window's size first, the shell's borders around it
+    local function resized()
+        local list = {}
+        for _, d in ipairs(sent) do
+            if d[1] == "window.resize" and d[2].window == own then list[#list + 1] = d[2].x .. "x" .. d[2].y end
+        end
+        return table.concat(list, " ")
+    end
+    sent = {}; fire("window.fullscreen", own)
+    check("Hyprland's state off as it's minimised: not its place as a window yet", resized(), "")
+    dots.focus_window("0xfo"); fire("window.fullscreen", own)
+    check("back fullscreen: no size on the way", resized() .. "|" .. state(own), "|2 2 0 1")
+    -- (minimised and back once more, the size it waited at not taken for its place as a window)
+    own.at, own.size = { x = 0, y = 0 }, { x = 1920, y = 1080 }
+    ACTIVE = own; dots.minimise_window(own, true); dots.focus_window("0xfo"); sent = {}
+    own.fullscreen, own.fullscreen_client = 0, 0
+    fire("window.fullscreen", own)
+    check("leaving fullscreen: its place as a window", resized(), "640x480")
+    sent = {}; fire("window.fullscreen", own)
+    check("once", resized(), "")
     -- A game is never the one taken out of fullscreen: it waits as it always did (fullscreen, no tag: told only by
     -- its own moves, as ever), the video arrives where it waits with Hyprland's state off, and nothing else is asked
     -- of the game (with Hyprland's state dropped under it, its app not told, Overwatch came back in a window)

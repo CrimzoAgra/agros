@@ -382,9 +382,17 @@ local function fullscreen_state(win, internal, client, action, layout_aware)
                                                  layout_aware = layout_aware, window = win }))
 end
 -- It waits the size of its screen, as its app draws it: back, it's fullscreen at once, not seen growing from its
--- window's size while the shell's borders go. Its place as a window, by address, is put back first (what Hyprland
--- returns it to when it leaves fullscreen)
+-- window's size while the shell's borders go. Its place as a window, by address, is kept until it leaves fullscreen
+-- and put back then (Hyprland returns it to the size it waited at). Not before it's fullscreen again: an X11 app
+-- draws every size it's given in turn, so Nuvio came back from a game at its window's size, then grew
 local waiting_box = {}
+hl.on("window.fullscreen", function(win)
+    local box = win and waiting_box[win.address]
+    -- (not as it's minimised: Hyprland's state taken off there, its app still fullscreen)
+    if not box or (win.fullscreen or 0) ~= 0 or has_tag(win, "minimised_fullscreen") then return end
+    waiting_box[win.address] = nil
+    place(win, box)
+end)
 -- The window the last switch left behind (a fullscreen one, a game): next in Alt+Tab while you stay on the one you went
 -- to (the tag minimised_next: the switcher's second). Hyprland's own order can't say: as it's moved away the focus goes
 -- to another window of its workspace for a moment, which then counts as used after it (Alt+Tab from a fullscreen
@@ -435,7 +443,8 @@ function dots.minimise_window(win, shown)
         hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_fullscreen", window = "address:" .. win.address }))
         fullscreen_state(win, 0, 2, "set", false)
         local now = by_address(win.address) or win
-        waiting_box[win.address] = { x = now.at.x, y = now.at.y, w = now.size.x, h = now.size.y }
+        -- (the one kept since it last came back, still fullscreen: now is the size it waited at)
+        waiting_box[win.address] = waiting_box[win.address] or { x = now.at.x, y = now.at.y, w = now.size.x, h = now.size.y }
     end
     hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
     -- Minimised by you, or as it opened: last in Alt+Tab, the latest at the very end, as on Windows (the switcher goes
@@ -482,9 +491,12 @@ function restore(win, ws)
         if tagged then
             hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_fullscreen", window = "address:" .. win.address }))
         end
+        -- (back as a window, one that left fullscreen while it waited: at its place as one)
         local box = waiting_box[win.address]
-        waiting_box[win.address] = nil
-        if tagged and box then place(win, box) end
+        if box and not full then
+            waiting_box[win.address] = nil
+            if tagged then place(win, box) end
+        end
         hl.dispatch(hl.dsp.window.move({ workspace = ws, window = win }))
         -- (fullscreen again; or, toggling the nothing it has, only Hyprland's two states kept together again, which
         -- fullscreen_state left apart: the app's next fullscreen of its own would not be Hyprland's)
