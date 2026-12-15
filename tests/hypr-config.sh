@@ -160,20 +160,25 @@ hl = {
             local w = a.window or hl.get_active_window()
             if type(w) == "string" then w = hl.get_window(w) end
             local id = tonumber(a.workspace)
+            local from = w and w.workspace and w.workspace.name
             -- (a move to a place, x and y, leaves its workspace)
             if w and a.workspace ~= nil then w.workspace = id and ws(id) or { name = a.workspace, special = true } end
+            -- (what its app holds is kept with the workspace, and stays there: a window not fullscreen to Hyprland
+            -- arrives with what was left where it comes, 0 at first, its app not told; a fullscreen one is taken out
+            -- and put back, its app told both)
+            if w and a.workspace ~= nil and w.fullscreen_client ~= nil then
+                if (w.fullscreen or 0) >= 2 then w.left = (w.left or 0) + 1 else
+                    w.held = w.held or {}
+                    w.held[from or ""] = w.fullscreen_client
+                    w.fullscreen_client = w.held[w.workspace.name] or 0
+                end
+            end
             -- (one fullscreen window to a workspace, as Hyprland 0.57: the one arriving fullscreen takes the other out
-            -- of it, and tells its app unless a rule on one of its tags says sync_fullscreen = false)
+            -- of it, and tells its app unless fullscreen_state left its two states apart)
             for _, o in ipairs(w and a.workspace ~= nil and (w.fullscreen or 0) >= 2 and WINDOWS or {}) do
                 if o ~= w and (o.fullscreen or 0) >= 2 and o.workspace and o.workspace.name == w.workspace.name then
-                    local told = true
-                    for _, r in ipairs(WINDOW_RULES) do
-                        for _, t in ipairs(o.tags or {}) do
-                            if r.sync_fullscreen == false and r.match.tag == t then told = false end
-                        end
-                    end
                     o.fullscreen = 0
-                    if told then o.fullscreen_client = 0 end
+                    if o.sync ~= false then o.fullscreen_client, o.left = 0, (o.left or 0) + 1 end
                 end
             end
             -- (followed unless follow = false: the window's workspace shown)
@@ -199,7 +204,37 @@ hl = {
             -- (played only for the windows that say what their app holds, fullscreen_client: the Alt+Tab tests')
             local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
             local to = a.action == "set" and 2 or 0
-            if w and w.fullscreen_client ~= nil then w.fullscreen, w.fullscreen_client = to, to end
+            -- (its app told too, unless fullscreen_state left the two apart)
+            if w and w.fullscreen_client ~= nil then
+                w.fullscreen = to
+                if w.sync ~= false then w.fullscreen_client = to end
+                if w.sync ~= false and to == 0 then w.left = (w.left or 0) + 1 end
+            end
+        elseif name == "window.set_prop" and a.prop == "sync_fullscreen" and a.value == "unset" then
+            local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
+            if w then w.sync = nil end
+        elseif name == "window.fullscreen_state" then
+            -- (as Hyprland 0.57: the two set apart, the app told only what it holds; at what's asked already, "set"
+            -- does nothing and "toggle" clears both; they're kept together after only if equal)
+            local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
+            if w and w.fullscreen_client ~= nil then
+                local internal, client = a.internal, a.client
+                local there = w.fullscreen == internal and w.fullscreen_client == client
+                if a.action == "toggle" and there then internal, client = 0, 0 end
+                if not (a.action == "set" and there) then
+                    -- (layout_aware: true tells an app holding fullscreen to leave as the window changes handler;
+                    -- false takes the workspace's fullscreen window out of it when this one isn't fullscreen)
+                    if w.fullscreen_client >= 2 and (a.layout_aware ~= false or client < 2) then w.left = (w.left or 0) + 1 end
+                    for _, o in ipairs(a.layout_aware == false and (w.fullscreen or 0) < 2 and WINDOWS or {}) do
+                        if o ~= w and (o.fullscreen or 0) >= 2 and o.workspace and o.workspace.name == w.workspace.name then
+                            o.fullscreen = 0
+                            if o.sync ~= false then o.fullscreen_client, o.left = 0, (o.left or 0) + 1 end
+                        end
+                    end
+                    w.fullscreen, w.fullscreen_client = internal, client
+                    w.sync = internal == client
+                end
+            end
         elseif name == "exec_cmd" and tostring(a):find("hypr-reload", 1, true) then
             RELOADED = true
         end
@@ -896,34 +931,79 @@ sent = {}; dots.focus_window("0xd")
 check("a minimised window picked: moved back first", sent[1] and sent[1][1], "window.move")
 -- Alt+Tab between fullscreen windows (a game, a video in the browser) leaves each fullscreen: left, they wait on one
 -- hidden workspace, where Hyprland keeps one window fullscreen and told the one already there to leave it (the stand-in
--- does the same). Back and forth, to another app between, and picked in the dock (no Alt+Tab minimising first)
+-- does the same, and counts each time an app is told to leave fullscreen: left). So an app waits with Hyprland's state
+-- off, its own kept, and is never told. Back and forth, to another app between, and picked in the dock (no Alt+Tab
+-- minimising first)
 do
     local function window(address, full)
         return { address = address, class = "mpv", title = address, floating = true, fullscreen = full, fullscreen_client = full,
                  pid = 1, tags = {}, workspace = ws(1), monitor = SCREENS[1], at = { x = 0, y = 0 },
-                 size = { x = 1920, y = 1080 }, focus_history_id = 1 }
+                 size = { x = 1920, y = 1080 }, focus_history_id = 1, left = 0 }
     end
-    local function state(w) return w.fullscreen .. " " .. w.fullscreen_client .. " " .. w.workspace.name end
+    -- (Hyprland's state, its app's, how often the app was told to leave fullscreen, where it is)
+    local function state(w) return w.fullscreen .. " " .. w.fullscreen_client .. " " .. w.left .. " " .. w.workspace.name end
     local a, b, app = window("0xfa", 2), window("0xfb", 0), window("0xfc", 0)
     WINDOWS = { a, b, app }
+    -- (its place as a window: the stand-in keeps one place for a window, fullscreen or not)
+    a.at, a.size = { x = 100, y = 90 }, { x = 800, y = 600 }
+    -- (the sizes it's given, and where among them it's set fullscreen)
+    local function sizes()
+        local list = {}
+        for _, d in ipairs(sent) do
+            local to = (d[2] or {}).window
+            if to == a and d[1] == "window.resize" then list[#list + 1] = d[2].x .. "x" .. d[2].y end
+            if to == a and d[1] == "window.fullscreen_state" and d[2].internal == 2 then list[#list + 1] = "fullscreen" end
+        end
+        return table.concat(list, " ")
+    end
+    sent = {}
     ACTIVE = a; dots.focus_window("0xfb", true)
-    check("a fullscreen window left with Alt+Tab", state(a), "2 2 special:minimised-1")
+    check("a fullscreen window left with Alt+Tab: fullscreen to its app, not told", state(a), "0 2 0 special:minimised-1")
+    check("it waits the size of its screen", sizes(), "1920x1080")
     b.fullscreen, b.fullscreen_client = 2, 2
+    sent = {}
     ACTIVE = b; dots.focus_window("0xfa", true)
-    check("Alt+Tab from a second fullscreen window back to the first: fullscreen", state(a), "2 2 1")
-    check("the second waits fullscreen", state(b), "2 2 special:minimised-1")
+    check("Alt+Tab from a second fullscreen window back to the first: fullscreen", state(a), "2 2 0 1")
+    check("its place as a window put back before it's fullscreen", sizes(), "800x600 fullscreen")
+    check("its two states kept together again", a.sync, nil)
+    check("the second waits, its app not told", state(b), "0 2 0 special:minimised-1")
     ACTIVE = a; dots.focus_window("0xfc", true)
-    check("both waiting: the first one's app still holds fullscreen", b.fullscreen_client .. " " .. a.fullscreen_client, "2 2")
+    check("both waiting: neither app told", state(b) .. ", " .. state(a), "0 2 0 special:minimised-1, 0 2 0 special:minimised-1")
     ACTIVE = app; dots.focus_window("0xfb")
-    check("picked in the dock: fullscreen again", state(b), "2 2 1")
+    check("picked in the dock: fullscreen again", state(b), "2 2 0 1")
     ACTIVE = b; dots.focus_window("0xfa")
-    check("the other picked in the dock over it: fullscreen", state(a), "2 2 1")
-    check("and the one it covers minimised, fullscreen", state(b), "2 2 special:minimised-1")
+    check("the other picked in the dock over it: fullscreen", state(a), "2 2 0 1")
+    check("and the one it covers minimised, its app not told", state(b), "0 2 0 special:minimised-1")
     check("the tag gone from the one back", #a.tags, 0)
-    -- (one that left fullscreen itself while it waited, a video over: Hyprland kept its own state by the rule)
-    b.fullscreen_client, a.fullscreen, a.fullscreen_client = 0, 0, 0
-    ACTIVE = app; dots.focus_window("0xfb")
-    check("an app that left fullscreen while minimised: not fullscreen as it comes back", state(b), "0 0 1")
+    -- (one that left fullscreen itself while it waited, a video over: heard where it waits, its app's state noted there)
+    b.fullscreen_client = 0
+    ACTIVE = a; dots.focus_window("0xfb", true)
+    -- (told once as it's back: what Hyprland still held for it on its workspace cleared, the app long out of it)
+    check("an app that left fullscreen while minimised: a window as it comes back", state(b), "0 0 1 1")
+    check("its two states kept together again", b.sync, nil)
+    check("its tag gone", #b.tags, 0)
+    -- A game is never the one taken out of fullscreen: it waits as it always did (fullscreen, no tag: told only by
+    -- its own moves, as ever), the video arrives where it waits with Hyprland's state off, and nothing else is asked
+    -- of the game (with Hyprland's state dropped under it, its app not told, Overwatch came back in a window)
+    local game, video = window("0xfg", 2), window("0xfv", 0)
+    game.tags = { "game*" }
+    WINDOWS = { game, video }
+    ACTIVE = game; dots.focus_window("0xfv", true)
+    check("a fullscreen game left with Alt+Tab: as it was", state(game) .. " " .. #game.tags, "2 2 1 special:minimised-1 1")
+    video.fullscreen, video.fullscreen_client = 2, 2
+    sent = {}
+    ACTIVE = video; dots.focus_window("0xfg", true)
+    check("Alt+Tab from a fullscreen video back to the game: fullscreen, told by its move alone", state(game), "2 2 2 1")
+    check("and the video waits, its app not told", state(video), "0 2 0 special:minimised-1")
+    local asked = 0
+    for _, d in ipairs(sent) do
+        local to = (d[2] or {}).window
+        if d[1] == "window.fullscreen" and (to == game or to == "address:0xfg") then asked = asked + 1 end
+    end
+    check("the game's fullscreen never touched", asked, 0)
+    ACTIVE = game; dots.focus_window("0xfv", true)
+    check("back to the video: fullscreen, its app never told; the game waiting as it was", state(video) .. ", " .. state(game),
+          "2 2 0 1, 2 2 3 special:minimised-1")
     WINDOWS, ACTIVE = { pip }, nil
 end
 sent = {}

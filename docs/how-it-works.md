@@ -946,10 +946,18 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     an app opened or focused over a game covering its screen (from the app menu, the dock, the bar).
     Alt+Tab between two fullscreen windows (a game and a fullscreen video) leaves both fullscreen: left, they wait
     on one hidden workspace (`special:minimised-<N>`), where Hyprland keeps one window fullscreen and told the one
-    already there to leave it. A fullscreen window minimised carries the tag `minimised_fullscreen`, whose rule
-    (`sync_fullscreen = false`) makes Hyprland drop only its own state for it, the app not told; brought back, it's
-    untagged and set fullscreen again, and a fullscreen window on the workspace it returns to is minimised first
-    (an app that left fullscreen itself while it waited, a video over, comes back as a window; a game fullscreen).
+    already there to leave it. So a fullscreen app is minimised fullscreen to itself only: Hyprland's own state is
+    taken off it before it goes and what its app holds is kept (`fullscreen_state`, internal 0 and client 2, which
+    tells the app nothing; `layout_aware = false`, or the window changes handler and its app is told on the way).
+    Hyprland keeps both states with the workspace, so the same is set again where it waits (`layout_aware = true`
+    there, or the game waiting fullscreen on that workspace is taken out of it); there an app that leaves
+    fullscreen itself (a video over) is heard, and it comes back as a window. It waits the size of its screen and
+    gets its place as a window back just before it returns, so it isn't seen growing to fullscreen while the
+    shell's borders go. Brought back, a window tagged
+    `minimised_fullscreen` that still holds fullscreen is set fullscreen again, after a fullscreen window on the
+    workspace it returns to is minimised. A game isn't tagged: it waits fullscreen as it always did, no app arrives
+    fullscreen to take that from it, and it's only ever moved (with Hyprland's state dropped under it and the game
+    not told, Overwatch came back in a window).
     A game taken out of fullscreen while you were elsewhere (Hyprland does it for a window on its workspace, a game in
     exclusive fullscreen does it itself) is fullscreen again as you go back to it, by hover, a click or Alt+Tab; one
     you make windowed or borderless in its own settings is left as it is (`user/windows.lua`)

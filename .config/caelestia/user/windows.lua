@@ -367,6 +367,25 @@ local function animate(win, how)
     if not f or (win.fullscreen or 0) >= 2 or dots.is_game and dots.is_game(win) then return nil end
     return f(win.address, how)
 end
+-- Two fullscreen windows minimised wait on one hidden workspace, where Hyprland keeps one fullscreen window: the one
+-- arriving took the one there out of fullscreen, and its app was told (Alt+Tab from a game to a fullscreen video and
+-- back: the first came back in a window). So a fullscreen app waits fullscreen to itself only: Hyprland's own state
+-- (internal) and what its app holds (client) set apart, which tells the app nothing (a browser told to leave ends the
+-- video's fullscreen), and restore() puts them together again. Hyprland keeps both with the workspace, lost as a
+-- window not fullscreen to it is moved: so set again where it waits, where an app that leaves fullscreen itself (a
+-- video over) is then heard. Not a game: it waits fullscreen as it always did, and none arrives to take that from it
+-- layout_aware: true changes the window's handler, and one fullscreen to its app is told to leave on the way (so false
+-- where it holds fullscreen); false takes the fullscreen window of the same workspace out of it when this one isn't
+-- fullscreen to Hyprland (so true where a game waits or shows: the first video minimised after Overwatch dropped it)
+local function fullscreen_state(win, internal, client, action, layout_aware)
+    hl.dispatch(hl.dsp.window.fullscreen_state({ internal = internal, client = client, action = action,
+                                                 layout_aware = layout_aware, window = win }))
+end
+-- It waits the size of its screen, as its app draws it: back, it's fullscreen at once, not seen growing from its
+-- window's size while the shell's borders go. Its place as a window, by address, is put back first (what Hyprland
+-- returns it to when it leaves fullscreen)
+local waiting_box = {}
+hl.on("window.close", function(win) if win then waiting_box[win.address] = nil end end)
 -- shown: asked by you (the key, the title bar button, the app's own request), so it goes as a closing window does; one
 -- minimised by anything else (a launcher as it opens, a game left with Alt+Tab) is gone at once
 function dots.minimise_window(win, shown)
@@ -389,16 +408,25 @@ function dots.minimise_window(win, shown)
         hl.dispatch(hl.dsp.window.pin({ action = "off", window = win }))
         hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. win.address }))
     end
-    local full = (win.fullscreen or 0) >= 2
+    -- (a fullscreen app: Hyprland's state taken off before it goes, its own kept, and noted again where it waits)
+    local full = (win.fullscreen or 0) >= 2 and not (dots.is_game and dots.is_game(win))
+    local m = win.monitor
+    if full then
+        hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_fullscreen", window = "address:" .. win.address }))
+        fullscreen_state(win, 0, 2, "set", false)
+        local now = by_address(win.address) or win
+        waiting_box[win.address] = { x = now.at.x, y = now.at.y, w = now.size.x, h = now.size.y }
+    end
     hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
-    if full then hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_fullscreen", window = "address:" .. win.address })) end
+    if full then
+        fullscreen_state(win, 0, 2, "set", true)
+        if m then
+            local mw, mh = screen_size(m)
+            place(win, { x = m.x, y = m.y, w = mw, h = mh })
+        end
+    end
     if pictured then animate(win, "gone") end
 end
--- A fullscreen window waiting minimised stays fullscreen to its app when the next one arrives (Alt+Tab from a game to
--- a fullscreen video and back): they wait on one hidden workspace, where Hyprland keeps one fullscreen window, and it
--- told the one already there to leave fullscreen (the game came back in a window). By this tag Hyprland drops only its
--- own state for it, the app isn't told, and restore() sets it again
-hl.window_rule({ match = { tag = "minimised_fullscreen" }, sync_fullscreen = false })
 -- Moved off its hidden workspace, a window coming back hands the focus to another on its workspace for a moment (its
 -- hidden one closing): no app focused over a game (off_game), which minimised a game again as it came back, left on
 -- its hidden workspace shown over the screen with the shell over it (the dock, Super menu open)
@@ -407,17 +435,11 @@ function restore(win, ws)
     restoring = true
     local ok, err = pcall(function()
         local tagged = has_tag(win, "minimised_fullscreen")
-        -- (an app that left fullscreen itself while it waited, a video over: Hyprland, by the tag's rule, kept its own
-        -- state, and would tell the app to be fullscreen again as it moves it. A game is put back: the
-        -- out_of_fullscreen below, one in exclusive fullscreen leaves it each time it loses the focus)
-        if tagged and (win.fullscreen or 0) >= 2 and (win.fullscreen_client or 2) < 2
-            and not (dots.is_game and dots.is_game(win)) then
-            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset", window = win }))
-        end
+        -- (still fullscreen to its app: one that left it while it waited, a video over, comes back as a window)
+        local full = tagged and (win.fullscreen_client or 0) >= 2
         -- One fullscreen to its app coming back where another is fullscreen (picked in the dock, the restore key;
-        -- Alt+Tab minimised it already): that one minimised first, not taken out of fullscreen by Hyprland (this one
-        -- still tagged: the other arrives where it waits)
-        if (win.fullscreen or 0) >= 2 or (win.fullscreen_client or 0) >= 2 then
+        -- Alt+Tab minimised it already): that one minimised first, not taken out of fullscreen by this one arriving
+        if full or (win.fullscreen or 0) >= 2 then
             for _, w in ipairs(hl.get_windows() or {}) do
                 if w.address ~= win.address and w.workspace and w.workspace.id == ws and (w.fullscreen or 0) >= 2 then
                     dots.minimise_window(w)
@@ -427,11 +449,18 @@ function restore(win, ws)
         if tagged then
             hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_fullscreen", window = "address:" .. win.address }))
         end
+        local box = waiting_box[win.address]
+        waiting_box[win.address] = nil
+        if tagged and box then place(win, box) end
         hl.dispatch(hl.dsp.window.move({ workspace = ws, window = win }))
-        -- (Hyprland's own fullscreen state dropped while it waited, its app's kept: see minimise_window's rule)
-        local back = by_address(win.address) or win
-        if (back.fullscreen or 0) < 2 and (back.fullscreen_client or 0) >= 2 then
-            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = win }))
+        -- (fullscreen again; or, toggling the nothing it has, only Hyprland's two states kept together again, which
+        -- fullscreen_state left apart: the app's next fullscreen of its own would not be Hyprland's)
+        if tagged and full then fullscreen_state(win, 2, 2, "set", false)
+        elseif tagged then fullscreen_state(win, 0, 0, "toggle", true) end
+        -- (and together whatever those did: "set" at what's there already does nothing, and with the two left apart
+        -- the video's own way out of fullscreen left the whole window fullscreen)
+        if tagged then
+            hl.dispatch(hl.dsp.window.set_prop({ prop = "sync_fullscreen", value = "unset", window = win }))
         end
         dots.refit_window(by_address(win.address))
         animate(by_address(win.address) or win, "in")
