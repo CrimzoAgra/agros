@@ -139,13 +139,16 @@ ShellRoot {
     }
 
     // The current workspace's windows (and its minimised ones, on special:minimised-N: user/windows.lua), last used first.
+    // Those you minimised come last, the latest minimised at the very end, as on Windows (tagged minimised_last by
+    // dots.minimise_window; not a fullscreen window or a game left with Alt+Tab, which is next in line to go back to).
     // Not X11 apps' menus (tagged xwl_popup in user/apps.lua)
     function workspaceWindows(): var {
         const ws = activeId();
+        const last = t => (wsOf(t)?.id ?? 0) < 1 && (t.lastIpcObject.tags ?? []).includes("minimised_last") ? 1 : 0;
         return Hyprland.toplevels.values.filter(t => {
             const ipc = t.lastIpcObject;
             return ipc?.mapped && (wsOf(t)?.id === ws || wsOf(t)?.name === `special:minimised-${ws}`) && !(ipc.tags ?? []).some(g => g.startsWith("xwl_popup"));
-        }).sort((a, b) => recency(a) - recency(b));
+        }).sort((a, b) => last(a) - last(b) || (last(a) ? -1 : 1) * (recency(a) - recency(b)));
     }
 
     // How recently a window was focused, 0 the latest. Never focused (Hyprland's -1: a store launcher minimised as it

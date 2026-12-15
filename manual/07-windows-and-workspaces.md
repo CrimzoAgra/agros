@@ -20,7 +20,8 @@ Windows behave the way they do on Windows:
 - The panels on the screen's edges (dashboard, app menu, notifications, volume, quick settings) open when the
   pointer touches the very edge (on a side with another screen beyond, near it: the pointer goes on across there), and
   not while you drag something.
-- Minimized windows stay in the dock, dimmed. Click them, or press Alt+Tab, to bring them back.
+- Minimized windows stay in the dock, dimmed. Click them, or press Alt+Tab, to bring them back. As on Windows, they
+  come last in Alt+Tab.
 - In the Alt+Tab switcher, the **×** in a window's corner closes it (as its own close button would), and the switcher
   stays open.
 

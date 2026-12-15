@@ -919,8 +919,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   highlights it, Escape cancels):
   - Super+Tab: live previews of the workspaces with windows, the current one first, then the last used first (as
     Alt+Tab orders windows), Tab cycling on from the current one
-  - Alt+Tab: the current workspace's windows, most recently used first (minimised ones too), each preview in its
-    window's shape
+  - Alt+Tab: the current workspace's windows, most recently used first, each preview in its window's shape. The
+    ones you minimised (the key, the button, the app's own request) or minimised as they opened come last, the
+    latest minimised at the very end, as on Windows (the tag `minimised_last`, set by `dots.minimise_window`); a
+    fullscreen window or a game left behind keeps its turn, so Alt+Tab again goes back to it
   - A × on the selected preview and the one under the mouse: Alt+Tab's closes that window (Hyprland's close, as its
     close key), Super+Tab's moves that workspace's windows, silently, to the nearest other workspace with windows, the
     previous one on a tie (`dots.clean_workspace`); none where there's nothing to move or nowhere to move it. The

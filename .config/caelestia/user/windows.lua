@@ -418,6 +418,10 @@ function dots.minimise_window(win, shown)
         waiting_box[win.address] = { x = now.at.x, y = now.at.y, w = now.size.x, h = now.size.y }
     end
     hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
+    -- Minimised by you, or as it opened: last in Alt+Tab, the latest at the very end, as on Windows (the switcher goes
+    -- by this tag while the window waits). A fullscreen window or a game left behind keeps its turn: Alt+Tab goes back
+    local left = not shown and (full or dots.is_game and dots.is_game(win))
+    hl.dispatch(hl.dsp.window.tag({ tag = (left and "-" or "+") .. "minimised_last", window = "address:" .. win.address }))
     if full then
         fullscreen_state(win, 0, 2, "set", true)
         if m then

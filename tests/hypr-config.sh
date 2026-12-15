@@ -931,7 +931,7 @@ local function steps()
     return table.concat(s, " ")
 end
 dots.minimise_window(pip)
-check("pinned minimised", steps(), "window.pin:off window.tag:+minimised_pinned window.move:special:minimised-1")
+check("pinned minimised", steps(), "window.pin:off window.tag:+minimised_pinned window.move:special:minimised-1 window.tag:+minimised_last")
 pip.pinned, pip.tags = false, { "minimised_pinned" }
 fire("window.active", pip)
 check("pinned restored", steps(), "window.move:1 window.tag:-minimised_pinned window.pin:on window.alter_zorder:nil")
@@ -967,9 +967,18 @@ do
         end
         return table.concat(list, " ")
     end
+    -- (the tag that puts a minimised window last in Alt+Tab, as it was last set for this one)
+    local function last(w)
+        local tag
+        for _, d in ipairs(sent) do
+            if d[1] == "window.tag" and d[2].window == "address:" .. w.address and d[2].tag:match("minimised_last$") then tag = d[2].tag end
+        end
+        return tag
+    end
     sent = {}
     ACTIVE = a; dots.focus_window("0xfb", true)
     check("a fullscreen window left with Alt+Tab: fullscreen to its app, not told", state(a), "0 2 0 special:minimised-1")
+    check("and next in Alt+Tab, not sent last", last(a), "-minimised_last")
     check("it waits the size of its screen", sizes(), "1920x1080")
     b.fullscreen, b.fullscreen_client = 2, 2
     sent = {}
@@ -993,6 +1002,10 @@ do
     check("an app that left fullscreen while minimised: a window as it comes back", state(b), "0 0 1 1")
     check("its two states kept together again", b.sync, nil)
     check("its tag gone", #b.tags, 0)
+    local own = window("0xfo", 2)
+    WINDOWS[#WINDOWS + 1] = own
+    sent = {}; dots.minimise_window(own, true)
+    check("a fullscreen window minimised by you: last in Alt+Tab", last(own), "+minimised_last")
     -- A game is never the one taken out of fullscreen: it waits as it always did (fullscreen, no tag: told only by
     -- its own moves, as ever), the video arrives where it waits with Hyprland's state off, and nothing else is asked
     -- of the game (with Hyprland's state dropped under it, its app not told, Overwatch came back in a window)
@@ -1001,6 +1014,7 @@ do
     WINDOWS = { game, video }
     ACTIVE = game; dots.focus_window("0xfv", true)
     check("a fullscreen game left with Alt+Tab: as it was", state(game) .. " " .. #game.tags, "2 2 1 special:minimised-1 1")
+    check("and next in Alt+Tab", last(game), "-minimised_last")
     video.fullscreen, video.fullscreen_client = 2, 2
     sent = {}
     ACTIVE = video; dots.focus_window("0xfg", true)
@@ -1027,13 +1041,14 @@ hl.plugin.hyprbars = { animate = function(_, how) played[#played + 1] = how .. "
 pip.workspace, pip.pinned, pip.tags = ws(1), false, {}
 dots.minimise_window(pip, true)
 check("minimised by you: its closing animation, then away", table.concat(played, " ") .. " " .. steps(),
-      "out:first gone:window.move window.move:special:minimised-1")
+      "out:first gone:window.move window.move:special:minimised-1 window.tag:+minimised_last")
 pip.workspace, played = ws(-98, "special:minimised-1"), {}
 dots.focus_window("0xd")
 check("brought back: its opening animation, once moved", played[1], "in:window.move")
 pip.workspace, played, sent = ws(1), {}, {}
 dots.minimise_window(pip)
-check("minimised by something else: no animation", #played .. " " .. steps(), "0 window.move:special:minimised-1")
+-- (either way last in Alt+Tab, as on Windows: the tag the switcher sorts by; not a fullscreen one left with Alt+Tab, below)
+check("minimised by something else: no animation", #played .. " " .. steps(), "0 window.move:special:minimised-1 window.tag:+minimised_last")
 hl.plugin.hyprbars = had
 -- Maximised, minimised, the screen shrunk while it was away: it comes back filling the screen as it is now
 local mx = { address = "0xm", class = "thunar", title = "m", floating = true, fullscreen = 0, pid = 1, tags = { "maximised" },
