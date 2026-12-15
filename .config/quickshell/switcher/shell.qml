@@ -141,14 +141,21 @@ ShellRoot {
     // The current workspace's windows (and its minimised ones, on special:minimised-N: user/windows.lua), last used first.
     // Those you minimised come last, the latest minimised at the very end, as on Windows (tagged minimised_last by
     // dots.minimise_window; not a fullscreen window or a game left with Alt+Tab, which is next in line to go back to).
-    // Not X11 apps' menus (tagged xwl_popup in user/apps.lua)
+    // The fullscreen window or game the last switch left behind (tagged minimised_next there) is second, whatever
+    // Hyprland's order says: moved away, it handed the focus to a third window for a moment, which Alt+Tab then went
+    // to instead of back. Not X11 apps' menus (tagged xwl_popup in user/apps.lua)
     function workspaceWindows(): var {
         const ws = activeId();
-        const last = t => (wsOf(t)?.id ?? 0) < 1 && (t.lastIpcObject.tags ?? []).includes("minimised_last") ? 1 : 0;
-        return Hyprland.toplevels.values.filter(t => {
+        const tagged = (t, tag) => (wsOf(t)?.id ?? 0) < 1 && (t.lastIpcObject.tags ?? []).includes(tag) ? 1 : 0;
+        const last = t => tagged(t, "minimised_last");
+        const list = Hyprland.toplevels.values.filter(t => {
             const ipc = t.lastIpcObject;
             return ipc?.mapped && (wsOf(t)?.id === ws || wsOf(t)?.name === `special:minimised-${ws}`) && !(ipc.tags ?? []).some(g => g.startsWith("xwl_popup"));
         }).sort((a, b) => last(a) - last(b) || (last(a) ? -1 : 1) * (recency(a) - recency(b)));
+        const next = list.findIndex(t => tagged(t, "minimised_next"));
+        if (next > 1)
+            list.splice(1, 0, list.splice(next, 1)[0]);
+        return list;
     }
 
     // How recently a window was focused, 0 the latest. Never focused (Hyprland's -1: a store launcher minimised as it

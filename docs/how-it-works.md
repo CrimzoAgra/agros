@@ -922,7 +922,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - Alt+Tab: the current workspace's windows, most recently used first, each preview in its window's shape. The
     ones you minimised (the key, the button, the app's own request) or minimised as they opened come last, the
     latest minimised at the very end, as on Windows (the tag `minimised_last`, set by `dots.minimise_window`); a
-    fullscreen window or a game left behind keeps its turn, so Alt+Tab again goes back to it
+    fullscreen window or a game left behind keeps its turn, so Alt+Tab again goes back to it. That one is second
+    whatever Hyprland's order says (the tag `minimised_next`, until you focus another window than the one you went
+    to): as it's moved away Hyprland hands the focus to a third window of the workspace for a moment, which then
+    counted as used after it, and Alt+Tab between a fullscreen video and a game went to the browser instead
   - A × on the selected preview and the one under the mouse: Alt+Tab's closes that window (Hyprland's close, as its
     close key), Super+Tab's moves that workspace's windows, silently, to the nearest other workspace with windows, the
     previous one on a tie (`dots.clean_workspace`); none where there's nothing to move or nowhere to move it. The

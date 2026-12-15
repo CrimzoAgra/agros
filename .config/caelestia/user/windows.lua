@@ -385,7 +385,27 @@ end
 -- window's size while the shell's borders go. Its place as a window, by address, is put back first (what Hyprland
 -- returns it to when it leaves fullscreen)
 local waiting_box = {}
-hl.on("window.close", function(win) if win then waiting_box[win.address] = nil end end)
+-- The window the last switch left behind (a fullscreen one, a game): next in Alt+Tab while you stay on the one you went
+-- to (the tag minimised_next: the switcher's second). Hyprland's own order can't say: as it's moved away the focus goes
+-- to another window of its workspace for a moment, which then counts as used after it (Alt+Tab from a fullscreen
+-- video back to the game went to the browser). to: the window you went to, known once the switch is over
+local behind, to
+local function forget_behind()
+    if behind then hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_next", window = "address:" .. behind })) end
+    behind, to = nil, nil
+end
+hl.on("window.active", function(win) if to and win and win.address ~= to then forget_behind() end end)
+hl.on("window.close", function(win)
+    if not win then return end
+    waiting_box[win.address] = nil
+    if win.address == behind then behind, to = nil, nil end
+end)
+-- (one tagged by the config before this reload: no longer known as the one left)
+for _, w in ipairs(hl.get_windows() or {}) do
+    if has_tag(w, "minimised_next") then
+        hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_next", window = "address:" .. w.address }))
+    end
+end
 -- shown: asked by you (the key, the title bar button, the app's own request), so it goes as a closing window does; one
 -- minimised by anything else (a launcher as it opens, a game left with Alt+Tab) is gone at once
 function dots.minimise_window(win, shown)
@@ -422,6 +442,15 @@ function dots.minimise_window(win, shown)
     -- by this tag while the window waits). A fullscreen window or a game left behind keeps its turn: Alt+Tab goes back
     local left = not shown and (full or dots.is_game and dots.is_game(win))
     hl.dispatch(hl.dsp.window.tag({ tag = (left and "-" or "+") .. "minimised_last", window = "address:" .. win.address }))
+    if left then
+        forget_behind()
+        behind = win.address
+        hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_next", window = "address:" .. behind }))
+        hl.timer(function()
+            local now = hl.get_active_window()
+            if behind == win.address then to = now and now.address or "" end
+        end, { timeout = 1, type = "oneshot" })
+    end
     if full then
         fullscreen_state(win, 0, 2, "set", true)
         if m then

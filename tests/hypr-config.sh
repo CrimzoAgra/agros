@@ -968,10 +968,10 @@ do
         return table.concat(list, " ")
     end
     -- (the tag that puts a minimised window last in Alt+Tab, as it was last set for this one)
-    local function last(w)
+    local function last(w, name)
         local tag
         for _, d in ipairs(sent) do
-            if d[1] == "window.tag" and d[2].window == "address:" .. w.address and d[2].tag:match("minimised_last$") then tag = d[2].tag end
+            if d[1] == "window.tag" and d[2].window == "address:" .. w.address and d[2].tag:sub(2) == (name or "minimised_last") then tag = d[2].tag end
         end
         return tag
     end
@@ -1012,9 +1012,23 @@ do
     local game, video = window("0xfg", 2), window("0xfv", 0)
     game.tags = { "game*" }
     WINDOWS = { game, video }
+    HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = true, {}, {}
     ACTIVE = game; dots.focus_window("0xfv", true)
     check("a fullscreen game left with Alt+Tab: as it was", state(game) .. " " .. #game.tags, "2 2 1 special:minimised-1 1")
-    check("and next in Alt+Tab", last(game), "-minimised_last")
+    check("and next in Alt+Tab", last(game) .. " " .. last(game, "minimised_next"), "-minimised_last +minimised_next")
+    -- (as the game goes Hyprland hands the focus to a third window for a moment, then the video has it: the game
+    -- still the one to go back to, until you go to another window yourself)
+    local third = window("0xft", 0)
+    fire("window.active", third); ACTIVE = video; fire("window.active", video)
+    local held = HELD_TIMERS
+    HOLD_TIMERS, HELD_TIMERS, TIMER_SETS = false, {}, {}
+    for _, fn in ipairs(held) do fn() end
+    check("the focus passing by a third window as it's left: still next", last(game, "minimised_next"), "+minimised_next")
+    fire("window.active", video)
+    check("and while you stay on the one you went to", last(game, "minimised_next"), "+minimised_next")
+    ACTIVE = third; fire("window.active", third)
+    check("another window focused since: Hyprland's order again", last(game, "minimised_next"), "-minimised_next")
+    ACTIVE = video; fire("window.active", video)
     video.fullscreen, video.fullscreen_client = 2, 2
     sent = {}
     ACTIVE = video; dots.focus_window("0xfg", true)
