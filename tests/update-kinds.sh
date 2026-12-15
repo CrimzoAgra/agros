@@ -69,7 +69,8 @@ tar -czf "$t/srv/GE-Proton11-12-x86_64.tar.gz" -C "$t/srv" GE-Proton11-12-x86_64
 (cd "$t/srv" && sha512sum GE-Proton11-12-x86_64.tar.gz >GE-Proton11-12-x86_64.sha512sum)
 gh=https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-12
 # (the release list, newest first as GitHub gives it: a pre-release, never taken; GE-Proton11-13, out a day ago, not
-# yet: Steam's default for every game the day it came out (game-hdr), a broken build reached every game; then 11-12)
+# yet: Steam's default for every game the day it came out (game-hdr), a broken build reached every game; 11-12b, out
+# long enough but taken back by its maker; then 11-12)
 fresh_day=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
 cat >"$t/srv/ge.json" <<J
 [{"tag_name": "GE-Proton11-14", "published_at": "2026-01-02T00:00:00Z", "draft": false, "prerelease": true, "assets": [
@@ -78,6 +79,9 @@ cat >"$t/srv/ge.json" <<J
  {"tag_name": "GE-Proton11-13", "published_at": "$fresh_day", "draft": false, "prerelease": false, "assets": [
  {"browser_download_url": "${gh%11-12}11-13/GE-Proton11-13-x86_64.sha512sum"},
  {"browser_download_url": "${gh%11-12}11-13/GE-Proton11-13-x86_64.tar.gz"}]},
+ {"tag_name": "GE-Proton11-12b", "name": "GE-Proton11-12b Released - bugged, do not use.", "published_at": "2026-01-01T12:00:00Z", "draft": false, "prerelease": false, "assets": [
+ {"browser_download_url": "${gh%11-12}11-12b/GE-Proton11-12b-x86_64.sha512sum"},
+ {"browser_download_url": "${gh%11-12}11-12b/GE-Proton11-12b-x86_64.tar.gz"}]},
  {"tag_name": "GE-Proton11-12", "published_at": "2026-01-01T00:00:00Z", "draft": false, "prerelease": false, "assets": [
  {"browser_download_url": "$gh/GE-Proton11-12-aarch64.tar.gz"},
  {"browser_download_url": "$gh/GE-Proton11-12-x86_64.sha512sum"},
@@ -90,7 +94,10 @@ case $u in */proton-ge-custom/releases\?*) f='"$t"'/srv/ge.json ;; */releases\?*
 [ -f "$f" ] || exit 22; if [ -n "$o" ]; then cp "$f" "$o"; else cat "$f"; fi'
 out=$(run --list)
 [[ $out == $'proton\tGE-Proton\tGE-Proton11-6\tGE-Proton11-12' ]] ||
-    fail "Proton's newest release 3 days old or more not listed (or a newer one, or a pre-release, taken): $out"
+    fail "Proton's newest release 3 days old or more not listed (or a newer one, a pre-release, or one taken back, taken): $out"
+# (the one its maker took back, "do not use" in its title: noted for game-hdr, Steam's default kept off it)
+[[ $(cat "$t/home/.local/state/agros/proton-withdrawn-proton-ge-custom") == GE-Proton11-12b ]] ||
+    fail "a release taken back not noted for game-hdr: $(cat "$t/home/.local/state/agros/proton-withdrawn-proton-ge-custom" 2>&1)"
 # A newer one there already (put in by you): the older not downloaded beside it
 mkdir "$tools/GE-Proton11-13"
 [[ -z $(run --list) ]] || fail "an older Proton listed with a newer one there: $(run --list)"

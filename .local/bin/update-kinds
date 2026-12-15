@@ -126,18 +126,24 @@ proton_families() {
 # (AGROS_PROTON_WAIT days; drafts and pre-releases never): it becomes Steam's default for every game (game-hdr), so a
 # broken build is left time to be pulled or fixed upstream first, as Caelestia's dots wait (ci/dots-next.sh)
 proton_latest() {
-    local pub tag url sums before
+    local pub tag url sums before json bad repo=${1%/releases*} state=${XDG_STATE_HOME:-$HOME/.local/state}/agros
     before=$(($(date +%s) - ${AGROS_PROTON_WAIT:-3} * 86400))
+    json=$(curl -fsSL --connect-timeout 10 -m 60 "$1" 2>/dev/null) || return 1
+    # (a release its maker took back, "do not use" in its title, as GE-Proton11-18 "bugged, do not use": never the
+    # one, and noted (proton-withdrawn-<its repository>) for game-hdr: umu fetched it the day it was out, and Steam's
+    # default is kept off it)
+    bad=$(jq -r '.[] | select((.name // "") | test("do not use"; "i")) | .tag_name // empty' <<<"$json" 2>/dev/null) &&
+        mkdir -p "$state" && printf '%s\n' "$bad" >"$state/proton-withdrawn-${repo##*/}"
     while IFS=$'\t' read -r pub tag url sums; do
         (($(date -d "$pub" +%s 2>/dev/null || echo "$before") <= before)) || continue
         echo "$tag $url $sums"
         return 0
-    done < <(curl -fsSL --connect-timeout 10 -m 60 "$1" 2>/dev/null | jq -r '[.[] | select((.draft | not) and
-        (.prerelease | not) and (.published_at // "") != "" and (.tag_name // "") != "")] | sort_by(.published_at) |
+    done < <(jq -r '[.[] | select((.draft | not) and (.prerelease | not) and (.published_at // "") != "" and
+        (.tag_name // "") != "" and ((.name // "") | test("do not use"; "i") | not))] | sort_by(.published_at) |
         reverse | .[] | [.published_at, .tag_name,
         ([.assets[].browser_download_url | select(test("x86_64\\.tar\\.(gz|xz)$"))][0] // ""),
         ([.assets[].browser_download_url | select(test("x86_64\\.sha512sum$"))][0] // "")] | select(.[2] != "") |
-        @tsv' 2>/dev/null)
+        @tsv' <<<"$json" 2>/dev/null)
     return 1
 }
 # proton_behind <tag> <pattern>: neither this release nor a newer one there (one you put in before it was 3 days old:

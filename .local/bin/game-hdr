@@ -123,10 +123,13 @@ def env_for(cmd: list[str], env: dict) -> dict:
 
 def default_proton(root: str) -> None:
     """Steam's default Proton on the newest GE-Proton in its compatibilitytools.d (see --install) that's out
-    AGROS_PROTON_WAIT days (3), as update-kinds waits: umu fetches each release the day it's out (a Lutris game on
+    AGROS_PROTON_WAIT days (3) and not taken back by its maker, as update-kinds waits and skips: umu fetches each release the day it's out (a Lutris game on
     ge-proton, Faugus's latest), into the same folder, and it made that the default for every Steam game"""
     names = []
     settled = time.time() - float(os.environ.get("AGROS_PROTON_WAIT") or 3) * 86400
+    # (a release its maker took back, "do not use" in its title: update-kinds notes them, GE-Proton11-18)
+    withdrawn = {line.strip() for f in glob.glob(f"{HOME}/.local/state/agros/proton-withdrawn-*")
+                 for line in open(f, encoding="utf-8", errors="replace")} - {""}
     for vdf in glob.glob(f"{glob.escape(root)}/compatibilitytools.d/GE-Proton*/compatibilitytool.vdf"):
         # (its build's time: the first word of its version file; else the folder's)
         try:
@@ -139,7 +142,7 @@ def default_proton(root: str) -> None:
             m = re.search(r'"compat_tools"\s*\{\s*"([^"]+)"', open(vdf, encoding="utf-8", errors="replace").read())
         except OSError:
             continue
-        if m:
+        if m and not any(m.group(1) == w or m.group(1).startswith(w + "-") for w in withdrawn):
             names.append(m.group(1))
     if not names:
         return

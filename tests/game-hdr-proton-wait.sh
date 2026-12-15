@@ -25,4 +25,15 @@ echo GE-Proton11-17-x86_64 >"$home/.local/state/agros/steam-default-proton"  # (
 HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
 d=$(sed -n '/^\t\t\t\t\t"0"$/,/^\t\t\t\t\t}$/s/^\t\t\t\t\t\t"name"\t\t"\(.*\)"$/\1/p' "$cv")
 [[ $d == GE-Proton11-17-x86_64 ]] || fail "Steam's default moved to a GE-Proton out 13 hours (umu's download): $d"
+# A release its maker took back ("do not use" in its title: update-kinds notes it), out 3 days by now: still not the
+# default (GE-Proton11-18 "bugged, do not use", the day it turned 3 days old); not noted any more, it is
+tool GE-Proton11-18 $((now - 4 * 86400))
+printf 'GE-Proton11-18\n\n' >"$home/.local/state/agros/proton-withdrawn-proton-ge-custom"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+d=$(sed -n '/^\t\t\t\t\t"0"$/,/^\t\t\t\t\t}$/s/^\t\t\t\t\t\t"name"\t\t"\(.*\)"$/\1/p' "$cv")
+[[ $d == GE-Proton11-17-x86_64 ]] || fail "Steam's default moved to a GE-Proton its maker took back: $d"
+rm "$home/.local/state/agros/proton-withdrawn-proton-ge-custom"
+HOME=$home python3 "$here/.local/bin/game-hdr" --install >/dev/null
+d=$(sed -n '/^\t\t\t\t\t"0"$/,/^\t\t\t\t\t}$/s/^\t\t\t\t\t\t"name"\t\t"\(.*\)"$/\1/p' "$cv")
+[[ $d == GE-Proton11-18-x86_64 ]] || fail "Steam's default not moved to a GE-Proton out 4 days, not taken back: $d"
 echo "ok game-hdr-proton-wait"

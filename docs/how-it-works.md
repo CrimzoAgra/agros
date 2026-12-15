@@ -1091,7 +1091,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   And, with `games.hdr` on, `--install` keeps Steam's default Proton (`config.vdf`'s `CompatToolMapping` `"0"`, Steam
   Play for every game not set otherwise) on the newest GE-Proton in `compatibilitytools.d` that's out
   `AGROS_PROTON_WAIT` days (3, by its `version` file: umu fetches each release the day it's out into the same folder,
-  and that had become every Steam game's default at once): its Vulkan layer
+  and that had become every Steam game's default at once; never one its maker took back, `update-kinds`'s
+  `~/.local/state/agros/proton-withdrawn-*`): its Vulkan layer
   (`WINE_WAYLAND_STEAM_OVERLAY_LAYER`, which GE-Proton sets itself with the Wayland driver and Steam's overlay
   loaded) gives Steam's overlay the mouse and keyboard under Proton's Wayland driver; the overlay takes them through
   X11 only (`gameoverlayrenderer.so` hooks `XNextEvent`...), so under CachyOS's Proton it showed and took no click
@@ -1888,7 +1889,9 @@ brings each change; nothing to run by hand).
     one is skipped, as what's removed must be inside it). For each family there
     (GE-Proton from GloriousEggroll's GitHub releases, dwproton from Dawn Winery's at dawn.wine; and GE-Proton in
     Steam's always, once Steam has run, installed if missing: `game-hdr` puts Steam's default on it), its newest release
-    out 3 days or more (its `published_at`; drafts and pre-releases never; `AGROS_PROTON_WAIT` days: it becomes every
+    out 3 days or more (its `published_at`; drafts and pre-releases never, nor one its maker took back, "do not use"
+    in its title as GE-Proton11-18's, each noted in `~/.local/state/agros/proton-withdrawn-<repository>` for `game-hdr`;
+    `AGROS_PROTON_WAIT` days: it becomes every
     game's default the day it's installed, so upstream gets time to pull or fix a broken one, as Caelestia's dots wait),
     none when a newer one is there already (one you put in), beside the old ones (which release a folder is: its
     `version` file, else its name), checked against the release's
