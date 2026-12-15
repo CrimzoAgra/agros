@@ -931,10 +931,23 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     (dialogs and pop-ups keep their own size: Hyprland floats those with a parent window, `user/windows.lua` every
     modal one, by a rule, as one shown before its parent window has appeared has none); several opened in a row
     cascade down and right from there, one title bar apart, as on Windows
+  - An app opens on the screen it was started from, not the one the pointer went to while it loaded (Hyprland opens
+    a window on the focused screen, which follows the pointer): `user/windows.lua` keeps the screens focused in the
+    last 2 minutes (`monitor.focused`) and moves a program's window to the one focused as its process started, or
+    the first of its wrappers (a script, Flatpak's `bwrap`: each started in the 30 s before the next, in the same
+    cgroup, with no window of its own). Not a program running for over 2 minutes (back from its tray icon: it opens
+    where you are), not once one of its windows is on another screen (you moved it), not one a rule put on another
+    workspace. Games go by their launcher's screen instead (below)
   - A Steam game shows in the dock under its own name and icon (Steam's shortcut for it), as in the switchers
   - Super+M minimises: the window stays in the dock, dimmed; clicking it, Alt+Tab or Super+Alt+M brings it back.
     Alt+Tab away from a fullscreen window (a game) minimises it, as on Windows; it comes back fullscreen. So does
     an app opened or focused over a game covering its screen (from the app menu, the dock, the bar).
+    Alt+Tab between two fullscreen windows (a game and a fullscreen video) leaves both fullscreen: left, they wait
+    on one hidden workspace (`special:minimised-<N>`), where Hyprland keeps one window fullscreen and told the one
+    already there to leave it. A fullscreen window minimised carries the tag `minimised_fullscreen`, whose rule
+    (`sync_fullscreen = false`) makes Hyprland drop only its own state for it, the app not told; brought back, it's
+    untagged and set fullscreen again, and a fullscreen window on the workspace it returns to is minimised first
+    (an app that left fullscreen itself while it waited, a video over, comes back as a window; a game fullscreen).
     A game taken out of fullscreen while you were elsewhere (Hyprland does it for a window on its workspace, a game in
     exclusive fullscreen does it itself) is fullscreen again as you go back to it, by hover, a click or Alt+Tab; one
     you make windowed or borderless in its own settings is left as it is (`user/windows.lua`)

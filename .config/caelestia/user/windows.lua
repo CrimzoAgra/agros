@@ -389,9 +389,16 @@ function dots.minimise_window(win, shown)
         hl.dispatch(hl.dsp.window.pin({ action = "off", window = win }))
         hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_pinned", window = "address:" .. win.address }))
     end
+    local full = (win.fullscreen or 0) >= 2
     hl.dispatch(hl.dsp.window.move({ workspace = "special:minimised-" .. win.workspace.id, follow = false, window = win }))
+    if full then hl.dispatch(hl.dsp.window.tag({ tag = "+minimised_fullscreen", window = "address:" .. win.address })) end
     if pictured then animate(win, "gone") end
 end
+-- A fullscreen window waiting minimised stays fullscreen to its app when the next one arrives (Alt+Tab from a game to
+-- a fullscreen video and back): they wait on one hidden workspace, where Hyprland keeps one fullscreen window, and it
+-- told the one already there to leave fullscreen (the game came back in a window). By this tag Hyprland drops only its
+-- own state for it, the app isn't told, and restore() sets it again
+hl.window_rule({ match = { tag = "minimised_fullscreen" }, sync_fullscreen = false })
 -- Moved off its hidden workspace, a window coming back hands the focus to another on its workspace for a moment (its
 -- hidden one closing): no app focused over a game (off_game), which minimised a game again as it came back, left on
 -- its hidden workspace shown over the screen with the shell over it (the dock, Super menu open)
@@ -399,7 +406,33 @@ local restoring = false
 function restore(win, ws)
     restoring = true
     local ok, err = pcall(function()
+        local tagged = has_tag(win, "minimised_fullscreen")
+        -- (an app that left fullscreen itself while it waited, a video over: Hyprland, by the tag's rule, kept its own
+        -- state, and would tell the app to be fullscreen again as it moves it. A game is put back: the
+        -- out_of_fullscreen below, one in exclusive fullscreen leaves it each time it loses the focus)
+        if tagged and (win.fullscreen or 0) >= 2 and (win.fullscreen_client or 2) < 2
+            and not (dots.is_game and dots.is_game(win)) then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset", window = win }))
+        end
+        -- One fullscreen to its app coming back where another is fullscreen (picked in the dock, the restore key;
+        -- Alt+Tab minimised it already): that one minimised first, not taken out of fullscreen by Hyprland (this one
+        -- still tagged: the other arrives where it waits)
+        if (win.fullscreen or 0) >= 2 or (win.fullscreen_client or 0) >= 2 then
+            for _, w in ipairs(hl.get_windows() or {}) do
+                if w.address ~= win.address and w.workspace and w.workspace.id == ws and (w.fullscreen or 0) >= 2 then
+                    dots.minimise_window(w)
+                end
+            end
+        end
+        if tagged then
+            hl.dispatch(hl.dsp.window.tag({ tag = "-minimised_fullscreen", window = "address:" .. win.address }))
+        end
         hl.dispatch(hl.dsp.window.move({ workspace = ws, window = win }))
+        -- (Hyprland's own fullscreen state dropped while it waited, its app's kept: see minimise_window's rule)
+        local back = by_address(win.address) or win
+        if (back.fullscreen or 0) < 2 and (back.fullscreen_client or 0) >= 2 then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = win }))
+        end
         dots.refit_window(by_address(win.address))
         animate(by_address(win.address) or win, "in")
         if has_tag(win, "minimised_pinned") then
@@ -1122,6 +1155,80 @@ local function on_open(win, retried)
     if maximised then set_maximised(win, true) end
     place(win, maximised and maximised_box(win) or cascaded(win, standard_box(win)))
 end
+
+-- An app opens on the screen it was started from, not the one the pointer went to while it loaded: Hyprland opens a
+-- window on the focused screen, and that's the pointer's. Started from: the screen focused as its process started, or
+-- the first of the wrappers that led to it (a script, Flatpak's: each started in the 30 s before the next, in its
+-- cgroup, with no window of its own; so not a terminal's shell open for a while, nor the session that started it).
+-- Only in a program's first 2 minutes (one back from its tray icon later opens where you are), only while its other
+-- windows are all on that screen (a splash, then its main window; not once you've moved one away), and only where
+-- Hyprland put it on the focused screen's shown workspace (a rule's workspace, a special one: left there).
+-- Its own handler, before on_open's, which places it on the screen it's on. Games: apps.lua's place_game (their
+-- launcher's screen)
+local function read(path)
+    local f = io.open(path, "rb")
+    local text = f and f:read("a")
+    if f then f:close() end
+    return text
+end
+local function uptime() return tonumber((read("/proc/uptime") or ""):match("^%S+")) end
+-- (the screens focused in the last 2 minutes and the one before them: { at = seconds since boot, screen }, oldest first)
+local focused_screens = { { at = 0, screen = (hl.get_active_monitor() or {}).name } }
+hl.on("monitor.focused", function(m)
+    local now = uptime()
+    if not (m and m.name and now) then return end
+    while focused_screens[2] and focused_screens[2].at < now - 120 do table.remove(focused_screens, 1) end
+    focused_screens[#focused_screens + 1] = { at = now, screen = m.name }
+end)
+-- A process's parent and its start in seconds since boot (/proc's stat, fields 4 and 22 in 1/100 s, counted from the
+-- last ")": the name before it may hold ") "); nil once it's gone
+local function process(pid)
+    local parent, start = (read("/proc/" .. pid .. "/stat") or ""):match("^.*%) %S+ (%d+)" .. (" %S+"):rep(17) .. " (%d+)")
+    return tonumber(parent), start and tonumber(start) / 100
+end
+local function launched_at(win)
+    local owners = {}
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if w.address ~= win.address and w.pid then owners[w.pid] = true end
+    end
+    local parent, start = process(win.pid)
+    local cgroup = read("/proc/" .. win.pid .. "/cgroup")
+    while start and parent and parent > 1 and not owners[parent] do
+        local before, earlier = process(parent)
+        if not earlier or start - earlier > 30 or read("/proc/" .. parent .. "/cgroup") ~= cgroup then break end
+        parent, start = before, earlier
+    end
+    return start
+end
+local function launch_screen(win)
+    local on = hl.get_active_monitor()
+    local shown = on and on.active_workspace
+    if not (win and win.pid and win.pid > 0 and win.workspace and shown and (shown.id or 0) > 0
+            and win.workspace.id == shown.id) or dots.is_game and dots.is_game(win) then return end
+    local at, now = launched_at(win), uptime()
+    if not (at and now) or now - at > 120 then return end
+    local want
+    for _, f in ipairs(focused_screens) do
+        if f.at <= at then want = f.screen end
+    end
+    if not want or want == on.name then return end
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if w.address ~= win.address and w.pid == win.pid and not (w.monitor and w.monitor.name == want) then return end
+    end
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local ws = m.active_workspace
+        if m.name == want and ws and (ws.id or 0) > 0 then
+            local active = hl.get_active_window()
+            hl.dispatch(hl.dsp.window.move({ workspace = ws.id, follow = false, window = win }))
+            -- (focused as it opened: still so there, the pointer left where it is)
+            if active and active.address == win.address then
+                dots.without_warps(function() hl.dispatch(hl.dsp.focus({ window = win })) end)
+            end
+            return
+        end
+    end
+end
+hl.on("window.open", launch_screen)
 hl.on("window.open", function(win) on_open(win) end)
 
 -- An app opened over a game that covers its screen (fullscreen, or borderless over it: from the launcher, the dock, a

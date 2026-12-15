@@ -162,6 +162,20 @@ hl = {
             local id = tonumber(a.workspace)
             -- (a move to a place, x and y, leaves its workspace)
             if w and a.workspace ~= nil then w.workspace = id and ws(id) or { name = a.workspace, special = true } end
+            -- (one fullscreen window to a workspace, as Hyprland 0.57: the one arriving fullscreen takes the other out
+            -- of it, and tells its app unless a rule on one of its tags says sync_fullscreen = false)
+            for _, o in ipairs(w and a.workspace ~= nil and (w.fullscreen or 0) >= 2 and WINDOWS or {}) do
+                if o ~= w and (o.fullscreen or 0) >= 2 and o.workspace and o.workspace.name == w.workspace.name then
+                    local told = true
+                    for _, r in ipairs(WINDOW_RULES) do
+                        for _, t in ipairs(o.tags or {}) do
+                            if r.sync_fullscreen == false and r.match.tag == t then told = false end
+                        end
+                    end
+                    o.fullscreen = 0
+                    if told then o.fullscreen_client = 0 end
+                end
+            end
             -- (followed unless follow = false: the window's workspace shown)
             if w and id and a.follow ~= false then hl.dispatch(hl.dsp.focus({ workspace = id })) end
         elseif name == "workspace.move" then
@@ -175,12 +189,17 @@ hl = {
             -- maximised tag only recorded, as the drag tests set it themselves)
             local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
             local sign, tag = tostring(a.tag):match("^([+-])(.+)$")
-            if w and tag and (tag:match("^dots%-peek") or tag:match("^snap")) then
+            if w and tag and (tag:match("^dots%-peek") or tag:match("^snap") or tag == "minimised_fullscreen") then
                 if tag:match("^dots%-peek") then PEEK_TAGS[#PEEK_TAGS + 1] = w.address .. sign .. tag end
                 w.tags = w.tags or {}
                 for k = #w.tags, 1, -1 do if w.tags[k] == tag then table.remove(w.tags, k) end end
                 if sign == "+" then w.tags[#w.tags + 1] = tag end
             end
+        elseif name == "window.fullscreen" and a.mode == "fullscreen" and (a.action == "set" or a.action == "unset") then
+            -- (played only for the windows that say what their app holds, fullscreen_client: the Alt+Tab tests')
+            local w = type(a.window) == "string" and hl.get_window(a.window) or a.window
+            local to = a.action == "set" and 2 or 0
+            if w and w.fullscreen_client ~= nil then w.fullscreen, w.fullscreen_client = to, to end
         elseif name == "exec_cmd" and tostring(a):find("hypr-reload", 1, true) then
             RELOADED = true
         end
@@ -870,6 +889,39 @@ check("pinned restored", steps(), "window.move:1 window.tag:-minimised_pinned wi
 pip.workspace, pip.tags = ws(-98, "special:minimised-1"), {}
 sent = {}; dots.focus_window("0xd")
 check("a minimised window picked: moved back first", sent[1] and sent[1][1], "window.move")
+-- Alt+Tab between fullscreen windows (a game, a video in the browser) leaves each fullscreen: left, they wait on one
+-- hidden workspace, where Hyprland keeps one window fullscreen and told the one already there to leave it (the stand-in
+-- does the same). Back and forth, to another app between, and picked in the dock (no Alt+Tab minimising first)
+do
+    local function window(address, full)
+        return { address = address, class = "mpv", title = address, floating = true, fullscreen = full, fullscreen_client = full,
+                 pid = 1, tags = {}, workspace = ws(1), monitor = SCREENS[1], at = { x = 0, y = 0 },
+                 size = { x = 1920, y = 1080 }, focus_history_id = 1 }
+    end
+    local function state(w) return w.fullscreen .. " " .. w.fullscreen_client .. " " .. w.workspace.name end
+    local a, b, app = window("0xfa", 2), window("0xfb", 0), window("0xfc", 0)
+    WINDOWS = { a, b, app }
+    ACTIVE = a; dots.focus_window("0xfb", true)
+    check("a fullscreen window left with Alt+Tab", state(a), "2 2 special:minimised-1")
+    b.fullscreen, b.fullscreen_client = 2, 2
+    ACTIVE = b; dots.focus_window("0xfa", true)
+    check("Alt+Tab from a second fullscreen window back to the first: fullscreen", state(a), "2 2 1")
+    check("the second waits fullscreen", state(b), "2 2 special:minimised-1")
+    ACTIVE = a; dots.focus_window("0xfc", true)
+    check("both waiting: the first one's app still holds fullscreen", b.fullscreen_client .. " " .. a.fullscreen_client, "2 2")
+    ACTIVE = app; dots.focus_window("0xfb")
+    check("picked in the dock: fullscreen again", state(b), "2 2 1")
+    ACTIVE = b; dots.focus_window("0xfa")
+    check("the other picked in the dock over it: fullscreen", state(a), "2 2 1")
+    check("and the one it covers minimised, fullscreen", state(b), "2 2 special:minimised-1")
+    check("the tag gone from the one back", #a.tags, 0)
+    -- (one that left fullscreen itself while it waited, a video over: Hyprland kept its own state by the rule)
+    b.fullscreen_client, a.fullscreen, a.fullscreen_client = 0, 0, 0
+    ACTIVE = app; dots.focus_window("0xfb")
+    check("an app that left fullscreen while minimised: not fullscreen as it comes back", state(b), "0 0 1")
+    WINDOWS, ACTIVE = { pip }, nil
+end
+sent = {}
 sent = {}
 -- Minimised by you (the key, the button, the app's own request), a window goes as a closing one does and comes back as
 -- an opening one (the title bar plugin's animate): its picture going out first, then the window moved away and
@@ -1182,6 +1234,58 @@ do
     click(2, 3000, 1400, nil)  -- (the bar on HDMI-A-1)
     check("a game started from the other screen's bar (its dock): moved there", opened(), 14)
     SCREENS, FOCUS, ACTIVE, WINDOWS, sent, hl.get_cursor_pos = saved_screens, saved_focus, nil, {}, {}, saved_pos
+end
+-- An app opens on the screen it was started from too: the one focused as its process started, or the first of its
+-- wrappers (in its cgroup, each started in the 30 s before the next), not the one the pointer went to while it loaded.
+-- /proc played: DP-1 focused at 1000 s, the app's wrapper started at 1001, the pointer on HDMI-A-1 from 1004, the
+-- window there at 1010
+do
+    local none = { top = 0, bottom = 0, left = 0, right = 0 }
+    local two = { { name = "DP-1", id = 0, x = 0, y = 0, width = 1920, height = 1080, scale = 1, reserved = none, active_workspace = ws(1) },
+                  { name = "HDMI-A-1", id = 1, x = 1920, y = 0, width = 1920, height = 1080, scale = 1, reserved = none,
+                    active_workspace = ws(14) } }
+    local saved_screens, saved_focus, open, files = SCREENS, FOCUS, io.open, {}
+    io.open = function(p, ...)
+        if files[p] then return { read = function() return files[p] end, close = function() end } end
+        if p:find("^/proc/9%d%d%d/") then return nil end
+        return open(p, ...)
+    end
+    local function process(pid, parent, start, cgroup)
+        -- (a name with ") " in it, as a process may have)
+        files["/proc/" .. pid .. "/stat"] = pid .. " (a) b) S " .. parent .. (" 0"):rep(17) .. " " .. start * 100 .. " 0 0\n"
+        files["/proc/" .. pid .. "/cgroup"] = "0::/" .. cgroup .. "\n"
+    end
+    local function focused(k, at)
+        FOCUS, files["/proc/uptime"] = k, at .. ".00 0.00\n"
+        fire("monitor.focused", two[k])
+    end
+    SCREENS = two
+    focused(2, 990); focused(1, 1000); focused(2, 1004)
+    files["/proc/uptime"] = "1010.00 0.00\n"
+    process(9000, 1, 995, "session"); process(9001, 9000, 1001, "app"); process(9002, 9001, 1003, "app")
+    process(9003, 9000, 1006, "late"); process(9004, 9001, 1000 + 40, "app"); process(9005, 9000, 800, "tray")
+    local function opened(pid, workspace, others)
+        local w = { address = "0xapp", class = "app", title = "A", floating = true, fullscreen = 0, pid = pid, tags = {},
+                    workspace = ws(workspace or 14), monitor = two[2], at = { x = 0, y = 0 }, size = { x = 800, y = 600 } }
+        WINDOWS, ACTIVE, sent = { w, table.unpack(others or {}) }, w, {}
+        fire("window.open", w)
+        local to
+        for _, d in ipairs(sent) do
+            if d[1] == "window.move" and (d[2] or {}).window == w and d[2].workspace then to = d[2].workspace end
+            if to and d[1] == "focus" and (d[2] or {}).window == w then return to .. ", focused" end
+        end
+        return to or "not moved"
+    end
+    check("an app started on the other screen, the pointer here since: moved there", opened(9002), "1, focused")
+    check("its main window after a splash there: moved there too",
+          opened(9002, 14, { { address = "0xfirst", pid = 9002, tags = {}, monitor = two[1] } }), "1, focused")
+    check("another window, its first one moved to this screen: left where it opened",
+          opened(9002, 14, { { address = "0xfirst", pid = 9002, tags = {}, monitor = two[2] } }), "not moved")
+    check("an app started once the pointer was here: not moved", opened(9003), "not moved")
+    check("one started 39 s after its parent (a terminal's shell): by its own start", opened(9004), "not moved")
+    check("one a rule put on another workspace: left there", opened(9002, 15), "not moved")
+    check("a program running for minutes (back from its tray icon): not moved", opened(9005), "not moved")
+    io.open, SCREENS, FOCUS, ACTIVE, WINDOWS, sent = open, saved_screens, saved_focus, nil, {}, {}
 end
 WINDOWS = {}
 -- A pinned window (picture in picture) focused over a game: the game not minimised for it

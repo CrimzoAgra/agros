@@ -42,7 +42,8 @@ To have Lutris start in the tray when you log in, add it in **Settings → Start
 ## While you play
 
 - **Sound follows focus**: a game's sound mutes while you're in another window, and comes back when you return.
-- **Alt+Tab** away from a fullscreen game minimizes it, like on Windows.
+- **Alt+Tab** away from a fullscreen game minimizes it, like on Windows. It comes back fullscreen, also when you
+  switch between it and a fullscreen video.
 - **Store launchers tidy up**: when you close a game, its launcher closes too (after it has uploaded your saves), and
   so does Steam if its window wasn't open.
 - When a game wants your attention, you get a notification. Click it to go back.
