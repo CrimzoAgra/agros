@@ -1104,8 +1104,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   (the bar, its dock and tray menu, the app menu, the desktop: the shell's, on no window; or a launcher's window:
   Steam, Lutris, Faugus, Heroic, a store's launcher), or Super pressed (the app menu): `user/windows.lua`'s
   `dots.note_input` writes it to `$XDG_RUNTIME_DIR/agros-last-input`. A click in another app doesn't count: one on
-  the other screen's browser while the game loaded took it, and the game opened under the pointer. None: the focused
-  screen. That screen is passed to the game (`AGROS_GAME_SCREEN`),
+  the other screen's browser while the game loaded took it, and the game opened under the pointer. Nor does a click
+  that opened an app: when an ordinary app's window opens (not a launcher's, a game's or an X11 menu), the clicks on
+  its screen in the 10 s before are taken back and the one before them counts again (a browser opened from the other
+  screen's dock while Lutris still started Steam took the game there). None: the focused screen. That screen is passed to the game (`AGROS_GAME_SCREEN`),
   and `user/apps.lua` moves the game's window there as it opens (onto that screen's shown workspace, before it goes
   fullscreen), not to the screen the pointer went to while it loaded; a game started otherwise (Faugus, a shortcut)
   goes to the screen a launcher was last clicked on within the 2 minutes before. When that screen takes HDR (its EDID's HDR metadata, read

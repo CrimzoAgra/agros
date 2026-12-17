@@ -1380,6 +1380,20 @@ do
     check("a game started from the bar on the screen it opens on: not moved", opened(), "not moved")
     click(2, 3000, 1400, nil)  -- (the bar on HDMI-A-1)
     check("a game started from the other screen's bar (its dock): moved there", opened(), 14)
+    -- (Lutris starting Steam first: the browser opened from DP-1's dock meanwhile, its clicks taken back)
+    click(2, 2100, 100, nil)
+    click(1, 1500, 1050, nil); click(1, 1600, 1050, nil)
+    local new_browser = { address = "0xnew", class = "librewolf", title = "Y", tags = {}, pid = -1, workspace = ws(1),
+                          monitor = two[1], at = { x = 0, y = 0 }, size = { x = 1000, y = 900 } }
+    fire("window.open", new_browser)
+    check("a game started from the other screen, an app opened from this screen's dock meanwhile: moved there", opened(), 14)
+    local lf = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/agros-last-input")
+    check("game-hdr's screen last clicked: the one before the app's clicks", lf and lf:read("l"):match("^%S+"), "HDMI-A-1")
+    if lf then lf:close() end
+    click(1, 1500, 1050, nil)
+    fire("window.open", { address = "0xsteam2", class = "steam", title = "Steam", tags = {}, pid = -1, workspace = ws(1),
+                          monitor = two[1], at = { x = 0, y = 0 }, size = { x = 800, y = 600 } })
+    check("a launcher opened from this screen's bar: its click kept", opened(), "not moved")
     SCREENS, FOCUS, ACTIVE, WINDOWS, sent, hl.get_cursor_pos = saved_screens, saved_focus, nil, {}, {}, saved_pos
 end
 -- An app opens on the screen it was started from too: the one focused as its process started, or the first of its

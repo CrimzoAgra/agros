@@ -253,8 +253,9 @@ end, { non_consuming = true })
 -- The screen a game was last started from, as "<screen> <time>": a click anywhere but an ordinary app's window (the
 -- bar and its dock and tray menu, the Super menu, the desktop: the shell's, drawn on no window), or in a launcher's
 -- (Steam, Lutris, Faugus, Heroic, Epic's Flatpak, a store's launcher: the one under the pointer or focused by the
--- click), or Super pressed there (keys.lua: the Super menu opens on that screen). A click in any other window doesn't count: one on the
--- other screen while the game loaded (the browser there) took it, and the game opened under the pointer. In
+-- click), or Super pressed there (keys.lua: the Super menu opens on that screen). A click in any other window doesn't
+-- count: one on the other screen while the game loaded (the browser there) took it, and the game opened under the
+-- pointer; nor one that opened an app (below). In
 -- $XDG_RUNTIME_DIR/agros-last-input for game-hdr, which starts Steam's and Lutris's games: it passes the screen on to
 -- the game (AGROS_GAME_SCREEN) and decides HDR for that screen; apps.lua moves the game there
 local launchers = { steam = true, ["net.lutris.Lutris"] = true, ["io.github.Faugus.faugus-launcher"] = true, heroic = true,
@@ -268,16 +269,43 @@ function dots.is_launcher(w)
     return false
 end
 dots.last_input = nil
+-- (the clicks noted in the last 10 s and the one before them, oldest first)
+local inputs = {}
+local function write_input()
+    -- (written over, never removed: Flathub's Steam has this file itself bound into its sandbox)
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/agros-last-input", "w")
+    if f then
+        if dots.last_input then f:write(dots.last_input.screen, " ", dots.last_input.at, "\n") end
+        f:close()
+    end
+end
 function dots.note_input()
     local m = hl.get_monitor_at_cursor and hl.get_monitor_at_cursor()
     if not (m and m.name) then return end
     dots.last_input = { screen = m.name, at = os.time() }
-    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/agros-last-input", "w")
-    if f then
-        f:write(m.name, " ", dots.last_input.at, "\n")
-        f:close()
-    end
+    while inputs[2] and inputs[2].at < dots.last_input.at - 10 do table.remove(inputs, 1) end
+    inputs[#inputs + 1] = dots.last_input
+    write_input()
 end
+-- A click that opened an app (the dock, the Super menu: a browser opened on the other screen while a game loaded, Steam
+-- still starting for Lutris) wasn't a game's start: the clicks on the app's screen in the 10 s before it opened taken
+-- back, the one before them the last again. Not for a launcher's window (Steam, Lutris), a game's or one started for it,
+-- nor an X11 menu (Caelestia's xwl_popup)
+hl.on("window.open", function(win)
+    local now = os.time()
+    if not (win and win.monitor and dots.last_input) or now - dots.last_input.at > 10 or dots.is_launcher(win)
+        or dots.is_game and dots.is_game(win) or dots.started_for_game and dots.started_for_game(win.pid) then return end
+    for _, t in ipairs(win.tags or {}) do
+        if t:find("^xwl_popup") then return end
+    end
+    local kept = {}
+    for _, i in ipairs(inputs) do
+        if i.screen ~= win.monitor.name or i.at < now - 10 then kept[#kept + 1] = i end
+    end
+    if #kept == #inputs then return end
+    inputs, dots.last_input = kept, kept[#kept]
+    write_input()
+end)
 
 -- Windows' fade in (Hyprland hides the rest of a workspace behind a fullscreen window, and fades it back in when that
 -- one goes: the bare desktop showed first). Off while Alt+Tab leaves a fullscreen game, on again a moment later, as

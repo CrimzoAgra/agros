@@ -51,7 +51,7 @@ stay where you are.
 Each screen has its own ten workspaces, and they move together: Super+3 shows workspace 3 on every screen. An app
 opens on the screen you started it from, even if you move the pointer to the other screen while it loads. So does a
 game (where you clicked Play in Steam or Lutris, its icon in the dock, or opened the app menu), even if you use the
-other screen meanwhile. When you
+other screen meanwhile, or open another app from there while it loads. When you
 unplug a screen, its windows move to the screen that's left; plug it back in and they go home.
 
 On a laptop with another screen connected, closing the lid turns the laptop's own screen off instead of sleeping.
