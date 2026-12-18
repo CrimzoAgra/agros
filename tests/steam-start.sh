@@ -31,8 +31,28 @@ again=$'\ngame-hdr --install'
 stub flatpak "" "$t/bin"
 stub pgrep "exit 1" "$t/bin"
 over=$'flatpak override --user --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam'
-[[ $(run steam://rungameid/42) == "$fi$pg"$'\n'"$over$again"$'\nsystemd-run --user --scope --quiet --collect --unit=app-steam-N\nflatpak run com.valvesoftware.Steam -silent steam://rungameid/42'"$again" ]] ||
-    fail "Flathub's Steam closed: $(run steam://rungameid/42)"
+# (with a game: Steam alone first, in the background, the game handed to it once the containers' shared library cache
+# was written since and left alone for 20 s, or after 2 minutes. A stand-in clock: 30 s on at each look, the cache
+# written 5 s after the start; the lines sorted, the background's order its own)
+printf '#!/bin/sh\nn=100; [ -f %s/clock ] && read -r n <%s/clock; echo $((n + 30)) >%s/clock; echo $n\n' "$t" "$t" "$t" >"$t/bin/date"
+printf '#!/bin/sh\necho slept >>%s/slept\n' "$t" >"$t/bin/sleep"
+printf '#!/bin/sh\n[ -f %s/cache-written ] && echo 105 || exit 1\n' "$t" >"$t/bin/stat"
+chmod +x "$t/bin/date" "$t/bin/sleep" "$t/bin/stat"
+cold() {
+    rm -f "$t/clock" "$t/slept"; run steam://rungameid/42 >/dev/null
+    for _ in $(seq 50); do [[ $(grep -c 'game-hdr --install' "$t/ran") == 2 ]] && break; command sleep 0.1; done
+    sort "$t/ran" | sed -E 's/^(systemd-run --user --scope --quiet --collect --unit=app-steam-)[0-9]+ .*/\1N/'
+}
+want=$(printf '%s\n' "${fi%$'\n'}" "$over" "flatpak run com.valvesoftware.Steam -silent" \
+    "flatpak run com.valvesoftware.Steam -silent steam://rungameid/42" game-hdr\ --install game-hdr\ --install "$pg" \
+    "systemd-run --user --scope --quiet --collect --unit=app-steam-N" | sort)
+touch "$t/cache-written"
+[[ $(cold) == "$want" ]] || fail "Flathub's Steam closed, a game: not Steam first, then the game: $(cold)"
+[[ ! -f $t/slept ]] || fail "the cache written and left alone, yet waited on"
+rm "$t/cache-written"
+[[ $(cold) == "$want" ]] || fail "the cache never written: the game not started after 2 minutes: $(cold)"
+[[ $(wc -l <"$t/slept") == 3 ]] || fail "the cache never written: not waited 2 minutes: $(wc -l <"$t/slept") looks"
+rm "$t/bin/date" "$t/bin/sleep" "$t/bin/stat"
 [[ -f $t/agros-last-input ]] || fail "the screen last clicked not made for Flathub's Steam to see"
 echo "DP-2 1" >"$t/agros-last-input"
 run --window >/dev/null

@@ -10,8 +10,10 @@
 # runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games
 # inside. game-focus closes it again once its games are closed, if it's only in its tray. Flathub's Steam, AgrOS's, the
 # same (game-hdr copies itself into its sandbox)
+mode=-silent
 if [ "${1:-}" = --window ]; then
     shift
+    mode=
 else
     set -- -silent "$@"
 fi
@@ -34,5 +36,23 @@ if [ "$run" != steam ]; then
         --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam
 fi
 "$bin/game-hdr" --install
+# Flathub's Steam with a game to start: Steam first, then the game once Steam's startup is done. Its containers share
+# one library cache, each rewriting it as it starts (Steam's own for some 40 s), and a game started meanwhile found it
+# half-written and never started: libdl.so.2 not found, ValveSoftware/steam-runtime#878. (Written since Steam started,
+# then left alone for 20 s; 2 minutes at most.) shortcut: a guess at "done", drop once #878 is fixed
+case "$run $*" in
+flatpak*steam://rungameid/*)
+    cache=${XDG_RUNTIME_DIR:-/tmp}/.flatpak/com.valvesoftware.Steam/xdg-run/pressure-vessel/ldso/ld.so.cache
+    start=$(date +%s)
+    # shellcheck disable=SC2086  # (no mode: no argument)
+    systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
+        sh -c 'run=$1; shift; $run "$@"; "$0/game-hdr" --install' "$bin" "$run" $mode &
+    while now=$(date +%s); [ $((now - start)) -lt 120 ]; do
+        at=$(stat -c %Y "$cache" 2>/dev/null || echo 0)
+        [ "$at" -ge "$start" ] && [ $((now - at)) -ge 20 ] && break
+        sleep 1
+    done
+    exec $run "$@"
+esac
 exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
     sh -c 'run=$1; shift; $run "$@"; "$0/game-hdr" --install' "$bin" "$run" "$@"
