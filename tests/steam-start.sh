@@ -31,28 +31,47 @@ again=$'\ngame-hdr --install'
 stub flatpak "" "$t/bin"
 stub pgrep "exit 1" "$t/bin"
 over=$'flatpak override --user --filesystem=xdg-config/dots:ro --filesystem=xdg-run/hypr:ro --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam'
-# (with a game: Steam alone first, in the background, the game handed to it once the containers' shared library cache
-# was written since and left alone for 20 s, or after 2 minutes. A stand-in clock: 30 s on at each look, the cache
-# written 5 s after the start; the lines sorted, the background's order its own)
-printf '#!/bin/sh\nn=100; [ -f %s/clock ] && read -r n <%s/clock; echo $((n + 30)) >%s/clock; echo $n\n' "$t" "$t" "$t" >"$t/bin/date"
-printf '#!/bin/sh\necho slept >>%s/slept\n' "$t" >"$t/bin/sleep"
-printf '#!/bin/sh\n[ -f %s/cache-written ] && echo 105 || exit 1\n' "$t" >"$t/bin/stat"
-chmod +x "$t/bin/date" "$t/bin/sleep" "$t/bin/stat"
+# (with a game: Steam alone first, in the background, then the game handed to it, again while Steam's log has it
+# dropped within 10 s of starting it, 5 times at most; once, if Steam never starts it. A stand-in Flathub Steam taking
+# a plan, one word a game: drop (started, out of its running list at once), keep, none (not started); the lines sorted,
+# the background's order its own)
+# (a stand-in clock, moved on by sleep: Steam's log lines dated by it)
+ln -sf "$(type -P awk)" "$t/bin/awk"
+printf '#!/bin/sh\nn=1000000000; [ -f %s/clock ] && read -r n <%s/clock; exec %s -d "@$n" "$@"\n' "$t" "$t" "$(type -P date)" >"$t/bin/date"
+steamlog=$t/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs
+mkdir -p "$steamlog"
+cat >"$t/bin/flatpak" <<STEAM
+#!/bin/sh
+echo "flatpak \$*" >>$t/ran
+case "\$*" in *steam://rungameid/42*)
+    read -r what rest <$t/plan; echo "\$rest" >$t/plan
+    now=\$(date '+[%Y-%m-%d %H:%M:%S]')
+    [ "\$what" = none ] || echo "\$now AppID 42 adding PID 7 as a tracked process" >>$steamlog/gameprocess_log.txt
+    [ "\$what" = drop ] && echo "\$now Remove 42 from running list" >>$steamlog/gameprocess_log.txt
+esac
+exit 0
+STEAM
+printf '#!/bin/sh\necho slept >>%s/slept; n=1000000000; [ -f %s/clock ] && read -r n <%s/clock; echo $((n + $1)) >%s/clock\n' \
+    "$t" "$t" "$t" "$t" >"$t/bin/sleep"
+chmod +x "$t/bin/flatpak" "$t/bin/sleep" "$t/bin/date"
 cold() {
-    rm -f "$t/clock" "$t/slept"; run steam://rungameid/42 >/dev/null
+    echo "$1" >"$t/plan"; rm -f "$t/slept" "$t/clock" "$steamlog/gameprocess_log.txt"; run steam://rungameid/42 >/dev/null
     for _ in $(seq 50); do [[ $(grep -c 'game-hdr --install' "$t/ran") == 2 ]] && break; command sleep 0.1; done
     sort "$t/ran" | sed -E 's/^(systemd-run --user --scope --quiet --collect --unit=app-steam-)[0-9]+ .*/\1N/'
 }
-want=$(printf '%s\n' "${fi%$'\n'}" "$over" "flatpak run com.valvesoftware.Steam -silent" \
-    "flatpak run com.valvesoftware.Steam -silent steam://rungameid/42" game-hdr\ --install game-hdr\ --install "$pg" \
-    "systemd-run --user --scope --quiet --collect --unit=app-steam-N" | sort)
-touch "$t/cache-written"
-[[ $(cold) == "$want" ]] || fail "Flathub's Steam closed, a game: not Steam first, then the game: $(cold)"
-[[ ! -f $t/slept ]] || fail "the cache written and left alone, yet waited on"
-rm "$t/cache-written"
-[[ $(cold) == "$want" ]] || fail "the cache never written: the game not started after 2 minutes: $(cold)"
-[[ $(wc -l <"$t/slept") == 3 ]] || fail "the cache never written: not waited 2 minutes: $(wc -l <"$t/slept") looks"
-rm "$t/bin/date" "$t/bin/sleep" "$t/bin/stat"
+want() {
+    { printf '%s\n' "${fi%$'\n'}" "$over" "flatpak run com.valvesoftware.Steam -silent" "game-hdr --install" \
+        "game-hdr --install" "$pg" "systemd-run --user --scope --quiet --collect --unit=app-steam-N"
+      for _ in $(seq "$1"); do echo "flatpak run com.valvesoftware.Steam -silent steam://rungameid/42"; done; } | sort
+}
+[[ $(cold keep) == "$(want 1)" ]] || fail "Flathub's Steam closed, a game: not Steam first, then the game: $(cold keep)"
+[[ $(wc -l <"$t/slept") == 1 ]] || fail "a game Steam kept: not left to it after 10 s"
+[[ $(cold "drop drop keep") == "$(want 3)" ]] || fail "a game Steam dropped at once: not handed to it again: $(cold "drop drop keep")"
+[[ $(cold "drop drop drop drop drop drop") == "$(want 5)" ]] || fail "a game Steam keeps dropping: not 5 times at most"
+[[ $(cold none) == "$(want 1)" ]] || fail "a game Steam never started: handed to it again"
+[[ $(wc -l <"$t/slept") == 121 ]] || fail "a game Steam never started: not given 2 minutes: $(wc -l <"$t/slept")"
+rm "$t/bin/date" "$t/bin/awk" "$t/bin/sleep"
+stub flatpak "" "$t/bin"
 [[ -f $t/agros-last-input ]] || fail "the screen last clicked not made for Flathub's Steam to see"
 echo "DP-2 1" >"$t/agros-last-input"
 run --window >/dev/null

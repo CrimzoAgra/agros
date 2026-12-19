@@ -1097,12 +1097,12 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   when it's installed, before the system's (one you installed yourself): started the same way through `flatpak run`, its sandbox first let see what
   `game-hdr` reads in there (`flatpak override --user`: `xdg-config/dots`, `xdg-run/hypr`,
   `xdg-run/agros-last-input`, that file made first if it isn't there yet: a file is only seen in there if it was as
-  Steam started). A game for Flathub's Steam while it's closed (Lutris's Play): Steam started alone first, and the
-  game handed to it once Steam's startup is done (its containers' shared library cache,
-  `$XDG_RUNTIME_DIR/.flatpak/com.valvesoftware.Steam/xdg-run/pressure-vessel/ldso/ld.so.cache`, written since Steam
-  started and left alone for 20 s; 2 minutes at most): each container rewrites it as it starts, Steam's own for some
-  40 s, and a game started meanwhile found it half-written and never started (`libdl.so.2` not found,
-  ValveSoftware/steam-runtime#878). Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
+  Steam started). A game for Flathub's Steam while it's closed (Lutris's Play): Steam started alone first, then the game
+  handed to it, and again while Steam drops it at once (its `gameprocess_log.txt` has it out of the running list
+  within 10 s of starting it; 10 s apart, 5 times at most; a game Steam hasn't started within 2 minutes is
+  left to it). Its containers share one library cache, rewritten by each as it starts (Steam's own, then its driver checks
+  under Proton, for about a minute), and a game started meanwhile found it unusable and never started (`libdl.so.2`
+  not found, exit code 127, ValveSoftware/steam-runtime#878). A game running already isn't started twice. Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
   Steam; `game-focus` closes it and Lutris's Steam entry opens it through `flatpak` too
 - **`.local/bin/game-hdr`**: games in HDR on a screen that takes it, and only there. A launch wrapper. A game opens on
   the screen it was started from: the last click in the 5 minutes before that wasn't in an ordinary app's window

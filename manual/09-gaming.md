@@ -31,8 +31,8 @@ you try: look a game up on [ProtonDB](https://www.protondb.com) before you buy i
 
 **Game Library** (Lutris, in the app menu) lists every game you own, on every store, in one place: Steam, EA, Ubisoft, Epic, GOG, Battle.net and
 Rockstar (Epic's install and play in the Epic Games Launcher). Installed games come first, the rest below; opening one you haven't installed installs it through its store.
-A Steam game played while Steam is closed starts Steam first, in its tray, and the game up to a minute later,
-once Steam has finished starting.
+A Steam game played while Steam is closed starts Steam first, in its tray; the game can take up to a minute
+longer while Steam finishes starting.
 
 The store launchers (EA app, Ubisoft Connect, Battle.net, GOG Galaxy, Rockstar) are under **Launchers** in
 Lutris's sidebar: open one there to install it. To add Battle.net or Rockstar games, sign in to them from Lutris's
