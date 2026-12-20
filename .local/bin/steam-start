@@ -10,10 +10,8 @@
 # runs in a systemd scope named after its launcher entry (app-steam-<n>.scope), so it's listed as an app with its games
 # inside. game-focus closes it again once its games are closed, if it's only in its tray. Flathub's Steam, AgrOS's, the
 # same (game-hdr copies itself into its sandbox)
-mode=-silent
 if [ "${1:-}" = --window ]; then
     shift
-    mode=
 else
     set -- -silent "$@"
 fi
@@ -36,28 +34,26 @@ if [ "$run" != steam ]; then
         --filesystem=xdg-run/agros-last-input:ro com.valvesoftware.Steam
 fi
 "$bin/game-hdr" --install
-# Flathub's Steam with a game to start: Steam first, then the game, handed to it again while Steam drops it at once.
-# Its containers share one library cache, rewritten by each as it starts (Steam's own, then its driver checks under
-# Proton, for about a minute), and a game started meanwhile found it unusable and never started: libdl.so.2 not found,
-# exit code 127, ValveSoftware/steam-runtime#878. Dropped: Steam's log has it out of its running list within 10 s of
-# starting it. 10 s apart, 5 times at most; a game Steam hasn't started within 2 minutes left to it. (A game
-# running already isn't started again.) shortcut: drop once #878 is fixed
+# Flathub's Steam with a game to start: the game handed to it again while Steam drops it at once. Its containers share
+# one library cache, rewritten by each as it starts (Steam's own, then its driver checks under Proton, for about a
+# minute), and a game started meanwhile found it unusable and never started: libdl.so.2 not found, exit code 127,
+# ValveSoftware/steam-runtime#878. Dropped: Steam's log has it out of its running list within 10 s of starting it. 10 s
+# apart, 5 times at most; a game Steam hasn't started within 2 minutes left to it. Only once Steam has started it: till
+# then a second Steam would be Steam itself, never returning. (A game running already isn't started again.)
+# shortcut: drop once #878 is fixed
 case "$run $*" in
 flatpak*steam://rungameid/*)
     log=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs/gameprocess_log.txt
     for a; do
         case $a in steam://rungameid/*) id=${a#steam://rungameid/} ;; esac
     done
-    # shellcheck disable=SC2086  # (no mode: no argument)
-    systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
-        sh -c 'run=$1; shift; $run "$@"; "$0/game-hdr" --install' "$bin" "$run" $mode &
     # (Steam's log lines since a time: they start "[YYYY-MM-DD HH:MM:SS]", in local time, and sort as text)
     since() { awk -v s="$1" -v w="$2" 'substr($0, 1, 21) >= s && index($0, w) { f = 1 } END { exit !f }' "$log" 2>/dev/null; }
-    tries=0
+    at=$(date '+[%Y-%m-%d %H:%M:%S]')
+    systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \
+        sh -c 'run=$1; shift; $run "$@"; "$0/game-hdr" --install' "$bin" "$run" "$@" &
+    tries=1
     while :; do
-        at=$(date '+[%Y-%m-%d %H:%M:%S]')
-        $run "$@"
-        tries=$((tries + 1))
         n=0
         until since "$at" "AppID $id adding PID" || [ $n -ge 120 ]; do
             sleep 1
@@ -65,6 +61,9 @@ flatpak*steam://rungameid/*)
         done
         sleep 10
         since "$at" "Remove $id from running list" && [ $tries -lt 5 ] || exit 0
+        at=$(date '+[%Y-%m-%d %H:%M:%S]')
+        $run "$@"
+        tries=$((tries + 1))
     done
 esac
 exec systemd-run --user --scope --quiet --collect --unit="app-steam-$$" \

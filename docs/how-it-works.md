@@ -1097,10 +1097,10 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   when it's installed, before the system's (one you installed yourself): started the same way through `flatpak run`, its sandbox first let see what
   `game-hdr` reads in there (`flatpak override --user`: `xdg-config/dots`, `xdg-run/hypr`,
   `xdg-run/agros-last-input`, that file made first if it isn't there yet: a file is only seen in there if it was as
-  Steam started). A game for Flathub's Steam while it's closed (Lutris's Play): Steam started alone first, then the game
-  handed to it, and again while Steam drops it at once (its `gameprocess_log.txt` has it out of the running list
+  Steam started). A game for Flathub's Steam while it's closed (Lutris's Play): Steam started with it, and the game
+  handed to it again while Steam drops it at once (its `gameprocess_log.txt` has it out of the running list
   within 10 s of starting it; 10 s apart, 5 times at most; a game Steam hasn't started within 2 minutes is
-  left to it). Its containers share one library cache, rewritten by each as it starts (Steam's own, then its driver checks
+  left to it). Only once Steam has started it: till then a second Steam is Steam itself and never returns. Its containers share one library cache, rewritten by each as it starts (Steam's own, then its driver checks
   under Proton, for about a minute), and a game started meanwhile found it unusable and never started (`libdl.so.2`
   not found, exit code 127, ValveSoftware/steam-runtime#878). A game running already isn't started twice. Its own entry is hidden (`com.valvesoftware.Steam.desktop`, `Hidden=true`), so the menu has one
   Steam; `game-focus` closes it and Lutris's Steam entry opens it through `flatpak` too
