@@ -25,7 +25,7 @@ S
 printf '#!/bin/sh\n[ "$1" = info ] || exit 0\ngrep -qxF -- "$2" "%s/flatpaks" 2>/dev/null\n' "$t" >"$t/stub/flatpak"
 chmod +x "$t/stub/"*
 run() {
-    PATH=$t/stub:$PATH HOME=$t/home XDG_STATE_HOME=$t/home/.local/state XDG_CACHE_HOME=$t/home/.cache AGROS_PACMAN_DB=$t/pacman \
+    PATH=$t/stub:$PATH HOME=$t/home XDG_STATE_HOME=$t/home/.local/state XDG_CACHE_HOME=$t/home/.cache XDG_CONFIG_HOME=$t/home/.config XDG_DATA_HOME=$t/home/.local/share AGROS_PACMAN_DB=$t/pacman \
         AGROS_LIB=$t/lib AGROS_SKEL=$t/skel AGROS_SKEL_VERSIONS=$t/versions "$t/lib/bin/agros-links" | cat
 }
 
@@ -356,4 +356,16 @@ oldcapri
 PKGS=capri-desktop run >/dev/null
 [[ ! -e $t/home/.local/share/capri && -d $t/home/.local/share/capri-data && -d $t/home/.config/capri && -d $t/home/.cache/capri ]] ||
     fail "Capri's data taken with her own app installed, or her old build kept"
+
+# Files' side bar: the home's own Downloads, Pictures... pinned (those there are), once: deleted, they stay deleted
+mkdir -p "$t/home/Downloads" "$t/home/My Pictures"
+# shellcheck disable=SC2016  # ($HOME as user-dirs.dirs has it)
+printf 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\nXDG_PICTURES_DIR="$HOME/My Pictures"\nXDG_MUSIC_DIR="$HOME/Gone"\n' \
+    >"$t/home/.config/user-dirs.dirs"
+run >/dev/null
+[[ $(cat "$t/home/.config/gtk-3.0/bookmarks") == "file://$t/home/Downloads"$'\n'"file://$t/home/My%20Pictures" ]] ||
+    fail "the home's folders not pinned in Files' side bar: $(cat "$t/home/.config/gtk-3.0/bookmarks")"
+rm "$t/home/.config/gtk-3.0/bookmarks"
+run >/dev/null
+[[ ! -e $t/home/.config/gtk-3.0/bookmarks ]] || fail "Files' pinned folders back after you deleted them"
 echo "ok agros-links"

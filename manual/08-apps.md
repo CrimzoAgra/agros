@@ -29,7 +29,7 @@ double-click). To show one again, open it in
 | **Proton Pass**: your passwords | |
 | **App Store** (Bazaar): browse and install more apps (from Flathub) | Microsoft Store |
 | **Code Editor** (VSCodium), VS Code's open-source build | VS Code |
-| **Files** (Thunar): the bar at the bottom shows how full the drive is (it changes color when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
+| **Files** (Thunar): tabs (Ctrl+T, or middle-click a folder; they come back when you open it again), your Documents, Downloads, Pictures… pinned on the left, previews of pictures, videos and PDFs; the bar at the bottom shows how full the drive is (it changes color when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
 | **Archives** (File Roller) + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
 | **Torrents** (qBittorrent) | qBittorrent |
 | **Proton VPN** | Proton VPN |
@@ -68,8 +68,10 @@ The rest are part of the system, and update with it (Settings → Updates), beca
 | **Wine** and Winetricks | CachyOS's gaming packages need the system's Wine (games themselves run with Proton, in Steam, Lutris or Faugus) |
 | **Disks**, **Snapshots** (Btrfs Assistant), **Printers** (Print Settings), **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
 
-Archives being a Flatpak changes nothing in Files: **Extract** and **Compress** in the right-click menu open it as
-before, for archives in your home folder and on USB drives.
+Double-click an archive (zip, rar, 7z, tar) in Files and it's extracted next to itself, as Windows' **Extract All**,
+then opened in a new tab: a single folder inside keeps its name, loose files go into a folder named after the archive.
+A password-protected one asks for its password. To look inside first, right-click it → **Open With** → **Archives**.
+**Extract** and **Compress** in the right-click menu open Archives, for archives in your home folder and on USB drives.
 
 ## Hardware apps
 

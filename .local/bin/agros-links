@@ -91,6 +91,19 @@ for part in .config .local/share/applications .local/share/firefox Pictures/Wall
         { [[ -e $to || -L $to ]] || { mkdir -p "$(dirname "$to")" && cp -P "$f" "$to"; }; } && echo "$n" >>"$seen"
     done < <(find "$skel" \( -type f -o -type l \) -print0 2>/dev/null)
 done
+# Files' side bar: your Documents, Downloads, Music, Pictures and Videos (xdg-user-dirs' folders, those there are) pinned,
+# as Windows' Quick access, for a home with no pinned folders of its own; once (one you delete stays deleted)
+marks=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/bookmarks
+if [[ ! ${had[gtk-3.0/bookmarks]-} && ! -e $marks ]] && mkdir -p "${marks%/*}"; then
+    for d in DOCUMENTS DOWNLOAD MUSIC PICTURES VIDEOS; do
+        p=$(xdg-user-dir "$d" 2>/dev/null) || continue
+        if [[ -d $p && $p != "$HOME" ]]; then
+            python3 -c 'import sys, urllib.parse; print("file://" + urllib.parse.quote(sys.argv[1]))' "$p"
+        fi
+    done >"$marks.agros-new" && [[ -s $marks.agros-new ]] && mv "$marks.agros-new" "$marks" &&
+        echo gtk-3.0/bookmarks >>"$seen"
+    rm -f "$marks.agros-new"
+fi
 # Default apps (mimeapps.list, yours only copied in when you had none): AgrOS's for each type of file yours names no app
 # for, so a home from before an update that added some (pictures in Photos; an .exe in Faugus, which App Store's Bottles
 # took otherwise; videos and music in VLC's Flatpak) gets them. Each type offered once (default-apps-offered), only

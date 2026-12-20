@@ -185,7 +185,7 @@ first (`agros-ring paused`), the shutdown's install reads the copy (`--offline`,
 | `agros-welcome` | The first-login step above |
 | `agros-keyring` | The repo's signing key |
 | `agros-vmware` | In a VMware VM, the desktop on its virtual graphics card: a shim that lets Hyprland and the login screen use its buffers (only there, only with `vmwgfx`; Hyprland gets it from a drop-in for its uwsm unit, `wayland-wm@hyprland.desktop.service.d`, so no app started through uwsm loads it) |
-| `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf) |
+| `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf); and AgrOS's defaults for Thunar (`/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml`, yours over them): tabs as a browser's (always shown, middle-click opens one, a folder opened from elsewhere a tab of the window there is, restored when it opens again, closed without asking). Its side bar's pinned folders (your Documents, Downloads, Music, Pictures and Videos, as Windows' Quick access) written once by `agros-links` for a home with none, and its previews by tumbler (`agros-desktop`) |
 | `agros-overlay-white` | Steam's overlay as bright as the desktop in an HDR game: a Vulkan layer that changes the one number Steam's own layer draws its white with (203 nits, fixed) for the screen's desktop white; `game-hdr` copies it into Flathub's Steam and names it for the Proton games it starts in HDR |
 | `agros-wine` | One Wine: CachyOS's (`wine-cachyos-opt`, in `/opt`) first on the PATH (`profile.d`, fish's `vendor_conf.d`, `environment.d`), standing in for Arch's `wine` that `winetricks` needs (provides it, no conflict: a machine that has Arch's keeps updating, with it unused; `agros-desktop` lists this before the gaming packages, so new installs never get Arch's, ~600 MB, nor its Mono and Gecko, ~430 MB). Wine fetches Mono or Gecko itself when a program needs them; a double-clicked `.exe` opens in Faugus Launcher (Proton) |
 
@@ -277,7 +277,13 @@ With the Windows ones they replace in brackets:
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
 - File Roller (a Flatpak) + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu: `thunar-archive-plugin`
   runs `file-roller` by name, and AgrOS's `.local/bin/file-roller`, first on the PATH, runs the Flatpak; `flatpak-apps`
-  lets it see USB drives, `/run/media`, and gives its first window AgrOS's 900x560 in its own settings file)
+  lets it see USB drives, `/run/media`, and gives its first window AgrOS's 900x560 in its own settings file). An
+  archive opened (double-click: zip, rar, 7z, tar and its compressed kinds, `mimeapps.list`) goes to `agros-extract`
+  instead (`.local/share/applications/agros-extract.desktop`), as Windows' Extract All: beside itself, one folder inside
+  kept as it is, else the files in a folder named after the archive (" (2)" when the name's taken), then opened in a
+  Thunar tab. 7-Zip for most: File Roller's Flatpak reads RAR only through libarchive (it looks for p7zip's `Rar.so`,
+  which isn't in its sandbox), which can't read RAR5's larger dictionaries; bsdtar for a tar. A password asked for
+  (zenity) when one's needed. Open With → Archives still browses one first
 - VSCodium, VS Code's open-source build (with your extensions)
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
   Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,

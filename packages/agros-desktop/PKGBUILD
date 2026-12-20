@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=30
+pkgver=31
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -35,6 +35,8 @@ depends=(
     # Desktop tools the configs and scripts use
     thunar thunar-archive-plugin 7zip zenity libnotify wl-clipboard cliphist  # (Archives' Extract and Compress in
                                         # Thunar: File Roller's Flatpak, through AgrOS's file-roller)
+    libarchive                          # an archive opened from Thunar extracted beside it (agros-extract: bsdtar)
+    tumbler webp-pixbuf-loader ffmpegthumbnailer poppler-glib  # Thunar's previews: pictures (WebP too), videos, PDFs
     agros-thunar-usage                  # Thunar's status bar: a bar of how full the folder's drive is
     agros-overlay-white                 # Steam's overlay as bright as the desktop in an HDR game (game-hdr)
     gvfs gvfs-mtp                       # Thunar's drives (USB drives, phones) in its side bar, and its Trash

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Extract Here
+Comment=Extracts the archive beside itself and opens it in Files (~/.local/bin/agros-extract)
+Exec=agros-extract %F
+Icon=package-x-generic
+Terminal=false
+NoDisplay=true
+MimeType=application/zip;application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-7z-compressed;application/x-tar;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-lzma-compressed-tar;

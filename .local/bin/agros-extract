@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# agros-extract: an archive opened from Files (double-click: zip, rar, 7z, tar and its compressed kinds, mimeapps.list's
+# agros-extract.desktop) extracted beside itself, as Windows' Extract All, then opened in Files (a tab of its window).
+# One folder inside kept as it is; else the files in a folder named after the archive (" (2)" when the name's taken).
+# 7-Zip for most (it reads every RAR: Archives' Flatpak only had libarchive's, which can't read RAR5's larger
+# dictionaries), bsdtar for a tar (7-Zip unpacks one layer of a .tar.gz). A password asked for when one's needed.
+# Right-click → Open With → Archives still browses one before extracting
+#   agros-extract <archive>...
+set -u
+fail() {
+    notify-send -a Files -i dialog-error "Couldn't extract ${1##*/}" "$2" 2>/dev/null ||
+        echo "agros-extract: $1: $2" >&2
+}
+# (a name not taken in the folder: "name", else "name (2)", "name (3)"...)
+unique() {
+    local p=$1 n=2
+    while [[ -e $p || -L $p ]]; do p="$1 ($n)" n=$((n + 1)); done
+    printf '%s' "$p"
+}
+for a; do
+    a=$(realpath -- "$a") || continue
+    dir=${a%/*} name=${a##*/} tar=
+    shopt -s nocasematch
+    case $name in
+    *.tar.*) name=${name%.*} name=${name%.*} tar=1 ;;
+    *.tar | *.tgz | *.tbz | *.tbz2 | *.txz | *.tzst) name=${name%.*} tar=1 ;;
+    *.part1.rar | *.part01.rar | *.part001.rar) name=${name%.part*} ;;
+    *.?*) name=${name%.*} ;;
+    esac
+    shopt -u nocasematch
+    tmp=$(mktemp -d "$dir/.agros-extract-XXXXXX") || { fail "$a" "Its folder can't be written to"; continue; }
+    [[ $(stat -c %s "$a") -gt 100000000 ]] &&
+        notify-send -a Files -i package-x-generic "Extracting ${a##*/}..." 2>/dev/null
+    ok=1
+    if [[ $tar ]]; then
+        out=$(bsdtar -xf "$a" -C "$tmp" 2>&1) || ok=
+    else
+        # (a password asked for only when it needs one: tried with none first, 7-Zip's own prompt given no input)
+        pw=()
+        until out=$(7z x -y "${pw[@]}" -o"$tmp" -- "$a" </dev/null 2>&1); do
+            grep -qiE 'enter password|wrong password' <<<"$out" || { ok=; break; }
+            p=$(zenity --password --title="Password for ${a##*/}" 2>/dev/null) || { ok= out=; break; }
+            pw=(-p"$p")
+            find "$tmp" -mindepth 1 -delete
+        done
+    fi
+    if [[ ! $ok ]]; then
+        rm -rf "$tmp"
+        [[ -n $out ]] && fail "$a" "$(grep -E '\S' <<<"$out" | tail -1)"
+        continue
+    fi
+    inside=()
+    while IFS= read -r -d '' e; do inside+=("$e"); done < <(find "$tmp" -mindepth 1 -maxdepth 1 -print0)
+    if ((${#inside[@]} == 0)); then
+        rmdir "$tmp"
+        fail "$a" "It's empty"
+        continue
+    elif ((${#inside[@]} == 1)); then
+        to=$(unique "$dir/${inside[0]##*/}")
+        mv -- "${inside[0]}" "$to" && rmdir "$tmp"
+        [[ -d $to ]] || to=$dir
+    else
+        to=$(unique "$dir/$name")
+        mv -- "$tmp" "$to"
+    fi
+    thunar "$to" >/dev/null 2>&1 &
+done
+wait

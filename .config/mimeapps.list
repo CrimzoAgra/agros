@@ -3,6 +3,17 @@
 [Default Applications]
 application/vnd.appimage=appimage-open.desktop;
 application/x-iso9660-appimage=appimage-open.desktop;
+application/zip=agros-extract.desktop;
+application/vnd.rar=agros-extract.desktop;
+application/x-rar=agros-extract.desktop;
+application/x-rar-compressed=agros-extract.desktop;
+application/x-7z-compressed=agros-extract.desktop;
+application/x-tar=agros-extract.desktop;
+application/x-compressed-tar=agros-extract.desktop;
+application/x-bzip2-compressed-tar=agros-extract.desktop;
+application/x-xz-compressed-tar=agros-extract.desktop;
+application/x-zstd-compressed-tar=agros-extract.desktop;
+application/x-lzma-compressed-tar=agros-extract.desktop;
 application/pdf=io.gitlab.librewolf-community.desktop;
 application/x-ms-dos-executable=io.github.Faugus.faugus-launcher.desktop;
 application/x-msi=io.github.Faugus.faugus-launcher.desktop;
