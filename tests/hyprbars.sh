@@ -15,7 +15,13 @@ mkdir -p "$t/pkg" "$t/lbin" "$t/lhome/.local/share/hyprbars" "$t/lhome/.cache"
 # (never this machine's own packaged plugin, /usr/lib/libhyprbars.so: once one built for its Hyprland was installed, the
 # runs below that must build found nothing to do; the parts about the packaged one give their own)
 export HYPRBARS_PACKAGED=$t/none/libhyprbars.so
-cp "$here/.local/share/hyprbars/hyprbars.patch" "$t/lhome/.local/share/hyprbars/"
+cp "$here"/.local/share/hyprbars/*.patch "$t/lhome/.local/share/hyprbars/"
+# psum <folder>: its patches' hash, as hyprbars-build's patch_sum makes it (hyprbars-next.patch's too, when there's one)
+psum() {
+    local f=("$1/hyprbars.patch")
+    [[ -f $1/hyprbars-next.patch ]] && f+=("$1/hyprbars-next.patch")
+    cat "${f[@]}" | sha256sum | cut -d' ' -f1
+}
 printf 'ELF\0%s\0' 1111111111111111111111111111111111111111 >"$t/pkg/libhyprbars.so"
 # ($LOADED: a plugin loaded is listed after it, as Hyprland lists it)
 # shellcheck disable=SC2016  # (expanded by the stand-in)
@@ -47,7 +53,7 @@ login 1111111111111111111111111111111111111111 || fail "--login with the package
 grep -qx -- "-i 0 plugin load $t/pkg/libhyprbars.so" "$t/login-calls" || fail "--login: the packaged one, its stamp this Hyprland's, not loaded"
 # The packaged one this very build (its stamp: this Hyprland's ABI hash and this patch): loaded, and nothing built (a
 # new account's first login compiled the same plugin again, and offline said its bars had no highlight)
-echo "1111111111111111111111111111111111111111_aq_0.12 $(sha256sum "$t/lhome/.local/share/hyprbars/hyprbars.patch" | cut -d' ' -f1)" \
+echo "1111111111111111111111111111111111111111_aq_0.12 $(psum "$t/lhome/.local/share/hyprbars")" \
     >"$t/pkg/libhyprbars.built-for"
 : >"$t/login-calls"
 rm -f "$t/lhome/.cache/hyprbars-build.log"
@@ -110,7 +116,7 @@ echo 'evil' >"$t/ph/.local/share/hyprbars/hyprbars.patch"
 printf '#define %s "%s"\n' GIT_COMMIT_HASH abc GIT_TAG v0.1.0 AQUAMARINE_VERSION 0.1.0 HYPRUTILS_VERSION 0.1.0 \
     HYPRGRAPHICS_VERSION 0.1.0 HYPRCURSOR_VERSION 0.1.0 >"$t/ph.h"
 : >"$t/ph/.local/lib/hyprbars/libhyprbars.so"
-echo "abc_aq_0.1_hu_0.1_hg_0.1_hc_0.1 $(sha256sum "$here/.local/share/hyprbars/hyprbars.patch" | cut -d' ' -f1)" \
+echo "abc_aq_0.1_hu_0.1_hg_0.1_hc_0.1 $(psum "$here/.local/share/hyprbars")" \
     >"$t/ph/.local/lib/hyprbars/built-for"
 out=$(HOME=$t/ph HYPRBARS_LIVE=$t/nolive HYPRBARS_VERSION_H=$t/ph.h "$here/.local/bin/hyprbars-build" --prebuild 2>&1) ||
     fail "--prebuild failed: $out"
@@ -120,7 +126,7 @@ out=$(HOME=$t/ph HYPRBARS_LIVE=$t/nolive HYPRBARS_VERSION_H=$t/ph.h "$here/.loca
 rm "$t/ph/.local/lib/hyprbars/libhyprbars.so" "$t/ph/.local/lib/hyprbars/built-for"
 mkdir -p "$t/phpkg" "$t/phbin"
 : >"$t/phpkg/libhyprbars.so"
-echo "abc_aq_0.1_hu_0.1_hg_0.1_hc_0.1 $(sha256sum "$here/.local/share/hyprbars/hyprbars.patch" | cut -d' ' -f1)" \
+echo "abc_aq_0.1_hu_0.1_hg_0.1_hc_0.1 $(psum "$here/.local/share/hyprbars")" \
     >"$t/phpkg/libhyprbars.built-for"
 printf '#!/bin/sh\necho "git $*" >>%s/ph-git\nexit 1\n' "$t" >"$t/phbin/git"
 chmod +x "$t/phbin/git"
@@ -135,7 +141,7 @@ grep -qF 'HYPRBARS_PACKAGED=/nonexistent "$_root/.local/bin/hyprbars-build" --pr
 
 # A running Hyprland older than the headers on disk
 mkdir -p "$t/bin" "$t/home/.local/share/hyprbars"
-cp "$here/.local/share/hyprbars/hyprbars.patch" "$t/home/.local/share/hyprbars/"
+cp "$here"/.local/share/hyprbars/*.patch "$t/home/.local/share/hyprbars/"
 printf '#!/bin/sh\n[ "$1" = -i ] && shift 2\n[ "$1" = version ] && echo %s\n' "'{\"commit\":\"0000000000000000000000000000000000000000\",\"version\":\"0.0.0\"}'" >"$t/bin/hyprctl"
 chmod +x "$t/bin/hyprctl"
 if out=$(HOME=$t/home PATH=$t/bin:$PATH "$here/.local/bin/hyprbars-build" 2>&1); then fail "built against the wrong headers"; fi
@@ -148,7 +154,7 @@ skipped=()
 # needed), else the running one's (when this session runs the headers' Hyprland)
 lib=$t/home/.local/lib/hyprbars
 mkdir -p "$lib" && touch "$lib/libhyprbars.so"
-sum=$(sha256sum "$t/home/.local/share/hyprbars/hyprbars.patch" | cut -d' ' -f1)
+sum=$(psum "$t/home/.local/share/hyprbars")
 abi=$(Hyprland --version 2>/dev/null | sed -n 's/^Version ABI string: *//p' || true)
 live=${abi:+${abi%%_*} $abi}
 [[ -n $live ]] || live=$(command hyprctl -i 0 version -j 2>/dev/null | jq -r 'select(.commit and .abiHash) | .commit + " " + .abiHash' || true)
@@ -210,17 +216,25 @@ commit=$(grep -oP 'GIT_COMMIT_HASH\s+"\K[0-9a-f]+' /usr/include/hyprland/src/ver
 pin=$(grep -oP "\[\"$commit\", \"\K[0-9a-f]{40}" "$t/src/hyprpm.toml" || true)
 ref=${pin:-v${ver%.*}.0}
 git -C "$t/src" rev-parse -q --verify "$ref^{commit}" >/dev/null || fail "hyprland-plugins has no $ref (hyprbars-build looks for it)"
-git -C "$t/src" checkout -q "$ref"
-git -C "$t/src" apply --check "$here/.local/share/hyprbars/hyprbars.patch" || fail "the patch no longer applies to hyprland-plugins $ref"
-# (their main: said, not a failure)
-git -C "$t/src" checkout -q origin/HEAD && git -C "$t/src" apply --check "$here/.local/share/hyprbars/hyprbars.patch" 2>/dev/null ||
-    ahead "the patch no longer applies to hyprland-plugins' main"
+# patched <ref>: hyprland-plugins <ref> with the patch hyprbars-build takes there: hyprbars.patch, else, where that one
+# doesn't apply, hyprbars-next.patch (the next Hyprland's, which renamed what the patch changes)
+patched() {
+    local p=$here/.local/share/hyprbars/hyprbars.patch
+    git -C "$t/src" checkout -q -f "$1" || return 1
+    git -C "$t/src" apply --check "$p" 2>/dev/null || [[ ! -f ${p%.patch}-next.patch ]] || p=${p%.patch}-next.patch
+    git -C "$t/src" apply "$p" 2>/dev/null
+}
+patched "$ref" || fail "neither the patch nor hyprbars-next.patch applies to hyprland-plugins $ref"
+git -C "$t/src" reset -q --hard
+# (their main, with either patch: said, not a failure)
+patched origin/HEAD || ahead "neither the patch nor hyprbars-next.patch applies to hyprland-plugins' main"
+git -C "$t/src" reset -q --hard
 # The bar resizes its window one way only, the patch's resizeEdgeAt (its edges, windows.lua's drag hooks): a resize
 # hyprbars starts of its own on main (upstream's startTopEdgeResize, after v0.57.0, took the presses resizeEdgeAt turned
 # down) is said, unless the patch shadows it. resizers <ref>: "file:function" of each resize start in the patched
 # hyprbars, the shadowed ones left out
 resizers() {
-    git -C "$t/src" checkout -q -f "$1" && git -C "$t/src" apply "$here/.local/share/hyprbars/hyprbars.patch" 2>/dev/null || return 1
+    patched "$1" || return 1
     python3 -I - "$t/src/hyprbars" <<'PY' || return 1
 import glob, os, re, sys
 for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.cpp"))):
@@ -247,7 +261,7 @@ fi
 # clear (#722 and more: a window minimised from its button had the release of the next click in it swallowed).
 # missing_fixes <ref>: what's missing in the patched barDeco.cpp, one per line
 missing_fixes() {
-    git -C "$t/src" checkout -q -f "$1" && git -C "$t/src" apply "$here/.local/share/hyprbars/hyprbars.patch" 2>/dev/null || return 1
+    patched "$1" || return 1
     python3 -I - "$t/src/hyprbars/barDeco.cpp" <<'PY' || return 1
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -278,8 +292,7 @@ fi
 
 # Built, as hyprbars-build builds it (this series' version, patched; g++ by name), against the installed headers
 if [[ -n ${DOTS_BUILD_TESTS:-} ]]; then
-    git -C "$t/src" checkout -q "${pin:-v${ver%.*}.0}"
-    git -C "$t/src" apply "$here/.local/share/hyprbars/hyprbars.patch"
+    patched "${pin:-v${ver%.*}.0}" || fail "the patch didn't apply for the build"
     out=$(make -C "$t/src/hyprbars" -s CXX=g++ all 2>&1) || fail "the patched hyprbars doesn't build: $(tail -20 <<<"$out")"
     [[ -s $t/src/hyprbars/hyprbars.so ]] || fail "the patched hyprbars built no hyprbars.so: $(tail -5 <<<"$out")"
 else

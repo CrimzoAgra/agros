@@ -38,7 +38,7 @@ build() {
     # Hyprland died loading it on CPUs without, 26 Nov 2026)
     # (an account's build, into a home of the build's own: the plugins' version for this Hyprland, the patch applied)
     mkdir -p "$srcdir/home/.local/share/hyprbars"
-    cp "$_root/.local/share/hyprbars/hyprbars.patch" "$srcdir/home/.local/share/hyprbars/"
+    cp "$_root"/.local/share/hyprbars/*.patch "$srcdir/home/.local/share/hyprbars/"
     # (no packaged one to compare with: an installed agros-hyprbars of this very build made it skip the build)
     HOME="$srcdir/home" HYPRBARS_PACKAGED=/nonexistent "$_root/.local/bin/hyprbars-build" --prebuild
 }

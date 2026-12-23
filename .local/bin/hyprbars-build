@@ -6,8 +6,10 @@
 # with its cursor and press; the apps' smallest sizes for Lua, hl.plugin.hyprbars.min_size; a window's close and open
 # animations for minimising, hl.plugin.hyprbars.animate) for the running Hyprland,
 # into ~/.local/lib/hyprbars/, and swaps it in.
-# (the patch made with `git diff -U1` in a patched hyprland-plugins clone: one line of context, so the same patch applies
-# to this series' tag and to main, whose hyprbars changed around it; tests/hyprbars.sh checks both)
+# (the patch made with `git diff -U1` in a patched hyprland-plugins clone: one line of context, so it applies to this
+# series' tag and, while their hyprbars only changed around it, to main. When the next Hyprland renamed what it uses
+# (Seat::mgr(), Layout::mgr()... after 0.57), hyprbars-next.patch beside it: the same changes for main, taken where
+# hyprbars.patch doesn't apply, until that release is out and it becomes hyprbars.patch; tests/hyprbars.sh checks both)
 #   hyprbars-build          build it now
 #   hyprbars-build --login  what titlebars.lua runs as Hyprland starts: load my build if it was made for this
 #                           Hyprland and this patch; after a Hyprland update or a patch change, load the packaged one
@@ -28,6 +30,12 @@ aur=${HYPRBARS_PACKAGED:-/usr/lib/libhyprbars.so}  # (the packaged one, agros-hy
 # (its stamp: libhyprbars.built-for, no ".so." in the name, which ldconfig took for a library and warned of at every
 # update; a package from before it, the old name)
 aur_stamp=${aur%.so}.built-for
+# (the patch and the next Hyprland's beside it, hyprbars-next.patch, when there's one: either changed, a new build)
+patch_sum() {
+    local f=("$patch")
+    [[ -f ${patch%.patch}-next.patch ]] && f+=("${patch%.patch}-next.patch")
+    cat "${f[@]}" | sha256sum | cut -d" " -f1
+}
 [[ -f $aur_stamp || ! -f $aur.built-for ]] || aur_stamp=$aur.built-for
 # Hyprland named (its first one when run from an SSH login or a text console: there hyprctl didn't know it, and this
 # stopped on jq's parse error)
@@ -117,7 +125,7 @@ if [[ ${1:-} == --prebuild ]]; then
     # (hyprlang's only up to 0.57: Hyprland's main dropped it from the hash and from version.h, where its absence
     # stopped this script, set -e, and the pacman hook with it)
     grep -q "#define HYPRLANG_VERSION" "$h" && abi+="_hlg_$(mm HYPRLANG_VERSION)"
-    build_id="$abi $(sha256sum "$patch" | cut -d" " -f1)"
+    build_id="$abi $(patch_sum)"
     [[ -f $out && $(cat "$stamp" 2>/dev/null) == "$build_id" ]] && { echo "Already built for Hyprland $ver."; exit 0; }
     # (nor when the packaged one, updated with Hyprland, is this very build: --login loads it. Each user's clone and
     # compile of the same plugin held the shutdown's install up. agros-hyprbars' own build, which makes it, names none)
@@ -128,7 +136,7 @@ else
     hypr=$(hyprctl version -j | jq -r .commit)
     ver=$(hyprctl version -j | jq -r .version)
     abi=$(hyprctl version -j | jq -r '.abiHash // empty')
-    build_id="${abi:-$hypr} $(sha256sum "$patch" | cut -d" " -f1)"
+    build_id="${abi:-$hypr} $(patch_sum)"
     prebuild=false
 fi
 # Whether hyprbars is running (hyprctl's load prints no error when one won't start): "mine" only this build (its version
@@ -202,7 +210,14 @@ fi
 [[ -n $commit ]] || { echo "No hyprland-plugins version for Hyprland $ver yet: try again in a few days."; exit 1; }
 
 git -C "$tmp/src" checkout -q "$commit"
-git -C "$tmp/src" apply "$patch"
+# (the next Hyprland's, hyprbars-next.patch, where the patch doesn't apply: hyprland-plugins' version for it renamed
+# what the patch changes)
+next=${patch%.patch}-next.patch
+if git -C "$tmp/src" apply --check "$patch" 2>/dev/null || [[ ! -f $next ]]; then
+    git -C "$tmp/src" apply "$patch"
+else
+    git -C "$tmp/src" apply "$next"
+fi
 # g++ by name: only then does its Makefile add --no-gnu-unique, without which the swap below can't unload the old one
 make -C "$tmp/src/hyprbars" -s CXX=g++ all
 mkdir -p "${out%/*}"

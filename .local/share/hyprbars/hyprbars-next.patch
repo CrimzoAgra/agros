@@ -1,0 +1,906 @@
+diff --git a/hyprbars/barDeco.cpp b/hyprbars/barDeco.cpp
+index f72a765..666ec0c 100644
+--- a/hyprbars/barDeco.cpp
++++ b/hyprbars/barDeco.cpp
+@@ -28,2 +28,4 @@
+ #include <hyprland/src/state/MonitorState.hpp>
++#include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
++#include <hyprland/src/protocols/core/DataDevice.hpp>
+ 
+@@ -62,2 +64,4 @@ CHyprBar::~CHyprBar() {
+     std::erase(g_pGlobalState->bars, m_self);
++    if (m_bEdgeCursor)
++        Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DND);
+ }
+@@ -116,2 +120,6 @@ bool CHyprBar::inputIsValid() {
+     Vector2D surfaceCoords;
++    // (the focused window's bar under another window: a press there is that window's. Upstream's #722, on main only,
++    // where the check above says it already)
++    if (WINDOWATCURSOR && WINDOWATCURSOR != m_pWindow)
++        return false;
+ 
+@@ -131,3 +139,16 @@ bool CHyprBar::inputIsValid() {
+ void CHyprBar::onMouseButton(Event::SCallbackInfo& info, IPointer::SButtonEvent e) {
+-    if (!inputIsValid())
++    // The release of a press this bar took is its own wherever the pointer is by then (its window minimised by the
++    // press, a resize let go over the shell or another window): kept from the app as the press was, its drag ended.
++    // Left to inputIsValid, the flag stayed set and swallowed the release of the next click in the window. Not through
++    // handleUpEvent: on v0.57.0 it still returns early for a window no longer focused (upstream's #722 is on main only)
++    if (e.state != WL_POINTER_BUTTON_STATE_PRESSED && !m_bTouchEv && (m_bCancelledDown || m_bDraggingThis)) {
++        if (m_bCancelledDown)
++            info.cancelled = true;
++        if (m_bDraggingThis)
++            Layout::mgr()->endDragTarget();
++        m_bCancelledDown = m_bDraggingThis = m_bDragPending = false;
++        return;
++    }
++    // (a press already taken: the seam's between snapped windows, main.cpp)
++    if (!inputIsValid() || (info.cancelled && e.state == WL_POINTER_BUTTON_STATE_PRESSED))
+         return;
+@@ -161,5 +182,22 @@ void CHyprBar::onTouchUp(Event::SCallbackInfo& info, ITouch::SUpEvent e) {
+ void CHyprBar::onMouseMove(Vector2D coords) {
+-    // ensure proper redraws of button icons on hover when using hardware cursors
+-    if (g_pGlobalState->config.iconOnHover->value())
+-        damageOnButtonHover();
++    // ensure proper redraws of buttons on hover (their highlight) when using hardware cursors
++    damageOnButtonHover();
++
++    // The resize cursor where a press resizes (resizeEdgeAt): Hyprland shows its own only round the app's surface, none
++    // over the bar or above it, and a top corner where the bar meets the app. In drag and drop's override group, above
++    // Hyprland's edge cursors (so this one wins there), and none while something is being dragged and dropped, or while
++    // a press in an app is held (a text selection dragged up past the bar), as Hyprland's own
++    const int EDGE = resizeEdgeAt(cursorRelativeToBar());
++    if (EDGE && inputIsValid() && !PROTO::data->dndActive() && !Input::mgr()->hasHeldButtons()) {
++        Pointer::Cursor::overrideController()->setOverride(EDGE == Layout::CORNER_TOPLEFT ? "top_left_corner" :
++                                                             EDGE == Layout::CORNER_TOPRIGHT ? "top_right_corner" :
++                                                             EDGE == Layout::CORNER_TOP      ? "top_side" :
++                                                             EDGE == Layout::CORNER_LEFT     ? "left_side" :
++                                                                                               "right_side",
++                                                         Pointer::Cursor::CURSOR_OVERRIDE_DND);
++        m_bEdgeCursor = true;
++    } else if (m_bEdgeCursor) {
++        Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_DND);
++        m_bEdgeCursor = false;
++    }
+ 
+@@ -180,2 +218,6 @@ void CHyprBar::onMouseMove(Vector2D coords) {
+ 
++    // A click that wobbles a pixel isn't a drag (on a maximised window a drag un-maximises it)
++    if ((cursorRelativeToBar() - m_vDragStart).size() < 5)
++        return;
++
+     m_bDragPending = false;
+@@ -189,2 +231,6 @@ void CHyprBar::onTouchMove(Event::SCallbackInfo& info, ITouch::SMotionEvent e) {
+     if (!m_bDraggingThis) {
++        // Floated and pinned only for the drag (undone by endTouchDrag): a floating window, the only kind with a bar
++        // here, was tiled when the finger lifted
++        m_bTouchFloated = !m_pWindow->isFloating();
++        m_bTouchPinned  = !(m_pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED);
+         // Initial setup for dragging a window.
+@@ -194,3 +240,8 @@ void CHyprBar::onTouchMove(Event::SCallbackInfo& info, ITouch::SMotionEvent e) {
+ 
++        // (the bar's own drag: main.cpp's hook not to wait for a mouse move, which a finger's never makes. The config not
++        // told (titlebar_drag_start: its snapping and un-maximising go by the pointer, which a finger doesn't move: they
++        // acted on wherever the mouse rested); its drag end still runs, finding no zone)
++        g_barMove = true;
+         Layout::mgr()->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
++        g_barMove       = false;
+         m_bDraggingThis = true;
+@@ -201,2 +252,4 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
+     m_bTouchEv = touchEvent.has_value();
++    // A new press: an earlier one's release is past (a tap on a button, which v0.57.0's onTouchUp leaves armed)
++    m_bCancelledDown = false;
+     if (m_bTouchEv)
+@@ -220,2 +273,15 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
+ 
++    if (const int SIDES = m_bTouchEv ? 0 : resizeEdgeAt(COORDS)) {
++        info.cancelled   = true;
++        m_bCancelledDown = true; // (the release too: the app never saw the press)
++        m_bDraggingThis  = true; // (ended on release, as a move by the bar)
++        Layout::mgr()->beginDragTarget(PWINDOW->layoutTarget(), MBIND_RESIZE, sc<Layout::eRectCorner>(SIDES));
++        return;
++    }
++
++    // Upstream's own resize from above the bar (startTopEdgeResize, in hyprland-plugins after v0.57.0) shadowed, so
++    // resizeEdgeAt is the only one: upstream's took the press whenever resizeEdgeAt said no (another window or a group's
++    // tab bar on top there, a drag already going). Unused where upstream has none
++    [[maybe_unused]] const auto startTopEdgeResize = [](auto&&...) { return false; };
++
+     const auto HEIGHT           = g_pGlobalState->config.barHeight->value();
+@@ -234,7 +300,7 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
+ 
+-    if (!VECINRECT(COORDS, 0, 0, assignedBoxGlobal().w, HEIGHT - 1)) {
++    // (its bottom row too, which upstream leaves to Hyprland: a top resize edge between the bar and the app)
++    if (!VECINRECT(COORDS, 0, 0, assignedBoxGlobal().w, HEIGHT)) {
+ 
+         if (m_bDraggingThis) {
+-            if (m_bTouchEv)
+-                (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
++            endTouchDrag();
+             Layout::mgr()->endDragTarget();
+@@ -267,3 +333,3 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
+         std::chrono::duration_cast<std::chrono::milliseconds>(Time::steadyNow() - m_lastMouseDown).count() < 400 /* Arbitrary delay I found suitable */) {
+-        Config::Supplementary::executor()->spawn(ON_DOUBLE_CLICK);
++        Config::Supplementary::executor()->spawn(withAddress(ON_DOUBLE_CLICK));
+         m_bDragPending = false;
+@@ -272,2 +338,3 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
+         m_bDragPending  = true;
++        m_vDragStart    = COORDS;
+     }
+@@ -317,4 +384,3 @@ void CHyprBar::handleUpEvent(Event::SCallbackInfo& info) {
+         m_bDraggingThis = false;
+-        if (m_bTouchEv)
+-            (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
++        endTouchDrag();
+ 
+@@ -329,3 +395,18 @@ void CHyprBar::handleUpEvent(Event::SCallbackInfo& info) {
+ void CHyprBar::handleMovement() {
++    if (!m_pWindow.lock())
++        return;
++    // The config can change the window as the drag starts (e.g. un-maximise it round the pointer): a Lua function
++    // dots.titlebar_drag_start(address, phase), if it has one, called "before" the drag starts (a move then is where the
++    // drag starts from) and "after" (a resize then animates, as starting a drag ends any running animation)
++    const auto ADDRESS = std::format("0x{:x}", (uintptr_t)m_pWindow.lock().get());
++    const auto HOOK    = [&ADDRESS](const char* phase) {
++        HyprlandAPI::invokeHyprctlCommand("eval", std::format("if dots and dots.titlebar_drag_start then dots.titlebar_drag_start(\"{}\", \"{}\") end", ADDRESS, phase));
++    };
++    HOOK("before");
++    if (!m_pWindow.lock()) // the hook closed it
++        return;
++    g_barMove = true;
+     Layout::mgr()->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
++    g_barMove = false;
++    HOOK("after");
+     m_bDraggingThis = true;
+@@ -335,2 +416,59 @@ void CHyprBar::handleMovement() {
+ 
++// With general:resize_on_border, the bar's top is the window's top edge: a press on its top 4 px or just above it
++// (Hyprland's grab area: border_size + extend_border_grab_area) resizes upwards, and one just beside the bar resizes
++// that side. Its top corners as big as Hyprland's own (InputManager::setCursorIconOnBorder: rounding + border_size + 10
++// px along each edge, the grab area out): along the top and down the side. Down the side as far as Hyprland's top
++// corner reaches below the bar, the app's surface's top corner (and its rounded corner inside it), is a side: the bar's
++// bottom is no corner. The sides to resize, or 0. Hyprland's own grab area for the top lies round the app's surface,
++// under the bar, where a press is the bar's (a drag there moves the window). Only for the window on top there (a press
++// may reach the focused window's bar through another one)
++int CHyprBar::resizeEdgeAt(const Vector2D& COORDS) {
++    static auto PRESIZEONBORDER = CConfigValue<Config::BOOL>("general:resize_on_border");
++    static auto PBORDERSIZE     = CConfigValue<Config::INTEGER>("general:border_size");
++    static auto PGRABEXTEND     = CConfigValue<Config::INTEGER>("general:extend_border_grab_area");
++    const auto  PWINDOW         = m_pWindow.lock();
++    if (!*PRESIZEONBORDER || Layout::mgr()->dragController()->target() || !validMapped(PWINDOW))
++        return 0;
++    const double GRAB   = *PBORDERSIZE + *PGRABEXTEND, W = assignedBoxGlobal().w, HEIGHT = g_pGlobalState->config.barHeight->value();
++    const double CORNER = PWINDOW->presentation().rounding().max() + PWINDOW->presentation().borderSize() + 10;
++    const auto   MOUSE  = Input::mgr()->getMouseCoordsInternal();
++    if (!VECINRECT(COORDS, -GRAB, -GRAB, W + GRAB, HEIGHT + CORNER))
++        return 0;
++    const bool CURVED = COORDS.y >= HEIGHT && PWINDOW->presentation().isInCurvedCorner(MOUSE.x, MOUSE.y);
++    const int  SIDE   = COORDS.x < 0 || (CURVED && COORDS.x < W / 2) ? Layout::CORNER_LEFT : COORDS.x >= W || CURVED ? Layout::CORNER_RIGHT : 0;
++    const bool TOP    = COORDS.y < 4 || (SIDE && COORDS.y < CORNER);
++    const int  SIDES  = (TOP ? Layout::CORNER_TOP : 0) | (SIDE ? SIDE : !TOP ? 0 : COORDS.x < CORNER ? Layout::CORNER_LEFT : COORDS.x > W - CORNER ? Layout::CORNER_RIGHT : 0);
++    if (!SIDES)
++        return 0;
++    // None on another decoration that takes clicks (a group's tab bar, just above this one), as Hyprland's own edges
++    for (auto const& wd : PWINDOW->presentation().decorations()) {
++        if (wd.get() != this && (wd->getDecorationFlags() & DECORATION_ALLOWS_MOUSE_INPUT) && Render::decorationPositioner()->getWindowDecorationBox(wd.get()).containsPoint(MOUSE))
++            return 0;
++    }
++    return Desktop::CViewHitTester{*Desktop::viewState()}.windowAt(MOUSE, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING) ==
++            PWINDOW ?
++        SIDES :
++        0;
++}
++
++// The window back as it was before a touch drag of the bar: unpinned, and tiled only if it was
++void CHyprBar::endTouchDrag() {
++    if (const auto PWINDOW = m_pWindow.lock()) {
++        if (m_bTouchPinned)
++            (void)Actions::pinWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE, PWINDOW);
++        if (m_bTouchFloated)
++            (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE, PWINDOW);
++    }
++    m_bTouchFloated = m_bTouchPinned = false;
++}
++
++// {address} in a button's or the double click's command: this bar's window (the focused one may have changed by the
++// time the command runs)
++std::string CHyprBar::withAddress(std::string cmd) {
++    const auto ADDRESS = std::format("0x{:x}", (uintptr_t)m_pWindow.lock().get());
++    for (size_t p = cmd.find("{address}"); p != std::string::npos; p = cmd.find("{address}", p + ADDRESS.size()))
++        cmd.replace(p, 9, ADDRESS);
++    return cmd;
++}
++
+ bool CHyprBar::doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButtonPadding, Config::INTEGER barHeight, Vector2D COORDS, const bool BUTTONSRIGHT) {
+@@ -341,7 +479,8 @@ bool CHyprBar::doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButt
+         const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(barHeight)};
+-        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - barButtonPadding - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
++        const double buttonH    = std::min<double>(b.size, BARBUF.y); // as drawn: no taller than the bar
++        Vector2D     currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - barButtonPadding - b.size - offset : offset), (BARBUF.y - buttonH) / 2.0}.floor();
+ 
+-        if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + barButtonPadding, currentPos.y + b.size)) {
++        if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + barButtonPadding, currentPos.y + buttonH)) {
+             // hit on close
+-            Config::Supplementary::executor()->spawn(b.cmd);
++            Config::Supplementary::executor()->spawn(withAddress(b.cmd));
+             return true;
+@@ -371,3 +510,3 @@ void CHyprBar::renderBarTitle(const Vector2D& bufferSize, const float scale) {
+     const auto scaledBarPadding  = BARPADDING * scale;
+-    const int  paddingTotal      = scaledBarPadding * 2 + scaledButtonsSize + (ALIGN != "left" ? scaledButtonsSize : 0);
++    const int  paddingTotal      = scaledBarPadding * 2 + scaledButtonsSize + (ALIGN != "left" ? scaledButtonsSize : 0) + (bufferSize.y - scaledSize) / 2.0;
+     const int  maxWidth          = std::clamp(sc<int>(bufferSize.x - paddingTotal), 0, INT_MAX);
+@@ -420,15 +559,53 @@ void CHyprBar::renderBarButtons(Render::CRenderContext& ctx, CBox* barBox, const
+ 
+-        if (INACTIVECOLOR > 0) {
++        // A see-through button (no background) stays so on unfocused windows
++        if (INACTIVECOLOR > 0 && button.bgcol.a > 0) {
+             color = m_bWindowHasFocus ? color : configColor(INACTIVECOLOR);
+-            if (INVALIDATEICONS && button.userfg && button.iconTex)
+-                button.iconTex = nullptr;
++            if (INVALIDATEICONS && button.userfg)
++                button.iconTexByScale.clear();
+         }
+ 
++        // Hover highlight (its hover bit is kept up to date by damageOnButtonHover): the button's hover_color, else it
++        // lightens (a see-through one gets a faint white)
++        if (m_iButtonHoverState & (1u << i))
++            color = button.userhover ? button.hovercol :
++                color.a > 0          ? CHyprColor(color.r + (1.0 - color.r) * 0.3, color.g + (1.0 - color.g) * 0.3, color.b + (1.0 - color.b) * 0.3, color.a) :
++                                       CHyprColor(1.0, 1.0, 1.0, 0.12);
++
+         color.a *= a;
+ 
+-        CBox buttonBox = {barBox->x + (BUTTONSRIGHT ? barBox->w - offset - scaledButtonSize : offset), barBox->y + (barBox->h - scaledButtonSize) / 2.0, scaledButtonSize,
+-                          scaledButtonSize};
++        // size is the button's width; no taller than the bar (wider-than-tall buttons fill its height)
++        const double buttonH   = std::min<double>(scaledButtonSize, barBox->h);
++        CBox         buttonBox = {barBox->x + (BUTTONSRIGHT ? barBox->w - offset - scaledButtonSize : offset), barBox->y + (barBox->h - buttonH) / 2.0, scaledButtonSize,
++                                  buttonH};
+         buttonBox.round();
+ 
+-        gl()->renderRect(ctx, buttonBox, color, {.round = sc<int>(std::round(scaledButtonSize / 2.0)), .roundingPower = 2.F});
++        // The background as a rounded rectangle inside the button (4 px in from its sides, 6 px corners), not the whole
++        // square. One in the bar's corner follows the window's corner there: that corner's radius is the bar's (as the
++        // bar draws it) less the gap, so the two curves run side by side. renderRect has one radius for all corners: that
++        // corner's quarter is drawn with the big one, the rest with the small one (each only inside its own part)
++        if (color.a > 0) {
++            const double inset = std::round(4 * scale);
++            CBox         rect  = {buttonBox.x + inset, buttonBox.y + inset, buttonBox.w - 2 * inset, buttonBox.h - 2 * inset};
++            rect.round();
++            const int  small  = std::round(6 * scale);
++            const auto PWIN   = m_pWindow.lock();
++            // (the window's corner on the buttons' side: Hyprland gives each corner its own radius)
++            const auto ROUND  = PWIN ? PWIN->presentation().rounding() : Math::SCornerRadii{0.F};
++            const int  corner = PWIN ? std::max<int>(small, std::round((BUTTONSRIGHT ? ROUND.topRight : ROUND.topLeft) * scale - 2 - inset)) : small;
++            const bool CORNER = offset == 0 && corner > small; // flush with the bar's edge, on the buttons' side
++            if (rect.w > 0 && rect.h > 0 && !CORNER)
++                gl()->renderRect(ctx, rect, color, {.round = small, .roundingPower = 2.F});
++            else if (rect.w > 0 && rect.h > 0) {
++                const double halfW = std::round(rect.w / 2.0), halfH = std::round(rect.h / 2.0);
++                CBox         quarter = {BUTTONSRIGHT ? rect.x + halfW : rect.x, rect.y, rect.w - halfW, halfH};
++                CRegion      big     = CRegion(quarter);
++                big.intersect(ctx.m_data.damage);
++                CRegion rest = CRegion(rect);
++                rest.subtract(CRegion(quarter));
++                rest.intersect(ctx.m_data.damage);
++                const auto power = PWIN->presentation().roundingPower();
++                gl()->renderRect(ctx, rect, color, {.damage = &big, .round = corner, .roundingPower = power});
++                gl()->renderRect(ctx, rect, color, {.damage = &rest, .round = small, .roundingPower = 2.F});
++            }
++        }
+ 
+@@ -462,23 +639,32 @@ void CHyprBar::renderBarButtonsText(Render::CRenderContext& ctx, CBox* barBox, c
+         const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
+-        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - button.size - noScaleOffset : noScaleOffset), (BARBUF.y - button.size) / 2.0}.floor();
+-        bool       hovering   = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + button.size + BARBUTTONPADDING, currentPos.y + button.size);
++        const double hitH       = std::min<double>(button.size, BARBUF.y); // as drawn: no taller than the bar
++        Vector2D     currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - button.size - noScaleOffset : noScaleOffset), (BARBUF.y - hitH) / 2.0}.floor();
++        bool         hovering   = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + button.size + BARBUTTONPADDING, currentPos.y + hitH);
+         noScaleOffset += BARBUTTONPADDING + button.size;
+ 
+-        const bool NEEDICON = !button.icon.empty() &&
+-            (!button.iconTex || button.iconTex->m_texID == 0 || !button.m_fIconScale.has_value() || std::abs(button.m_fIconScale.value_or(0.F) - scale) > 1e-6);
++        // A window tagged "maximised" shows the button's maximised icon, if it has one
++        const bool MAXIMISED = !button.iconMaximised.empty() && m_pWindow.lock() && m_pWindow.lock()->m_ruleApplicator->m_tagKeeper.isTagged("maximised");
++        auto&      iconText  = MAXIMISED ? button.iconMaximised : button.icon;
++        // Under the mouse, its hover_fg_color if it has one (the same hover bit its background was drawn with)
++        const bool HOVERFG   = button.userhoverfg && (m_iButtonHoverState & (1u << i));
++        auto&      iconTex   = button.iconTexByScale[(MAXIMISED ? 1 : 0) + (HOVERFG ? 2 : 0) + 4 * sc<int>(std::round(scale * 1000))];
++
++        const bool NEEDICON = !iconText.empty() && (!iconTex || iconTex->m_texID == 0);
+         if (NEEDICON) {
+             // render icon
+-            auto fgcol = button.userfg ? button.fgcol : (button.bgcol.r + button.bgcol.g + button.bgcol.b < 1) ? CHyprColor(0xFFFFFFFF) : CHyprColor(0xFF000000);
++            auto fgcol = HOVERFG ? button.hoverfgcol :
++                button.userfg    ? button.fgcol :
++                (button.bgcol.r + button.bgcol.g + button.bgcol.b < 1) ? CHyprColor(0xFFFFFFFF) : CHyprColor(0xFF000000);
+ 
+-            button.iconTex =
+-                Render::renderer()->renderText(button.icon, fgcol, std::round(button.size * 0.62 * scale), false, g_pGlobalState->config.barTextFont->value(), scaledButtonSize);
+-            button.m_fIconScale = scale;
++            // Its icon_size, else no bigger than on a 20 px button: full-height square buttons keep small icons
++            const double iconPx = button.iconSize > 0 ? button.iconSize : std::min<double>(button.size * 0.62, 12.5);
++            iconTex = Render::renderer()->renderText(iconText, fgcol, std::round(iconPx * scale), false, g_pGlobalState->config.barTextFont->value(), scaledButtonSize);
+         }
+ 
+-        if (!button.iconTex || button.iconTex->m_texID == 0)
++        if (!iconTex || iconTex->m_texID == 0)
+             continue;
+ 
+-        const auto iconX = barBox->x + (BUTTONSRIGHT ? barBox->width - offset - scaledButtonSize / 2.0 : offset + scaledButtonSize / 2.0) - button.iconTex->m_size.x / 2.0;
+-        const auto iconY = barBox->y + barBox->height / 2.0 - button.iconTex->m_size.y / 2.0;
+-        CBox       pos   = {iconX, iconY, button.iconTex->m_size.x, button.iconTex->m_size.y};
++        const auto iconX = barBox->x + (BUTTONSRIGHT ? barBox->width - offset - scaledButtonSize / 2.0 : offset + scaledButtonSize / 2.0) - iconTex->m_size.x / 2.0;
++        const auto iconY = barBox->y + barBox->height / 2.0 - iconTex->m_size.y / 2.0;
++        CBox       pos   = {iconX, iconY, iconTex->m_size.x, iconTex->m_size.y};
+         pos.round(); // snap to whole pixels, otherwise the icon is sampled at a half-pixel offset and blurs
+@@ -486,3 +672,3 @@ void CHyprBar::renderBarButtonsText(Render::CRenderContext& ctx, CBox* barBox, c
+         if (!ICONONHOVER || (ICONONHOVER && m_iButtonHoverState > 0))
+-            gl()->renderTexture(ctx, button.iconTex, pos, {.a = a});
++            gl()->renderTexture(ctx, iconTex, pos, {.a = a});
+         offset += scaledButtonsPad + scaledButtonSize;
+@@ -591,2 +777,5 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
+         glClearStencil(0);
++        // (an earlier pass, blur, can leave the write mask at 0: the clear and the cutout did nothing, the bar flickered.
++        // Upstream's #717 on main only, there before glClearStencil: set again here it's harmless)
++        glStencilMask(0xFF);
+         glClear(GL_STENCIL_BUFFER_BIT);
+@@ -609,2 +798,8 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
+ 
++    // A fully opaque bar drawn whole: the window cut out of its lower part (which runs on under the window to fill its
++    // rounded corners) is only for a see-through bar or a window fading, and the window (drawn over it:
++    // DECORATION_LAYER_UNDER) covers the rest. On a rotated screen that cutout left the whole bar undrawn
++    if (color.a >= 1.F)
++        gl()->setCapStatus(GL_STENCIL_TEST, false);
++
+     if (SHOULDBLUR)
+@@ -648,3 +843,4 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
+         const auto scaledBarPadding  = BARPADDING * pMonitor->m_scale;
+-        const auto xOffset           = ALIGN == "left" ? std::round(scaledBarPadding + (BUTTONSRIGHT ? 0 : scaledButtonsSize)) :
++        // Left of the title, the same gap as above it (bar_padding is also the gap right of the buttons, which may be 0)
++        const auto xOffset           = ALIGN == "left" ? std::round(scaledBarPadding + (BARBUF.y - m_pTextTex->m_size.y) / 2.0 + (BUTTONSRIGHT ? 0 : scaledButtonsSize)) :
+                                                          std::round(((BARBUF.x - scaledBorderSize) / 2.0 - m_pTextTex->m_size.x / 2.0));
+@@ -770,12 +966,12 @@ void CHyprBar::damageOnButtonHover() {
+ 
+-    for (auto& b : g_pGlobalState->buttons) {
+-        const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
+-        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
+-
+-        bool       hover = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + b.size);
++    // Which buttons the cursor is over, as the bitfield the renderers read; redraw when it changes
++    unsigned int state = 0;
++    for (size_t i = 0; i < g_pGlobalState->buttons.size(); ++i) {
++        const auto& b          = g_pGlobalState->buttons[i];
++        const auto  BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
++        const double hitH       = std::min<double>(b.size, BARBUF.y); // the same box as the click and the drawing
++        Vector2D     currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - b.size - offset : offset), (BARBUF.y - hitH) / 2.0}.floor();
+ 
+-        if (hover != m_bButtonHovered) {
+-            m_bButtonHovered = hover;
+-            damageEntire();
+-        }
++        if (VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + hitH))
++            state |= 1 << i;
+ 
+@@ -783,2 +979,7 @@ void CHyprBar::damageOnButtonHover() {
+     }
++
++    if (state != m_iButtonHoverState) {
++        m_iButtonHoverState = state;
++        damageEntire();
++    }
+ }
+diff --git a/hyprbars/barDeco.hpp b/hyprbars/barDeco.hpp
+index de3a743..4f1f180 100644
+--- a/hyprbars/barDeco.hpp
++++ b/hyprbars/barDeco.hpp
+@@ -99,2 +99,5 @@ class CHyprBar : public IHyprWindowDecoration {
+     void handleMovement();
++    void endTouchDrag();
++    std::string withAddress(std::string cmd);
++    int  resizeEdgeAt(const Vector2D& COORDS);
+     bool doButtonPress(Config::INTEGER barPadding, Config::INTEGER barButtonPadding, Config::INTEGER barHeight, Vector2D COORDS, bool BUTTONSRIGHT);
+@@ -116,3 +119,7 @@ class CHyprBar : public IHyprWindowDecoration {
+     bool                m_bDragPending   = false;
++    Vector2D            m_vDragStart;
+     bool                m_bCancelledDown = false;
++    bool                m_bEdgeCursor    = false;
++    bool                m_bTouchFloated  = false;
++    bool                m_bTouchPinned   = false;
+     int                 m_touchId        = 0;
+diff --git a/hyprbars/globals.hpp b/hyprbars/globals.hpp
+index 2911644..018a6e7 100644
+--- a/hyprbars/globals.hpp
++++ b/hyprbars/globals.hpp
+@@ -11,2 +11,3 @@
+ #include <optional>
++#include <unordered_map>
+ 
+@@ -21,4 +22,15 @@ struct SHyprButton {
+     std::string          icon    = "";
+-    SP<Render::ITexture> iconTex;
+-    std::optional<float> m_fIconScale;
++    // Shown instead of icon on a window tagged "maximised" (e.g. a restore icon on the maximise button)
++    std::string          iconMaximised = "";
++    // The background under the mouse, if set (e.g. a close button red only on hover); otherwise its own, lightened
++    bool                 userhover = false;
++    CHyprColor           hovercol  = CHyprColor(0, 0, 0, 0);
++    // The icon's colour under the mouse, if set (a dark icon on a light hover_color)
++    bool                 userhoverfg = false;
++    CHyprColor           hoverfgcol  = CHyprColor(0, 0, 0, 0);
++    // The icon's size in px, if set (otherwise no bigger than on a 20 px button)
++    float                iconSize = 0;
++    // The icons as drawn, per screen scale and maximised or not: two screens at different scales would otherwise
++    // redraw them every frame, each throwing out the other's
++    std::unordered_map<int, SP<Render::ITexture>> iconTexByScale;
+ };
+@@ -47 +59,4 @@ struct SGlobalState {
+ inline UP<SGlobalState> g_pGlobalState;
++
++// A move started by the bar itself: past its own 5 px and the config told already (main.cpp's hook not to wait again)
++inline bool g_barMove = false;
+diff --git a/hyprbars/main.cpp b/hyprbars/main.cpp
+index 0953184..86b86f4 100644
+--- a/hyprbars/main.cpp
++++ b/hyprbars/main.cpp
+@@ -12,2 +12,3 @@
+ #include <hyprland/src/event/EventBus.hpp>
++#include <hyprland/src/eventLoop/EventLoopManager.hpp>
+ #include <hyprland/src/desktop/rule/windowRule/WindowRuleEffectContainer.hpp>
+@@ -16,4 +17,20 @@
+ #include <hyprland/src/state/MonitorState.hpp>
++#include <hyprland/src/state/MonitorQuery.hpp>
++#include <hyprland/src/pointer/PointerManager.hpp>
++#include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
++#include <hyprland/src/desktop/state/ViewState.hpp>
++#include <hyprland/src/desktop/state/ViewHitTester.hpp>
++#include <hyprland/src/desktop/view/LayerSurface.hpp>
++#include <hyprland/src/output/Monitor.hpp>
++#include <hyprland/src/protocols/core/DataDevice.hpp>
++#include <hyprland/protocols/wlr-layer-shell-unstable-v1.hpp>
++#include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
++#include <hyprland/src/layout/LayoutManager.hpp>
++#include <hyprland/src/layout/supplementary/DragController.hpp>
++#include <hyprland/src/config/shared/animation/AnimationTree.hpp>
++#include <hyprland/src/desktop/state/WindowFadeout.hpp>
++#include <hyprland/src/desktop/state/FadingOutState.hpp>
+ 
+ #include <algorithm>
++#include <linux/input-event-codes.h>
+ 
+@@ -32,2 +49,225 @@ APICALL EXPORT std::string PLUGIN_API_VERSION() {
+ 
++// Every drag of a window, whatever starts it: this bar, the app's own title bar (GTK header bars, Electron's, Qt's: the
++// app asks Hyprland to move it), its edges, Super+drag. The config's dots.window_drag_start(address, "move"/"resize")
++// runs first, so a maximised window un-maximises (round the pointer, for a move) and the drag goes on from its new
++// size; apps can't do it themselves, as Hyprland never tells them they're maximised.
++// Resizing by an edge (the config's general.resize_on_border) moves that edge only, as on Windows: Hyprland grabs the
++// corner nearest the pointer, so dragging the right edge sideways changed the height too. A press outside the window
++// (its border, or the grab area round it, as Hyprland checks) moves the side or sides it's past, or the corner where
++// Hyprland shows a corner cursor (rounding + border_size + 10 px along each edge from the corner, as
++// InputManager::setCursorIconOnBorder); one inside it (a rounded corner, Super+right-drag) keeps Hyprland's corner
++static CFunctionHook* g_pBeginDragHook = nullptr;
++// The drag going on (its window and kind), for its end: dots.window_drag_end(address, kind) (the config snaps a window
++// let go at a screen's edge or corner, and stops a snapped neighbour following a resize)
++static std::string g_dragAddress, g_dragKind;
++static std::string g_seamCursor; // the seam cursor shown (kept through a drag that started on the seam: seamAt, below)
++// A move's start told only once the pointer has gone 5 px (as the bar's own drags, which come here past them and told already): a click with no movement on a
++// maximised or snapped window's title bar (an app's own: Electron's, GTK's ask Hyprland to move on the press itself; or
++// Super+click) leaves it as it was, not moved either. Its new size then taken up by the drag (Hyprland's
++// updateDragWindow: the grab point mapped onto the new box), else the window kept the grab point of its old size and
++// jumped from the pointer
++static bool     g_pendingMove = false;
++static Vector2D g_pressPos;
++typedef void (*origBeginDrag)(Layout::CLayoutManager*, SP<Layout::ITarget>, eMouseBindMode, std::optional<Layout::eRectCorner>, bool);
++static void hkBeginDrag(Layout::CLayoutManager* thisptr, SP<Layout::ITarget> target, eMouseBindMode mode, std::optional<Layout::eRectCorner> edge, bool exclusive) {
++    if (mode == MBIND_RESIZE && !edge && target && target->window()) {
++        const auto BOX   = target->window()->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
++        const auto MOUSE = Input::mgr()->getMouseCoordsInternal();
++        int        sides = Layout::CORNER_NONE;
++        if (MOUSE.x < BOX.x)
++            sides |= Layout::CORNER_LEFT;
++        else if (MOUSE.x >= BOX.x + BOX.w)
++            sides |= Layout::CORNER_RIGHT;
++        if (MOUSE.y < BOX.y)
++            sides |= Layout::CORNER_TOP;
++        else if (MOUSE.y >= BOX.y + BOX.h)
++            sides |= Layout::CORNER_BOTTOM;
++        const double CORNER = target->window()->presentation().rounding().max() + target->window()->presentation().borderSize() + 10;
++        if (sides & (Layout::CORNER_LEFT | Layout::CORNER_RIGHT))
++            sides |= MOUSE.y < BOX.y + CORNER ? Layout::CORNER_TOP : MOUSE.y > BOX.y + BOX.h - CORNER ? Layout::CORNER_BOTTOM : 0;
++        else if (sides)
++            sides |= MOUSE.x < BOX.x + CORNER ? Layout::CORNER_LEFT : MOUSE.x > BOX.x + BOX.w - CORNER ? Layout::CORNER_RIGHT : 0;
++        if (sides != Layout::CORNER_NONE)
++            edge = sc<Layout::eRectCorner>(sides);
++    }
++    g_dragAddress.clear();
++    g_dragKind.clear();
++    g_pendingMove = false;
++    if (target && target->window() && mode == MBIND_MOVE) {
++        g_dragAddress   = std::format("0x{:x}", (uintptr_t)target->window().get());
++        g_dragKind      = "move";
++        g_pendingMove   = !g_barMove;
++        g_pressPos      = Pointer::mgr()->position();
++    } else if (target && target->window() && mode == MBIND_RESIZE) {
++        g_dragAddress = std::format("0x{:x}", (uintptr_t)target->window().get());
++        g_dragKind    = "resize";
++        HyprlandAPI::invokeHyprctlCommand("eval", std::format("if dots and dots.window_drag_start then dots.window_drag_start(\"{}\", \"{}\") end",
++                                                              g_dragAddress, g_dragKind));
++    }
++    (*(origBeginDrag)g_pBeginDragHook->m_original)(thisptr, target, mode, edge, exclusive);
++    // A press on the seam: its cursor stays (Hyprland's drag sets the edge's as it starts, shown until the first move)
++    if (mode == MBIND_RESIZE && !g_seamCursor.empty())
++        Pointer::Cursor::overrideController()->setOverride(g_seamCursor, Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
++}
++
++// Each step of a drag, once Hyprland has moved or resized the window: dots.window_drag_step(address, kind) (the config
++// updates the snap preview, and a snapped neighbour's shared edge, in the same frame: as tiled windows, not after it)
++static CFunctionHook* g_pMoveMouseHook = nullptr;
++typedef void (*origMoveMouse)(Layout::CLayoutManager*, const Vector2D&);
++static void hkMoveMouse(Layout::CLayoutManager* thisptr, const Vector2D& pos) {
++    const auto TARGET = Layout::mgr()->dragController()->target();
++    if (g_pendingMove && TARGET && TARGET->window()) {
++        // (under 5 px: the window not moved yet, so a click with a wobble leaves it exactly where it was)
++        if (Pointer::mgr()->position().distance(g_pressPos) < 5)
++            return;
++        g_pendingMove   = false;
++        const auto W    = TARGET->window();
++        const auto SIZE = W->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT).size();
++        HyprlandAPI::invokeHyprctlCommand("eval", std::format("if dots and dots.window_drag_start then dots.window_drag_start(\"{}\", \"move\") end",
++                                                              g_dragAddress));
++        if (W->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT).size() != SIZE && Layout::mgr()->dragController()->updateDragWindow())
++            return; // (Hyprland refused the drag there, and ended it)
++    }
++    (*(origMoveMouse)g_pMoveMouseHook->m_original)(thisptr, pos);
++    if (!g_dragAddress.empty() && Layout::mgr()->dragController()->target())
++        HyprlandAPI::invokeHyprctlCommand("eval", std::format("if dots and dots.window_drag_step then dots.window_drag_step(\"{}\", \"{}\") end",
++                                                              g_dragAddress, g_dragKind));
++}
++
++// The seam between two snapped windows (the config's snapping tags them "snapped"), as on Windows: a two-way resize
++// cursor over the gap between them, side by side (left-right) or one above the other, and a press there resizes the
++// left or top one by that one edge (seamPress, below), the config moving the other's edge with it. The gap and 6 px into
++// each window, cursor and press alike: apps that resize themselves (Electron's ~5 px inside its edge) showed their own one-window resize there. None when the seam is covered there (a window over it that isn't snapped:
++// another floating one, a fullscreen game, an open special workspace; a panel of the shell's)
++struct SSeam {
++    std::string shape; // "" when not on one
++    PHLWINDOW   first; // the left or top one
++};
++static SSeam seamAt(const Vector2D& p) {
++    const auto MON = State::monitorState()->query().vec(p).run();
++    // (an open special workspace over it: the dimmed one behind isn't the one in use)
++    if (!MON || !MON->m_activeWorkspace || MON->m_activeSpecialWorkspace)
++        return {};
++    constexpr double INSIDE = 6;
++    std::vector<std::pair<CBox, PHLWINDOW>> boxes;
++    for (auto const& w : Desktop::viewState()->windows()) {
++        if (!w->mapped() || w->isHidden() || !w->isFloating() || w->m_workspace != MON->m_activeWorkspace ||
++            !w->m_ruleApplicator->m_tagKeeper.isTagged("snapped"))
++            continue;
++        const auto BOX = w->getWindowBoxUnified(Desktop::View::RESERVED_EXTENTS); // (its title bar included)
++        if (BOX.copy().expand(-INSIDE).containsPoint(p))
++            return {};
++        boxes.emplace_back(BOX, w);
++    }
++    // (fewer than two snapped there, the usual case and a game's: nothing more looked at, on every motion)
++    if (boxes.size() < 2)
++        return {};
++    const auto HIT = Desktop::viewState()->hitTest();
++    for (const auto LAYER : {ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, ZWLR_LAYER_SHELL_V1_LAYER_TOP}) {
++        Vector2D coords;
++        PHLLS    found;
++        if (HIT.layerSurfaceAt(p, &MON->m_layerSurfaceLayers[LAYER], &coords, &found))
++            return {};
++    }
++    const auto ON = HIT.windowAt(p, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
++    if (ON && !ON->m_ruleApplicator->m_tagKeeper.isTagged("snapped"))
++        return {};
++    // (the gap between snapped windows: both inner gaps and both borders, as the config's snapping leaves, within 3 px as
++    // the config's own seams (windows.lua's neighbours): a gap it doesn't take as a seam, its other window wouldn't follow)
++    static auto  PGAPSIN = CConfigValue<Config::IComplexConfigValue>("general:gaps_in");
++    static auto  PBORDER = CConfigValue<Config::INTEGER>("general:border_size");
++    const auto*  GAPS    = sc<Config::CCssGapData*>(PGAPSIN.ptr());
++    const double GAP     = 2 * (std::max({GAPS->m_top, GAPS->m_right, GAPS->m_bottom, GAPS->m_left}) + *PBORDER);
++    for (auto const& [a, aw] : boxes) {
++        for (auto const& [b, bw] : boxes) {
++            const double GX = b.x - (a.x + a.w), GY = b.y - (a.y + a.h);
++            if (std::abs(GX - GAP) <= 3 && p.x >= a.x + a.w - INSIDE && p.x <= b.x + INSIDE && p.y >= std::max(a.y, b.y) && p.y <= std::min(a.y + a.h, b.y + b.h))
++                return {"ew-resize", aw};
++            if (std::abs(GY - GAP) <= 3 && p.y >= a.y + a.h - INSIDE && p.y <= b.y + INSIDE && p.x >= std::max(a.x, b.x) && p.x <= std::min(a.x + a.w, b.x + b.w))
++                return {"ns-resize", aw};
++        }
++    }
++    return {};
++}
++// A press on the seam taken here (the app, the bar's buttons and Hyprland's corner resize never see it): the left or top
++// window resized by its right or bottom edge alone, until the release
++static bool g_seamPress = false;
++
++// hl.plugin.hyprbars.min_size("0x<address>"): the smallest size its app accepts (w, h; 1, 1 when it names none), which
++// Lua can't read: the config's seam stops when either snapped window reaches it, not only the one Hyprland resizes
++int luaMinSize(lua_State* L) {
++    const char* ADDRESS = lua_tostring(L, 1);
++    if (!ADDRESS)
++        return 0;
++    for (auto const& w : Desktop::viewState()->windows()) {
++        if (std::format("0x{:x}", (uintptr_t)w.get()) != ADDRESS)
++            continue;
++        const auto MIN = w->minSize().value_or(Vector2D{1, 1});
++        lua_pushnumber(L, MIN.x);
++        lua_pushnumber(L, MIN.y);
++        return 2;
++    }
++    return 0;
++}
++
++// hl.plugin.hyprbars.animate("0x<address>", "out" | "gone" | "in"): the animation of a window closing or opening, for one
++// that does neither (Hyprland plays them for those alone): windows.lua's minimise and restore.
++// "out": a picture of the window as it stands, animated out in its place, as Hyprland makes one for a window that
++// closes (true when it has); the window itself is Lua's to send away right then. Not the window's own drawn position
++// and size: taken down to nothing, Hyprland told the app to take that size, and it came back its smallest.
++// "gone": Hyprland's own fade of a window sent to a hidden workspace (drawn on where it was meanwhile) ended, so the
++// picture alone is seen.
++// "in": as a window that opens
++int luaAnimate(lua_State* L) {
++    const char* ADDRESS = lua_tostring(L, 1);
++    const char* HOW     = lua_tostring(L, 2);
++    if (!ADDRESS || !HOW)
++        return 0;
++    const std::string_view how = HOW;
++    for (auto const& w : Desktop::viewState()->windows()) {
++        if (std::format("0x{:x}", (uintptr_t)w.get()) != ADDRESS)
++            continue;
++        if (!w->mapped())
++            return 0;
++        const auto  conf = [](const char* leaf) { return Config::animationTree()->getAnimationPropertyConfig(leaf); };
++        const auto& FADE = w->presentation().alpha(Desktop::View::WINDOW_ALPHA_FADE);
++        if (how == "out") {
++            const auto SNAPSHOT = Render::renderer()->makeSnapshotFB(w);
++            // (the style is read from the position's: set for it, as Hyprland's own close does, and set back)
++            w->positionAnimation()->setConfig(conf("windowsOut"));
++            const auto FADEOUT = Desktop::CWindowFadeout::create(w, SNAPSHOT, w->presentation().alphaValue(Desktop::View::WINDOW_ALPHA_FADE));
++            w->positionAnimation()->setConfig(conf("windowsMove"));
++            if (!FADEOUT)
++                return 0;
++            Desktop::fadingOutState()->add(FADEOUT);
++            lua_pushboolean(L, true);
++            return 1;
++        }
++        if (how == "gone")
++            w->presentation().alpha(Desktop::View::WINDOW_ALPHA_MOVE_TO_WORKSPACE)->warp();
++        if (how == "in") {
++            w->positionAnimation()->setConfig(conf("windowsIn"));
++            w->sizeAnimation()->setConfig(conf("windowsIn"));
++            FADE->setConfig(conf("fadeIn"));
++            // (Hyprland's own fade of a window moved onto a shown workspace, over this one, made it come in late)
++            w->presentation().alpha(Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->setValueAndWarp(1.F);
++            // (drawn scaled into its growing box, as one that opens: without it Hyprland cuts the picture to the box,
++            // and its right and bottom sides slid in)
++            w->presentation().setAnimatingIn(true);
++            w->presentation().applyAnimateIn();
++            // (and moved as any window from then on, as Hyprland sets one once it has opened)
++            const auto MOVED = [REF = PHLWINDOWREF{w}](WP<Hyprutils::Animation::CBaseAnimatedVariable> v) {
++                if (v)
++                    v->setConfig(Config::animationTree()->getAnimationPropertyConfig("windowsMove"));
++                if (const auto W = REF.lock())
++                    W->presentation().setAnimatingIn(false);
++            };
++            w->positionAnimation()->setCallbackOnEnd(MOVED);
++            w->sizeAnimation()->setCallbackOnEnd(MOVED);
++        }
++        return 0;
++    }
++    return 0;
++}
++
+ static void onNewWindow(PHLWINDOW window) {
+@@ -133,2 +373,52 @@ int newLuaButton(lua_State* L) {
+ 
++    {
++        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
++
++        lua_getfield(L, 1, "icon_maximised");
++
++        if (lua_isstring(L, -1))
++            button.iconMaximised = lua_tostring(L, -1);
++    }
++
++    {
++        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
++
++        lua_getfield(L, 1, "hover_color");
++
++        if (!lua_isnil(L, -1)) {
++            Config::Lua::CLuaConfigColor parser(0);
++            auto                         err = parser.parse(L);
++            if (err.errorCode != Config::Lua::PARSE_ERROR_OK)
++                return Config::Lua::Bindings::Internal::configError(L, "add_button: failed to parse hover_color");
++
++            button.userhover = true;
++            button.hovercol  = parser.parsed();
++        }
++    }
++
++    {
++        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
++
++        lua_getfield(L, 1, "hover_fg_color");
++
++        if (!lua_isnil(L, -1)) {
++            Config::Lua::CLuaConfigColor parser(0);
++            auto                         err = parser.parse(L);
++            if (err.errorCode != Config::Lua::PARSE_ERROR_OK)
++                return Config::Lua::Bindings::Internal::configError(L, "add_button: failed to parse hover_fg_color");
++
++            button.userhoverfg = true;
++            button.hoverfgcol  = parser.parsed();
++        }
++    }
++
++    {
++        Hyprutils::Utils::CScopeGuard x([L] { lua_pop(L, 1); });
++
++        lua_getfield(L, 1, "icon_size");
++
++        if (lua_isnumber(L, -1))
++            button.iconSize = lua_tonumber(L, -1);
++    }
++
+     g_pGlobalState->buttons.push_back(std::move(button));
+@@ -175,2 +465,145 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+     static auto P3 = Event::bus()->m_events.window.updateRules.listen([&](PHLWINDOW w) { onUpdateWindowRules(w); });
++    // A screen in HDR switched back on (DPMS on, after the PC wakes) with its HDR signal in that same commit. Aquamarine
++    // sends a screen's HDR metadata only in a commit marked as changing it (CDRMOutput::commitState: "if (COMMITTED &
++    // AQ_OUTPUT_STATE_HDR)"); Hyprland marks it only when what it wants differs from what it last set, so never here.
++    // But the driver's resume had dropped it (nvidia-drm "Infoframe changed ... hdr=0" as the PC wakes, the screen off):
++    // the MSI came back in SDR showing an HDR picture, washed out, until a config change or a replug. Marked here, it goes
++    // out with the modeset that switches the screen on: no second commit, no extra blink. (Nothing for an SDR screen:
++    // its metadata says no HDR)
++    static auto P11 = Event::bus()->m_events.monitor.preCommit.listen([](PHLMONITOR mon) {
++        if (!mon || !mon->m_output || !mon->m_output->state)
++            return;
++        const auto& STATE = mon->m_output->state->state();
++        if ((STATE.committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_ENABLED) && STATE.enabled &&
++            !(STATE.committed & Aquamarine::COutputState::AQ_OUTPUT_STATE_HDR) && STATE.hdrMetadata.hdmi_metadata_type1.eotf != 0)
++            mon->m_output->state->setHDRMetadata(STATE.hdrMetadata);
++    });
++    // A drag's end shows the cursor for where the pointer is, as the next motion would (Hyprland's, or the bar's resize
++    // cursor: onMouseMove). Until then the one left from the drag showed: Hyprland's top corner where the bar meets the
++    // app, the app's own over the bar
++    static auto P6 = Layout::mgr()->dragController()->m_events.ended.listen([] {
++        g_pendingMove = false;
++        // Let go on the seam: its cursor again at once (Hyprland's drag end took it off); elsewhere, none
++        g_seamCursor = seamAt(Pointer::mgr()->position()).shape;
++        if (!g_seamCursor.empty())
++            Pointer::Cursor::overrideController()->setOverride(g_seamCursor, Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
++        Input::mgr()->simulateMouseMovement();
++        // (always, also for a drag whose start this didn't see: the bar's own start told the config "dragging", and only
++        // this ends it)
++        HyprlandAPI::invokeHyprctlCommand("eval", std::format("if dots and dots.window_drag_end then dots.window_drag_end(\"{}\", \"{}\") end",
++                                                              g_dragAddress, g_dragKind));
++        g_dragAddress.clear();
++        g_dragKind.clear();
++    });
++    // A seam covered while the pointer rests on it (a special workspace opened, a window opened over it): its cursor
++    // looked at again, as the next motion would
++    static auto P9  = Event::bus()->m_events.workspace.specialActive.listen([](PHLWORKSPACE, PHLMONITOR) {
++        if (!g_seamCursor.empty())
++            Input::mgr()->simulateMouseMovement();
++    });
++    // (after the open: Hyprland decides the new window's focus after this event, and a motion before that could focus one
++    // meant to open without it)
++    static auto P10 = Event::bus()->m_events.window.open.listen([](PHLWINDOW) {
++        if (!g_seamCursor.empty())
++            EventLoop::mgr()->doLater([] {
++                if (!g_seamCursor.empty())
++                    Input::mgr()->simulateMouseMovement();
++            });
++    });
++    // While a window is moved, the pointer stays inside the screen's free part (Caelestia's border and bar reserve the
++    // rest), as a screen's edge would keep it: it reaches the snap edges there (the config's snapping) without passing
++    // over the shell. Not on a side with another screen beyond (its edge on this one's, or across the gap AgrOS's
++    // monitors.lua leaves between screens, up to 64 px, which its crossing.lua takes the pointer over, anywhere along the
++    // edge): it goes on to that one. Before Hyprland moves the window (this event comes first), so the window follows
++    // the pointer where it's kept
++    // A press where the seam cursor shows: the seam's (seamAt), the left or top window resized by that one edge; its
++    // release ends it. Taken from everyone else (cancelled: the bar, the app, Hyprland's own resize from a corner)
++    static auto P8 = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
++        // (while it's held: the left button's release ends it; the other buttons kept from it, as their press would end
++        // the drag in Hyprland's keybinds with the left one still down)
++        if (g_seamPress) {
++            info.cancelled = true;
++            if (e.button == BTN_LEFT && e.state != WL_POINTER_BUTTON_STATE_PRESSED) {
++                g_seamPress = false;
++                Layout::mgr()->endDragTarget();
++            }
++            return;
++        }
++        if (e.state != WL_POINTER_BUTTON_STATE_PRESSED || e.button != BTN_LEFT || g_seamCursor.empty())
++            return;
++        const auto SEAM = seamAt(Pointer::mgr()->position());
++        if (SEAM.shape.empty() || !SEAM.first)
++            return;
++        info.cancelled = true;
++        g_seamPress    = true;
++        Layout::mgr()->beginDragTarget(SEAM.first->layoutTarget(), MBIND_RESIZE,
++                                         SEAM.shape == "ew-resize" ? Layout::CORNER_RIGHT : Layout::CORNER_BOTTOM);
++    });
++    static auto P7 = Event::bus()->m_events.input.mouse.move.listen([](Vector2D, Event::SCallbackInfo&) {
++        const bool DRAGGING = !g_dragAddress.empty() && Layout::mgr()->dragController()->target();
++        if (!DRAGGING) {
++            // The seam cursor: in the top group (above the bar's edge cursor and Hyprland's, which the gap is within reach
++            // of too), set again on every move over the seam (another's change can't leave it unset), let go of once off it.
++            // None while something is dragged and dropped or a press in an app is held (a text selection dragged across)
++            const auto SHAPE = PROTO::data->dndActive() || Input::mgr()->hasHeldButtons() ? std::string{} : seamAt(Pointer::mgr()->position()).shape;
++            if (!SHAPE.empty())
++                Pointer::Cursor::overrideController()->setOverride(SHAPE, Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
++            else if (!g_seamCursor.empty())
++                Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
++            g_seamCursor = SHAPE;
++            return;
++        }
++        // (a resize begun on the seam keeps its cursor: Hyprland's for the drag is the dragged window's edge's; a move
++        // begun there doesn't)
++        if (!g_seamCursor.empty() && g_dragKind == "resize")
++            Pointer::Cursor::overrideController()->setOverride(g_seamCursor, Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
++        if (g_dragKind != "move")
++            return;
++        const auto POS = Pointer::mgr()->position();
++        const auto MON = State::monitorState()->query().vec(POS).run();
++        if (!MON)
++            return;
++        const auto FULL   = MON->logicalBox();
++        const auto FREE   = MON->logicalBoxMinusReserved();
++        // (side: 0 left, 1 right, 2 above, 3 below; how far past this screen's edge the other's facing edge is)
++        const auto BEYOND = [&MON, &FULL](int side) {
++            return std::ranges::any_of(State::monitorState()->monitors(), [&](const auto& m) {
++                if (m == MON)
++                    return false;
++                const auto   B = m->logicalBox();
++                const double D = side == 0 ? FULL.x - (B.x + B.w) : side == 1 ? B.x - (FULL.x + FULL.w) : side == 2 ? FULL.y - (B.y + B.h) : B.y - (FULL.y + FULL.h);
++                return D >= -1 && D <= 65;
++            });
++        };
++        Vector2D to = POS;
++        if (to.x < FREE.x && !BEYOND(0))
++            to.x = FREE.x;
++        else if (to.x > FREE.x + FREE.w - 1 && !BEYOND(1))
++            to.x = FREE.x + FREE.w - 1;
++        if (to.y < FREE.y && !BEYOND(2))
++            to.y = FREE.y;
++        else if (to.y > FREE.y + FREE.h - 1 && !BEYOND(3))
++            to.y = FREE.y + FREE.h - 1;
++        if (to != POS)
++            Pointer::mgr()->warpTo(to);
++    });
++
++    // (not found, e.g. renamed in a later Hyprland: edge drags resize from the nearest corner, and only this bar's drags
++    // un-maximise, as handleMovement does)
++    for (auto& fn : HyprlandAPI::findFunctionsByName(PHANDLE, "beginDragTarget")) {
++        if (!fn.demangled.contains("CLayoutManager::beginDragTarget"))
++            continue;
++        g_pBeginDragHook = HyprlandAPI::createFunctionHook(PHANDLE, fn.address, (void*)::hkBeginDrag);
++        if (g_pBeginDragHook && !g_pBeginDragHook->hook())
++            g_pBeginDragHook = nullptr;
++        break;
++    }
++    for (auto& fn : HyprlandAPI::findFunctionsByName(PHANDLE, "moveMouse")) {
++        if (!fn.demangled.contains("CLayoutManager::moveMouse"))
++            continue;
++        g_pMoveMouseHook = HyprlandAPI::createFunctionHook(PHANDLE, fn.address, (void*)::hkMoveMouse);
++        if (g_pMoveMouseHook && !g_pMoveMouseHook->hook())
++            g_pMoveMouseHook = nullptr;
++        break;
++    }
+ 
+@@ -222,2 +655,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+     HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "add_button", ::newLuaButton);
++    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "animate", ::luaAnimate);
++    HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "min_size", ::luaMinSize);
+     HyprlandAPI::addLuaFunction(PHANDLE, "hyprbars", "set_title", ::setLuaTitle);
+@@ -237,3 +672,4 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
+ 
+-    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
++    // "dotfiles" in the version: hyprbars-build tells this build from the AUR one by it
++    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0-dotfiles"};
+ }
