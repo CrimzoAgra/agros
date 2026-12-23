@@ -937,7 +937,10 @@ import glob, os, re, sys
 src, overlay = sys.argv[1:]
 used = {}
 for f in glob.glob(overlay + "/*.qml") + glob.glob(overlay + "/drawers/*.qml") + [overlay + "/patch.py"]:
+    if os.path.basename(f) == "AgrosAmoled.qml":  # (only for a Caelestia whose Colours is C++, Caelestia.Scheme's)
+        continue
     code = re.sub(r"//.*|^\s*#.*", "", open(f, encoding="utf-8").read(), flags=re.M)  # (not comments)
+    code = re.sub(r"^def modern\(.*?(?=^\S)", "", code, flags=re.M | re.S)  # (its names: the next Caelestia's)
     for m in re.finditer(r"\b([A-Z]\w*)\.([a-z]\w*)\b", code):
         used.setdefault(m.group(1), set()).add(m.group(2))
 gone = []
@@ -1137,6 +1140,14 @@ on_main() {
         "$logic")" || ahead "on Caelestia's main, the launcher closing leaves the utilities panel open"
     # ...and its lock screen still hides what notifications say by lock.hideNotifs
     lock_hides_notifs "$t/head-dst/modules/lock/NotifDock.qml" || ahead "on Caelestia's main, the lock screen's notifications don't go by lock.hideNotifs"
+    # ...in its own names (patch.py's legacy/modern): none of 2.6.0's m3 colours left in what it wrote, and its
+    # Caelestia.Scheme imported wherever that uses Colours or Wallpapers (without, the file doesn't load: no shell)
+    local f
+    while IFS= read -r f; do
+        grep -q 'alette\.m3' "$f" && ahead "on Caelestia's main, ${f#"$t/head-dst/"} has 2.6.0's colour names"
+        grep -qE '\b(Colours|Wallpapers)\.' "$f" && ! grep -qx 'import Caelestia.Scheme' "$f" &&
+            ahead "on Caelestia's main, ${f#"$t/head-dst/"} uses Colours without importing Caelestia.Scheme"
+    done < <(find "$t/head-dst" -name '*.qml' -type f)
     new=$(lint_new "$t/head-src" "$t/head-dst")
     [[ -z $new ]] || ahead "on Caelestia's main, the patched QML uses what it doesn't have (qmllint): $(paste -sd' ' <<<"$new")"
 }

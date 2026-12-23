@@ -19,16 +19,38 @@ import tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 
 
+# Caelestia after 2.6.0: its colours in C++ (import Caelestia.Scheme, no services/Colours.qml), their names without
+# "m3" (m3onSurface: onSurface), Wallpapers.actualCurrent its currentCommitted. The features are written in 2.6.0's
+# names: read() shows them its files so and write() turns them back (exact: that Caelestia has no m3 names of its own),
+# importing Caelestia.Scheme where they're used
+def scheme_module():
+    return not os.path.exists(os.path.join(src, "services/Colours.qml"))
+
+
+def legacy(text):
+    return re.sub(r"\b(t?[pP]alette\.)(?!m3)([a-z]\w*)", r"\1m3\2", text) if scheme_module() else text
+
+
+def modern(rel, text):
+    if not scheme_module() or not rel.endswith(".qml"):
+        return text
+    text = re.sub(r"\b(t?[pP]alette\.)m3([a-z]\w*)", r"\1\2", text)
+    text = text.replace("Wallpapers.actualCurrent", "Wallpapers.currentCommitted")  # (the one set, not a preview)
+    if re.search(r"\b(?:Colours|Wallpapers)\.", text) and "import Caelestia.Scheme\n" not in text:
+        text = re.sub(r"^import ", "import Caelestia.Scheme\nimport ", text, count=1, flags=re.M)
+    return text
+
+
 def read(rel):
     """The file as it stands: an earlier feature's version if one changed it, else Caelestia's. So features that
     change the same file stack (each one builds on the ones before)."""
     path = os.path.join(dst, rel)
     if os.path.lexists(path) and not os.path.islink(path):
         with open(path, encoding="utf-8") as f:
-            return f.read()
+            return legacy(f.read())
     try:
         with open(os.path.join(src, rel), encoding="utf-8") as f:
-            return f.read()
+            return legacy(f.read())
     except FileNotFoundError:
         raise LookupError(f"{rel} not found") from None  # moved or gone: this feature is skipped, not the whole build
 
@@ -138,7 +160,7 @@ def write(files):
                 f.write(content)
             continue
         with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
+            f.write(modern(rel, content))
 
 
 def launcher():
@@ -1693,10 +1715,16 @@ def sidebar_notifs_only():
     # Built while hidden, its recorder card held Caelestia's recorder check (pidof every second, meant only while the
     # panel shows) for good: held only while the panel is open
     card = "modules/utilities/cards/Record.qml"
-    r = swap(read(card), """    Ref {
+    # (Caelestia's main: a ServiceRef, let go of with its service null)
+    hold = "    ServiceRef {\n        service: Recorder\n    }\n"
+    r = swap_one_of(read(card), (hold, """    Ref {
         service: Recorder
     }
-""", """    // caelestia-overlay (sidebar_notifs_only): the recorder checked only while the panel is open (it stays built)
+"""), lambda old: """    // caelestia-overlay (sidebar_notifs_only): the recorder checked only while the panel is open (it stays built)
+    ServiceRef {
+        service: root.screenState.utilities ? Recorder : null
+    }
+""" if old == hold else """    // caelestia-overlay (sidebar_notifs_only): the recorder checked only while the panel is open (it stays built)
     readonly property bool agrosShown: root.screenState.utilities
     onAgrosShownChanged: Recorder.refCount += agrosShown ? 1 : -1
     Component.onCompleted: {
@@ -1715,6 +1743,28 @@ def amoled():
     # Settings' AMOLED black (look.amoled in ~/.config/dots/settings.json, read as it changes): in dark mode the scheme's
     # backgrounds pure black, the bar, its border and the panels (background, surface and the lowest containers), the
     # surfaces on them darkened to match; the scheme read again as it's turned on or off
+    if scheme_module():
+        # Caelestia after 2.6.0 makes its colours in C++ (caelestia-lib), no QML of theirs to change: so where the shell
+        # uses them, in every file as the other features leave them (amoled runs last, apply_all), the backgrounds
+        # through AgrosAmoled.black and the surfaces on them .dark
+        black = "background|surface|surfaceDim|surfaceContainerLowest|surfaceContainerLow"
+        dark = "surfaceContainer|surfaceContainerHigh|surfaceContainerHighest|surfaceVariant|surfaceBright"
+        use = re.compile(rf"\bColours\.t?[pP]alette\.m3(?:({black})|({dark}))\b")
+        out = {}
+        for dirpath, _, names in os.walk(dst):
+            for name in names:
+                rel = os.path.relpath(os.path.join(dirpath, name), dst)
+                if not name.endswith(".qml") or rel.startswith("services/"):  # (theirs: the shell's state, no backgrounds)
+                    continue
+                s = read(rel)
+                new = use.sub(lambda m: f"AgrosAmoled.{'black' if m[1] else 'dark'}({m[0]})", s)
+                if new != s:
+                    if not re.search(r"^import qs\.services$", new, re.M):
+                        new = re.sub(r"^import ", "import qs.services\nimport ", new, count=1, flags=re.M)
+                    out[rel] = new
+        if not out:
+            raise LookupError("the scheme's colours in use")
+        return {**out, **components("services/AgrosAmoled.qml", "services/DotsSettings.qml")}
     rel = "services/Colours.qml"
     c = swap(read(rel), """    function load(data: string, isPreview: bool): void {
         const colours = isPreview ? preview : current;
@@ -1780,6 +1830,42 @@ def cursor_blink_rest():
     # A text field's cursor stops blinking 10 s after the last key, click or focus in it, solid till the next (GTK's
     # way): each blink redrew its window (the Super menu's, the bar's with a bottom bar) about 13 times, and the shell's
     # other windows once, so an open Super menu kept the graphics card busy for as long as it stayed open
+    rel = "components/controls/TextCursor.qml"
+    if os.path.exists(os.path.join(src, rel)):
+        # (Caelestia after 2.6.0: the cursor its own part, of text fields and areas alike, its field root.editor)
+        s = swap(read(rel), """                enableBlink.restart();
+            }
+        }
+""", """                enableBlink.restart();
+                blinking.restart(); // caelestia-overlay (cursor_blink_rest)
+            }
+        }
+
+        // caelestia-overlay (cursor_blink_rest): blinking again as it's focused
+        function onActiveFocusChanged(): void {
+            if (root.editor.activeFocus)
+                blinking.restart();
+        }
+""", "the cursor's moves")
+        s = swap(s, """        interval: 500
+        onTriggered: root.disableBlink = false
+    }
+""", """        interval: 500
+        onTriggered: root.disableBlink = false
+    }
+
+    // caelestia-overlay (cursor_blink_rest): how long it blinks after the last key, click or focus; then solid
+    Timer {
+        id: blinking
+
+        interval: 10000
+        onTriggered: root.opacity = 1
+    }
+""", "the cursor's blink start")
+        s = swap(s, "        running: root.editor.activeFocus && root.editor.cursorVisible && !root.disableBlink\n",
+                 "        running: root.editor.activeFocus && root.editor.cursorVisible && !root.disableBlink && blinking.running\n",
+                 "the cursor's blink")
+        return {rel: s}
     rel = "components/controls/TextFieldBase.qml"
     s = swap(read(rel), """                    enableBlink.restart();
                 }
@@ -1847,6 +1933,30 @@ def notifs_neutral():
     three = re.compile(rf"{who} === NotificationUrgency\.Critical \? {value} : {who} === NotificationUrgency\.Low \? ({value}) : {value}")
     two = re.compile(rf"{who} === NotificationUrgency\.Critical \? {value} : ({value})")
     out = {}
+    widgets = "components/widgets/notifs"
+    if os.path.isdir(os.path.join(src, widgets)):
+        # Caelestia's main: the notifications' own widgets (pop-ups, sidebar and lock screen alike), its critical ones
+        # in the theme's colours in their card and text too. Their colour picks only, not their shape or spacing
+        v = r"[\w.]+(?:\([^()]*\))?"
+        crit = r"(?<![\w.])(?<!&& )(?:[\w.]*urgency === NotifData\.Critical|root\.critical)(?: && [^?]+)?"
+        low = r"(?:[\w.]*urgency === NotifData\.Low|root\.low)"
+        three = re.compile(rf"{crit} \? {v} : {low} \? ({v}) : ({v})")
+        two = re.compile(rf"{crit} \? {v} : ({v})")
+        colour = re.compile(r"\bcolor:|\w*[cC]olour\b|\bconst col? =")
+        for name in sorted(os.listdir(os.path.join(src, widgets))):
+            rel = f"{widgets}/{name}"
+            lines = read(rel).split("\n")
+            for i, line in enumerate(lines):
+                if colour.search(line):
+                    # (the icon in the low-urgency colours as in 2.6.0; text in a normal one's, not dimmed)
+                    lines[i] = two.sub(r"\1", three.sub(r"\1" if name == "NotifAvatar.qml" else r"\2", line))
+            s = "\n".join(lines)
+            if s != read(rel):
+                out[rel] = s
+        if not out or any(colour.search(l) and re.search(r"Critical \?|Critical && |critical \?", l)
+                          for s in out.values() for l in s.split("\n")):
+            raise LookupError("urgency colours in the notification widgets")
+        return out
     for rel in ("modules/sidebar/NotifGroup.qml", "modules/notifications/Notification.qml"):
         s, n3 = three.subn(r"\1", read(rel))
         s, n2 = two.subn(r"\1", s)
@@ -1863,6 +1973,27 @@ def notif_click():
     # opens it, as on Windows: dots.focus_app in ~/.config/caelestia/user/windows.lua (apps can't raise themselves from a
     # notification: no activation token)
     pick = 'actions.find(a => a.identifier === "default") ?? (actions.length === 1 ? actions[0] : null)'
+    if not os.path.exists(os.path.join(src, "services/NotifData.qml")):
+        # Caelestia's main runs the action on a click itself, in the pop-ups and the notification center (C++ NotifData,
+        # invokeDefaultAction): the app brought forward after it, as openApp below
+        def focus(n, pad):
+            return f"""{pad}// caelestia-overlay (notif_click): its app to the front (or opened): dots.focus_app in user/windows.lua
+{pad}const agrosEntry = {n}.hints?.["desktop-entry"] || ({n}.appName ? (DesktopEntries.heuristicLookup({n}.appName)?.id ?? "") : "");
+{pad}const agrosLua = s => JSON.stringify(String(s ?? "").replace(/[\\x00-\\x1f]/g, " "));
+{pad}Quickshell.execDetached(["hyprctl", "eval", `dots.focus_app(${{agrosLua(agrosEntry)}}, ${{agrosLua({n}.appName)}}, ${{!{n}.actions.length}})`]);
+"""
+        popup_rel, center_rel = "modules/notifications/Content.qml", "components/widgets/notifs/NotifGroupList.qml"
+        popup = swap(read(popup_rel), """                    if (GlobalConfig.notifs.actionOnClick && event.button === Qt.LeftButton && !dragged && card.single)
+                        card.notifs[0].invokeDefaultAction();
+""", """                    if (GlobalConfig.notifs.actionOnClick && event.button === Qt.LeftButton && !dragged && card.single) {
+                        card.notifs[0].invokeDefaultAction();
+""" + focus("card.notifs[0]", " " * 24) + "                    }\n", "pop-up click")
+        center = swap(read(center_rel), """                if (GlobalConfig.notifs.actionOnClick && event.button === Qt.LeftButton && !dragged)
+                    modelData.invokeDefaultAction();
+""", """                if (GlobalConfig.notifs.actionOnClick && event.button === Qt.LeftButton && !dragged) {
+                    modelData.invokeDefaultAction();
+""" + focus("modelData", " " * 20) + "                }\n", "notification center click")
+        return {popup_rel: popup, center_rel: center}
     data = insert(read("services/NotifData.qml"), """    property bool popup
 """, """    // caelestia-overlay: the app that sent this, to the front (or opened): dots.focus_app in user/windows.lua
     // launch false: its action already started something (the app itself opening twice could undo that)
@@ -2350,9 +2481,10 @@ def lock_intro():
         surface = drop_after(surface, card, line, "lock card start")
     surface = swap(surface, "            radius: parent.radius\n",
                    "            radius: lockContent.Tokens.rounding.extraLarge * 1.5\n", "lock card background")
-    surface = swap(surface, "            opacity: Colours.transparency.enabled ? Colours.transparency.base : 1\n",
-                   "            opacity: (Colours.transparency.enabled ? Colours.transparency.base : 1) * root.fallOpacity(0)\n"
-                   "            scale: root.fallScale(0)\n", "lock card background")
+    # (Caelestia after 2.6.0: the transparency Tokens')
+    surface = swap_one_of(surface, [f"            opacity: {t}.transparency.enabled ? {t}.transparency.base : 1\n" for t in ("Colours", "Tokens")],
+                          lambda old: old.replace("opacity: ", "opacity: (").replace(" : 1\n", " : 1) * root.fallOpacity(0)\n")
+                          + "            scale: root.fallScale(0)\n", "lock card background")
     surface = insert(surface, "                shadowEnabled: true\n",
                      "                blurEnabled: true\n                blur: root.fallBlur(0)\n")
     icon = "            fontStyle: Tokens.font.icon.builders.extraLarge"
@@ -2521,7 +2653,11 @@ def lock_tidy():
             ("modules/lock/Resources.qml", "    radius: Tokens.rounding.extraLarge\n", f"    radius: {r1}\n"),
             ("modules/lock/Fetch.qml", "layout.anchors.margins\n    radius: Tokens.rounding.medium\n",
              f"layout.anchors.margins\n    radius: {r1}\n"),
-            ("modules/lock/NotifGroup.qml", "    radius: Tokens.rounding.large\n", f"    radius: {r2}\n"),
+            # (Caelestia after 2.6.0: the notifications' own card, the pop-ups' too: given its corners here)
+            *([("modules/lock/NotifGroup.qml", "    radius: Tokens.rounding.large\n", f"    radius: {r2}\n")]
+              if os.path.exists(os.path.join(src, "modules/lock/NotifGroup.qml")) else
+              [("modules/lock/NotifDock.qml", "                baseSurface: 1\n            }\n",
+                f"                baseSurface: 1\n                radius: {r2}\n            }}\n")]),
             ("modules/lock/weather/Forecast.qml", "    radius: Tokens.rounding.extraLargeIncreased\n", f"    radius: {r2}\n")):
         out[rel] = swap(out.get(rel) or read(rel), old, new, f"{rel}'s corners")
     content = swap(read("modules/lock/Content.qml"), """            bottomRightRadius: Tokens.rounding.extraLarge
@@ -3091,6 +3227,15 @@ def screen_wallpapers():
     # A wallpaper of its own for a screen, set in the Settings app (Look, Wallpaper: screens.<its description>.wallpaper
     # in ~/.config/dots/settings.json, read here as it changes); the others show Caelestia's (whose colours follow it)
     bg = "modules/background/Background.qml"
+    if not os.path.exists(os.path.join(src, "modules/background/Wallpaper.qml")):
+        # (Caelestia after 2.6.0 draws it with WallpaperImpl right there, its source Caelestia's unless given one)
+        b = swap(read(bg), "                sourceComponent: WallpaperImpl {\n", """                sourceComponent: WallpaperImpl {
+                    // caelestia-overlay: this screen's own wallpaper, if the Settings app has one for it (screen_wallpapers)
+                    readonly property string own: DotsSettings.values[`screens.${Hypr.monitorFor(win.screen)?.description ?? ""}.wallpaper`] ?? ""
+
+                    source: typeof own === "string" && own !== "" ? own : Wallpapers.current
+""", "the background's wallpaper")
+        return {bg: b, **components("services/DotsSettings.qml")}
     # (2.6.0 gives it its screen itself, and its Wallpaper.qml has it and Quickshell's import)
     b = swap_one_of(read(bg), ("                sourceComponent: Wallpaper {}\n",
                                "                sourceComponent: Wallpaper {\n                    screen: win.screen\n"),
@@ -4249,7 +4394,9 @@ def apply_all(off, say=print, unfit=()):
     failed = {}  # (of those, the ones whose patch failed, not didn't fit: their error)
     patched = set()
     ok = True
-    for name, feature in FEATURES:
+    # (amoled last: on Caelestia after 2.6.0 it changes the colours where every file uses them, the other features'
+    # files too, and before them their anchors on those colours wouldn't match)
+    for name, feature in sorted(FEATURES, key=lambda f: f[1] is amoled):
         if feature.__name__ in off:
             say(f"Off: {name}")
             continue
