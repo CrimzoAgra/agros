@@ -1,0 +1,20 @@
+# File Explorer's menu entry (agros-apps): AgrOS's own file manager, as Windows' File Explorer; a folder's default
+# (inode/directory), started with folders or files (their folder, them picked); named after its app id, so the dock and
+# the window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Explorer
+Comment=Browse, copy, move and search your files, in tabs
+Keywords=explorer;file;folder;directory;manager;browse;thunar;nautilus;
+Exec=agros-files %U
+Icon=system-file-manager
+Categories=System;FileTools;FileManager;GTK;
+MimeType=inode/directory;
+StartupNotify=true
+StartupWMClass=org.agros.Files
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New window
+Exec=agros-files

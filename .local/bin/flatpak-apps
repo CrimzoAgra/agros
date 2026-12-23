@@ -23,16 +23,8 @@ apps=(
     "com.github.PintaProject.Pinta|Pinta|$config/Pinta|config/Pinta"
     "org.localsend.localsend_app|LocalSend|$data/org.localsend.localsend_app|data/org.localsend.localsend_app"
     "me.proton.Pass|Proton Pass|$config/Proton Pass|config/Proton Pass"
-    "org.gnome.Calculator|Calculator"
-    "org.gnome.clocks|Clocks"
-    "org.gnome.Weather|Weather"
-    "org.gnome.Maps|Maps"
-    "org.gnome.Snapshot|Camera"
-    "org.gnome.TextEditor|Text Editor|dconf:/org/gnome/TextEditor/|"
-    "org.gnome.gThumb|Photos|dconf:/org/gnome/gthumb/|"
     "io.missioncenter.MissionCenter|Task Manager|dconf:/io/missioncenter/MissionCenter/|"
     "com.saivert.pwvucontrol|Sound Mixer"
-    "org.gnome.Logs|System Logs"
     "io.github.benjamimgois.goverlay|Game Overlay|$config/goverlay|config/goverlay"
     "io.github.kolunmi.Bazaar|App Store"
     "org.equicord.equibop|Discord|$config/equibop|config/equibop"
@@ -41,9 +33,6 @@ apps=(
     "com.valvesoftware.Steam|Steam"
     "com.epicgames.launcher|Epic Games"
     "io.gitlab.librewolf-community|Web Browser|$config/librewolf/librewolf|.librewolf|$HOME/.librewolf|.librewolf"
-    "org.videolan.VLC|Media Player|$config/vlc|config/vlc"
-    "org.gnome.FileRoller|Archives|dconf:/org/gnome/FileRoller/|"
-    "org.gnome.SimpleScan|Scanner|dconf:/org/gnome/SimpleScan/|"
     "io.github.Faugus.faugus-launcher|Faugus|$config/faugus-launcher|config/faugus-launcher"
     "com.github.Matoking.protontricks|Protontricks"
     "io.mpv.Mpv|mpv|$config/mpv|config/mpv"
@@ -58,11 +47,9 @@ declare -A renamed=(
     [md.obsidian.Obsidian]="obsidian=md.obsidian.Obsidian"
     [org.localsend.localsend_app]="localsend=org.localsend.localsend_app"
     [me.proton.Pass]="proton-pass=me.proton.Pass"
-    [org.gnome.gThumb]="org.gnome.gthumb=org.gnome.gThumb"
     [org.equicord.equibop]="equibop=org.equicord.equibop"
     [com.protonvpn.www]="proton.vpn.app.gtk=com.protonvpn.www"
     [io.gitlab.librewolf-community]="librewolf=io.gitlab.librewolf-community"
-    [org.videolan.VLC]="vlc=org.videolan.VLC"
     [io.mpv.Mpv]="mpv=io.mpv.Mpv"
 )
 edit=$(dirname "$(readlink -f "$0")")/json-edit settings=$(dirname "$(readlink -f "$0")")/dots-settings
@@ -236,17 +223,25 @@ EOF
     done
 }
 
-# File Roller: archives on USB drives and other disks (/run/media, /mnt) and in /tmp, /var/tmp (its own /tmp else: Extract Here
-# there found nothing) opened and extracted too, not only your home's (Thunar's Extract and
-# Compress run it: AgrOS's file-roller); its first window wider than its own 600x480, which left its file names about
-# 50 px (in its own settings file, as the package's was in the system's: only while it has no size of its own). Each run
-file_roller() {
-    local id=org.gnome.FileRoller
-    installed "$id" || return 0
-    flatpak override --user --filesystem=/run/media --filesystem=/mnt --filesystem=/tmp --filesystem=/var/tmp "$id" || return 1
-    local keyfile=$HOME/.var/app/$id/config/glib-2.0/settings/keyfile
-    grep -qx '\[org/gnome/FileRoller/UI\]' "$keyfile" 2>/dev/null && return 0
-    mkdir -p "${keyfile%/*}" && printf '\n[org/gnome/FileRoller/UI]\nwindow-width=900\nwindow-height=560\n' >>"$keyfile"
+# The apps AgrOS's own now replace (agros-apps): GNOME's, VLC (Media Player) and gThumb (Photos). The Flatpaks of them
+# this installed (its done list names them) taken away, once ($state/flatpak-replaced: one you install again yourself
+# stays); an administrator's system-wide ones left for an administrator's run; their settings in ~/.var/app kept. Their
+# names stay on the done list: off it, the run before the update (its list still had them) installed them all again
+replaced_flatpaks() {
+    local id inst rc=0 replaced=$state/flatpak-replaced
+    for id in org.gnome.Calculator org.gnome.Weather org.gnome.clocks org.gnome.Logs org.gnome.TextEditor \
+        org.gnome.FileRoller org.gnome.SimpleScan org.gnome.Snapshot org.gnome.Maps org.videolan.VLC org.gnome.gThumb; do
+        grep -qxF "$id" "$done_file" 2>/dev/null || continue
+        grep -qxF "$id" "$replaced" 2>/dev/null && continue
+        for inst in --system --user; do
+            [[ $inst == --system && $where == --user ]] && continue
+            installed "$inst" "$id" || continue
+            flatpak kill "$id" >/dev/null 2>&1
+            flatpak uninstall "$inst" -y --noninteractive "$id" </dev/null >/dev/null || { rc=1; continue 2; }
+        done
+        echo "$id" >>"$replaced"
+    done
+    return $rc
 }
 
 # The game Flatpaks beside Steam's: Faugus's Proton folder is Steam's (~/.local/share/Steam/compatibilitytools.d,
@@ -328,7 +323,7 @@ for id in "${moving[@]}"; do
 done
 # (the runtimes only those used, for you alone: gone with them, the ones your other Flatpaks use kept)
 ((${#moving[@]})) && flatpak uninstall --user --unused -y --noninteractive </dev/null >/dev/null
-((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; steam_layers || ok=1;epic_games || ok=1; file_roller || ok=1; game_flatpaks || ok=1; dedupe_runtimes || ok=1; chromium_flags || ok=1; exit $ok; }
+((${#todo[@]})) || { equibop_theme || ok=1; librewolf_overrides || ok=1; steam_move || ok=1; steam_layers || ok=1;epic_games || ok=1; replaced_flatpaks || ok=1; game_flatpaks || ok=1; dedupe_runtimes || ok=1; chromium_flags || ok=1; exit $ok; }
 list=$(printf '%s, ' "${names[@]}") list=${list%, }
 notify-send -a AgrOS -i system-software-install "Moving apps to Flatpaks" "$list: installing, then each opens as before" 2>/dev/null || true
 failed=()
@@ -363,7 +358,7 @@ librewolf_overrides || { failed+=("Web Browser's settings"); ok=1; }
 steam_move || { failed+=("Steam's games and settings"); ok=1; }
 steam_layers || { failed+=("Steam's overlay"); ok=1; }
 epic_games || { failed+=("Epic's game settings"); ok=1; }
-file_roller || { failed+=("Archives' settings"); ok=1; }
+replaced_flatpaks || { failed+=("the apps AgrOS's own replaced"); ok=1; }
 game_flatpaks || { failed+=("the game apps' settings"); ok=1; }
 dedupe_runtimes || { failed+=("app libraries installed twice"); ok=1; }
 chromium_flags || { failed+=("Chromium-based apps' settings"); ok=1; }

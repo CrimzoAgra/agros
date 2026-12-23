@@ -1,0 +1,10 @@
+# agros-archives: AgrOS's Archives (in File Roller's place): browse, extract and make archives, in Caelestia's style.
+[package]
+name = "agros-archives"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+agros-theme = { path = "../theme" }

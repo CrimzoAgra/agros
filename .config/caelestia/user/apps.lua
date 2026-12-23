@@ -38,6 +38,10 @@ hl.window_rule({ match = { class = ".*" }, tonemap = "limited" })
 -- its dialogs (an error's details) have its class too, and were stretched behind it. (Hyprland matches the whole title)
 hl.window_rule({ match = { class = "^(io\\.calamares\\.calamares)$", initial_title = "^.*AgrOS.*$" }, float = true,
                  size = "(monitor_w*0.8) (monitor_h*0.9)", center = true })
+-- AgrOS's Calculator and Clocks (agros-apps): portrait windows at their own size, in the middle, floating in either
+-- window mode. Opened as main windows they took the standard size, the screen's shape (windows.lua), landscape on a
+-- landscape screen; a window that opens floating keeps its own (fit_popup)
+hl.window_rule({ match = { class = "^org\\.agros\\.(Calculator|Clocks)$" }, float = true, center = true })
 -- Games: Caelestia tags them "game" by class (Proton's steam_app_<id>, Lutris's steam_app_default, gamescope) and gives
 -- that tag its rules (tearing allowed, no idle, opaque). Native Linux Steam games keep their own class: tagged here by
 -- the SteamGameId Steam puts in their environment (as game-focus finds them), which a window rule can't see

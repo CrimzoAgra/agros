@@ -1,0 +1,12 @@
+# agros-scanner: AgrOS's Scanner (in GNOME's Document Scanner's place): scan pages with SANE, save them as a PDF or
+# images, in Caelestia's style.
+[package]
+name = "agros-scanner"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+cairo-rs = { version = "0.22", features = ["pdf"] }
+agros-theme = { path = "../theme" }

@@ -373,14 +373,21 @@ local function renumber(now)
 end
 
 -- (hypr-reload: after any game, a reload takes a game out of fullscreen)
--- One reload at a time: a screen plugged in sends two or three events, each reloading on its own otherwise (the reload
--- reads the screens as they are by then, so the ones that find it busy have nothing left to do); then what a
--- returning screen had comes back
+-- One reload at a time: a screen plugged in sends two or three events, each reloading on its own otherwise; then what
+-- a returning screen had comes back. One that finds a reload busy (75) waits for it, then reloads only if the screens
+-- still differ from the ones loaded: dropped, the Samsung turned back on (the MSI blinking out with it) came during
+-- the reload for it turned off, after that one had looked, and stayed flat with its workspaces on the MSI
 local function reload(wait)
     -- (once reloaded only: a reload already waiting for a game (3) waited for; a failed one asked again every second)
-    hl.exec_cmd("sleep " .. wait .. "; flock -n \"${XDG_RUNTIME_DIR:-/tmp}/hypr-screens.lock\" sh -c '~/.local/bin/hypr-reload;"
+    hl.exec_cmd("sleep " .. wait .. "; l=\"${XDG_RUNTIME_DIR:-/tmp}/hypr-screens.lock\"; flock -n -E 75 \"$l\" sh -c '~/.local/bin/hypr-reload;"
                 .. " r=$?; [ $r = 3 ] && flock \"${XDG_RUNTIME_DIR:-/tmp}/hypr-reload-pending\" true && r=0;"
-                .. " [ $r = 0 ] && hyprctl eval \"dots.screens_changed()\"'")
+                .. " [ $r = 0 ] && hyprctl eval \"dots.screens_changed()\"'"
+                .. "; [ $? = 75 ] && flock \"$l\" true && hyprctl eval \"dots.screens_recheck()\"")
+end
+
+-- A screen change that came during a reload: one more, if the screens still aren't the ones loaded (none: screens off)
+function dots.screens_recheck()
+    if #screens() > 0 and layout() ~= loaded then reload(0) end
 end
 
 -- After the reload for a screen plugged in (its workspace rules exist by then): the windows merged away from it go

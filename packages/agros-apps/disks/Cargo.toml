@@ -1,0 +1,11 @@
+# agros-disks: AgrOS's Disks (in GNOME Disks' place): drives, their volumes and health; mount, unlock, format and
+# partition through udisks2, in Caelestia's style.
+[package]
+name = "agros-disks"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+agros-theme = { path = "../theme" }

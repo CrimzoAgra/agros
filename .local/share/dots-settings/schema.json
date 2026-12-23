@@ -1337,7 +1337,7 @@
               "description": "Opens video files.",
               "type": "choice",
               "open": true,
-              "default": "org.videolan.VLC.desktop",
+              "default": "org.agros.MediaPlayer.desktop",
               "mime": "videos"
             },
             {
@@ -1346,7 +1346,7 @@
               "description": "Opens music and other sound files.",
               "type": "choice",
               "open": true,
-              "default": "org.videolan.VLC.desktop",
+              "default": "org.agros.MediaPlayer.desktop",
               "mime": "music"
             },
             {
@@ -1355,7 +1355,7 @@
               "description": "Opens pictures.",
               "type": "choice",
               "open": true,
-              "default": "org.gnome.gThumb.desktop",
+              "default": "org.agros.Photos.desktop",
               "mime": "pictures"
             },
             {
@@ -1373,7 +1373,7 @@
               "description": "Opens plain text files.",
               "type": "choice",
               "open": true,
-              "default": "org.gnome.TextEditor.desktop",
+              "default": "org.agros.TextEditor.desktop",
               "mime": "text"
             }
           ]

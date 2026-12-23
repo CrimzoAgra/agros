@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 # app-names: the app menu's names and descriptions made uniform, for every app installed, now or later (app-names.path
 # runs this when an app comes or goes). Each one: what it is as its name where AgrOS knows a plainer one
-# (Thunar "Files", gThumb "Photos"), the app's own name first in its description then ("Thunar · browse your files")
-# and among its search words, so typing "thunar" still finds it; else its own name. Its description one short line:
+# (gThumb "Photos", foot "Terminal"), the app's own name first in its description then ("gThumb · view and edit
+# pictures") and among its search words, so typing "gthumb" still finds it; else its own name. Its description one short line:
 # AgrOS's for the apps it knows, else the app's generic name or its comment's first part, capitalised, no full stop.
 # Done by an entry of AgrOS's in ~/.local/share/applications over the app's own (marked X-AgrOS-Names, made again when
 # the app's changes, removed when it's gone or needs none). An entry there that isn't one of these (yours, AgrOS's own
@@ -30,7 +30,6 @@ FLATPAK_APPS = [f"{os.environ.get('FLATPAK_SYSTEM_DIR') or '/var/lib/flatpak'}/a
 # id: (the name it gets, the app's own name for its description, what it does). A plainer name only where the app's
 # own says nothing of what it is; brands people look for by name (Steam, Spotify, LibreOffice) keep theirs
 KNOWN = {
-    "thunar": ("Files", "Thunar", "browse your files"),
     "foot": ("Terminal", "Foot", "type commands"),
     "io.gitlab.librewolf-community": ("Web Browser", "LibreWolf", "browse the web"),
     "org.gnome.gThumb": ("Photos", "gThumb", "view and edit pictures"),

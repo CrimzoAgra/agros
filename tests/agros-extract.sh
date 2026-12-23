@@ -7,7 +7,8 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 mkdir -p "$t/bin" "$t/src/Mod/sub" "$t/loose" "$t/d"
-printf '#!/bin/sh\necho "$*" >>%s/opened\n' "$t" >"$t/bin/thunar"
+# (opened as folders are, gio open: File Explorer)
+printf '#!/bin/sh\n[ "$1" = open ] && echo "$2" >>%s/opened\n' "$t" >"$t/bin/gio"
 printf '#!/bin/sh\necho "$*" >>%s/said\n' "$t" >"$t/bin/notify-send"
 # (zenity: the password from $t/pw, cancelled when there's none)
 printf '#!/bin/sh\n[ -f %s/pw ] && cat %s/pw || exit 1\n' "$t" "$t" >"$t/bin/zenity"
@@ -33,6 +34,10 @@ x "$t/d/locked.7z"
 [[ -f "$t/d/Mod (3)/sub/b.dds" ]] || fail "the right password: not extracted: $(ls "$t/d")"
 x "$t/d/broken.zip"
 [[ -s $t/said && ! -e $t/opened ]] || fail "a broken archive: not said, or opened"
+# (Archives' Extract: into the folder picked, its password passed; File Explorer's Extract all: not opened after)
+mkdir "$t/to" && rm "$t/pw"
+AGROS_EXTRACT_PASSWORD=secret x --no-open --to "$t/to" "$t/d/locked.7z"
+[[ -f $t/to/Mod/a.ini && ! -e $t/opened ]] || fail "--to with a password passed, --no-open: $(ls "$t/to"), opened: $(cat "$t/opened" 2>/dev/null)"
 [[ -z $(find "$t/d" -name '.agros-extract-*') ]] || fail "a folder of its own left behind: $(ls -a "$t/d")"
 # Double-click: archives open with it (Archives still in Open With: its own entry names them)
 e=$here/.local/share/applications/agros-extract.desktop

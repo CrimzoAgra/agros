@@ -13,7 +13,7 @@ grep -q '^ExecStart=/usr/lib/agros/bin/app-names$' "$here/packages/agros-scripts
 sys=$t/sys/applications mine=$t/home/.local/share/applications
 mkdir -p "$sys" "$mine" "$t/home/.config/caelestia"
 echo '{"launcher": {"hiddenApps": ["^hidden-.*$", "listed"]}}' >"$t/home/.config/caelestia/shell.json"
-printf '[Desktop Entry]\nType=Application\nName=Thunar File Manager\nName[en_GB]=Thunar File Manager\nComment=Browse the filesystem\nComment[pt]=Navegar\nKeywords=files;\nExec=thunar\nIcon=thunar\n\n[Desktop Action home]\nName=Home\nExec=thunar ~\n' >"$sys/thunar.desktop"
+printf '[Desktop Entry]\nType=Application\nName=balenaEtcher\nName[en_GB]=balenaEtcher\nComment=Flash OS images\nComment[pt]=Ver\nKeywords=usb;\nExec=etcher\nIcon=etcher\n\n[Desktop Action home]\nName=Home\nExec=etcher ~\n' >"$sys/balena-etcher.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Widget\nGenericName=Widget maker\nComment=Makes widgets. Lots of them.\nExec=widget\n' >"$sys/widget.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Plain\nComment=Already short\nExec=plain\n' >"$sys/plain.desktop"
 printf '[Desktop Entry]\nType=Application\nName=Gone\nNoDisplay=true\nComment=Helper.\nExec=x\n' >"$sys/nodisplay.desktop"
@@ -35,12 +35,12 @@ echo 'cat "${XDG_CONFIG_HOME}/x-flags.conf"' >"$fp/x.withflags/current/active/fi
 an() { HOME=$t/home XDG_DATA_HOME=$t/home/.local/share XDG_CONFIG_HOME=$t/home/.config XDG_DATA_DIRS=$t/sys FLATPAK_SYSTEM_DIR=$t/fp "$here/.local/bin/app-names"; }
 out=$(an) || fail "app-names failed: $out"
 k() { sed -n "/^\[Desktop Entry\]/,/^\[/{s/^$1=//p}" "$mine/$2.desktop"; }
-[[ $(k Name thunar) == Files && $(k Comment thunar) == "Thunar · browse your files" ]] ||
-    fail "a known app not named for what it is: $(cat "$mine/thunar.desktop")"
-[[ $(k Keywords thunar) == "files;Thunar File Manager;" ]] || fail "its own name not among its search words: $(k Keywords thunar)"
-! grep -q '^\(Name\|Comment\)\[' "$mine/thunar.desktop" || fail "its names in other languages kept (they'd show instead)"
-grep -qx 'Exec=thunar ~' "$mine/thunar.desktop" && grep -qx 'Name=Home' "$mine/thunar.desktop" && grep -qx 'Icon=thunar' "$mine/thunar.desktop" ||
-    fail "the rest of its entry not kept: $(cat "$mine/thunar.desktop")"
+[[ $(k Name balena-etcher) == "USB Writer" && $(k Comment balena-etcher) == "Etcher · put a system image on a USB stick" ]] ||
+    fail "a known app not named for what it is: $(cat "$mine/balena-etcher.desktop")"
+[[ $(k Keywords balena-etcher) == "usb;balenaEtcher;" ]] || fail "its own name not among its search words: $(k Keywords balena-etcher)"
+! grep -q '^\(Name\|Comment\)\[' "$mine/balena-etcher.desktop" || fail "its names in other languages kept (they'd show instead)"
+grep -qx 'Exec=etcher ~' "$mine/balena-etcher.desktop" && grep -qx 'Name=Home' "$mine/balena-etcher.desktop" && grep -qx 'Icon=etcher' "$mine/balena-etcher.desktop" ||
+    fail "the rest of its entry not kept: $(cat "$mine/balena-etcher.desktop")"
 [[ $(k Name widget) == Widget && $(k Comment widget) == "Widget maker" ]] || fail "another app's description not its short generic name: $(cat "$mine/widget.desktop")"
 for n in plain nodisplay hidden-one listed; do
     [[ ! -e $mine/$n.desktop ]] || fail "an entry made for $n: $(cat "$mine/$n.desktop")"
@@ -60,8 +60,8 @@ grep -qxF "Exec=/usr/bin/flatpak run --command=run --file-forwarding x.chromium 
 printf '[Desktop Entry]\nType=Application\nName=Widget\nComment=Makes widgets. Lots of them.\nExec=widget\n' >"$sys/widget.desktop"
 an >/dev/null
 [[ $(k Comment widget) == "Makes widgets" ]] || fail "a description not the comment's first part: $(k Comment widget)"
-rm "$sys/thunar.desktop"; printf '[Desktop Entry]\nType=Application\nName=Widget\nComment=Short\nExec=widget\n' >"$sys/widget.desktop"
+rm "$sys/balena-etcher.desktop"; printf '[Desktop Entry]\nType=Application\nName=Widget\nComment=Short\nExec=widget\n' >"$sys/widget.desktop"
 an >/dev/null
-[[ ! -e $mine/thunar.desktop && ! -e $mine/widget.desktop ]] || fail "an entry for an app gone, or needing none, kept"
+[[ ! -e $mine/balena-etcher.desktop && ! -e $mine/widget.desktop ]] || fail "an entry for an app gone, or needing none, kept: $(ls "$mine")"
 cmp -s "$mine/vlc.desktop" "$t/vlc.mine" || fail "your own entry removed or changed"
 echo "ok app-names"

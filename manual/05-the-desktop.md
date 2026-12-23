@@ -23,8 +23,8 @@ Press **Super**, type, and press Enter. Typing what an app is finds it too ("ter
 the apps whose name matches. Your favorites (**Add to favorites** in the dock's menu, or **Show first in the app menu** in Settings → Apps) come first, then every app from A to Z. The button next to the search
 bar checks for updates.
 
-Apps are named for what they are where their own name doesn't say (**Files**, **Photos**, **Task Manager**), with the
-app's own name at the start of its description (Thunar, gThumb, Mission Center); typing either finds it.
+Apps are named for what they are where their own name doesn't say (**Task Manager**, **Terminal**), with
+the app's own name at the start of its description (Mission Center, Foot); typing either finds it.
 
 AgrOS's own actions run inside Settings, on its **AgrOS** page: **Check my system**, **Save accounts to a USB stick**, **Restore accounts** and **Install hardware apps**. This manual is in Settings too, on its **Manual** page.
 
@@ -41,8 +41,8 @@ the weather's town, hover the town name on the weather panel, click the pencil, 
 
 ## Wallpaper and colors
 
-Open **Settings → Look & feel → Wallpaper & style** and click a picture, or right-click a picture in Thunar and pick
-**Set as wallpaper**. Colors across the desktop and the apps (Discord, VSCodium, LibreWolf...) follow the
+Open **Settings → Look & feel → Wallpaper & style** and click a picture, or right-click a picture in Files and pick
+**Set as desktop background**. Colors across the desktop and the apps (Discord, VSCodium, LibreWolf...) follow the
 wallpaper; the same page sets light, dark or AMOLED black. (Typing `>wallpaper` in the app menu works too.)
 
 ## Lock screen

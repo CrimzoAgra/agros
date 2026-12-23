@@ -8,3 +8,5 @@ __pycache__/
 .agent/REPO_MAP.md
 # Coding agents' task notes (AGENTS.md: long tasks)
 .agent/notes/
+# Rust apps (packages/agros-apps): what cargo builds there without CARGO_TARGET_DIR
+packages/agros-apps/target/

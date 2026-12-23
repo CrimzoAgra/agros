@@ -281,57 +281,6 @@ body.theme-dark, body.theme-light {{
             write(appearance, json.dumps(settings, indent=2) + "\n")
 
 
-# Thunar's bar over the trash (Restore, Empty: GTK's info bar), which Caelestia's thunar.css leaves to the GTK theme's
-# grey-blue: the scheme's own colours, as the status bar under it (black with AMOLED). After every theming, which
-# writes the file anew; only where Caelestia themes GTK (its thunar.css there)
-THUNAR_MARK = "/* amoled-apps: Thunar's bar over the trash in the scheme's colours */"
-
-
-def thunar_infobar(colours):
-    if not isinstance(colours, dict):
-        return
-    c = {k: "#" + str(colours.get(k, d)) for k, d in
-         (("surfaceContainerLow", "1b1b21"), ("onSurface", "e4e1e9"), ("primary", "bdc4ee"))}
-    # (its buttons, the search button above (the toolbar's end) and the usage bar below all ending as far from the
-    # window's right edge as the back button starts from its left: Caelestia's 8 px; nothing under the buttons; the
-    # status bar below, without Caelestia's padding and margin on its right,
-    # without Caelestia's 15 px above and under it and its 10 px inside: as tall as the usage bar's drawing, a hair
-    # off the window's bottom)
-    block = f""".thunar infobar > revealer > box {{
-    background-color: {c["surfaceContainerLow"]};
-    border-top: 1px solid alpha({c["onSurface"]}, 0.1);
-    padding: 8px 6px 0 16px;
-}}
-.thunar toolbar {{
-    margin-right: 8px;
-}}
-.thunar statusbar {{
-    margin-top: 0;
-    margin-bottom: 0;
-    padding-top: 2px;
-    padding-bottom: 4px;
-    padding-right: 0;
-    margin-right: 0;
-}}
-.thunar infobar button {{
-    background: alpha({c["primary"]}, 0.15);
-    color: {c["primary"]};
-    border: none;
-    box-shadow: none;
-}}
-.thunar infobar button:hover {{
-    background: alpha({c["primary"]}, 0.25);
-}}
-.thunar infobar button:disabled {{
-    background: alpha({c["onSurface"]}, 0.06);
-    color: alpha({c["onSurface"]}, 0.38);
-}}"""
-    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    for gtk in ("gtk-3.0", "gtk-4.0"):
-        if os.path.exists(f"{config}/{gtk}/thunar.css"):
-            marked(f"{config}/{gtk}/thunar.css", block, THUNAR_MARK, END)
-
-
 def scheme_mode():
     """The mode Caelestia's scheme is in now (its state file, as its command keeps it)"""
     state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
@@ -356,7 +305,7 @@ def main():
     localsend(colours, mode, on)
     obsidian(blackened(colours) if on else colours)
     if not on:
-        return thunar_infobar(colours)
+        return
     from caelestia.utils import theme
 
     # Caelestia's own theming, run again with these colours: without its lock (held by the run that called this, which
@@ -375,7 +324,6 @@ def main():
     sequences = theme.gen_sequences
     theme.gen_sequences = lambda c: sequences(c).replace("\x1b]11;rgb:00/00/00\x1b\\", "\x1b]11;rgba:00/00/00/ff\x1b\\")
     theme.apply_colours(blackened(colours), mode)
-    thunar_infobar(blackened(colours))
 
 
 if __name__ == "__main__":

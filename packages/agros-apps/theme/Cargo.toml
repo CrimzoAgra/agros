@@ -1,0 +1,10 @@
+# agros-theme: Caelestia's colours and fonts as GTK 4 CSS, followed live, for every AgrOS app.
+[package]
+name = "agros-theme"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+serde_json.workspace = true

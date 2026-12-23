@@ -98,21 +98,6 @@ lw dark
 grep -q -- '--toolbar-background-color: #000' "$q/chrome/userChrome.css" 2>/dev/null || fail "--librewolf in dark mode: the new profile not black"
 lw light
 ! grep -q -- '--toolbar-background-color' "$q/chrome/userChrome.css" || fail "--librewolf in light mode: the profile left black"
-# Thunar's bar over the trash (GTK's info bar, which Caelestia's thunar.css leaves grey-blue): after each theming, the
-# scheme's colours (black with AMOLED), once; a GTK set Caelestia doesn't theme (no thunar.css) left alone
-g=$t/home/.config/gtk-3.0
-mkdir -p "$g"
-echo '.thunar.background { background: #0d0e12; }' >"$g/thunar.css"
-echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
-run dark
-run dark
-[[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #000000;' "$g/thunar.css" &&
-    grep -q '^.thunar.background' "$g/thunar.css" && grep -q 'padding: 8px 6px 0 16px;' "$g/thunar.css" && grep -q 'padding-bottom: 4px;' "$g/thunar.css" ||
-    fail "Thunar's bar over the trash not black (once, beside Caelestia's), or its buttons on the edge, or the status bar padded: $(cat "$g/thunar.css")"
-run light
-[[ $(grep -c 'infobar > revealer > box' "$g/thunar.css") == 1 ]] && grep -q 'background-color: #1a1b20;' "$g/thunar.css" ||
-    fail "AMOLED off, Thunar's bar not in the scheme's own colours: $(cat "$g/thunar.css")"
-[[ ! -e $t/home/.config/gtk-4.0/thunar.css ]] || fail "a thunar.css made where Caelestia wrote none"
 # LocalSend (which Caelestia doesn't theme): AMOLED on, dark and its black OLED colours, its settings file made if
 # missing and yours kept beside; off, the scheme's primary as its custom colour (its ARGB number, as text); a colour you
 # picked in it since, kept. Its Flatpak's settings (flatpak-apps); the package's in a home not moved yet

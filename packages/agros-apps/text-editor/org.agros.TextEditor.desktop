@@ -1,0 +1,13 @@
+# Text Editor's menu entry (agros-apps): AgrOS's own, in GNOME Text Editor's place, plain text's default
+# (mimeapps.list); named after its app id, so the dock and the window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+Comment=Write and edit plain text files
+Keywords=text;editor;notepad;txt;
+Exec=agros-text-editor %U
+Icon=org.gnome.TextEditor
+Categories=Utility;TextEditor;GTK;
+MimeType=text/plain;
+StartupNotify=true
+StartupWMClass=org.agros.TextEditor

@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # agros-extract: an archive opened from Files (double-click: zip, rar, 7z, tar and its compressed kinds, mimeapps.list's
-# agros-extract.desktop) extracted beside itself, as Windows' Extract All, then opened in Files (a tab of its window).
+# agros-extract.desktop) extracted beside itself, as Windows' Extract All, then opened in the folders app (File Explorer).
 # One folder inside kept as it is; else the files in a folder named after the archive (" (2)" when the name's taken).
 # 7-Zip for most (it reads every RAR: Archives' Flatpak only had libarchive's, which can't read RAR5's larger
 # dictionaries), bsdtar for a tar (7-Zip unpacks one layer of a .tar.gz). A password asked for when one's needed.
 # Right-click → Open With → Archives still browses one before extracting
-#   agros-extract <archive>...
+# Archives' Extract (into a folder you pick: --to) and File Explorer's Extract all (--no-open: it picks them) run it too;
+# a password Archives already has comes in AGROS_EXTRACT_PASSWORD
+#   agros-extract [--no-open] [--to <folder>] <archive>...
 set -u
+open=1 into=
+while [[ ${1-} == --* ]]; do
+    case $1 in
+    --no-open) open= ;;
+    --to) into=$2 && shift ;;
+    --to=*) into=${1#--to=} ;;
+    --) shift && break ;;
+    *) echo "agros-extract: $1: not an option" >&2 && exit 2 ;;
+    esac
+    shift
+done
 fail() {
     notify-send -a Files -i dialog-error "Couldn't extract ${1##*/}" "$2" 2>/dev/null ||
         echo "agros-extract: $1: $2" >&2
@@ -19,7 +32,7 @@ unique() {
 }
 for a; do
     a=$(realpath -- "$a") || continue
-    dir=${a%/*} name=${a##*/} tar=
+    dir=${into:-${a%/*}} name=${a##*/} tar=
     shopt -s nocasematch
     case $name in
     *.tar.*) name=${name%.*} name=${name%.*} tar=1 ;;
@@ -36,10 +49,10 @@ for a; do
         out=$(bsdtar -xf "$a" -C "$tmp" 2>&1) || ok=
     else
         # (a password asked for only when it needs one: tried with none first, 7-Zip's own prompt given no input)
-        pw=()
+        pw=(${AGROS_EXTRACT_PASSWORD:+"-p$AGROS_EXTRACT_PASSWORD"})
         until out=$(7z x -y "${pw[@]}" -o"$tmp" -- "$a" </dev/null 2>&1); do
             grep -qiE 'enter password|wrong password' <<<"$out" || { ok=; break; }
-            p=$(zenity --password --title="Password for ${a##*/}" 2>/dev/null) || { ok= out=; break; }
+            p=$(zenity --password --title="Password for ${a##*/}" 2>/dev/null) || { ok='' out=''; break; }
             pw=(-p"$p")
             find "$tmp" -mindepth 1 -delete
         done
@@ -63,6 +76,6 @@ for a; do
         to=$(unique "$dir/$name")
         mv -- "$tmp" "$to"
     fi
-    thunar "$to" >/dev/null 2>&1 &
+    [[ $open ]] && gio open "$to" >/dev/null 2>&1 &
 done
 wait

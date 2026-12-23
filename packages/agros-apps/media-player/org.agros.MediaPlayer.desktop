@@ -1,0 +1,13 @@
+# Media Player's menu entry (agros-apps): AgrOS's own, in VLC's place; videos' and music's default; named after its app
+# id, so the dock, the window list and the shell's media controls (MPRIS's DesktopEntry) find its icon
+[Desktop Entry]
+Type=Application
+Name=Media Player
+Comment=Play videos and music
+Keywords=video;movie;music;audio;player;vlc;mpv;
+Exec=agros-media-player %U
+Icon=org.gnome.Totem
+Categories=AudioVideo;Audio;Video;Player;GTK;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;video/x-flv;video/3gpp;video/mp2t;video/x-ms-wmv;audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/mp4;audio/aac;audio/x-wav;audio/x-m4a;audio/x-ms-wma;audio/x-matroska;audio/webm;audio/x-mpegurl;
+StartupNotify=true
+StartupWMClass=org.agros.MediaPlayer

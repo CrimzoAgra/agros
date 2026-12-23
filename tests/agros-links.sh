@@ -134,6 +134,10 @@ echo ahead >"$h/caelestia/mine.lua"; rm -f "$h/caelestia/mine.lua.agros-new"
 echo from-the-package >"$s/caelestia/mine.lua"; was=$(grep -c . "$t/warned"); run
 [[ $(cat "$h/caelestia/mine.lua") == ahead && ! -e $h/caelestia/mine.lua.agros-new && $(grep -c . "$t/warned") == "$was" ]] ||
     fail "a file that is AgrOS's own repo's version offered or said as one you changed"
+# ...or its copy there now, not committed yet (a change applied live ahead of its commit)
+echo not-committed >"$d/.config/caelestia/mine.lua"; echo not-committed >"$h/caelestia/mine.lua"; run
+[[ $(cat "$h/caelestia/mine.lua") == not-committed && ! -e $h/caelestia/mine.lua.agros-new && $(grep -c . "$t/warned") == "$was" ]] ||
+    fail "a file that is AgrOS's own repo's copy, not committed yet, offered or said as one you changed"
 echo mine-really >"$h/caelestia/mine.lua"; run
 [[ $(cat "$h/caelestia/mine.lua.agros-new") == from-the-package && $(grep -c . "$t/warned") == $((was + 1)) ]] ||
     fail "an edit of yours not in AgrOS's repo no longer offered"
@@ -234,7 +238,42 @@ printf '%s\n' '[Default Applications]' >"$h/mimeapps.list"; run
 # (its app installed later: offered then)
 printf '[Desktop Entry]\nType=Application\nName=E\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/editor.desktop"; run
 grep -qx 'text/plain=editor.desktop;' "$h/mimeapps.list" || fail "a default app installed later not offered: $(cat "$h/mimeapps.list")"
-rm -f "$s/mimeapps.list" "$h/mimeapps.list"
+# (GNOME's Text Editor, AgrOS's default before its own: AgrOS's in its place once that's installed, once only)
+printf '%s\n' '[Default Applications]' 'text/plain=org.gnome.TextEditor.desktop;' 'text/x-c=org.gnome.TextEditor.desktop;' >"$h/mimeapps.list"; run
+grep -qx 'text/plain=org.gnome.TextEditor.desktop;' "$h/mimeapps.list" || fail "GNOME's Text Editor replaced before AgrOS's is installed"
+printf '[Desktop Entry]\nType=Application\nName=T\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/org.agros.TextEditor.desktop"; run
+[[ $(cat "$h/mimeapps.list") == $'[Default Applications]\ntext/plain=org.agros.TextEditor.desktop;\ntext/x-c=org.agros.TextEditor.desktop;' ]] ||
+    fail "GNOME's Text Editor not replaced by AgrOS's: $(cat "$h/mimeapps.list")"
+sed -i 's/org.agros/org.gnome/' "$h/mimeapps.list"; run
+grep -qx 'text/plain=org.gnome.TextEditor.desktop;' "$h/mimeapps.list" || fail "GNOME's Text Editor, picked again, replaced again"
+# (Thunar, folders' default and the dock's pin before File Explorer: File Explorer in their places once it's installed,
+# once only)
+pins=$h/quickshell/sidedock/pins.json
+mkdir -p "${pins%/*}" && echo '["thunar","foot"]' >"$pins"
+printf '%s\n' '[Default Applications]' 'inode/directory=thunar.desktop;' >"$h/mimeapps.list"; run
+[[ $(jq -c . "$pins") == '["thunar","foot"]' ]] && grep -qx 'inode/directory=thunar.desktop;' "$h/mimeapps.list" ||
+    fail "Thunar replaced before File Explorer is installed"
+printf '[Desktop Entry]\nType=Application\nName=F\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/org.agros.Files.desktop"; run
+[[ $(jq -c . "$pins") == '["org.agros.Files","foot"]' ]] && grep -qx 'inode/directory=org.agros.Files.desktop;' "$h/mimeapps.list" ||
+    fail "Thunar not replaced by File Explorer: $(cat "$pins" "$h/mimeapps.list")"
+echo '["thunar"]' >"$pins" && sed -i 's/org.agros.Files/thunar/' "$h/mimeapps.list"; run
+[[ $(jq -c . "$pins") == '["thunar"]' ]] && grep -qx 'inode/directory=thunar.desktop;' "$h/mimeapps.list" ||
+    fail "Thunar, picked again, replaced again"
+# (VLC's and gThumb's Flatpaks, videos', music's and pictures' defaults and pins before Media Player and Photos: the
+# same, each once its app is installed)
+echo '["org.videolan.VLC","org.gnome.gThumb"]' >"$pins"
+printf '%s\n' '[Default Applications]' 'video/mp4=org.videolan.VLC.desktop;' 'audio/mpeg=vlc.desktop;' \
+    'image/png=org.gnome.gThumb.desktop;swappy.desktop;' >"$h/mimeapps.list"
+printf '[Desktop Entry]\nType=Application\nName=M\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/org.agros.MediaPlayer.desktop"; run
+[[ $(jq -c . "$pins") == '["org.agros.MediaPlayer","org.gnome.gThumb"]' ]] && grep -qx 'video/mp4=org.agros.MediaPlayer.desktop;' "$h/mimeapps.list" &&
+    grep -qx 'audio/mpeg=org.agros.MediaPlayer.desktop;' "$h/mimeapps.list" && grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/mimeapps.list" ||
+    fail "VLC not replaced by Media Player, or gThumb replaced before Photos is installed: $(cat "$pins" "$h/mimeapps.list")"
+printf '[Desktop Entry]\nType=Application\nName=P\nExec=/usr/bin/true\n' >"$t/home/.local/share/applications/org.agros.Photos.desktop"; run
+[[ $(jq -c . "$pins") == '["org.agros.MediaPlayer","org.agros.Photos"]' ]] && grep -qx 'image/png=org.agros.Photos.desktop;swappy.desktop;' "$h/mimeapps.list" ||
+    fail "gThumb not replaced by Photos: $(cat "$pins" "$h/mimeapps.list")"
+sed -i 's/org.agros.MediaPlayer/org.videolan.VLC/' "$h/mimeapps.list"; run
+grep -qx 'video/mp4=org.videolan.VLC.desktop;' "$h/mimeapps.list" || fail "VLC, picked again, replaced again"
+rm -f "$s/mimeapps.list" "$h/mimeapps.list" "$pins"
 # VSCodium's settings.json from before window.restoreWindows: gets it once, its other settings kept; a value of the
 # user's own kept; one with comments (jq can't read it) left byte for byte; none made where there's none
 code=$h/VSCodium/User/settings.json mark=$t/home/.local/state/agros/vscodium-restore-windows

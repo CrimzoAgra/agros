@@ -1,0 +1,12 @@
+# agros-media-player: AgrOS's Media Player (in VLC's place): videos and music with GStreamer, in Caelestia's style,
+# its controls the shell's and the media keys' too (MPRIS).
+[package]
+name = "agros-media-player"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+gst = { package = "gstreamer", version = "0.25" }
+agros-theme = { path = "../theme" }

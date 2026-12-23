@@ -28,7 +28,8 @@ PROGRAMS = {
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
     "caelestia": "caelestia-cli", "loginctl": "systemd",
-    "flatpak": "flatpak",  # (shell.json's general.apps.playback: VLC's Flatpak)
+    "agros-files": "agros-apps",  # (hypr-vars.lua's fileExplorer: Super+E)
+    "agros-media-player": "agros-apps",  # (shell.json's general.apps.playback: what recordings play in)
     # (the widgets' GPU meter: only with NVIDIA's driver loaded, which brings it)
     "nvidia-smi": "optional:nvidia-utils",
     # (its login start is off by default: agros-welcome --system installs it with a Logitech device plugged in)
@@ -39,14 +40,13 @@ CAELESTIA = {
     "wl-paste": "wl-clipboard", "trash-empty": "trash-cli", "gsettings": "glib2", "agent": "geoclue",
     "gammastep": "gammastep", "mpris-proxy": "bluez-utils", "hyprpicker": "hyprpicker", "wpctl": "wireplumber",
     "pkill": "procps-ng", "ydotool": "ydotool", "cliphist": "cliphist", "notify-send": "libnotify",
-    # (thunar: AgrOS's, .local/bin, which runs the package's: us-wording)
     "codium": "vscodium",
 }
 if dots:
     PROGRAMS.update(CAELESTIA)
-# Always there (the base system), and a package another one of agros-desktop's brings (gtk3, glib2: Thunar's)
+# Always there (the base system), and a package another one of agros-desktop's brings (gtk3: Lutris's, glib2: gvfs's)
 BASE = {"bash", "coreutils", "util-linux", "systemd", "procps-ng"}
-PULLED = {"gtk3": "thunar", "glib2": "thunar"}
+PULLED = {"gtk3": "lutris", "glib2": "gvfs"}
 pkgbuild = open(f"{here}/packages/agros-desktop/PKGBUILD").read()
 depends = set(re.sub(r"#.*", "", re.search(r"^depends=\((.*?)^\)", pkgbuild, re.S | re.M).group(1)).split())
 failures = []
@@ -212,8 +212,8 @@ for kind, value in json.load(open(f"{here}/.config/caelestia/shell.json")).get("
 
 # The apps the default apps (mimeapps.list) and the dock's pins name: a launcher entry of the repo's, of a package
 # agros-desktop installs, or of a Flatpak agros-welcome installs (by what it's installed from; flatpak-apps': its list)
-ENTRIES = {"io.gitlab.librewolf-community": "flatpak-apps:io.gitlab.librewolf-community", "thunar": "thunar", "org.gnome.TextEditor": "flatpak-apps:org.gnome.TextEditor",
-           "org.gnome.gThumb": "flatpak-apps:org.gnome.gThumb", "org.videolan.VLC": "flatpak-apps:org.videolan.VLC", "io.github.Faugus.faugus-launcher": "flatpak-apps:io.github.Faugus.faugus-launcher",
+ENTRIES = {"io.gitlab.librewolf-community": "flatpak-apps:io.gitlab.librewolf-community", "org.agros.TextEditor": "agros-apps", "org.agros.Files": "agros-apps",
+           "org.agros.Photos": "agros-apps", "org.agros.MediaPlayer": "agros-apps", "io.github.Faugus.faugus-launcher": "flatpak-apps:io.github.Faugus.faugus-launcher",
            "net.lutris.Lutris": "lutris", "com.nuvio.media.desktop": "flatpak:NuvioMedia/NuvioDesktop"}
 welcome = open(f"{here}/.local/bin/agros-welcome").read()
 flatpak_apps = open(f"{here}/.local/bin/flatpak-apps").read()
@@ -244,7 +244,8 @@ if dots:
     import tomllib
     # (taken by default, but not on AgrOS, each with why; and a package of a component taken, replaced)
     NOT_TAKEN = {"firefox": "LibreWolf in its place, its settings AgrOS's own",
-                 "btop": "Mission Center the Task Manager in its place"}
+                 "btop": "Mission Center the Task Manager in its place",
+                 "thunar": "File Explorer (agros-apps) in its place"}
     REPLACED = {"spotify": "Flathub's, agros-welcome's", "pwvucontrol": "Flathub's, flatpak-apps' (hypr-vars.lua's audioSettings)"}
     manifest = tomllib.load(open(f"{dots}/manifest.toml", "rb"))
     settings = open(f"{here}/packages/agros-hyprland-settings/PKGBUILD").read()

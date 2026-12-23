@@ -1,8 +1,7 @@
 #!/bin/sh
 # us-wording <command...>: the command run with US English wording when the language is another English: en_GB's
-# translations call the trash "Wastebasket" (Thunar's own, and the trash service's, gvfs, which names it in Thunar's
-# side pane and the file pickers). Any other language, US English, or a LANGUAGE you set: run as it is. Run by the
-# thunar beside this one, and by agros-scripts' drop-ins for Thunar's and gvfs's services
+# translations call the trash "Wastebasket" (the trash service's, gvfs, which names it in the file pickers). Any other
+# language, US English, or a LANGUAGE you set: run as it is. Run by agros-scripts' drop-in for gvfs's service
 if [ -z "${LANGUAGE:-}" ]; then
     case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
         en_US*) ;;

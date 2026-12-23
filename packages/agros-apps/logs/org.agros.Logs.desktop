@@ -1,0 +1,12 @@
+# System Logs' menu entry (agros-apps): AgrOS's own, in GNOME Logs' place; named after its app id, so the dock and the
+# window list find its icon
+[Desktop Entry]
+Type=Application
+Name=System Logs
+Comment=What the system has been doing
+Keywords=journal;log;errors;events;viewer;
+Exec=agros-logs
+Icon=org.gnome.Logs
+Categories=System;Monitor;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Logs

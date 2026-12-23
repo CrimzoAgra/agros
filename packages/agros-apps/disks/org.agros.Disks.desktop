@@ -1,0 +1,12 @@
+# Disks' menu entry (agros-apps): AgrOS's own, in GNOME Disks' place; named after its app id, so the dock and the
+# window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Disks
+Comment=Format, partition and check disks and USB drives
+Keywords=disk;drive;usb;format;partition;mount;smart;
+Exec=agros-disks
+Icon=org.gnome.DiskUtility
+Categories=System;Filesystem;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Disks

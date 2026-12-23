@@ -8,8 +8,8 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 h=$t/home sb=$t/bin lib=$t/lib
 mkdir -p "$sb" "$lib" "$h"
-# (everything system-wide already but VLC, new in this update)
-sed -n 's/^    "\([^|"]*\)|.*/\1/p' "$here/.local/bin/flatpak-apps" | grep -vx org.videolan.VLC >"$t/installed-system"
+# (everything system-wide already but mpv, new in this update)
+sed -n 's/^    "\([^|"]*\)|.*/\1/p' "$here/.local/bin/flatpak-apps" | grep -vx io.mpv.Mpv >"$t/installed-system"
 printf 'org.gtk.Gtk3theme.adw-gtk3-dark\norg.gtk.Gtk3theme.adw-gtk3\n' >>"$t/installed-system"
 : >"$t/installed-user"
 cat >"$sb/flatpak" <<S
@@ -36,6 +36,6 @@ printf '#!/bin/sh\nexit 0\n' >"$lib/dots-settings"; printf '#!/bin/sh\nexit 0\n'
 rc=0
 HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
     "$lib/flatpak-apps" || rc=$?
-grep -qx org.videolan.VLC "$t/installed-user" && ((rc == 0)) ||
+grep -qx io.mpv.Mpv "$t/installed-user" && ((rc == 0)) ||
     fail "a standard account's new app not installed for it (exit $rc; for the user: $(tr '\n' ' ' <"$t/installed-user"))"
 echo "ok flatpak-standard-user"

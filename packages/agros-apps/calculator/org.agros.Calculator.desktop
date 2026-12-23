@@ -1,0 +1,12 @@
+# Calculator's menu entry (agros-apps): AgrOS's own, in GNOME Calculator's place; named after its app id, so the dock
+# and the window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Do sums
+Keywords=calculate;maths;math;sum;units;currency;convert;
+Exec=agros-calculator
+Icon=accessories-calculator
+Categories=Utility;Calculator;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Calculator

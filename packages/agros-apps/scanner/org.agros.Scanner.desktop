@@ -1,0 +1,12 @@
+# Scanner's menu entry (agros-apps): AgrOS's own, in GNOME's Document Scanner's place; named after its app
+# id, so the dock and the window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Scanner
+Comment=Scan pages to a PDF or images
+Keywords=scan;document scanner;sane;pdf;document;
+Exec=agros-scanner
+Icon=org.gnome.SimpleScan
+Categories=Graphics;Scanning;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Scanner

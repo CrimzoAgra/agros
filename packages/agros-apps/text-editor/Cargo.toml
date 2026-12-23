@@ -1,0 +1,10 @@
+# agros-text-editor: AgrOS's Text Editor (in GNOME Text Editor's place): plain text in tabs, find and replace, in Caelestia's style.
+[package]
+name = "agros-text-editor"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+agros-theme = { path = "../theme" }

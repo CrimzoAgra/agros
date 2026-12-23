@@ -159,13 +159,16 @@ if grep -sE '^[^#]*(march|mtune|target-cpu)=native' "${MAKEPKG_CONF:-/etc/makepk
 fi
 # 1. AgrOS's own packages, first: one changed with its version not raised fails the build (below) before the long
 # builds of the AUR's and Calamares. No dependencies installed to build them: they're files and settings, but for
-# agros-vmware's shim, built against libdrm, agros-thunar-usage, a Thunar plugin, agros-hyprbars, a Hyprland plugin
-# (Hyprland's headers), and agros-overlay-white, a Vulkan layer (Vulkan's headers). Keyring first. (Not with
+# agros-vmware's shim, built against libdrm, agros-hyprbars, a Hyprland plugin
+# (Hyprland's headers), agros-overlay-white, a Vulkan layer (Vulkan's headers), and agros-apps, Rust apps (Rust, GTK 4,
+# libqalculate, libsoup, libshumate and GStreamer, with the plugins its Camera's test records with). Keyring first. (Not with
 # AGROS_SKIP_OWN: CI builds them in a job of their own, the agros job, where no AUR build script runs, and the release
 # checks they're still what it built: ci/own-check.sh)
 [[ -n ${AGROS_SKIP_OWN:-} ]] ||
-    pacman -T libdrm thunar hyprland vulkan-headers >/dev/null ||
-    pacman -S --needed --noconfirm libdrm thunar hyprland vulkan-headers >/dev/null
+    pacman -T libdrm hyprland vulkan-headers rust gtk4 libqalculate libsoup3 libshumate gstreamer \
+        gst-plugins-base gst-plugins-good >/dev/null ||
+    pacman -S --needed --noconfirm libdrm hyprland vulkan-headers rust gtk4 libqalculate libsoup3 libshumate \
+        gstreamer gst-plugins-base gst-plugins-good >/dev/null
 [[ -n ${AGROS_SKIP_OWN:-} ]] && own=() || own=("$work/agros/packages/agros-keyring" "$work"/agros/packages/*/)
 for d in "${own[@]}"; do
     d=${d%/}; p=${d##*/}
@@ -294,7 +297,7 @@ keep_published() {
         return 0
     fi
     # (the fixed versions: agros-desktop, agros-welcome, agros-keyring, agros-nvidia, agros-wine; not compiled ones,
-    # whose build differs with each compiler: agros-vmware's, agros-thunar-usage's, agros-overlay-white's and
+    # whose build differs with each compiler: agros-vmware's, agros-overlay-white's, agros-apps' and
     # agros-hyprbars' versions count the commits that touch what they're built from, so a change to them is always a
     # new version)
     # One versioned by the commits (a pkgver()) differs only if built differently from the same commit: a build that

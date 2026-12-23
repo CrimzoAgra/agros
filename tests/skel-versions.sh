@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # agros-hyprland-settings' package() (its PKGBUILD's, run as makepkg would) on a made-up repo and Caelestia's dots, each
 # a tiny git repo: /usr/share/agros/skel-versions lists every version each settings file in /etc/skel has had (AgrOS's
-# history and Caelestia's, thunar as Thunar), Caelestia's execs.lua as package() changes it (caelestia-start; its
+# history and Caelestia's), Caelestia's execs.lua as package() changes it (caelestia-start; its
 # night light kept as well as taken out), not
 # the files that are yours (_own), not ones no longer in /etc/skel
 set -euo pipefail
@@ -11,17 +11,15 @@ g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "${@:
 commit() { g "$1" add -A && g "$1" commit -qm "$2"; }
 sum() { sha256sum | cut -d' ' -f1; }
 
-# Caelestia's dots: execs.lua and Thunar's accels in two versions; its other components there
+# Caelestia's dots: execs.lua in two versions; its other components there
 d=$t/src/caelestia-dots
-mkdir -p "$d/hypr/hyprland" "$d/thunar"
+mkdir -p "$d/hypr/hyprland"
 for c in fish foot fastfetch btop micro uwsm; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
 echo 'x = 1' >"$d/starship.toml"
 git init -q "$d"
 printf '%s\n' '-- 1' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"
-echo accels-1 >"$d/thunar/accels.scm"
 commit "$d" one
 printf '%s\n' '-- 2' '    hl.exec_cmd("sleep 1 && gammastep")' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"
-echo accels-2 >"$d/thunar/accels.scm"
 commit "$d" two
 
 # AgrOS: a setting in two versions, one of yours (shell.json), one deleted since; and what package() copies besides
@@ -44,7 +42,6 @@ v=$t/pkg/usr/share/agros/skel-versions
 [[ -s $v ]] || fail "no skel-versions"
 has() { grep -qx "$(printf '%s' "$1" | sum)  $2" "$v"; }
 for x in foo-1 foo-2; do has "$x"$'\n' .config/foo.conf || fail "AgrOS's $x of foo.conf not listed: $(cat "$v")"; done
-for x in accels-1 accels-2; do has "$x"$'\n' .config/Thunar/accels.scm || fail "Caelestia's $x (thunar as Thunar) not listed"; done
 for x in 1 2; do
     has "-- $x"$'\n''    hl.exec_cmd("~/.local/bin/caelestia-start")'$'\n' .config/hypr/hyprland/execs.lua ||
         fail "execs.lua's version $x not listed as package() changes it: $(grep execs "$v")"

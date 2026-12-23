@@ -1,0 +1,13 @@
+# agros-files: AgrOS's File Explorer (in Thunar's place), as close to Windows' as GTK allows, in Caelestia's style.
+[package]
+name = "agros-files"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gtk.workspace = true
+serde_json.workspace = true
+futures-channel = "0.3"
+agros-theme = { path = "../theme" }
+gio = { version = "0.22", features = ["v2_80"] }

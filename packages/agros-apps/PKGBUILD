@@ -1,0 +1,74 @@
+# Maintainer: Filipe Agra
+# AgrOS's own apps, in Rust with GTK 4 and Caelestia's look (agros-theme: its colours and fonts, followed live), in
+# place of GNOME's: Calculator (libqalculate's maths, as Caelestia's launcher), Weather (Open-Meteo's forecast, through
+# libsoup), Clocks (alarms as systemd user timers), System Logs (the journal, through journalctl), Text Editor, Archives
+# (7-Zip and bsdtar), Scanner (SANE), Camera (GStreamer), Maps (libshumate, OpenStreetMap), Disks (udisks2), Files
+# (Windows' File Explorer's ways; gvfs's drives and Recycle Bin, tumbler's thumbnails), Media Player (GStreamer, in
+# VLC's place) and Photos (gdk-pixbuf and glycin, in gThumb's place). One Cargo workspace in this
+# folder, built from it as it is (its Cargo.lock: the crates' versions fixed)
+pkgname=agros-apps
+# (its version from the commits that touch it, as agros-vmware's: compiled, so CI can't tell a change from a rebuild)
+pkgver=0
+pkgrel=1
+pkgdesc="AgrOS: its own apps (Calculator, Weather, Clocks, System Logs, Text Editor, Archives, Scanner, Camera, Maps, Disks, Files, Media Player, Photos) in Caelestia's style"
+arch=('x86_64')
+url='https://github.com/CrimzoAgra/agros'
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'libqalculate' 'glib2' 'gcc-libs' 'glibc' 'libsoup3' 'ttf-material-symbols-variable'
+         # (what Clocks and System Logs run: alarms' timers, journalctl, the notification, the sound and the time zones)
+         'systemd' 'libnotify' 'pipewire-audio' 'sound-theme-freedesktop' 'tzdata'
+         # (Archives' tools; Scanner's SANE, with its driverless backends; Camera's GStreamer, its picture in GTK,
+         # PipeWire's cameras, VP8, Opus and WebM; Maps' map; Disks' udisks)
+         '7zip' 'libarchive' 'sane' 'sane-airscan' 'cairo' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good'
+         'gst-plugin-gtk4' 'gst-plugin-pipewire' 'libshumate' 'udisks2'
+         # (Files': the Recycle Bin and drives, thumbnails, Open in Terminal)
+         'gvfs' 'tumbler' 'foot'
+         # (Media Player's codecs: FFmpeg's, the bad and ugly plugins' (subtitles, MPEG...), VA's hardware decoding;
+         # Photos': gdk-pixbuf with glycin's loaders, HEIC and AVIF)
+         'gst-libav' 'gst-plugins-bad' 'gst-plugins-ugly' 'gst-plugin-va' 'gdk-pixbuf2' 'glycin' 'libheif')
+makedepends=('rust' 'pkgconf')
+# (Camera's test records a test video: VP8, Opus and WebM's elements; Media Player's reads playbin's flags)
+checkdepends=('gst-plugins-base' 'gst-plugins-good')
+options=('!lto')  # (Cargo's own thin LTO, Cargo.toml's release profile: makepkg's would fight it)
+
+pkgver() {
+    cd "$startdir" && printf '1.r%s.%s' "$(git rev-list --count HEAD -- .)" "$(git log -1 --format=%h -- .)"
+}
+
+prepare() {
+    cd "$startdir" && cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+    cd "$startdir" && CARGO_TARGET_DIR="$srcdir/target" cargo build --frozen --release
+}
+
+check() {
+    cd "$startdir" && CARGO_TARGET_DIR="$srcdir/target" cargo test --frozen --release
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/agros-calculator" "$pkgdir/usr/bin/agros-calculator"
+    install -Dm755 "$srcdir/target/release/agros-weather" "$pkgdir/usr/bin/agros-weather"
+    install -Dm755 "$srcdir/target/release/agros-clocks" "$pkgdir/usr/bin/agros-clocks"
+    install -Dm755 "$srcdir/target/release/agros-logs" "$pkgdir/usr/bin/agros-logs"
+    install -Dm755 "$srcdir/target/release/agros-text-editor" "$pkgdir/usr/bin/agros-text-editor"
+    install -Dm755 "$srcdir/target/release/agros-archives" "$pkgdir/usr/bin/agros-archives"
+    install -Dm755 "$srcdir/target/release/agros-scanner" "$pkgdir/usr/bin/agros-scanner"
+    install -Dm755 "$srcdir/target/release/agros-camera" "$pkgdir/usr/bin/agros-camera"
+    install -Dm755 "$srcdir/target/release/agros-maps" "$pkgdir/usr/bin/agros-maps"
+    install -Dm755 "$srcdir/target/release/agros-disks" "$pkgdir/usr/bin/agros-disks"
+    install -Dm755 "$srcdir/target/release/agros-files" "$pkgdir/usr/bin/agros-files"
+    install -Dm755 "$srcdir/target/release/agros-media-player" "$pkgdir/usr/bin/agros-media-player"
+    install -Dm755 "$srcdir/target/release/agros-photos" "$pkgdir/usr/bin/agros-photos"
+    install -Dm644 -t "$pkgdir/usr/share/applications" "$startdir/calculator/org.agros.Calculator.desktop" \
+        "$startdir/weather/org.agros.Weather.desktop" "$startdir/clocks/org.agros.Clocks.desktop" \
+        "$startdir/logs/org.agros.Logs.desktop" "$startdir/text-editor/org.agros.TextEditor.desktop" \
+        "$startdir/archives/org.agros.Archives.desktop" "$startdir/scanner/org.agros.Scanner.desktop" \
+        "$startdir/camera/org.agros.Camera.desktop" "$startdir/maps/org.agros.Maps.desktop" \
+        "$startdir/disks/org.agros.Disks.desktop" "$startdir/files/org.agros.Files.desktop" \
+        "$startdir/media-player/org.agros.MediaPlayer.desktop" "$startdir/photos/org.agros.Photos.desktop"
+    # (File Explorer answers apps' "Show in folder": started by D-Bus for it)
+    install -Dm644 "$startdir/files/org.agros.Files.FileManager1.service" \
+        "$pkgdir/usr/share/dbus-1/services/org.agros.Files.FileManager1.service"
+}

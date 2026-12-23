@@ -2,7 +2,7 @@
 
 Everything here comes installed, listed next to the Windows app it replaces.
 
-A few installed apps stay out of the app menu because another one covers them: mpv (VLC plays your videos), the
+A few installed apps stay out of the app menu because another one covers them: mpv (Media Player plays your videos), the
 night light's tray icon (it's in Settings), the printing web page, Micro, LibreOffice's Draw, Math and Base, Protontricks, Winetricks and Faugus (it opens an `.exe` you
 double-click). To show one again, open it in
 **Settings → Apps** and turn **Hidden** off.
@@ -13,29 +13,30 @@ double-click). To show one again, open it in
 | **Equibop**, themed in your colors | Discord |
 | **Spotify** | Spotify |
 | **LibreOffice** | Microsoft Office |
-| **Text Editor** | Notepad |
-| **Photos** (gThumb): view your pictures; rotate, crop or resize one and save it | Photos |
-| **Media Player** (VLC): videos and music open in it | Media Player |
-| **Calculator** | Calculator |
+| **Text Editor**: files in tabs; find and replace (Ctrl+F, Ctrl+H) | Notepad |
+| **Photos**: your pictures, the others in their folder a click (or an arrow key) away; zoom with the wheel or a pinch, double-click for full screen, F5 for a slideshow, the details (I), animated GIFs. **Edit** (E): crop (free or at a shape), turn, flip, exposure, brightness, contrast, saturation and warmth, a new size; **Save a copy**, or **Save** over it. Delete sends it to the Recycle Bin; the ⋮ menu copies it, sets it as the desktop background or shows it in Files | Photos |
+| **Media Player**: videos and music open in it (most formats, with the graphics card decoding where it can); drop files or a folder on it to queue them, shuffle, repeat, speed (pitch kept), audio tracks and subtitles (a `.srt` beside the video with its name is picked up), full screen (F, or double-click). Space plays or pauses, arrows seek and change the volume; the bar's media controls and your keyboard's media keys work it | Media Player |
+| **Calculator**: the answer shows as you type; units and currencies too (`10 USD to EUR`). Basic, Scientific and Programmer modes at the top | Calculator |
 | **Paint** (Pinta): draw, or edit a picture | Paint |
 | **Notes** (Obsidian): notes | OneNote |
-| **Clocks**: alarms, a timer, a stopwatch, the time elsewhere | Clock |
-| **Camera** | Camera |
-| **Weather**, **Maps** | Weather, Maps |
+| **Clocks**: alarms (they ring with the app closed: Stop or Snooze in the notification), a timer, a stopwatch, the time elsewhere | Clock |
+| **Camera**: photos and videos, kept in Pictures → Camera and Videos → Camera | Camera |
+| **Weather**: now, the next 24 hours and 10 days, for the dashboard's place and any you add (click the place's name, or Ctrl+L) | Weather |
+| **Maps**: search places, see what's nearby (restaurants, cafés, fuel...), get directions by car, bike or on foot, save places; right-click the map to drop a pin; Layers switches to satellite, terrain or cycling maps | Maps |
 | **Nearby Sharing** (LocalSend): send files to your phone or another PC on the same network (the firewall lets it, and Steam's Remote Play and game transfers, in from your local network) | Nearby Sharing |
 | **Task Manager** (Mission Center): what's running and how busy the processor, memory, drives and graphics card are (Ctrl+Shift+Esc, or right-click the bar) | Task Manager |
-| **Disks**: format, partition or check a drive | Disk Management |
-| **System Logs** | Event Viewer |
+| **Disks**: format, partition, mount or check a drive; **Safely remove** a USB drive | Disk Management |
+| **System Logs**: what the system has been doing; errors first, or everything, your apps', the kernel's; this start or an earlier one; search | Event Viewer |
 | **Proton Pass**: your passwords | |
 | **App Store** (Bazaar): browse and install more apps (from Flathub) | Microsoft Store |
 | **Code Editor** (VSCodium), VS Code's open-source build | VS Code |
-| **Files** (Thunar): tabs (Ctrl+T, or middle-click a folder; they come back when you open it again), your Documents, Downloads, Pictures… pinned on the left, previews of pictures, videos and PDFs; the bar at the bottom shows how full the drive is (it changes color when the drive is nearly full); right-click a picture → **Set as wallpaper** | File Explorer |
-| **Archives** (File Roller) + 7-Zip (Extract/Compress in the right-click menu) | WinRAR, 7-Zip |
+| **Files**: works like File Explorer, with Windows' shortcuts: tabs (Ctrl+T, or middle-click a folder; hold a dragged file over a tab to switch to it), Home with Quick access (right-click a folder → **Pin to Quick access**) and recent files, This PC with your drives, Details or icon views with thumbnails, the details pane (Alt+P), search as you type, the Recycle Bin, Ctrl+Z to undo, right-click → **Compress to ZIP file**, **Extract all…**, **Set as desktop background**, **Open in Terminal** | File Explorer |
+| **Archives** + 7-Zip (Extract/Compress in the right-click menu): look inside, extract all of it or what you pick, make zip, 7z or tar files, with a password if you like | WinRAR, 7-Zip |
 | **Torrents** (qBittorrent) | qBittorrent |
 | **Proton VPN** | Proton VPN |
 | **USB Writer** (balenaEtcher) | Rufus |
 | **Phone Link** (scrcpy): your Android phone's screen on the PC | Phone Link |
-| **Scanner** (Document Scanner: most network and USB scanners, with no driver) and printing | HP Smart |
+| **Scanner** (most network and USB scanners, with no driver): scan pages, save them as one PDF or as pictures; and printing | HP Smart |
 | **Bottles**: a Windows program kept apart, in a Wine of its own (games run with Proton: see Gaming) | |
 | **Nuvio**, **ArtCraft** | |
 | **Claude Code**, in the terminal and in VSCodium | |
@@ -52,9 +53,9 @@ Most of your apps are **Flatpaks**: each one brings its own libraries with it, s
 it, and it updates on its own, at boot, with the rest. They're managed in App Store, where you can remove any of them
 (it stays removed), and each keeps its settings in its own folder, `~/.var/app/<app>`.
 
-These are Flatpaks: Web Browser (LibreWolf), Discord (Equibop), Spotify, LibreOffice, Text Editor, Photos, Media
-Player (VLC), Calculator, Paint, Notes, Clocks, Camera, Weather, Maps, Nearby Sharing, Task Manager, Sound Mixer,
-System Logs, Proton Pass, Archives (File Roller), Torrents, Proton VPN, Scanner, Nuvio, ArtCraft, App Store itself, and
+These are Flatpaks: Web Browser (LibreWolf), Discord (Equibop), Spotify, LibreOffice,
+Paint, Notes, Nearby Sharing, Task Manager, Sound Mixer, Proton Pass, Torrents, Proton VPN, Nuvio, ArtCraft, App Store
+itself, and
 for games Steam, the Epic Games Launcher, Faugus, Protontricks, Bottles and Game Overlay. mpv, which the camera test
 uses, is one too.
 
@@ -62,11 +63,12 @@ The rest are part of the system, and update with it (Settings → Updates), beca
 
 | App | Why it isn't a Flatpak |
 |---|---|
-| **Files** (Thunar), the terminal, the bar and Settings | They're the desktop itself: they open, move and manage everything else |
+| The terminal, the bar and Settings | They're the desktop itself: they open, move and manage everything else |
+| **Files**, **Photos**, **Media Player**, **Calculator**, **Weather**, **Clocks**, **System Logs**, **Text Editor**, **Archives**, **Scanner**, **Camera**, **Maps**, **Disks** | They're AgrOS's own, made for it in the desktop's look and colors |
 | **Lutris** | AgrOS changes Lutris's own code (Epic's games through its Flatpak, the latest GE-Proton, menu entries, the tray), which a Flatpak doesn't allow |
 | **Code Editor** (VSCodium) | Its terminal and extensions (Claude Code) use the system's own tools: git, compilers, the commands you install |
 | **Wine** and Winetricks | CachyOS's gaming packages need the system's Wine (games themselves run with Proton, in Steam, Lutris or Faugus) |
-| **Disks**, **Snapshots** (Btrfs Assistant), **Printers** (Print Settings), **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
+| **Snapshots** (Btrfs Assistant), **Printers** (Print Settings), **USB Writer** (balenaEtcher), **Phone Link** (scrcpy) | They work on drives, snapshots, printers and USB devices directly, as the administrator, which a sandbox doesn't allow; most have no Flatpak either |
 
 Double-click an archive (zip, rar, 7z, tar) in Files and it's extracted next to itself, as Windows' **Extract All**,
 then opened in a new tab: a single folder inside keeps its name, loose files go into a folder named after the archive.

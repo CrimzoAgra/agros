@@ -1,0 +1,12 @@
+# Maps' menu entry (agros-apps): AgrOS's own, in GNOME Maps' place; named after its app id, so the dock and the window
+# list find its icon
+[Desktop Entry]
+Type=Application
+Name=Maps
+Comment=Find places, what's nearby and directions on OpenStreetMap
+Keywords=map;place;location;directions;route;navigation;openstreetmap;
+Exec=agros-maps
+Icon=org.gnome.Maps
+Categories=Utility;Maps;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Maps

@@ -1,0 +1,12 @@
+# Camera's menu entry (agros-apps): AgrOS's own, in GNOME's Camera's place; named after its app id, so the dock and
+# the window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Camera
+Comment=Take photos and videos with your webcam
+Keywords=webcam;photo;video;picture;
+Exec=agros-camera
+Icon=org.gnome.Snapshot
+Categories=AudioVideo;Video;Recorder;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Camera

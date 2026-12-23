@@ -1,0 +1,12 @@
+# Clocks' menu entry (agros-apps): AgrOS's own, in GNOME Clocks' place; named after its app id, so the dock and the
+# window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Clocks
+Comment=World clocks, alarms, a stopwatch and a timer
+Keywords=time;alarm;stopwatch;timer;world;zone;
+Exec=agros-clocks
+Icon=org.gnome.clocks
+Categories=Utility;Clock;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Clocks

@@ -641,12 +641,15 @@ local rf = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/screens-reload", "w"); rf:w
 check("unplugged 11", where("0xb"), "3"); check("unplugged 13", where("0xc"), "4")
 check("unplugged minimised on 13", where("0xd"), "special:minimised-4"); check("unplugged 15", where("0xe"), "5")
 check("unplugged 17", where("0xf"), "6"); check("pinned window", where("0x9"), "3")
+-- (a change that came during a reload, asked once it's done: a reload while the screens differ from the loaded ones)
+SCREENS_RELOAD = nil; dots.screens_recheck(); check("recheck with a screen gone", tostring(SCREENS_RELOAD ~= nil), "true")
 -- A different screen plugged in (the reload, then what the config runs after it): nothing comes to it
 local other = { id = 2, name = "HDMI-A-1", description = "Third Screen", x = 1920, y = 0, width = 1920, height = 1080,
                 scale = 1, transform = 0, active_workspace = ws(11) }
 SCREENS = { first, other }; load(); dots.screens_changed()
 check("window restored onto a different screen", where("0xe"), "5")
 SCREENS = { first }; load()
+SCREENS_RELOAD = nil; dots.screens_recheck(); check("recheck with the screens loaded", tostring(SCREENS_RELOAD), "nil")
 -- The same screen back: what's still where it was put returns to it; one moved since stays, a closed one is skipped
 for i, w in ipairs(WINDOWS) do if w.address == "0xb" then table.remove(WINDOWS, i) break end end
 hl.dispatch(hl.dsp.window.move({ window = "address:0xc", workspace = 7 }))
@@ -783,6 +786,17 @@ sleep 1
 touch "$t/sr/game-closed"; wait
 [[ $(cat "$t/sr/ran") == $'reload\nhyprctl eval dots.screens_changed()' ]] ||
     fail "screens_changed not run once the reload waiting for the game was done: $(cat "$t/sr/ran")"
+# A screen change while another reload runs (its lock held): waits for it, then asks the config whether the screens
+# still differ (dropped, the Samsung turned back on during the reload for it turned off stayed without its rules)
+: >"$t/sr/ran"; rm -f "$t/sr/reloaded"
+flock "$t/sr/hypr-screens.lock" sh -c "until [ -e '$t/sr/reloaded' ]; do sleep 0.1; done" &
+for _ in {1..50}; do flock -n "$t/sr/hypr-screens.lock" true || break; sleep 0.1; done
+screens_reload 0 &
+sleep 1
+[[ ! -s $t/sr/ran ]] || fail "a screen change reloaded beside a reload already running: $(cat "$t/sr/ran")"
+touch "$t/sr/reloaded"; wait
+[[ $(cat "$t/sr/ran") == 'hyprctl eval dots.screens_recheck()' ]] ||
+    fail "a screen change during a reload not asked again once it was done: $(cat "$t/sr/ran")"
 # Window drags: edges resize (Hyprland's resize_on_border on, off while a game is shown in a window), and a maximised window dragged stops being maximised:
 # moved (any title bar, the plugin's hook), shrunk to the standard size round the pointer; resized, only untagged
 cat >"$t/drag.lua" <<'L'

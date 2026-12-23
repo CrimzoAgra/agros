@@ -1,0 +1,12 @@
+# Weather's menu entry (agros-apps): AgrOS's own, in GNOME Weather's place; named after its app id, so the dock and the
+# window list find its icon
+[Desktop Entry]
+Type=Application
+Name=Weather
+Comment=See the forecast
+Keywords=forecast;temperature;rain;sun;
+Exec=agros-weather
+Icon=gnome-weather
+Categories=Utility;GTK;
+StartupNotify=true
+StartupWMClass=org.agros.Weather

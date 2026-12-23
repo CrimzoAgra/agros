@@ -173,10 +173,10 @@ first (`agros-ring paused`), the shutdown's install reads the copy (`--offline`,
 
 | Package | What it is |
 |---|---|
-| `agros-desktop` | The meta package: every package the desktop is made of (Hyprland, Caelestia, the apps, PipeWire with its JACK, gvfs for Thunar's drives, USB sticks and Trash, fonts, themes). Hardware apps are optional |
+| `agros-desktop` | The meta package: every package the desktop is made of (Hyprland, Caelestia, the apps, PipeWire with its JACK, gvfs for File Explorer's drives, USB sticks and Recycle Bin, fonts, themes). Hardware apps are optional |
 | `agros-hyprland-settings` | The settings every new account gets (`/etc/skel`): Caelestia's own configs (its dots, pinned), AgrOS's over them (everything in `.config`), launcher entries, LibreWolf settings, the wallpaper, and every version each of these has had (`/usr/share/agros/skel-versions`, from the repo's and Caelestia's git history); fonts and icons system-wide |
 | `agros-scripts` | The programs in `.local/bin` and the data they use, in `/usr/lib/agros`, linked into each home (by links in `/etc/skel` for new accounts; `agros-links` adds new ones at every login, before the desktop starts, and for each user right after an update of `agros-scripts` or `agros-hyprland-settings` (a pacman hook), and copies in once each config file, launcher entry, LibreWolf setting and wallpaper an update added to `/etc/skel` (or an account not made from it lacks), and updates the settings you never edited; `agros-drives` mounts the games drives and adds their Steam libraries at every login) |
-| `agros-system` | The update at every boot (downloaded and AUR apps built at boot, installed at shutdown with firmware), pacman hooks that bring AgrOS's new settings to each user and rebuild each user's Caelestia overlay and hyprbars and check the Hyprland config, Bluetooth and the screens back on after sleep, the ananicy rule, the keyring, the night light's and time zone's permissions (geoclue, polkit), an admin mounting an internal drive without the password (polkit, for `agros-drives`), folder icons that follow the colour scheme (a sudoers rule for `papirus-folders` alone), mDNS from Avahi alone (resolved's off: the two clashed over the computer's name), UFW's logging off (once), the upstream gate (Hyprland's updates held until AgrOS's CI has checked them, and a pacman run refused that would take away a library a held one loads), the files never unpacked (NoExtract), the packages AgrOS dropped removed after an update, AgrOS's name in `/etc/os-release`, a VMware VM's screen following its window (VMware's tools) |
+| `agros-system` | The update at every boot (downloaded and AUR apps built at boot, installed at shutdown with firmware), pacman hooks that bring AgrOS's new settings to each user and rebuild each user's Caelestia overlay and hyprbars and check the Hyprland config, Bluetooth and the screens back on after sleep, the ananicy rule, the keyring, the night light's, Maps' and time zone's permissions (geoclue, polkit), an admin mounting an internal drive without the password (polkit, for `agros-drives`), folder icons that follow the colour scheme (a sudoers rule for `papirus-folders` alone), mDNS from Avahi alone (resolved's off: the two clashed over the computer's name), UFW's logging off (once), the upstream gate (Hyprland's updates held until AgrOS's CI has checked them, and a pacman run refused that would take away a library a held one loads), the files never unpacked (NoExtract), the packages AgrOS dropped removed after an update, AgrOS's name in `/etc/os-release`, a VMware VM's screen following its window (VMware's tools) |
 | `agros-greeter` | The Caelestia-style login screen for greetd, its PAM service following the system's, `login-reset` |
 | `agros-boot` | The hidden boot menu in AgrOS's GRUB theme (`grub-theme/`, its pictures and fonts made by `make.sh`), AgrOS's splash set, with shutdown titles, no text at boot or shutdown (behind the splash), screens in their best mode from boot |
 | `agros-splash` | AgrOS's boot splash (Plymouth): its leaves drawn and gone again, the frames made from the installer's animation by `frames/make.sh`; on the live ISO too |
@@ -185,8 +185,8 @@ first (`agros-ring paused`), the shutdown's install reads the copy (`--offline`,
 | `agros-welcome` | The first-login step above |
 | `agros-keyring` | The repo's signing key |
 | `agros-vmware` | In a VMware VM, the desktop on its virtual graphics card: a shim that lets Hyprland and the login screen use its buffers (only there, only with `vmwgfx`; Hyprland gets it from a drop-in for its uwsm unit, `wayland-wm@hyprland.desktop.service.d`, so no app started through uwsm loads it) |
-| `agros-thunar-usage` | Two Thunar plugins: a bar beside the free space in its status bar, showing how full the folder's drive is (each window and tab its own drive; the theme's warning colour past 90%), and "Set as wallpaper" on a picture, through Caelestia (Thunar's own, Xfce and GNOME only, left out by agros-noextract.conf); and AgrOS's defaults for Thunar (`/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml`, yours over them): tabs as a browser's (always shown, middle-click opens one, a folder opened from elsewhere a tab of the window there is, restored when it opens again, closed without asking). Its side bar's pinned folders (your Documents, Downloads, Music, Pictures and Videos, as Windows' Quick access) written once by `agros-links` for a home with none, and its previews by tumbler (`agros-desktop`) |
 | `agros-overlay-white` | Steam's overlay as bright as the desktop in an HDR game: a Vulkan layer that changes the one number Steam's own layer draws its white with (203 nits, fixed) for the screen's desktop white; `game-hdr` copies it into Flathub's Steam and names it for the Proton games it starts in HDR |
+| `agros-apps` | AgrOS's own apps, in Rust with GTK 4, in place of GNOME's: Calculator (`agros-calculator`, libqalculate's maths as in Caelestia's launcher, through a small C++ bridge; the answer as you type, a history to click answers back from, the keypad's decimal key in your language's sign; Basic, Scientific (degrees or radians) and Programmer (hexadecimal, decimal, octal and binary at once, bitwise operators) modes, the last one kept in `~/.local/state/agros/calculator`; a portrait window, floating at its own size in either window mode, `user/apps.lua`), Weather (`agros-weather`: now, the next 24 hours and 10 days from Open-Meteo, through libsoup, every 15 minutes; for Caelestia's own place, its `services.weatherLocation` and units, a `lat,lon` named by the town OpenStreetMap's Nominatim finds there, and for the places you add by name, kept in `~/.config/agros/weather-places.json`) Clocks (`agros-clocks`: the time here and in places you add, from the system's time zones; alarms, each a systemd user timer it writes, `~/.config/systemd/user/agros-alarm-<id>.timer`, so they ring with the app closed and after a restart, as `agros-clocks --ring`: the alarm sound over and over and a notification with Stop and Snooze, never a window, which would take a fullscreen game's focus; a stopwatch with laps; a timer, a transient `systemd-run` timer, ringing the same way; 12 or 24 hours as Caelestia's `services.clockFormat`; a portrait window, floating, as Calculator's), System Logs (`agros-logs`: the journal through `journalctl --output=json`, newest first, 500 at a time: important (errors and worse), all, your apps' (`--user`), the system's, the kernel's, or security's (auth and authpriv); this boot or an earlier one; searched with journalctl's `--grep`, any case; a row opened shows the whole message, when, its priority, process and unit; what your account may read: an administrator's, `wheel`, the whole system's), Text Editor (`agros-text-editor`, plain text's default: files in tabs of one window, as Open With and the command line give them; saved over the old file only once the new one is whole, its permissions kept; find and replace, any case or this case; long lines wrapped or not; the cursor's line and column; text that isn't UTF-8 read as Latin-1, saved as UTF-8), Archives (`agros-archives`, File Roller's arguments too: an archive's folders browsed, 7-Zip's listing or bsdtar's for a tar; all of it extracted where you pick, through `agros-extract --to`, or the items picked with their paths; a file in it opened in its app from `$XDG_RUNTIME_DIR`; a password asked for when its names or files are locked; Compress packs files as zip, 7z (names hidden too when locked), tar.gz or tar.xz), Scanner (`agros-scanner`: the scanners SANE finds, `scanimage -L`, network ones through `sane-airscan`; a page at the mode, resolution and source picked, every page from a feeder; pages taken out; saved as one PDF, cairo's, each page its scanned size, a photo kept as the JPEG it was scanned as inside it, or as images), Camera (`agros-camera`: GStreamer's cameras, PipeWire's kept over V4L2's own of the same one; a photo, PNG, in `~/Pictures/Camera`, the picture shown rendered; a video, VP8 and the microphone in Opus in WebM, in `~/Videos/Camera`, its end written when it's stopped or the window's closed; cameras plugged in picked up; `AGROS_CAMERA_SOURCE` a stand-in), Maps (`agros-maps`, laid out as Google Maps: OpenStreetMap's map through libshumate, the whole window, no frame; a floating search bar, suggestions as you type from Photon (komoot's OpenStreetMap search, nearest the view first), that opens into a side panel; a place's page: what it is, its address, and from Nominatim its opening hours, phone, website, Wikipedia; Directions, Save, Share (an openstreetmap.org link copied) and OSM; right-click or long-press drops a pin, its address looked up; directions by car, bike or on foot from OSRM (FOSSGIS's servers, openstreetmap.org's own), the alternatives in grey, every turn listed, from "Your location" by default; nearby chips (restaurants, cafés, groceries, fuel, pharmacies, hotels, parking, ATMs) through Overpass in the part of the map you see, Photon's tag search when Overpass is busy (only places with the word in their name, said so); looks: Standard, Satellite (EOX's Sentinel-2 cloudless), Terrain (OpenTopoMap), Cycling (CyclOSM), Humanitarian; your location from geoclue, which `agros-system`'s geoclue config lets it ask; saved places in `~/.config/agros/maps-saved.json`, stars on the map; the view and look kept in `~/.local/state/agros/maps`, else Caelestia's `weatherLocation` when it's a `lat,lon`) and Disks (`agros-disks`: udisks2 over D-Bus; drives, disks udisks has no drive for, as an NVMe it doesn't tie to its drive, and disk images; each one's volumes and free space; SMART health and temperature; mount, open, unmount, unlock and lock LUKS, format, delete, a partition made in free space, a whole disk formatted as one GPT partition, safely remove; anything that erases asked about first, Cancel the default; udisks' polkit rules ask for the password; kept up to date by udisks' signals; GNOME's Disks retired) and File Explorer (`agros-files`, as Windows 11's: folders in tabs (Ctrl+T, Ctrl+W, middle-click a folder or a tab, dragged to reorder; files held over a tab for half a second show it, dropped on it go into its folder, as Windows) and windows (Ctrl+N); back, forward, up and the clickable path (Ctrl+L, Alt+D or F4 to type one: `~`, a path or a URI; Home and This PC by name), searching the folder and every folder in it as you type (a thread walks them, `*` and `?` wildcards; a Folder column); Home (Quick access: your Documents, Downloads... and the folders you pin, GTK's bookmarks as Thunar's; Recent: GTK's recent files) and This PC (your folders, the drives with how full each is, mounting and ejecting them through gvfs); Details (Name, Date modified, Type, Size, sorted by a click, folders first), Medium or Large icons with thumbnails (tumbler's, through its D-Bus `Thumbnailer1`, cached as the freedesktop spec has them); the details pane (Alt+P: a picture, a text file's start, its type, size and dates); New folder or text document named at once, cut, copy and paste (the clipboard as GNOME's `x-special/gnome-copied-files` and a URI list, so other file managers' copies paste here and back), drag and drop (Ctrl copies, Shift moves, across drives copies; a press on a file drags it, a box selection only from the empty space between, as Windows: under Hyprland GTK started both), Replace, Skip or Keep both when a name's taken, "name - Copy" pasted into the same folder; each copy or move a card with its progress and Cancel; delete to the Recycle Bin (gvfs's `trash:///`, Restore, Empty, Original location and Date deleted columns), Shift+Delete for good, asked about; Ctrl+Z and Ctrl+Y undo and redo copies, moves, deletes, renames and new items; Properties (size and what's inside counted on a thread, dates, Read-only, the app it opens with and Change…), Open with (the apps for its type, always or once); Compress to ZIP file (7-Zip) and Extract all (`agros-extract --no-open --to`), Set as desktop background (`caelestia wallpaper`), Open in Terminal (foot), Copy as path; apps' "Show in folder" and "Open containing folder" (`org.freedesktop.FileManager1`: ShowItems, ShowFolders, ShowItemProperties, owned by the running one, else D-Bus starts it); the view, sort, hidden items (Ctrl+H), extensions and the pane kept in `~/.config/agros/files.json`; files changed by other apps (a download finishing) shown afresh: GtkDirectoryList sees files come and go only, so a directory monitor's "changes done" re-reads that row). One Cargo workspace in the package's folder; `agros-theme`, the apps' shared crate, turns Caelestia's colours (`~/.local/state/caelestia/scheme.json`) and fonts (`shell.json`) into GTK CSS and follows both live, falling back to the switcher's dark colours, with the Settings app's AMOLED black (`look.amoled`, as the shell's and `amoled-apps`') followed live too, laid out as Caelestia's Settings app (Nexus) is, from its tokens: a page framed by the window, text in its point sizes, filled icons, rows grouped 4 px apart with 28 px round ends; no GTK title bar (hyprbars draws it). Its Rust tests run in the PKGBUILD's `check()` as CI builds it, with Rust, GTK 4, libqalculate, libsoup, libshumate and GStreamer installed for the build (gst-plugins-base and -good: Camera's test records a test picture and sound to WebM) |
 | `agros-wine` | One Wine: CachyOS's (`wine-cachyos-opt`, in `/opt`) first on the PATH (`profile.d`, fish's `vendor_conf.d`, `environment.d`), standing in for Arch's `wine` that `winetricks` needs (provides it, no conflict: a machine that has Arch's keeps updating, with it unused; `agros-desktop` lists this before the gaming packages, so new installs never get Arch's, ~600 MB, nor its Mono and Gecko, ~430 MB). Wine fetches Mono or Gecko itself when a program needs them; a double-clicked `.exe` opens in Faugus Launcher (Proton) |
 
 The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, darkly, ...) are built into the same
@@ -210,7 +210,7 @@ either has moved. (On 2026-11-17 CachyOS moved the recipe from `cachyos-dev`, as
 that branch's installer installs every package-list group, `platform:` or not, so AgrOS's list lost its handheld kernel
 group first. Their own ISO builds `cachyos-staging`: `cachyos` plus their newest work.) Most of AgrOS's own packages are
 versioned by the repo's commits (one built again from the same commit with other contents fails CI: a build that isn't
-reproducible); `agros-vmware`, `agros-thunar-usage` and `agros-overlay-white`, compiled, by the commits that touch
+reproducible); `agros-vmware`, `agros-overlay-white` and `agros-apps`, compiled, by the commits that touch
 their own folder (`2.r<count>.<commit>`, `1.r<count>.<commit>`: the `2.` keeps `agros-vmware` above the `1-1`
 published before, with no
 epoch, whose `:` would go in the file's name); `agros-boot` by the commits that touch what it's made from (its folder,
@@ -275,27 +275,50 @@ With the Windows ones they replace in brackets:
 - Proton VPN (a Flatpak, `flatpak-apps`: its account carried over, its start at login moved to it)
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
-- File Roller (a Flatpak) + 7-Zip (WinRAR, 7-Zip; Extract/Compress in Thunar's right-click menu: `thunar-archive-plugin`
-  runs `file-roller` by name, and AgrOS's `.local/bin/file-roller`, first on the PATH, runs the Flatpak; `flatpak-apps`
-  lets it see USB drives, `/run/media`, and gives its first window AgrOS's 900x560 in its own settings file). An
+- File Explorer (AgrOS's own, `agros-apps`' `agros-files`; Super+E, `hypr-vars.lua`'s `fileExplorer`; folders'
+  default, `mimeapps.list`, and the dock's pin, both moved from Thunar in a home from before once by `agros-links`,
+  Thunar picked again staying; apps' "Show in folder", `org.freedesktop.FileManager1`, its too: D-Bus starts it,
+  `org.agros.Files.FileManager1.service`). Thunar, Caelestia's file manager, is left out: `agros-desktop` no longer
+  brings it, its archive plugin or AgrOS's Thunar plugins (`agros-thunar-usage`, gone from the repo), and
+  `agros-retired` takes them off a machine from before
+- Archives (AgrOS's own, `agros-apps`) + 7-Zip (WinRAR, 7-Zip; File Explorer's right-click menu: Extract all is
+  `agros-extract --no-open`, Compress to ZIP file 7-Zip's). An
   archive opened (double-click: zip, rar, 7z, tar and its compressed kinds, `mimeapps.list`) goes to `agros-extract`
   instead (`.local/share/applications/agros-extract.desktop`), as Windows' Extract All: beside itself, one folder inside
-  kept as it is, else the files in a folder named after the archive (" (2)" when the name's taken), then opened in a
-  Thunar tab. 7-Zip for most: File Roller's Flatpak reads RAR only through libarchive (it looks for p7zip's `Rar.so`,
-  which isn't in its sandbox), which can't read RAR5's larger dictionaries; bsdtar for a tar. A password asked for
-  (zenity) when one's needed. Open With → Archives still browses one first
+  kept as it is, else the files in a folder named after the archive (" (2)" when the name's taken), then opened
+  (`gio open`: folders' app, File Explorer). 7-Zip for most: it reads every RAR (libarchive, File Roller's Flatpak's, can't read RAR5's larger
+  dictionaries); bsdtar for a tar. A password asked for (zenity) when one's needed. Open With → Archives still browses
+  one first
 - VSCodium, VS Code's open-source build (with your extensions)
+- Calculator, Weather, Clocks, System Logs, Text Editor (Notepad), Archives, Scanner, Camera, Maps, Disks, Files,
+  Media Player and Photos: AgrOS's own (`agros-apps`, Rust and GTK 4 in Caelestia's look), in GNOME's apps', VLC's and
+  gThumb's place: the Flatpaks of them `flatpak-apps` installed in a home from before taken away, once
+  (`replaced_flatpaks`; recorded in `~/.local/state/agros/flatpak-replaced`, so one you install again yourself stays, their names kept on its done list, so the run before the update doesn't install them again; their settings in `~/.var/app` kept), a plain text,
+  folder, video, music or picture default (and VLC's or gThumb's dock pin) moved to AgrOS's app once (`agros-links`),
+  and GNOME's Disks retired (`agros-retired`)
+- Media Player (`agros-media-player`, VLC's place): GStreamer's playbin (`gst-libav`, the bad and ugly plugins, VA's
+  hardware decoding), the picture through `gtk4paintablesink` (in `glsinkbin` where the sink has GL); a queue (files
+  opened together, dropped, a folder's media in name order), shuffle and repeat, speed through `scaletempo` (pitch
+  kept), audio tracks and subtitles (playbin's `current-audio`/`current-text` and its `text` flag; a `.srt`/`.ass`/`.vtt`
+  of the same name beside the video as `suburi`), a cover from tags or the folder (`cover.jpg`...). MPRIS
+  (`org.mpris.MediaPlayer2.agros-media-player`, DesktopEntry `org.agros.MediaPlayer`): the shell's media controls and
+  the media keys; tag covers written to `$XDG_RUNTIME_DIR/agros-media-player` for its artUrl. Idle inhibited while a
+  video plays (GTK's inhibit); full screen hides the queue, and the controls after 3 s still
+- Photos (`agros-photos`, gThumb's place, after Windows' Photos): gdk-pixbuf reads the picture in a thread (glycin's
+  loaders: HEIC, AVIF, JPEG XL, SVG; EXIF's orientation applied), the others in its folder in name order; zoom at the
+  pointer (wheel, pinch, + and -, 0 fits, 1 is 100% of the screen's pixels), dragged when bigger; GIFs animate; details
+  pane; Recycle Bin, copy, desktop background (`caelestia wallpaper -f`), Show in folder (FileManager1's ShowItems),
+  Open with. Its editor turns, flips and crops (a frame on a 1600 px preview, free or at a shape), adjusts exposure,
+  brightness, contrast, saturation and warmth, resizes; saved at full size in a thread, into a hidden file beside the
+  target then moved over it (Save asks first: gdk-pixbuf keeps no EXIF), or as a copy (PNG for a kind it can't write)
 - As Flatpaks, system-wide (`flatpak-apps`: App Store the one place for your own apps): LibreOffice (Microsoft
-  Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, GNOME's Calculator,
-  Clocks, Weather, Maps, Camera, Text Editor (Notepad) and Logs, gThumb
-  (Photos), Mission Center (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, the Epic Games Launcher, VLC
-  (Media Player), File Roller (Archives), Document Scanner, Faugus, Protontricks, Bottles (Windows programs, each in a
-  Wine of its own) and mpv (the camera test's, hidden in the menu), and Bazaar (Microsoft Store) itself
-- Text Editor (Notepad), gThumb (Photos: views a picture, rotates, crops or resizes it and saves; "Thumbnails" in the
-  launcher, its own name)
+  Office), Obsidian (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, Mission Center
+  (Task Manager), pwvucontrol (Sound Mixer), GOverlay, Steam, the Epic Games Launcher, Faugus, Protontricks, Bottles
+  (Windows programs, each in a Wine of its own) and mpv (the camera test's, hidden in the menu), and Bazaar (Microsoft
+  Store) itself
 - VMware Workstation (`agros-welcome --vmware`, or a yes to `--system`'s question: the AUR package, its installer from a copy on archive.org, as Broadcom
   gives it only to signed-in users; checked against the package's checksum)
-- Printing (CUPS, Print Settings) and scanning: Document Scanner's Flatpak brings SANE's driverless backends
+- Printing (CUPS, Print Settings) and scanning: Scanner (`agros-apps`) brings SANE's driverless backends
   (`sane-airscan`, eSCL: what network and most recent USB scanners speak), and `ipp-usb` (IPP over USB, started by udev
   when such a device is plugged in) lets it and CUPS reach USB ones with no driver. No printer maker's driver (HP's,
   HPLIP, went: it was one HP Deskjet's)
@@ -336,7 +359,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 |---|---|
 | `packages/` | The PKGBUILDs of AgrOS's packages (and their system files: units, hooks, the boot update) |
 | `aur/packages.txt`, `ci/` | The AUR packages built into `[agros]`, and the script that builds the repo |
-| `system/` | Files the system packages install (Bluetooth after sleep, the screens on after sleep, the boot video mode, the ananicy rule, the night light's location (geoclue), the time zone's and internal drives' permissions (polkit), resolved's settings, the `papirus-folders` sudoers rule, File Roller's first window wide enough for its file names, a gschema override) |
+| `system/` | Files the system packages install (Bluetooth after sleep, the screens on after sleep, the boot video mode, the ananicy rule, the night light's and Maps' location (geoclue), the time zone's and internal drives' permissions (polkit), resolved's settings, the `papirus-folders` sudoers rule, File Roller's first window wide enough for its file names, a gschema override) |
 | `.config/caelestia/` | Hyprland settings (`hypr-user.lua`, `hypr-vars.lua`, `user/`) and Caelestia settings (`shell.json`; `cli.json`: its command's, the screen recorder's) |
 | `.config/quickshell/` | The switcher, desktop widgets, their shared colours (`common/`), and the dock's pins |
 | `.local/share/caelestia-overlay/` | My changes to Caelestia's own code, patched in by `caelestia-overlay` |
@@ -411,8 +434,9 @@ Windows, Sound & network), each with a button to its whole page.
     says it opens (`dots-settings`' `MIME_KINDS`). Offered: the installed apps whose `MimeType` has one of them. On
     Nexus's Apps page after Caelestia's own "Default applications", which only set what the shell opens
     (`general.apps`; `nexus_pages` folds the `defaults` page in) (`tests/dots-settings-defaults.sh`). AgrOS's
-    `shell.json` gives the shell's media player (`general.apps.playback`, its recordings') as VLC's Flatpak, which
-    `mimeapps.list` opens videos and music with (Caelestia's own is mpv)
+    `shell.json` gives the shell's media player (`general.apps.playback`, its recordings') as AgrOS's Media Player,
+    which `mimeapps.list` opens videos and music with (Caelestia's own is mpv; `agros-links` moves mpv, the vlc
+    package's and VLC's Flatpak to it)
   - `caelestia-vars.<variable>`: one of Caelestia's Hyprland variables (gaps, border, rounding, blur, touchpad), set
     through `hypr-vars.lua` like its shortcuts, only once changed
   - `screens.<description>.<mode|scale|transform|position|enabled>` and `screens.main`: read by `user/monitors.lua`
@@ -578,7 +602,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   recorder by its process name
 - **`.local/share/caelestia-overlay/`**: my changes to Caelestia, patched in by `patch.py`. A change whose code no
   longer fits a new Caelestia version is skipped, not broken; one that still fits but whose QML no longer loads (a
-  renamed Caelestia component) is reported by `agros-check`
+  renamed Caelestia component) is reported by `agros-check`. The changes are written against Caelestia 2.6.0's
+  names. On a later Caelestia, whose colours are C++ (`Caelestia.Scheme`, no `services/Colours.qml`), `read()` shows
+  them its files in those names (`palette.primary` as `palette.m3primary`), and `write()` turns them back, adds
+  `import Caelestia.Scheme` where they're used and renames `Wallpapers.actualCurrent` to `currentCommitted`
+  (`legacy`/`modern`). On 2.6.0 both do nothing. There AMOLED black can't change the scheme as it loads (C++), so it
+  wraps the background colours wherever the shell uses them (`AgrosAmoled.black`/`.dark`), and runs after every
+  other change so their anchors still match. The split windows (`drawers/`) don't fit Caelestia's main yet: they wait
+  for its release
   - Bar:
     - On any edge, the bottom by default (Settings › Panels › Bar › Position and Home's Look card, `bar.side`;
       `bar_side` in `patch.py`, the shell rebuilt;
@@ -803,7 +834,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   changed, stopped when it's turned off. geoclue's demo agent (Caelestia's `execs.lua`, both in `agros-desktop`) gives
   it the location. It turns the screens warmer after sunset (6500 K by day, 4000 K at night by default, faded in). Its location comes from geoclue (Arch's: Wi-Fi networks and then the IP, looked up on BeaconDB, its
   default since Mozilla's service closed; nothing to set). `agros-system`'s `/etc/geoclue/conf.d/90-agros.conf` lets
-  gammastep have it without the agent asking at every login. Without a location (offline, nothing found) gammastep
+  gammastep (and Maps, for "your location") have it without the agent asking at every login. Without a location (offline, nothing found) gammastep
   waited, untinted, saying nothing; so where the weather has a place (Caelestia's `services.weatherLocation` as
   `lat,lon`, or the place its last forecast was for with that same setting, `~/.cache/caelestia/agros-weather.json`'s
   `data.latitude` / `.longitude`: a town's, or the connection's when it's automatic) the copy has
@@ -1031,7 +1062,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   - None on fullscreen windows or games (the `game` tag: Proton's `steam_app_<id>`, Lutris's, the Epic Flatpak's,
     gamescope's and native Steam games; often borderless over the whole screen), X11 menus and pop-ups (Caelestia's `xwl_popup` tag, Wine's
     included)
-  - The hyprbars plugin with my patch (`.local/share/hyprbars/hyprbars.patch`: hover highlight, restore icon,
+  - The hyprbars plugin with my patch (`.local/share/hyprbars/hyprbars.patch`, and `hyprbars-next.patch` beside it for
+    the next Hyprland, whose plugins renamed what the patch uses: `hyprbars-build` takes it where the first doesn't apply,
+    until that release is out and it becomes `hyprbars.patch`; hover highlight, restore icon,
     un-maximise on drag, square buttons; it also hooks Hyprland's drag start, for any window, bar or not: a drag of a
     maximised window by the app's own title bar or edges, and edge resizes moving one edge only; and every drag for
     the snapping: each one's start, after 5 px for a move, the new size then taken up by the drag (`updateDragWindow`),
@@ -1193,8 +1226,8 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   folders (the system's, else Flathub's), its libraries and their games' manifests (Steam's tools left out), loaded as
   a module by `game-hdr`, `agros-drives` and `lutris-library`
 - **`.local/bin/app-names`**: the app menu's names and descriptions made uniform, for any app installed: what it is
-  as its name where AgrOS knows a plainer one (Thunar "Files", gThumb "Photos", its `KNOWN` list), the app's own name
-  first in its description then ("Thunar · browse your files") and among its search words; else its own name. Each
+  as its name where AgrOS knows a plainer one (gThumb "Photos", foot "Terminal", its `KNOWN` list), the app's own name first in its description then ("gThumb · view and edit
+  pictures") and among its search words; else its own name. Each
   description one short line: AgrOS's for the apps it knows, else the generic name or the comment's first part,
   capitalised, no full stop. Written as an entry of its own in `~/.local/share/applications` over the app's (marked
   `X-AgrOS-Names` with the app's file: made again when that changes, removed when it's gone, hidden by `NoDisplay` or
@@ -1224,14 +1257,14 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
   only where missing: Steam can't write them in there (flathub/com.valvesoftware.Steam#1591), and a game then ran
   Steam's overlay library without its layer, so no overlay and, the library's input queue never emptied, each key
   and mouse move holding a frame 50 ms after some 40 minutes of play, ValveSoftware/steam-for-linux#11446), and dconf's (`dconf dump`) into its own settings file
-  (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Text Editor, gThumb and Mission Center; the other
+  (`config/glib-2.0/settings/keyfile`, GLib's keyfile backend) for Mission Center; the other
   GNOME apps bring theirs themselves (their `migrate-path`). Flatpaks get Caelestia's GTK colours (`flatpak override
   --user` reading `~/.config/gtk-3.0` and `gtk-4.0`) and its GTK theme (adw-gtk3, dark and light, as Flatpaks);
   qBittorrent's Qt doesn't follow. Run by `agros-welcome`'s Flatpak step and `agros-scripts`' `flatpak-apps.service` at
   each login (a home from before: the update took the packages away, `agros-retired`); one that failed is tried again
   at the next. `amoled-apps` themes LocalSend's and Obsidian's Flatpak settings (the package's in a home not moved yet);
-  pictures open in gThumb's Flatpak (`mimeapps.list`: `org.gnome.gThumb`); a Flatpak whose menu entry's name isn't
-  its package's (LibreOffice's, Obsidian's, LocalSend's, Proton Pass's, gThumb's) is put in its place in your default
+  a Flatpak whose menu entry's name isn't
+  its package's (LibreOffice's, Obsidian's, LocalSend's, Proton Pass's) is put in its place in your default
   apps (`mimeapps.list`), the dock's pins and the app menu's favorites as it's installed; Task
   Manager (Ctrl+Shift+Esc, the bar's menu) starts by its menu entry (`gtk-launch`: a Flatpak has no `missioncenter`)
 - **`.local/bin/flatpak-apps`** also: a runtime installed both for you and system-wide (an app installed for you
@@ -1511,7 +1544,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   on), the update check timer, and `agros-check` after 30 s (`dotfiles-check`, its old name, runs it too: a home set up
   before the rename keeps its copy of `desktop.lua`, which calls that). Among its checks, the disk almost full: `/` or
   `/home` with less than 10 GB free or less than a tenth of it (either alone), each filesystem once, said with what it knows takes room (the snapshots in `/.snapshots`, Steam's games'
-  size) and Thunar's Properties (a folder's size) for the rest: an update that runs out of room halfway leaves packages half in
+  size) and File Explorer's Properties (a folder's size) for the rest: an update that runs out of room halfway leaves packages half in
 - **`.config/autostart/`**: Geoclue's demo agent (Caelestia starts it already) and Polychromatic's own autostart
   off (OpenRazer's service applies the
   lighting). Turning one on or off in the Settings app changes your copy here; `dotfiles-sync` commits it if it's in the
@@ -1560,7 +1593,7 @@ helper a package update just brought works before `agros-links` has linked it), 
   AutoConfig's `getenv`), so YouTube sends VP9 there. No built-in VPN (`browser.ipProtection.enabled`, its "VPN BETA" toolbar button):
   Proton VPN is the VPN; set with `pref`, not `defaultPref`, so it's off at every start in a profile that had it on too.
   No "PDFs just got easier" bar over PDFs. The default browser
-- **`.config/mimeapps.list`**: default apps for file types (pictures in gThumb, videos and music in VLC, text in
+- **`.config/mimeapps.list`**: default apps for file types (pictures in Photos, videos and music in Media Player, text in
   Text Editor, PDFs in LibreWolf, ArtCraft's apps for more)
 - **`.local/bin/appimage-open`**: opens AppImages (`.local/share/applications/appimage-open.desktop`): installs the app
   in `~/Applications` with a launcher entry, or replaces the old version, and starts it; so an app's own Update button
@@ -1634,7 +1667,7 @@ brings each change; nothing to run by hand).
   uses: docs and help pages (fish's kept, and HPLIP's where it's installed), the Nerd font styles nothing names (JetBrains Mono's Mono, Propo
   and NL, Cascadia's Mono and Propo), Material Symbols' Outlined and Sharp, Hyprland's own wallpapers, the pointer's 11
   Bibata styles but the desktop's and login screen's (`Bibata-Modern-Ice`, ~295 MiB), Thunar's own "Set as wallpaper"
-  plugin (Xfce's and GNOME's only: `agros-thunar-usage`'s sets it through Caelestia). A new install has them left out
+  plugin (Xfce's and GNOME's only, where you install Thunar yourself; File Explorer's sets it through Caelestia). A new install has them left out
   from its first package: agros-iso's `agros-trim.sh` puts the same list in the installed `pacman.conf` (marked `#
   agros-iso`), which agros-system's install swaps for its Include; keep the two lists the same. On a machine installed
   before, a package's go at its next update (Thunar's plugin removed at `agros-system`'s, two in its menu till then)
@@ -2284,6 +2317,7 @@ Functions other programs call through `hyprctl eval 'dots.<name>(...)'`, kept in
 | `goto_workspace(n)` | `user/workspaces.lua` | switcher, the bar's workspaces and workspace previews (overlay), game-focus |
 | `clean_workspace(n)`, `merge_target(n, has)` | `user/workspaces.lua` | the Super+Tab switcher's ×: workspace n's windows to `merge_target`'s (the nearest other with windows, the previous on a tie; tests/workspace-merge.sh) |
 | `screens_changed()` | `user/workspaces.lua` | itself, after the reload a screen change makes (windows back to a returning screen) |
+| `screens_recheck()` | `user/workspaces.lua` | itself, once a reload that a screen change found running is done (one more if the screens still differ from the ones loaded) |
 | `monitor(rule)` | `user/monitors.lua` | host files |
 | `lid(closed, output)` | `user/monitors.lua` | itself (at load, and the lid switch: at once, no reload); `output` only to try it on a screen that isn't a laptop panel |
 | `hdr_gamma(again, closing)` | `user/monitors.lua` | itself (window and workspace events), hdr-pattern (`again`: its calibration shader off, the desktop's gamma shader back) |

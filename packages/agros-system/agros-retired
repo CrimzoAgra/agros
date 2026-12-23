@@ -10,7 +10,7 @@ webkit2gtk-4.1
 gst-plugins-good
 # (Task Manager: Mission Center now)
 btop
-# (2026-12: fewer apps. A controller as keys: Steam Input; a folder's size: Thunar's Properties)
+# (2026-12: fewer apps. A controller as keys: Steam Input; a folder's size: File Explorer's Properties)
 antimicrox
 baobab
 # (Flatpaks now, flatpak-apps: App Store the one place for your own apps; Fonts and Connections not, no need of them;
@@ -57,3 +57,9 @@ simple-scan
 faugus-launcher
 mpv-mpris
 mpv
+# (GNOME's Disks: AgrOS's own Disks in its place, agros-apps)
+gnome-disk-utility
+# (File Explorer, agros-apps' own, in Thunar's place: its archive plugin and AgrOS's Thunar plugins with it)
+thunar
+thunar-archive-plugin
+agros-thunar-usage

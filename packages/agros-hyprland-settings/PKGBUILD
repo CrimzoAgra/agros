@@ -22,7 +22,7 @@ source=("caelestia-dots::git+https://github.com/caelestia-dots/caelestia.git#com
 sha256sums=('SKIP')
 _root=$(realpath "${startdir}/../..")
 # Caelestia's components AgrOS takes (its installer's defaults, plus uwsm), as "source|dest"
-_components=(hypr fish foot fastfetch micro "thunar|Thunar" starship.toml uwsm)
+_components=(hypr fish foot fastfetch micro starship.toml uwsm)
 # Its shell started by caelestia-start: on AgrOS's changes to it from the first login (checked at every login, rebuilt
 # when out of date or missing), else it came up on Caelestia's own config (no dock, the bar laid out otherwise) and
 # jumped when agros-welcome rebuilt it and restarted it; and each start logged. Its night light (gammastep) not started:
@@ -36,7 +36,7 @@ _own=(.config/caelestia/shell.json .config/quickshell/sidedock/pins.json .config
     '.config/VSCodium/*' '.config/legion-control/*' '.config/caelestia/user/hosts/*')
 
 # _versions <skel>: "<sha256>  <path>" of each version every settings file in <skel> has had: from
-# AgrOS's history and Caelestia's, as package() copies them (thunar as Thunar, execs.lua changed), and as it is now
+# AgrOS's history and Caelestia's, as package() copies them (execs.lua changed), and as it is now
 # (the only one known for a file changed some other way at build time)
 _versions() {
     local skel=$1 c src dest r b p s o e fix

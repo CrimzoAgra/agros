@@ -129,7 +129,47 @@ if [[ -f $skel_mime && -f $mime && ! -L $mime ]]; then
             END { if (!done) { print ""; print "[Default Applications]"; print add } }' "$mime" >"$mime.agros-new" &&
             mv "$mime.agros-new" "$mime" && printf '%s\n' "${add[@]%%=*}" >>"$offered"
     fi
+    # (GNOME's Text Editor, AgrOS's default before its own replaced it: AgrOS's in its place, once its app is
+    # installed; once only, so GNOME's picked again in Settings → Apps stays)
+    old=org.gnome.TextEditor.desktop new=org.agros.TextEditor.desktop
+    if ! grep -qxF -- "$old" "$offered" && grep -qF -- "=$old;" "$mime" &&
+        [[ -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/$new || -f /usr/share/applications/$new ]]; then
+        sed -i "s/=${old//./\\.};/=$new;/" "$mime" && echo "$old" >>"$offered"
+    fi
+    # (Thunar, folders' default before AgrOS's File Explorer: the same, once)
+    old=thunar.desktop new=org.agros.Files.desktop
+    if ! grep -qxF -- "$old" "$offered" && grep -qxF -- "inode/directory=$old;" "$mime" &&
+        [[ -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/$new || -f /usr/share/applications/$new ]]; then
+        sed -i "s/^inode\/directory=${old//./\\.};$/inode\/directory=$new;/" "$mime" && echo "$old" >>"$offered"
+    fi
+    # (VLC and gThumb, videos', music's and pictures' defaults before AgrOS's Media Player and Photos took their place,
+    # as Flatpaks or the packages before them: AgrOS's apps in theirs, the same way, once each)
+    for pair in org.videolan.VLC.desktop=org.agros.MediaPlayer.desktop vlc.desktop=org.agros.MediaPlayer.desktop \
+        org.gnome.gThumb.desktop=org.agros.Photos.desktop org.gnome.gthumb.desktop=org.agros.Photos.desktop; do
+        old=${pair%%=*} new=${pair#*=}
+        if ! grep -qxF -- "$old" "$offered" && grep -qF -- "=$old;" "$mime" &&
+            [[ -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/$new || -f /usr/share/applications/$new ]]; then
+            sed -i "s/=${old//./\\.};/=$new;/" "$mime" && echo "$old" >>"$offered"
+        fi
+    done
 fi
+# The dock's Thunar pin as File Explorer, once (pinned again in its place, it stays), once File Explorer's installed
+pins=$HOME/.config/quickshell/sidedock/pins.json
+if [[ -f $pins && ! -L $pins ]] && ! grep -qxF thunar-pin "$state/default-apps-offered" 2>/dev/null &&
+    [[ -f /usr/share/applications/org.agros.Files.desktop || -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.agros.Files.desktop ]]; then
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$pins" 'if type == "array" then map(if . == "thunar" then "org.agros.Files" else . end) else . end' &&
+        echo thunar-pin >>"$state/default-apps-offered"
+fi
+# ...and VLC's and gThumb's pins as Media Player and Photos, the same way
+for pair in org.videolan.VLC=org.agros.MediaPlayer vlc=org.agros.MediaPlayer org.gnome.gThumb=org.agros.Photos \
+    org.gnome.gthumb=org.agros.Photos; do
+    old=${pair%%=*} new=${pair#*=}
+    if [[ -f $pins && ! -L $pins ]] && ! grep -qxF "$old-pin" "$state/default-apps-offered" 2>/dev/null &&
+        [[ -f /usr/share/applications/$new.desktop || -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/$new.desktop ]]; then
+        "$(dirname "$(readlink -f "$0")")/json-edit" "$pins" --arg o "$old" --arg n "$new" 'if type == "array" then map(if . == $o then $n else . end) else . end' &&
+            echo "$old-pin" >>"$state/default-apps-offered"
+    fi
+done
 # Old app-menu entries of AgrOS's taken away, unless you changed what one runs: its actions that moved into Settings
 # (its AgrOS and Manual pages), and Equibop's as Discord and Proton VPN's (their Flatpaks have entries of their own now)
 for f in agros-check agros-save-accounts agros-restore-accounts agros-hardware-apps agros-manual equibop proton.vpn.app.gtk; do
@@ -149,12 +189,13 @@ f=$HOME/.local/share/applications/hp-uiscan.desktop
 versions=${AGROS_SKEL_VERSIONS:-/usr/share/agros/skel-versions} offered=$state/settings-offered
 sum() { sha256sum <"$1" | cut -d' ' -f1; }
 # A home with AgrOS's own repo in it (where its settings are made: dotfiles-sync's, ~/Projects/agros): a file of yours
-# that is one of its versions there, committed (a change copied in ahead of the package that brings it), is AgrOS's,
-# not an edit of yours: left as it is (never put back to the older package's) and not said ("AgrOS updated settings
-# you've changed", for a file nobody changed). The update after brings it as it is
+# that is one of its versions there, committed or its copy there now, not committed yet (a change copied in ahead of
+# the package that brings it), is AgrOS's, not an edit of yours: left as it is (never put back to the older package's)
+# and not said ("AgrOS updated settings you've changed", for a file nobody changed). The update after brings it as it is
 dots=${DOTFILES_DIR:-$HOME/Projects/agros}
 in_repo() {
     [[ -f $dots/packages/agros-hyprland-settings/PKGBUILD ]] || return 1
+    cmp -s "$1" "$dots/$2" && return 0
     local h
     h=$(git -C "$dots" hash-object -- "$1" 2>/dev/null) || return 1
     git -C "$dots" log --all --format= --raw --no-abbrev -- "$2" 2>/dev/null | awk -v h="$h" '$4 == h { f = 1 } END { exit !f }'
@@ -228,12 +269,12 @@ if [[ ! -e $mark && -f $shell ]] && jq -e 'type == "object"' "$shell" >/dev/null
         "org.libreoffice.LibreOffice.math", "org.libreoffice.LibreOffice.base", "protontricks", "winetricks", "io.github.Faugus.faugus-launcher"]' \
         '(.launcher.hiddenApps // []) as $o | .launcher.hiddenApps = $o + ($h - $o)' && touch "$mark"
 fi
-# The shell's media player (general.apps.playback: what its recordings play in) VLC's Flatpak, as a new account's is,
-# while it's still the package's VLC or Caelestia's own mpv (none set): both packages are gone, Flatpaks now. Each
-# login, once VLC's Flatpak is there; one you picked stays
-if [[ -f $shell ]] && flatpak info org.videolan.VLC >/dev/null 2>&1 &&
-    jq -e '(.general.apps.playback // ["mpv"]) | . == ["mpv"] or . == ["vlc"]' "$shell" >/dev/null 2>&1; then
-    "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 '.general.apps.playback = ["flatpak", "run", "org.videolan.VLC"]'
+# The shell's media player (general.apps.playback: what its recordings play in) AgrOS's Media Player, as a new account's
+# is, while it's one AgrOS retired: VLC's Flatpak (AgrOS's from 2026-12-13 to 12-22), the vlc package's, or Caelestia's
+# own mpv (none set). Each login, once Media Player's installed; one you picked stays
+if [[ -f $shell ]] && [[ -f /usr/share/applications/org.agros.MediaPlayer.desktop || -f ${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.agros.MediaPlayer.desktop ]] &&
+    jq -e '(.general.apps.playback // ["mpv"]) | . == ["mpv"] or . == ["vlc"] or . == ["flatpak", "run", "org.videolan.VLC"]' "$shell" >/dev/null 2>&1; then
+    "$(dirname "$(readlink -f "$0")")/json-edit" "$shell" --indent 4 '.general.apps.playback = ["agros-media-player"]'
 fi
 # ...and those of them that are Flatpaks now (2026-12-13: mpv's and Protontricks's, flatpak-apps), the same way
 mark=$state/launcher-hidden-flatpaks

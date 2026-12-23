@@ -4,7 +4,7 @@
 # (agros-welcome --system installs the ones for what's plugged in), as is VMware Workstation (its license forbids
 # passing it on: built from the AUR on your machine by agros-welcome --system).
 pkgname=agros-desktop
-pkgver=31
+pkgver=32
 pkgrel=1
 pkgdesc='AgrOS: Hyprland + Caelestia desktop with its apps (meta package)'
 arch=('any')
@@ -33,13 +33,14 @@ depends=(
     fish foot starship eza zoxide direnv fastfetch fetch-git micro bat ripgrep lazygit trash-cli curl git jq
     inotify-tools                       # grub-btrfsd (CachyOS's grub-btrfs-support turns it on without it)
     # Desktop tools the configs and scripts use
-    thunar thunar-archive-plugin 7zip zenity libnotify wl-clipboard cliphist  # (Archives' Extract and Compress in
-                                        # Thunar: File Roller's Flatpak, through AgrOS's file-roller)
-    libarchive                          # an archive opened from Thunar extracted beside it (agros-extract: bsdtar)
-    tumbler webp-pixbuf-loader ffmpegthumbnailer poppler-glib  # Thunar's previews: pictures (WebP too), videos, PDFs
-    agros-thunar-usage                  # Thunar's status bar: a bar of how full the folder's drive is
+    7zip zenity libnotify wl-clipboard cliphist  # (an archive's Extract and Compress: agros-extract, Archives)
+    libarchive                          # an archive opened from File Explorer extracted beside it (agros-extract: bsdtar)
+    tumbler webp-pixbuf-loader ffmpegthumbnailer poppler-glib  # File Explorer's thumbnails: pictures (WebP too), videos, PDFs
     agros-overlay-white                 # Steam's overlay as bright as the desktop in an HDR game (game-hdr)
-    gvfs gvfs-mtp                       # Thunar's drives (USB drives, phones) in its side bar, and its Trash
+    agros-apps                          # AgrOS's own apps in Caelestia's style, GNOME's replaced: Calculator, Weather,
+                                        # Clocks, System Logs, Text Editor, Archives, Scanner, Camera, Maps, Disks,
+                                        # Files (File Explorer, Thunar's place)
+    gvfs gvfs-mtp                       # File Explorer's drives (USB drives, phones) and its Recycle Bin
     squashfs-tools                      # an AppImage's name and icon read without running it (appimage-open)
     grim slurp swappy brightnessctl ddcutil libqalculate ydotool xdg-user-dirs flatpak nodejs npm python
     python-gobject python-xlib pacman-contrib paru github-cli
@@ -56,19 +57,16 @@ depends=(
     vscodium                            # VS Code's open-source build
     etcher-bin                          # Rufus
     scrcpy android-tools android-udev   # Phone Link
-    cups cups-pk-helper system-config-printer  # printing (Scanner is a Flatpak, below)
+    cups cups-pk-helper system-config-printer  # printing (Scanner: agros-apps)
     ipp-usb                             # a USB printer or scanner over IPP, driverless
-    # GNOME's Disks (formatting, partitions, a drive's health: no Flatpak of it)
-    gnome-disk-utility
     # Your everyday apps are Flatpaks, in App Store (Bazaar) with the others: LibreOffice (Microsoft Office), Obsidian
-    # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass, and GNOME's Calculator, Clocks,
-    # Weather, Maps and Camera; Text Editor (Notepad), gThumb (Photos),
-    # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), Logs, GOverlay, Equibop
+    # (OneNote), qBittorrent, Pinta (Paint), LocalSend (Nearby Sharing), Proton Pass,
+    # Mission Center (Task Manager: Ctrl+Shift+Esc, the bar's menu), pwvucontrol (Sound Mixer), GOverlay, Equibop
     # (Discord, themed with your colours), Proton VPN, LibreWolf (Firefox without telemetry), Spotify, Steam, Epic
-    # Games, VLC (Media Player), File Roller (Archives: WinRAR), Document Scanner (HP Smart: most network and USB
-    # scanners, driverless), Faugus, Protontricks, Bottles (Windows programs, each in a Wine of its own) and mpv
+    # Games, Faugus, Protontricks, Bottles (Windows programs, each in a Wine of its own) and mpv
     # (AgrOS's camera test); and Bazaar (Microsoft Store) itself: flatpak-apps (agros-scripts) installs them, system-wide, once, their settings from
-    # the packages they replace carried over
+    # the packages they replace carried over. (Photos and Media Player are AgrOS's own now, agros-apps: gThumb's and VLC's
+    # Flatpaks taken away)
 )
 optdepends=(
     'agros-nvidia: the NVIDIA driver loaded early in the boot'

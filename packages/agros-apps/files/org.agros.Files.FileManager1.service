@@ -1,0 +1,5 @@
+# File Explorer as the session's file manager on D-Bus (org.freedesktop.FileManager1): apps' "Show in folder" (a
+# browser's downloads) starts it when it isn't running; a running one owns the name itself (main.rs)
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/bin/agros-files --gapplication-service

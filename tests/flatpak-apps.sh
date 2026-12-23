@@ -21,8 +21,6 @@ grep -qE '(^|\s)steam-devices(\s|$)' <<<"$deps" || fail "agros-desktop no longer
 grep -qx steam "$here/packages/agros-system/agros-retired" || fail "steam not on the retired list"
 grep -q 'app-launch gtk-launch io.missioncenter.MissionCenter' "$here/.config/caelestia/user/keys.lua" ||
     fail "Task Manager started by a command its Flatpak hasn't"
-grep -qx 'image/png=org.gnome.gThumb.desktop;' "$here/.config/mimeapps.list" ||
-    fail "pictures don't open in Photos' Flatpak"
 h=$t/home sb=$t/bin
 mkdir -p "$sb" "$h/.config/libreoffice/4/user" "$h/.config/qBittorrent" "$h/.local/share/qBittorrent/BT_backup" "$h/.config/obsidian"
 echo profile >"$h/.config/libreoffice/4/user/registrymodifications.xcu"
@@ -34,7 +32,7 @@ echo token >"$h/.config/equibop/sessionData/login"; echo caelestia >"$h/.config/
 echo mine >"$h/.config/equibop/themes/mine.css"; echo '{"x": 1}' >"$h/.config/equibop/settings/settings.json"
 # (your defaults, the dock's pins and the menu's favourites naming the packages' entries)
 mkdir -p "$h/.config/quickshell/sidedock" "$h/.config/caelestia"
-printf '[Default Applications]\nimage/png=org.gnome.gthumb.desktop;swappy.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
+printf '[Default Applications]\ntext/html=librewolf.desktop;firefox.desktop;\napplication/pdf=libreoffice-draw.desktop;\n' >"$h/.config/mimeapps.list"
 echo '["thunar", "obsidian", "localsend"]' >"$h/.config/quickshell/sidedock/pins.json"
 echo '{"launcher": {"favouriteApps": ["libreoffice-writer", "^foot$"]}, "z": 1}' >"$h/.config/caelestia/shell.json"
 # (LibreWolf's profiles, its real one claimed by the package's install, the default an empty one; AgrOS's overrides
@@ -52,7 +50,7 @@ printf '[Desktop Entry]\nX-AgrOS-Startup=true\nX-AgrOS-Startup-Mode=normal\nName
 # (Obsidian's Flatpak has settings of its own already: kept)
 mkdir -p "$h/.var/app/md.obsidian.Obsidian/config/obsidian" && echo flat >"$h/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"
 # (the Flatpaks' files, by flatpak info --show-location: Chromium-based ones (a resources.pak) whose launcher reads a
-# flags file, Spotify's and Obsidian's, and Proton Pass's, which reads none; Calculator's, not Chromium's)
+# flags file, Spotify's and Obsidian's, and Proton Pass's, which reads none; mpv's, not Chromium's)
 mkapp() {  # <id> <command> <launcher's text> [chromium]
     mkdir -p "$t/loc/$1/files/bin"; echo "command=$2" >"$t/loc/$1/metadata"; printf '%s\n' "$3" >"$t/loc/$1/files/bin/$2"
     [[ -z ${4:-} ]] || : >"$t/loc/$1/files/resources.pak"
@@ -60,9 +58,9 @@ mkapp() {  # <id> <command> <launcher's text> [chromium]
 mkapp com.spotify.Client spotify 'grep -v "^#" "${XDG_CONFIG_HOME}/spotify-flags.conf"' 1
 mkapp md.obsidian.Obsidian obsidian.sh 'export OBSIDIAN_USER_ARGS_FILE="${XDG_CONFIG_HOME}/obsidian/user-flags.conf"' 1
 mkapp me.proton.Pass start-proton-pass 'zypak-wrapper "/app/proton-pass/Proton Pass" "$@"' 1
-mkapp org.gnome.Calculator gnome-calculator 'cat "$XDG_CONFIG_HOME/calc-flags.conf"'
+mkapp io.mpv.Mpv mpv 'cat "$XDG_CONFIG_HOME/mpv-flags.conf"'
 # (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install; every
-# call noted. dconf: Task Manager's and Photos' settings)
+# call noted. dconf: Task Manager's settings)
 cat >"$sb/flatpak" <<S
 #!/bin/sh
 echo "\$*" >>"$t/calls"
@@ -78,13 +76,13 @@ case "\$1 \$2" in
 info*) grep -qx "\$2" "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
 "install --system"|"install --user") [ "\$last" = "\${FAIL_ID:-}" ] && exit 1; echo "\$last" >>"$t/installed-\${2#--}" ;;
 "uninstall --user") [ ! -e "$t/installed-user" ] || sed -i "/^\$last\\$/d" "$t/installed-user" ;;
+"uninstall --system") sed -i "/^\$last\\$/d" "$t/installed-system" ;;
 esac
 S
 cat >"$sb/dconf" <<'S'
 #!/bin/sh
 case "$2" in
 /io/missioncenter/MissionCenter/) printf "[/]\nupdate-speed=2\n" ;;
-/org/gnome/gthumb/) printf "[browser/]\nsort-type='name'\n" ;;
 esac
 S
 printf '#!/bin/sh\nprintf "%%s|" "$@" >>%q; echo >>%q\n' "$t/notes" "$t/notes" >"$sb/notify-send"
@@ -92,8 +90,8 @@ printf '#!/bin/sh\nprintf "%%s|" "$@" >>%q; echo >>%q\n' "$t/notes" "$t/notes" >
 printf '#!/bin/sh\n[ -n "${NO_WHEEL:-}" ] && echo users || echo "users wheel"\n' >"$sb/id"
 printf '#!/bin/sh\nexit 1\n' >"$sb/pgrep"  # (no LibreWolf open: not this machine's)
 chmod +x "$sb"/*
-echo org.gnome.Weather >"$t/installed-system"     # (one you have already)
-echo org.gnome.Calculator >"$t/installed-user"    # (one installed for you alone: moved system-wide)
+echo com.saivert.pwvucontrol >"$t/installed-system" # (one you have already)
+echo io.mpv.Mpv >"$t/installed-user" # (one installed for you alone: moved system-wide)
 # (run from a copy, beside json-edit and a stand-in dots-settings, which changes the real home whatever $HOME says:
 # its calls noted, startup-add writing the entry)
 lib=$t/lib; mkdir -p "$lib"; cp "$here/.local/bin/flatpak-apps" "$here/.local/bin/json-edit" "$lib/"
@@ -103,7 +101,7 @@ printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" = startup-add ] && printf "[Desktop En
 printf '#!/bin/sh\necho "$*" >>%q\n' "$t/game-hdr-calls" >"$lib/game-hdr"; chmod +x "$lib/game-hdr"
 fa() { HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
     FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} NO_WHEEL=${NO_WHEEL:-} "$lib/flatpak-apps"; }
-FAIL_ID=org.gnome.Maps fa && fail "a failed install not said by its exit"
+FAIL_ID=com.github.Matoking.protontricks fa && fail "a failed install not said by its exit"
 v=$h/.var/app
 [[ $(cat "$v/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu") == profile ]] ||
     fail "LibreOffice's profile not carried over"
@@ -111,12 +109,11 @@ v=$h/.var/app
     $(cat "$v/org.qbittorrent.qBittorrent/config/qBittorrent/qBittorrent.conf") == conf ]] || fail "qBittorrent's torrents or settings not carried over"
 [[ $(cat "$v/md.obsidian.Obsidian/config/obsidian/obsidian.json") == flat ]] || fail "a Flatpak's own settings replaced by the package's"
 [[ $(cat "$h/.config/libreoffice/4/user/registrymodifications.xcu") == profile ]] || fail "the package's settings not left where they were"
-[[ $(cat "$v/io.missioncenter.MissionCenter/config/glib-2.0/settings/keyfile") == $'[io/missioncenter/MissionCenter]\nupdate-speed=2' &&
-    $(cat "$v/org.gnome.gThumb/config/glib-2.0/settings/keyfile") == $'[org/gnome/gthumb/browser]\nsort-type=\'name\'' ]] ||
+[[ $(cat "$v/io.missioncenter.MissionCenter/config/glib-2.0/settings/keyfile") == $'[io/missioncenter/MissionCenter]\nupdate-speed=2' ]] ||
     fail "dconf settings not carried over into the Flatpaks' settings files: $(cat "$v"/*/config/glib-2.0/settings/keyfile 2>&1)"
-grep -qx org.libreoffice.LibreOffice "$t/installed-system" && ! grep -q . "$t/installed-user" && grep -qx org.gnome.Calculator "$t/installed-system" ||
+grep -qx org.libreoffice.LibreOffice "$t/installed-system" && ! grep -q . "$t/installed-user" && grep -qx io.mpv.Mpv "$t/installed-system" ||
     fail "not installed system-wide, or one for you alone not moved: $(cat "$t/installed-system") / $(cat "$t/installed-user")"
-grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeapps.list" &&
+grep -qx 'text/html=io.gitlab.librewolf-community.desktop;firefox.desktop;' "$h/.config/mimeapps.list" &&
     grep -qx 'application/pdf=org.libreoffice.LibreOffice.draw.desktop;' "$h/.config/mimeapps.list" ||
     fail "your defaults not moved to the Flatpaks' entries: $(cat "$h/.config/mimeapps.list")"
 [[ $(jq -c . "$h/.config/quickshell/sidedock/pins.json") == '["thunar","md.obsidian.Obsidian","org.localsend.localsend_app"]' &&
@@ -124,12 +121,6 @@ grep -qx 'image/png=org.gnome.gThumb.desktop;swappy.desktop;' "$h/.config/mimeap
     fail "the dock's pins or the menu's favourites not moved: $(cat "$h/.config/quickshell/sidedock/pins.json" "$h/.config/caelestia/shell.json")"
 # Epic's Flatpak: its games set up through game-hdr (HDR, the latest GE-Proton)
 grep -qx -- --epic "$t/game-hdr-calls" || fail "the Epic Flatpak not set up through game-hdr --epic"
-# File Roller: USB drives (/run/media) let in (Thunar's Extract and Compress run it), its first window AgrOS's size in
-# its settings file (the package's was a system-wide schema override, which a Flatpak doesn't read)
-grep -q -- 'override --user --filesystem=/run/media --filesystem=/mnt --filesystem=/tmp --filesystem=/var/tmp org.gnome.FileRoller' "$t/calls" || fail "File Roller's Flatpak can't open archives on USB drives"
-[[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] &&
-    grep -qx window-width=900 "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" ||
-    fail "File Roller's first window not given AgrOS's size: $(cat "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile" 2>&1)"
 # Steam: its folders moved (not copied: its games) where Flathub's keeps them
 st=$v/com.valvesoftware.Steam
 [[ $(cat "$st/.local/share/Steam/steamapps/a.acf" 2>/dev/null) == game && $(cat "$st/.steam/registry.vdf" 2>/dev/null) == reg &&
@@ -172,35 +163,46 @@ fl=--disable-features=WaylandWpColorManagerV1
 [[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf" 2>/dev/null) == "$fl" &&
     $(cat "$v/md.obsidian.Obsidian/config/obsidian/user-flags.conf" 2>/dev/null) == "$fl" ]] ||
     fail "Chromium's flag not in Spotify's or Obsidian's flags file: $(cat "$v"/*/config/*flags.conf "$v"/*/config/*/*flags.conf 2>&1)"
-[[ -z $(find "$v/me.proton.Pass" "$v/org.gnome.Calculator" -name '*flags.conf' 2>/dev/null) ]] || fail "a flags file written for an app that doesn't read one"
+[[ -z $(find "$v/me.proton.Pass" "$v/io.mpv.Mpv" -name '*flags.conf' 2>/dev/null) ]] || fail "a flags file written for an app that doesn't read one"
 # Proton VPN: started at login as its Flatpak, opened normally as before; the package's entry gone
 a=$h/.config/autostart
 [[ ! -e $a/proton.vpn.app.gtk.desktop && -f $a/com.protonvpn.www.desktop &&
     $(cat "$t/settings-calls") == $'startup-add com.protonvpn.www.desktop\nset autostart.com.protonvpn.www "normal"' ]] ||
     fail "Proton VPN's start at login not moved to its Flatpak: $(cat "$t/settings-calls"; ls "$a")"
 done_file=$h/.local/state/agros/flatpak-apps
-grep -qx org.libreoffice.LibreOffice "$done_file" && grep -qx org.gnome.Weather "$done_file" && ! grep -qx org.gnome.Maps "$done_file" ||
+grep -qx org.libreoffice.LibreOffice "$done_file" && grep -qx com.saivert.pwvucontrol "$done_file" && ! grep -qx com.github.Matoking.protontricks "$done_file" ||
     fail "the apps done not noted, or a failed one noted: $(cat "$done_file")"
-grep -q '^install .*org.gnome.Weather$' "$t/calls" && fail "one you had already installed again"
+grep -q '^install .*com.saivert.pwvucontrol$' "$t/calls" && fail "one you had already installed again"
 grep -q -- '--filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro' "$t/calls" && grep -q 'install .*org.gtk.Gtk3theme.adw-gtk3-dark' "$t/calls" ||
     fail "Flatpaks not given Caelestia's GTK colours and theme: $(cat "$t/calls")"
-grep -q "Some apps didn't move to Flatpaks|Maps: tried again" "$t/notes" || fail "a failed one not said: $(cat "$t/notes")"
+grep -q "Some apps didn't move to Flatpaks|Protontricks: tried again" "$t/notes" || fail "a failed one not said: $(cat "$t/notes")"
 # Again: only the failed one; one you removed since (LibreOffice) not put back; then nothing at all, nothing said; AgrOS's
 # LibreWolf overrides, changed by an update, copied over again
 sed -i '/^org.libreoffice.LibreOffice$/d' "$t/installed-system"; : >"$t/calls"; : >"$t/notes"
 fa || fail "the second run failed"
 [[ $(grep -c '^install .*flathub org\.\|^install .*flathub io\.\|^install .*flathub com\.\|^install .*flathub md\.\|^install .*flathub me\.' "$t/calls") == 1 ]] &&
-    grep -q 'flathub org.gnome.Maps$' "$t/calls" || fail "not only the failed one installed again (one you removed put back?): $(grep '^install' "$t/calls")"
+    grep -q 'flathub com.github.Matoking.protontricks$' "$t/calls" || fail "not only the failed one installed again (one you removed put back?): $(grep '^install' "$t/calls")"
 : >"$t/calls"; : >"$t/notes"; fa || fail "a run with nothing to do failed"
 ! grep -q '^install .*flathub [a-z]*\.[a-z]' "$t/calls" || [[ $(grep '^install' "$t/calls") == *Gtk3theme* ]] || fail "something installed with nothing to do"
 [[ ! -s $t/notes ]] || fail "something said with nothing to do: $(cat "$t/notes")"
 echo --mine >"$v/com.spotify.Client/config/spotify-flags.conf"
 echo cfg2 >"$lwn/librewolf.overrides.cfg"; fa || fail "a run with nothing to install failed"
-[[ $(grep -c '^\[org/gnome/FileRoller/UI\]$' "$v/org.gnome.FileRoller/config/glib-2.0/settings/keyfile") == 1 ]] ||
-    fail "File Roller's window size added again"
 [[ $(cat "$v/com.spotify.Client/config/spotify-flags.conf") == $'--mine\n--disable-features=WaylandWpColorManagerV1' ]] ||
     fail "Spotify's flags, yours there, not kept with AgrOS's: $(cat "$v/com.spotify.Client/config/spotify-flags.conf")"
 [[ $(cat "$lwf/librewolf.overrides.cfg") == cfg2 ]] || fail "AgrOS's changed LibreWolf overrides not where its Flatpak reads them"
+# The apps AgrOS's own replaced (GNOME's, VLC, gThumb): the ones this installed taken away, once; one you installed
+# yourself kept
+printf '%s\n' org.gnome.Maps org.videolan.VLC >>"$done_file"
+printf '%s\n' org.gnome.Maps org.gnome.Weather org.videolan.VLC org.gnome.gThumb >>"$t/installed-system"; : >"$t/calls"
+fa || fail "a run taking the replaced apps away failed"
+grep -qx 'uninstall --system -y --noninteractive org.gnome.Maps' "$t/calls" && ! grep -qx org.gnome.Maps "$t/installed-system" &&
+    ! grep -qx org.videolan.VLC "$t/installed-system" && grep -qx org.gnome.Maps "$done_file" && grep -qx org.videolan.VLC "$done_file" &&
+    grep -qx org.gnome.Weather "$t/installed-system" && grep -qx org.gnome.gThumb "$t/installed-system" ||
+    fail "Maps and VLC (AgrOS's) not taken away or off the done list (the run before the update installed them again), or Weather and gThumb (yours) taken: $(grep uninstall "$t/calls"), $(cat "$t/installed-system")"
+# ...once: Maps installed again by you stays
+echo org.gnome.Maps >>"$t/installed-system"; : >"$t/calls"
+fa || fail "a run after the replaced apps were taken away failed"
+! grep -q '^uninstall' "$t/calls" && grep -qx org.gnome.Maps "$t/installed-system" || fail "Maps, installed again by you, taken away again"
 # LibreWolf open (its package): not installed nor its profile copied, at the next login instead
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 printf '#!/bin/sh\n[ "$*" = "-u %s -x librewolf" ]\n' "$UID" >"$sb/pgrep"; chmod +x "$sb/pgrep"
@@ -229,6 +231,6 @@ rm -f "$t/runtimes-system" "$t/runtimes-user"
 # A standard account (system-wide refused): installed for that user
 rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_WHEEL=1 fa || fail "a standard account's run failed"
-grep -qx org.gnome.Maps "$t/installed-user" && [[ ! -s $t/installed-system ]] || fail "a standard account's apps not installed for it alone"
+grep -qx io.mpv.Mpv "$t/installed-user" && [[ ! -s $t/installed-system ]] || fail "a standard account's apps not installed for it alone"
 [[ $(cat "$st/.local/share/vulkan/implicit_layer.d/steamoverlay_i386.json") == own ]] || fail "Steam's overlay layer file, already there, overwritten by a later run"
 echo "ok flatpak-apps"

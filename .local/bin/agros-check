@@ -198,8 +198,8 @@ fi
 # The disk filling up: / or /home with less than 10 GB free or less than a tenth of it (either alone: the owner's
 # choice), each filesystem once (/home is most often the same Btrfs as /). An update
 # that runs out of room halfway leaves packages half in, and snapshots and games fill a disk unnoticed: what it knows
-# takes room said with it (the system's snapshots, which hold old kernels and drivers; Steam's games), and Thunar's
-# Properties for the rest (a folder's size)
+# takes room said with it (the system's snapshots, which hold old kernels and drivers; Steam's games), and File
+# Explorer's Properties for the rest (a folder's size)
 seen_fs=' '
 for m in / /home; do
     read -r fs size avail < <(df -B1 --output=source,size,avail "$m" 2>/dev/null | tail -n +2)

@@ -119,7 +119,7 @@ elif [[ ${1:-} == --without-changes ]]; then
     CAELESTIA_REBUILDING=1 "$helpers/caelestia-overlay" --without-changes "$unloaded" >/dev/null
     rc=3
 fi
-# From home: apps opened from the launcher and dock start in Caelestia's folder (Thunar opens there)
+# From home: apps opened from the launcher and dock start in Caelestia's folder (File Explorer opens there)
 cd "$HOME" || exit 1
 # (the lock kept until it's up and loaded; not: 3, a failure, as a failed rebuild)
 start
