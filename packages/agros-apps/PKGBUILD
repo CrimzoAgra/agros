@@ -14,7 +14,10 @@ pkgdesc="AgrOS: its own apps (Calculator, Weather, Clocks, System Logs, Text Edi
 arch=('x86_64')
 url='https://github.com/CrimzoAgra/agros'
 license=('GPL-3.0-or-later')
-depends=('gtk4' 'libqalculate' 'glib2' 'gcc-libs' 'glibc' 'libsoup3' 'ttf-material-symbols-variable'
+# (pipewire-jack first, as agros-desktop has it: pacman resolves in order, and the first "jack" it meets, ffmpeg's under
+# gst-libav, would otherwise get jack2, its first provider, which then conflicts with agros-desktop's; a new install
+# lists agros-apps before agros-desktop)
+depends=('pipewire-jack' 'gtk4' 'libqalculate' 'glib2' 'gcc-libs' 'glibc' 'libsoup3' 'ttf-material-symbols-variable'
          # (what Clocks and System Logs run: alarms' timers, journalctl, the notification, the sound and the time zones)
          'systemd' 'libnotify' 'pipewire-audio' 'sound-theme-freedesktop' 'tzdata'
          # (Archives' tools; Scanner's SANE, with its driverless backends; Camera's GStreamer, its picture in GTK,
