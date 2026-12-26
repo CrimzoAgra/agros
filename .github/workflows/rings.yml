@@ -168,8 +168,6 @@ jobs:
     container:
       image: archlinux:latest
     steps:
-      - name: cmp (ci/rings.sh's)
-        run: pacman -Sy --noconfirm --needed diffutils >/dev/null
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -190,6 +188,9 @@ jobs:
           trap 'gpgconf --kill all; rm -rf "$(gpgconf --list-dirs homedir)"' EXIT
           echo "$AGROS_GPG_KEY" | gpg --batch --import
           ci/sign-repo.sh --file /tmp/pause/agros-pause
+      # (after the key, which nothing fetched may run before: ci-signing)
+      - name: cmp (ci/rings.sh's)
+        run: pacman -Sy --noconfirm --needed diffutils >/dev/null
       - name: The site as published, the pause in it or out
         env:
           OWNER: ${{ github.repository_owner }}
