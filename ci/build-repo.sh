@@ -169,6 +169,12 @@ fi
         gst-plugins-base gst-plugins-good >/dev/null ||
     pacman -S --needed --noconfirm libdrm hyprland vulkan-headers rust gtk4 libqalculate libsoup3 libshumate \
         gstreamer gst-plugins-base gst-plugins-good >/dev/null
+# (the shared MIME database, which agros-apps' tests read file types from: in this container Media Player's found
+# every name's type unknown, no .mkv a video, 2026-12-25. Built here, and said when it still isn't there)
+if [[ -z ${AGROS_SKIP_OWN:-} ]]; then
+    update-mime-database /usr/share/mime
+    [[ -s /usr/share/mime/mime.cache ]] || echo "-- no MIME database: $(find /usr/share/mime -maxdepth 1 | head -8 | paste -sd' ')"
+fi
 [[ -n ${AGROS_SKIP_OWN:-} ]] && own=() || own=("$work/agros/packages/agros-keyring" "$work"/agros/packages/*/)
 for d in "${own[@]}"; do
     d=${d%/}; p=${d##*/}

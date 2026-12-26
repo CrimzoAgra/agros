@@ -82,6 +82,10 @@ jobs:
       promoted: ${{ steps.promote.outputs.promoted }}
       commit: ${{ steps.promote.outputs.commit }}
     steps:
+      # (before the checkout: without git it downloads the files alone, no history for ci/newer.sh. cmp: rings.sh's
+      # "the stable ring has testing's set already", which without it never held, so every run promoted)
+      - name: git and cmp
+        run: pacman -Sy --noconfirm --needed git diffutils >/dev/null
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # (main's history: ci/newer.sh)
@@ -164,6 +168,8 @@ jobs:
     container:
       image: archlinux:latest
     steps:
+      - name: cmp (ci/rings.sh's)
+        run: pacman -Sy --noconfirm --needed diffutils >/dev/null
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
