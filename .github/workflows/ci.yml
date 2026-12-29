@@ -30,6 +30,11 @@ concurrency:
 permissions:
   contents: read
 
+# (the artifact actions' Node: download-artifact v8.0.2, the newest, warned "Buffer() is deprecated" in every container
+# job, a dependency's, nothing of AgrOS's)
+env:
+  NODE_OPTIONS: --no-deprecation
+
 # On main: the repo built first (repo), then tested (test: on what it built; when some fail, which side broke them, and
 # that held back alone, ci/test-passes.sh), installed for real as a new install gets it (install: what that fails with
 # held back too, ci/install-test.sh), then what passed put together (release), signed (sign), put out as the testing
@@ -115,6 +120,7 @@ jobs:
           done
       - &build-tools
         name: CachyOS's repos above Arch's, as machines have them, and build tools (paru)
+        shell: bash
         run: |
           # [multilib] (Steam's 32-bit libraries), as CachyOS has it on
           grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>/etc/pacman.conf
@@ -149,9 +155,10 @@ jobs:
           fi
           sed -i "s|^Server = $m\$|Include = /etc/pacman.d/cachyos-mirrorlist|" /etc/pacman.conf
           # (tried again a minute later, five times: a mirror caught mid-sync serves a database and a signature that don't
-          # match, "signature ... is invalid", and pacman doesn't go on to the next mirror for it)
+          # match, "signature ... is invalid", and pacman doesn't go on to the next mirror for it. Its "downgrading from
+          # version" warnings left out: -uu's on purpose, one for each package the image has newer than CachyOS's rebuild)
           for i in 1 2 3 4 5; do
-            pacman -Syyuu --noconfirm && break
+            pacman -Syyuu --noconfirm 2> >(grep -v ': downgrading from version ' >&2) && break
             [ "$i" != 5 ] || exit 1; sleep 60
           done
       # (the tools after CachyOS's repos: from its v3 builds at once, not Arch's first, then each one downloaded and
