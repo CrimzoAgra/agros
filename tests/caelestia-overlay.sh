@@ -83,26 +83,32 @@ else
 fi
 if command -v lua >/dev/null; then
     if ((map_form)); then
-        left=$(HYPR=$hypr lua -e '
-local binds = {}
-hl = { unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end,
-       bind = function(key) binds[#binds + 1] = key end }
-local keys = {}
-for k in io.open(os.getenv("HYPR")):read("*a"):match("const keys = %[([^%]]+)%]"):gmatch("\"([^\"]+)\"") do keys[#keys + 1] = k end
-for _ = 1, 2 do for _, key in ipairs(keys) do hl.unbind(key); hl.bind(key) end end
-table.sort(binds); print(table.concat(binds, " "))')
+        # (the template as patched, not a stand-in for it: each key substituted as luaString does (no key here needs its
+        # escaping), flags as written, then the lines run as two shell starts would)
+        evals=$(python3 -I - "$hypr" <<'P'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+keys = re.findall(r'"([^"]+)"', re.search(r"const keys = \[([^\]]+)\]", s).group(1))
+flags = re.search(r'const flags = "([^"]*)"', s).group(1)
+tmpl = re.search(r"keys\.map\(key => `(eval [^`]+)`\)", s).group(1)
+assert all('"' not in k and "\\" not in k for k in keys), keys
+for k in keys:
+    print(tmpl.replace("${luaString(key)}", '"%s"' % k).replace("${flags}", flags))
+P
+        )
+        [[ -n $evals ]] || fail "the lock keys' template not found in $hypr"
     else
         evals=$(grep -oE "'eval [^']*'" "$hypr" | sed "s/^'eval //; s/'$//")
-        left=$(EVALS=$evals lua -e '
+    fi
+    left=$(EVALS=$evals lua -e '
 local binds = {}
 hl = { dsp = { global = function(g) return g end },
        bind = function(key) binds[#binds + 1] = key end,
        unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end }
 for _ = 1, 2 do for line in os.getenv("EVALS"):gmatch("[^\n]+") do assert(load(line))() end end
 table.sort(binds); print(table.concat(binds, " "))')
-    fi
     # (one of each key it binds: Caps and Num Lock, and code:66, Caps Lock by its keycode)
-    [[ " $left " == *" Caps_Lock "* && " $left " == *" Num_Lock "* && $left == "$(tr ' ' '\n' <<<"$left" | LC_ALL=C sort -u | paste -sd' ')" ]] ||
+    [[ " $left " == *" Caps_Lock "* && " $left " == *" Num_Lock "* && " $left " == *" code:66 "* && $left == "$(tr ' ' '\n' <<<"$left" | LC_ALL=C sort -u | paste -sd' ')" ]] ||
         fail "Caps and Num Lock's binds after two shell starts: $left"
 else
     skipped "no lua: Caps and Num Lock's binds not run"
