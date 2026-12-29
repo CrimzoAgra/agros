@@ -475,8 +475,8 @@
             },
             {
               "key": "look.smart-flavour",
-              "label": "Colour style from the wallpaper",
-              "description": "A new wallpaper picks the colour style (Tonal spot, Vibrant...) to suit it.",
+              "label": "Color style from the wallpaper",
+              "description": "A new wallpaper picks the color style (Tonal spot, Vibrant...) to suit it.",
               "type": "bool",
               "default": true,
               "get": "jq -r 'if .scheme.smart.flavour == false then false else true end' ~/.config/caelestia/config.json 2>/dev/null || echo true",
