@@ -465,9 +465,22 @@
               "set": "caelestia scheme set -f \"$VALUE\""
             },
             {
-              "key": "caelestia-shell.services.smartScheme",
+              "key": "look.smart-mode",
               "label": "Light or dark from the wallpaper",
-              "description": "A new wallpaper switches light and dark to suit it."
+              "description": "A new wallpaper switches light and dark to suit it.",
+              "type": "bool",
+              "default": true,
+              "get": "jq -r '.scheme.smart.mode // true' ~/.config/caelestia/config.json 2>/dev/null",
+              "set": "c=~/.config/caelestia/config.json; [ -f \"$c\" ] || echo '{}' >\"$c\"; jq --argjson v \"$VALUE\" '.scheme.smart.mode = $v' \"$c\" >\"$c.tmp\" && mv \"$c.tmp\" \"$c\""
+            },
+            {
+              "key": "look.smart-flavour",
+              "label": "Colour style from the wallpaper",
+              "description": "A new wallpaper picks the colour style (Tonal spot, Vibrant...) to suit it.",
+              "type": "bool",
+              "default": true,
+              "get": "jq -r '.scheme.smart.flavour // true' ~/.config/caelestia/config.json 2>/dev/null",
+              "set": "c=~/.config/caelestia/config.json; [ -f \"$c\" ] || echo '{}' >\"$c\"; jq --argjson v \"$VALUE\" '.scheme.smart.flavour = $v' \"$c\" >\"$c.tmp\" && mv \"$c.tmp\" \"$c\""
             }
           ]
         },
