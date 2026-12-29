@@ -50,7 +50,7 @@ grep -qx 'background 000000' "$s" && grep -qx 'surface 000000' "$s" && grep -qx 
     fail "the black scheme left in the scheme lists: $(find "$t/home/.config/caelestia/schemes" 2>/dev/null)"
 [[ $(cat "$t/home/.local/state/caelestia/scheme.json") == '{"name": "dynamic", "flavour": "tonalspot", "mode": "dark"}' ]] ||
     fail "the real scheme.json changed: $(cat "$t/home/.local/state/caelestia/scheme.json")"
-[[ $(cat "$t/home/.local/state/caelestia/sequences.txt") == $'\e]11;rgba:00/00/00/ff\e\\' ]] ||
+[[ $(cat "$t/home/.local/state/caelestia/sequences.txt") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
     fail "the terminal's background not solid black: $(cat "$t/home/.local/state/caelestia/sequences.txt")"
 # (already the black scheme: not switched again)
 run dark agros-amoled "$colours_amoled"
