@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # AMOLED black in the apps (amoled-apps, config.json's theme.postHook): in dark mode with look.amoled on (or unset),
 # a file scheme of the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the shell's), the
-# other colours kept, switched to with `caelestia scheme set` (which themes the apps, and runs this again as
-# agros-amoled: not switched again, the terminal's background made solid); the scheme it replaced remembered, and
-# put back when AMOLED goes off; light mode, or AMOLED off: nothing switched
-# `caelestia` a stand-in here, recording what it's given and running the post hook again, as 2.0.0 does
+# other colours kept, switched to with `caelestia scheme set` in a throwaway state folder (the real state is never
+# touched: its theme.lock is held while the hook runs, and the black scheme is dark-only and one flavour), so the
+# terminal's background ends solid; light mode, or AMOLED off: nothing switched
+# `caelestia` a stand-in here, recording what it's given, holding theme.lock while it runs the post hook again, as
+# 2.0.0's applySync does (an inner run on the real state would wait on that lock for good, and `timeout` ends it)
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
@@ -19,41 +20,44 @@ name= flavour= mode=
 while (($#)); do case $1 in -n) name=$2; shift 2;; -f) flavour=$2; shift 2;; -m) mode=$2; shift 2;; *) shift;; esac; done
 config=${XDG_CONFIG_HOME:-$HOME/.config} state=${XDG_STATE_HOME:-$HOME/.local/state}
 f=$config/caelestia/schemes/$name/$flavour/$mode.txt
-[[ -f $f ]] || f=  # (a built-in scheme like dynamic: no file, its colours are this run's)
-colours=$(if [[ $f ]]; then python3 -c 'import json,sys; print(json.dumps({l.split()[0]: l.split()[1] for l in open(sys.argv[1]) if l.split()}))' "$f"; else printf '%s' "$SCHEME_COLOURS"; fi)
+if [[ -f $f ]]; then cp "$f" "$OUT.scheme"; fi  # (a built-in scheme like dynamic: no file, its colours are this run's)
+colours=$(if [[ -n $f && -f $f ]]; then python3 -c 'import json,sys; print(json.dumps({l.split()[0]: l.split()[1] for l in open(sys.argv[1]) if l.split()}))' "$f"; else printf '%s' "$SCHEME_COLOURS"; fi)
 surface=$(python3 -c 'import json,os,sys; d = {l.split()[0]: l.split()[1] for l in open(sys.argv[1]) if l.split()} if sys.argv[1] else json.loads(os.environ["SCHEME_COLOURS"]); print(d["surface"])' "$f")
 mkdir -p "$state/caelestia"
 printf '{"name": "%s", "flavour": "%s", "mode": "%s"}\n' "$name" "$flavour" "$mode" >"$state/caelestia/scheme.json"
 printf '\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:%s/%s/%s\x1b\\' "${surface:0:2}" "${surface:2:2}" "${surface:4:2}" >"$state/caelestia/sequences.txt"
-SCHEME_NAME=$name SCHEME_FLAVOUR=$flavour SCHEME_MODE=$mode SCHEME_COLOURS=$colours "$AGROS_HERE/.local/bin/amoled-apps"
+exec 9>"$state/caelestia/theme.lock"; flock 9
+timeout 30 env SCHEME_NAME=$name SCHEME_FLAVOUR=$flavour SCHEME_MODE=$mode SCHEME_COLOURS=$colours "$AGROS_HERE/.local/bin/amoled-apps"
 F
 chmod +x "$t/bin/caelestia"
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
 colours_amoled='{"background":"000000","surface":"000000","surfaceContainerLow":"000000","surfaceContainer":"121216","surfaceBright":"1e1e1e","primary":"b4c5ff"}'
-run() { rm -f "$t/out"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config PATH=$t/bin:$PATH AGROS_HERE=$here OUT=$t/out \
+run() { rm -f "$t/out" "$t/out.scheme"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config PATH=$t/bin:$PATH AGROS_HERE=$here OUT=$t/out \
     SCHEME_MODE=$1 SCHEME_NAME=${2:-dynamic} SCHEME_FLAVOUR=tonalspot SCHEME_COLOURS=${3:-$colours} "$here/.local/bin/amoled-apps"; }
+mkdir -p "$t/home/.local/state/caelestia"
+printf '{"name": "dynamic", "flavour": "tonalspot", "mode": "dark"}\n' >"$t/home/.local/state/caelestia/scheme.json"
+printf '\x1b]11;rgb:0d/0e/12\x1b\\' >"$t/home/.local/state/caelestia/sequences.txt"
 run dark
 [[ -f $t/out ]] || fail "unset AMOLED in dark mode: the black scheme not switched to"
 [[ $(cat "$t/out") == "scheme set -n agros-amoled -f tonalspot -m dark" ]] ||
     fail "not switched to the black scheme once, or switched again as it: $(cat "$t/out")"
-s=$t/home/.config/caelestia/schemes/agros-amoled/tonalspot/dark.txt
-[[ -f $s ]] || fail "the black scheme not written: $(find "$t/home/.config/caelestia" 2>/dev/null)"
+s=$t/out.scheme
+[[ -f $s ]] || fail "the black scheme not written"
 grep -qx 'background 000000' "$s" && grep -qx 'surface 000000' "$s" && grep -qx 'surfaceContainerLow 000000' "$s" &&
     grep -qx 'surfaceContainer 121216' "$s" && grep -qx 'surfaceBright 1e1e1e' "$s" && grep -qx 'primary b4c5ff' "$s" ||
     fail "the black scheme's colours not the shell's AMOLED ones (or kept ones changed): $(cat "$s")"
-[[ $(jq -c . "$t/home/.local/state/agros/amoled-scheme.json") == '{"name":"dynamic","flavour":"tonalspot","mode":"dark"}' ]] ||
-    fail "the scheme replaced not remembered: $(cat "$t/home/.local/state/agros/amoled-scheme.json" 2>/dev/null)"
-[[ $(cat "$t/home/.local/state/caelestia/scheme.json") == '{"name": "agros-amoled", "flavour": "tonalspot", "mode": "dark"}' ]] ||
-    fail "Caelestia's scheme not the black one now"
-[[ $(cat "$t/home/.local/state/caelestia/sequences.txt") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
+[[ ! -e $t/home/.config/caelestia/schemes/agros-amoled ]] ||
+    fail "the black scheme left in the scheme lists: $(find "$t/home/.config/caelestia/schemes" 2>/dev/null)"
+[[ $(cat "$t/home/.local/state/caelestia/scheme.json") == '{"name": "dynamic", "flavour": "tonalspot", "mode": "dark"}' ]] ||
+    fail "the real scheme.json changed: $(cat "$t/home/.local/state/caelestia/scheme.json")"
+[[ $(cat "$t/home/.local/state/caelestia/sequences.txt") == $'\e]11;rgba:00/00/00/ff\e\\' ]] ||
     fail "the terminal's background not solid black: $(cat "$t/home/.local/state/caelestia/sequences.txt")"
-# (already the black scheme: not switched again, the terminal left solid)
+# (already the black scheme: not switched again)
 run dark agros-amoled "$colours_amoled"
 [[ ! -e $t/out ]] || fail "already black: switched again: $(cat "$t/out")"
 echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
-run dark agros-amoled "$colours_amoled"
-[[ $(cat "$t/out") == "scheme set -n dynamic -f tonalspot -m dark" && ! -e $t/home/.local/state/agros/amoled-scheme.json ]] ||
-    fail "AMOLED off, the scheme replaced not put back (once): $(cat "$t/out" 2>/dev/null)"
+run dark
+[[ ! -e $t/out ]] || fail "AMOLED off: switched to the black scheme: $(cat "$t/out")"
 echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
 run light
 [[ ! -e $t/out ]] || fail "light mode: switched to the black scheme"
@@ -158,4 +162,22 @@ mkdir -p "$fo" "$n2/.obsidian" && printf '{"vaults":{"b2":{"path":"%s"}}}\n' "$n
 run dark
 [[ -s $n2/.obsidian/snippets/agros-caelestia.css && -s $n/.obsidian/snippets/agros-caelestia.css ]] ||
     fail "a vault Obsidian's Flatpak knows not themed, or the package's lost"
+# (the real caelestia, when installed: a dark scheme set with AMOLED on ends within a time limit, scheme.json
+# keeps its name, light mode still works, and a themed app file has the black background)
+if [[ -x /usr/bin/caelestia ]]; then
+    r=$t/real; mkdir -p "$r/.local/bin" "$r/.config/dots" "$r/.config/caelestia"
+    cp "$here/.local/bin/amoled-apps" "$r/.local/bin/amoled-apps"
+    printf '{"theme": {"postHook": "%s/.local/bin/amoled-apps"}}\n' "$r" >"$r/.config/caelestia/config.json"
+    echo '{"look.amoled": true}' >"$r/.config/dots/settings.json"
+    HOME=$r XDG_CONFIG_HOME=$r/.config XDG_STATE_HOME=$r/.local/state timeout 120 /usr/bin/caelestia scheme set -n dynamic -f tonalspot -m dark >/dev/null ||
+        fail "the real caelestia's dark scheme set with AMOLED on did not end"
+    [[ $(jq -r .name "$r/.local/state/caelestia/scheme.json") == dynamic ]] ||
+        fail "the real scheme.json not the scheme set: $(cat "$r/.local/state/caelestia/scheme.json")"
+    grep -qi '000000' "$r/.config/gtk-4.0/gtk.css" ||
+        fail "the themed GTK file has no black background: $(grep -i 'background' "$r/.config/gtk-4.0/gtk.css" | head -3)"
+    HOME=$r XDG_CONFIG_HOME=$r/.config XDG_STATE_HOME=$r/.local/state timeout 60 /usr/bin/caelestia scheme set -m light >/dev/null ||
+        fail "the real caelestia's scheme set -m light did not work after the black scheme"
+else
+    skipped "no real caelestia: the black scheme not run through it"
+fi
 echo "ok amoled-apps"
