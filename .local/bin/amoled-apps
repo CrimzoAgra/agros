@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # (as the shell's: change both together)
@@ -293,10 +294,12 @@ def scheme_mode():
 
 # Caelestia's own theming with the blackened colours (2.0.0): a file scheme of them in its custom schemes
 # (~/.config/caelestia/schemes/agros-amoled/<flavour>/dark.txt, every scheme colour), switched to with
-# `caelestia scheme set`, which themes every app and runs this again as agros-amoled (not switched again). The
-# scheme it replaced is remembered, and put back when AMOLED goes off
+# `caelestia scheme set` in a throwaway state folder. The real state is never touched: the parent holds
+# stateDir()/theme.lock while it runs this hook, and the inner run would wait on that same lock for good
+# (its own state folder gives it its own lock and scheme.json); and agros-amoled is dark-only and one
+# flavour, so keeping it as the real scheme would break "scheme set -m light" and stop the colours
+# following the wallpaper. The apps' files still go to the real ~/.config; only the state is separate
 AMOLED_SCHEME = "agros-amoled"
-AMOLED_STATE = os.path.expanduser("~/.local/state/agros/amoled-scheme.json")
 
 
 def scheme_field(field):
@@ -309,47 +312,60 @@ def scheme_field(field):
         return None
 
 
-def amoled_scheme(on, colours, flavour, name, mode):
+def amoled_scheme(on, colours, flavour):
     if not on:
-        if name != AMOLED_SCHEME:
-            return  # (never switched, or already put back)
-        try:
-            with open(AMOLED_STATE) as f:
-                saved = json.load(f)
-        except (OSError, ValueError):
-            return
-        os.unlink(AMOLED_STATE)  # (before its post hook runs this again, as the scheme put back)
-        subprocess.run(["caelestia", "scheme", "set", "-n", saved["name"], "-f", saved["flavour"],
-                        "-m", saved["mode"]], capture_output=True)
-        return
-    if name == AMOLED_SCHEME:
-        solid_terminal()
-        return
+        return  # (Caelestia's own theming is already right)
     flavour = flavour or scheme_field("flavour") or "tonalspot"
     config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    path = f"{config}/caelestia/schemes/{AMOLED_SCHEME}/{flavour}/dark.txt"
-    write(path, "".join(f"{k} {str(v).lstrip('#')}\n" for k, v in sorted(colours.items())))
-    write(AMOLED_STATE, json.dumps({"name": name, "flavour": flavour, "mode": mode}, indent=2) + "\n")
-    subprocess.run(["caelestia", "scheme", "set", "-n", AMOLED_SCHEME, "-f", flavour, "-m", "dark"],
-                   capture_output=True)
+    scheme_dir = f"{config}/caelestia/schemes/{AMOLED_SCHEME}/{flavour}"
+    write(f"{scheme_dir}/dark.txt", "".join(f"{k} {str(v).lstrip('#')}\n" for k, v in sorted(colours.items())))
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    tmp = tempfile.mkdtemp(prefix="amoled-apps-")
+    try:
+        # (a sudo of its own that swallows papirus-folders, as caelestia-start's: the inner run must not
+        # start it again, the two runs' icon recolouring would race)
+        bindir = os.path.join(tmp, "bin")
+        os.makedirs(bindir)
+        sudo = os.path.join(bindir, "sudo")
+        with open(sudo, "w") as f:
+            f.write('#!/bin/sh\ncase $2 in papirus-folders | */papirus-folders) exit 0 ;; esac\nexec /usr/bin/sudo "$@"\n')
+        os.chmod(sudo, 0o755)
+        env = dict(os.environ, XDG_STATE_HOME=tmp,
+                   PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
+        try:
+            result = subprocess.run(["caelestia", "scheme", "set", "-n", AMOLED_SCHEME, "-f", flavour,
+                                     "-m", "dark"], env=env, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            print("amoled-apps: 'caelestia scheme set' for the black scheme timed out", file=sys.stderr)
+            return
+        if result.returncode != 0:
+            print(f"amoled-apps: 'caelestia scheme set' for the black scheme failed: {result.stderr.strip()}",
+                  file=sys.stderr)
+            return
+        # (the inner run's sequences.txt, with its background made solid, to the real state folder)
+        solid_terminal(f"{tmp}/caelestia/sequences.txt", state)
+    finally:
+        # (neither left behind, even on failure: the scheme must never show in the scheme lists)
+        shutil.rmtree(f"{config}/caelestia/schemes/{AMOLED_SCHEME}", ignore_errors=True)
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
-def solid_terminal():
+def solid_terminal(source, state):
     """The terminal's background black and solid, as every window (hypr-vars.lua): foot's own see-through
     (Caelestia's foot.ini, alpha 0.78) let the wallpaper through the black. Caelestia's sequences.txt says the
     background as rgb, which foot reads as its own alpha: as rgba (foot takes it), for the open terminals and
     new ones (fish prints sequences.txt as it starts). shortcut: AMOLED turned off leaves open terminals solid
     (only an alpha given changes it), new ones at foot's own 0.78 again, unblurred"""
-    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
-    path = f"{state}/caelestia/sequences.txt"
     try:
-        with open(path, "rb") as f:
+        with open(source, "rb") as f:
             data = f.read()
     except OSError:
         return
     patched = data.replace(b"\x1b]11;rgb:00/00/00\x1b\\", b"\x1b]11;rgba:00/00/00/ff\x1b\\")
     if patched == data:
         return
+    path = f"{state}/caelestia/sequences.txt"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".new", "wb") as f:
         f.write(patched)
     os.replace(path + ".new", path)
@@ -359,14 +375,21 @@ def solid_terminal():
         return
     for name in pts:
         if name.isdigit():
+            # (as terminal.cpp's writeToPty: a tty opened as a session leader would stop the hook)
             try:
-                with open(f"/dev/pts/{name}", "wb") as f:
-                    f.write(patched)
+                fd = os.open(f"/dev/pts/{name}", os.O_WRONLY | os.O_NONBLOCK | os.O_NOCTTY)
+            except OSError:
+                continue
+            try:
+                os.write(fd, patched)
             except OSError:
                 pass
+            os.close(fd)
 
 
 def main():
+    if os.environ.get("SCHEME_NAME") == AMOLED_SCHEME:
+        return  # (the inner run, in its throwaway state: the black is already in, nothing more to do)
     if sys.argv[1:] == ["--librewolf"]:
         return librewolf(scheme_mode() == "dark" and amoled_on())
     try:
@@ -378,10 +401,8 @@ def main():
     vscodium(on)
     librewolf(on)
     localsend(colours, mode, on)
-    # (the re-entrant run, as agros-amoled, has the blackened colours already: not blackened again)
-    obsidian(blackened(colours) if on and os.environ.get("SCHEME_NAME") != AMOLED_SCHEME else colours)
-    amoled_scheme(on, blackened(colours), os.environ.get("SCHEME_FLAVOUR"),
-                  os.environ.get("SCHEME_NAME"), mode)
+    obsidian(blackened(colours) if on else colours)
+    amoled_scheme(on, blackened(colours), os.environ.get("SCHEME_FLAVOUR"))
 
 
 if __name__ == "__main__":
