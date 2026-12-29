@@ -429,23 +429,21 @@ fi
 # checksum under an old rel fails just the same). (7's line counts the pins since they joined the checksum, its
 # installer unchanged: a pin moved on alone had its new build thrown away for the published one, silently)
 if [[ -z ${AGROS_SKIP_AUR:-} ]]; then
-    calamares_rel=9
+    calamares_rel=8
     case $calamares_rel in
         5) calamares_sum=2db12fafcbd8 ;;
         6) calamares_sum=025bcfdf8226 ;;
         7) calamares_sum=4dd603b19be3 ;;
         8) calamares_sum=6df933dbc961 ;;
-        9) calamares_sum=f7ab3c68f96d ;;
     esac
     # CachyOS's recipe as AgrOS last checked it (a commit of CachyOS-PKGBUILDS), and the installer's code at the commit
     # AgrOS last checked on that recipe's branch (calamares_src, for the recipe's #branch=), not their newest: a change of
     # theirs reaches AgrOS's installer only once looked at, these moved on and calamares_rel raised. (Their 5c2ef554
-    # (Their 5c2ef554 moved the recipe to the cachyos branch and a new name, cachyos-calamares, unannounced; AgrOS followed once its
-    # package list had no handheld group left, as that branch's installer installs every group, platform: or not. The recipe has
-    # since moved back to the cachyos-dev branch, as cachyos-calamares-next, with cachyos-installer-libs-next: followed here.)
+    # moved the recipe to the cachyos branch and a new name, cachyos-calamares, unannounced; AgrOS followed once its
+    # package list had no handheld group left, as that branch's installer installs every group, platform: or not.)
     # The weekly status (ci/status.sh) says when either has moved on
-    calamares_pkgbuild=4eff11cae973620a3ac09518c30d204790c28b36
-    calamares_src=4870029d08930f0e5c18d8c01e6e6ac4fb1f3acb
+    calamares_pkgbuild=3a5a8b48aec0004aad7c617ec50259c61729fd98
+    calamares_src=2462d7a6124a1989d0d9747f67a0e97376e18f3d
     # (not fetched: its build below finds no folder, and the published one is held)
     { asb git clone -q --no-checkout --depth 1 --filter=blob:none --sparse https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$work/cachyos-pkgbuilds" &&
         (cd "$work/cachyos-pkgbuilds" && asb git fetch -q --depth 1 --filter=blob:none origin "$calamares_pkgbuild" &&
@@ -515,16 +513,16 @@ SH
     (cd "$work/cachyos-pkgbuilds/cachyos-calamares" &&
         { grep -q '^pkgrel=[0-9]*$' PKGBUILD || { echo "!! cachyos-calamares: its pkgrel isn't a plain number"; false; }; } &&
         asb sed -i "s/^pkgrel=\([0-9]*\)$/pkgrel=\1.$calamares_rel/" PKGBUILD &&
-        asb sed -i "s|^\(source=(calamares::\"git+\${url}.git\)#branch=cachyos-dev\")$|\1#commit=$calamares_src\")|" PKGBUILD &&
-        { grep -q "#commit=$calamares_src\")$" PKGBUILD || { echo "!! cachyos-calamares: its source isn't the cachyos-dev branch any more"; false; }; } &&
+        asb sed -i "s|^\(source=(calamares::\"git+\${url}.git\)#branch=cachyos\")$|\1#commit=$calamares_src\")|" PKGBUILD &&
+        { grep -q "#commit=$calamares_src\")$" PKGBUILD || { echo "!! cachyos-calamares: its source isn't the cachyos branch any more"; false; }; } &&
         asb cp "$work/calamares-layout.patch" . &&
         asb sed -i -e "/^prepare() {/{n;r $work/calamares-labels" -e '}' PKGBUILD &&
         # (no prepare() to add them to: CachyOS's installer built without them, its checks with them, published as AgrOS's)
         { grep -qxF '    patch -Np1 -i "$startdir/calamares-layout.patch"' PKGBUILD ||
             { echo "!! cachyos-calamares: no prepare() { line for AgrOS's changes"; false; }; } &&
         { reused "$PWD" || asb env PKGDEST="$out" makepkg -s --noconfirm; } &&
-        calamares_modules "$out"/cachyos-calamares-next-[0-9]*.pkg.tar.zst) ||
-        hold cachyos-calamares-next "CachyOS's installer didn't build with AgrOS's changes (the build's log above)"
+        calamares_modules "$out"/cachyos-calamares-[0-9]*.pkg.tar.zst) ||
+        hold cachyos-calamares "CachyOS's installer didn't build with AgrOS's changes (the build's log above)"
 fi
 cp "$work/makepkg.conf" /etc/makepkg.conf
 

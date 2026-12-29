@@ -19,7 +19,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 . "$root/ci/pkginfo.sh"
 dir=${1:?usage: own-check.sh <dir>}
 sums=${AGROS_OWN_SUMS:?no sums from the agros job}
-expected=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$root/aur/packages.txt"; printf '%s\n' quickshell-git cachyos-calamares-next)
+expected=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$root/aur/packages.txt"; printf '%s\n' quickshell-git cachyos-calamares)
 if [[ -n ${AGROS_PUBLISHED:-} ]]; then
     # (the published database's names, its signature checked against AgrOS's key alone; none yet, a 404: the list)
     # (?t=: Pages' CDN keeps a copy up to 10 minutes after a deploy, and an older database beside a newer signature
