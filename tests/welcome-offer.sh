@@ -25,13 +25,15 @@ printf '#!/bin/sh\nshift 2\n"$@" >>"%s/term" 2>&1 </dev/null\necho end >>"%s/ter
 printf '#!/bin/sh\n[ "$1 $2" = "list --all" ] && echo /x/quickshell/caelestia/shell.qml && exit 0\ncase "$*" in *openPage*) echo "$*" >>"%s/term"; echo end >>"%s/term"; exit "$(cat "%s/qs-rc" 2>/dev/null || echo 0)" ;; esac\nexit 0\n' "$t" "$t" "$t" >"$sb/qs"
 chmod +x "$sb"/* "$h"/.local/bin/*
 st=$h/.local/state/agros
-# login <button> [sudo's status]: a login with that button picked, waited for until its terminal is done (Later: until
-# it's marked), so none of it is left running into the next one
+# login <button> [sudo's status]: a login with that button picked, waited for until its terminal is done and, Settings
+# opening, marked (Later: until it's marked), so none of it is left running into the next one. (The mark comes just
+# after Settings' qs returns: read at once, a busy runner read it before it was there)
 login() {
     echo "$1" >"$t/pick"; echo "${2:-0}" >"$t/sudo-rc"; rm -f "$t/term" "$st/offered"
     env -i HOME="$h" PATH="$sb:/usr/bin:/bin" bash "$h/.local/bin/agros-welcome" >/dev/null 2>&1 </dev/null || true
     for _ in $(seq 100); do
-        if [[ $1 == later ]]; then [[ -e $st/offered ]] && break; else [[ $(cat "$t/term" 2>/dev/null) == *end ]] && break; fi
+        if [[ $1 == later ]]; then [[ -e $st/offered ]] && break
+        else [[ $(cat "$t/term" 2>/dev/null) == *end && (-e $st/offered || -e $t/qs-rc) ]] && break; fi
         sleep 0.1
     done
 }
