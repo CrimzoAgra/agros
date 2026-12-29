@@ -414,6 +414,7 @@ printf '{"theme": {"postHook": "~/mine"}, "mine": 1}' >"$h/caelestia/cli.json"; 
 [[ $(jq -c . "$h/caelestia/config.json") == '{"theme":{"postHook":"~/mine"},"mine":1,"record":{"extraArgs":["-fallback-cpu-encoding","yes"]}}' ]] ||
     fail "an edited cli.json not carried over as config.json: $(cat "$h/caelestia/config.json")"
 echo '{"theme": {"postHook": "~/theirs"}}' >"$h/caelestia/config.json"; run >/dev/null
+# shellcheck disable=SC2088  # (the text as the file has it, not a path)
 [[ $(jq -r .theme.postHook "$h/caelestia/config.json") == '~/theirs' ]] || fail "a config.json already there changed"
 rm -f "$t/home/.local/state/agros/caelestia-cli-json" "$h/caelestia/config.json"; echo 'not json' >"$h/caelestia/cli.json"; run >/dev/null
 [[ ! -e $h/caelestia/config.json && ! -e $t/home/.local/state/agros/caelestia-cli-json ]] ||

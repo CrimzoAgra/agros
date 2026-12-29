@@ -33,6 +33,7 @@ printf '{"scheme": {"smart": {"mode": false, "flavour": true}},\n "theme": {"pos
 [[ $(read_get look.smart-flavour) == true ]] || fail "smart.flavour true reads $(read_get look.smart-flavour)"
 # (set one way and back: the file's other keys and the other switch kept)
 set_val look.smart-mode true
+# shellcheck disable=SC2088  # (the text as the file has it, not a path)
 [[ $(jq -c .scheme.smart "$cfg/config.json") == '{"mode":true,"flavour":true}' &&
    $(jq -r .theme.postHook "$cfg/config.json") == '~/.local/bin/amoled-apps' &&
    $(jq -c .record.extraArgs "$cfg/config.json") == '["-fallback-cpu-encoding","yes"]' ]] ||
