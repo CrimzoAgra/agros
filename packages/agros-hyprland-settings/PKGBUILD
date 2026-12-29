@@ -10,7 +10,7 @@ pkgdesc='AgrOS Hyprland + Caelestia settings for new users (/etc/skel), fonts an
 arch=('any')
 url='https://github.com/CrimzoAgra/agros'
 license=('GPL-3.0-or-later' 'OFL-1.1')
-depends=('agros-scripts' 'caelestia-shell')  # (caelestia-shell: the wallpaper folder's link to its wallpaper)
+depends=('agros-scripts' 'caelestia-shell' 'caelestia-cli>=2.0.0')  # (caelestia-shell: the wallpaper folder's link to its wallpaper; caelestia-cli: its keybinds' commands)
 # CachyOS's own fish and micro settings put their files in /etc/skel too: AgrOS's replace them
 conflicts=('cachyos-fish-config' 'cachyos-micro-settings')
 replaces=('cachyos-fish-config' 'cachyos-micro-settings')

@@ -25,7 +25,7 @@ depends=('pipewire-jack' 'gtk4' 'libqalculate' 'glib2' 'gcc-libs' 'glibc' 'libso
          '7zip' 'libarchive' 'sane' 'sane-airscan' 'cairo' 'gstreamer' 'gst-plugins-base' 'gst-plugins-good'
          'gst-plugin-gtk4' 'gst-plugin-pipewire' 'libshumate' 'udisks2'
          # (Files': the Recycle Bin and drives, thumbnails, Open in Terminal)
-         'gvfs' 'tumbler' 'foot'
+         'gvfs' 'tumbler' 'foot' 'caelestia-cli>=2.0.0'  # (Files' and Photos' wallpaper set)
          # (Media Player's codecs: FFmpeg's, the bad and ugly plugins' (subtitles, MPEG...), VA's hardware decoding;
          # Photos': gdk-pixbuf with glycin's loaders, HEIC and AVIF)
          'gst-libav' 'gst-plugins-bad' 'gst-plugins-ugly' 'gst-plugin-va' 'gdk-pixbuf2' 'glycin' 'libheif')

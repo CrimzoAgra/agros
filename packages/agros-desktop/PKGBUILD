@@ -18,7 +18,7 @@ depends=(
     agros-scripts agros-hyprland-settings agros-system agros-greeter agros-boot agros-welcome
     agros-vmware                        # in a VMware VM, the desktop on its virtual GPU (does nothing elsewhere)
     # Desktop: Hyprland, Caelestia (shell and CLI), the real Quickshell, the title bar plugin
-    hyprland uwsm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell-git caelestia-shell caelestia-cli
+    hyprland uwsm xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell-git caelestia-shell 'caelestia-cli>=2.0.0'
     hyprland-plugin-hyprbars hyprpicker
     # Sound (PipeWire, its JACK too, listed first above: never jack2), network, Bluetooth, keyring and polkit
     pipewire pipewire-pulse pipewire-alsa pipewire-audio wireplumber

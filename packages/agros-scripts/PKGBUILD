@@ -10,7 +10,7 @@ arch=('any')
 url='https://github.com/CrimzoAgra/agros'
 license=('GPL-3.0-or-later')
 depends=('bash' 'python' 'python-gobject' 'jq' 'libnotify' 'git' 'curl' 'util-linux'
-    'xorg-xrandr')  # (xwayland-primary)
+    'xorg-xrandr' 'caelestia-cli>=2.0.0')  # (xwayland-primary; caelestia-cli: caelestia-start, agros-welcome, amoled-apps)
 _root=$(realpath "${startdir}/../..")
 # The data folders that are code (the rest of ~/.local/share is settings: agros-hyprland-settings)
 _share=(caelestia-overlay lutris-overlay dots-settings github-release hyprbars
