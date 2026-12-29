@@ -37,7 +37,15 @@ run() { rm -f "$t/out" "$t/out.scheme"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.co
 mkdir -p "$t/home/.local/state/caelestia"
 printf '{"name": "dynamic", "flavour": "tonalspot", "mode": "dark"}\n' >"$t/home/.local/state/caelestia/scheme.json"
 printf '\x1b]11;rgb:0d/0e/12\x1b\\' >"$t/home/.local/state/caelestia/sequences.txt"
-run dark
+# (the real state folder's theme.lock held while the first run switches: the old code switched on the real state and
+# waited on that lock for good. The stand-in's own lock, above, is on the throwaway state the new code uses)
+lock=$t/home/.local/state/caelestia/theme.lock; rm -f "$t/lock-held"
+( exec 9>"$lock"; flock 9; touch "$t/lock-held"; sleep 30 ) & holder=$!
+for _ in {1..50}; do [[ -e $t/lock-held ]] && break; sleep 0.1; done
+[[ -e $t/lock-held ]] || { kill "$holder" 2>/dev/null; fail "the theme.lock holder did not take the lock"; }
+export t here; export -f run
+timeout 30 bash -c 'run dark' || { kill "$holder" 2>/dev/null; fail "dark mode with the real theme.lock held did not end"; }
+kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
 [[ -f $t/out ]] || fail "unset AMOLED in dark mode: the black scheme not switched to"
 [[ $(cat "$t/out") == "scheme set -n agros-amoled -f tonalspot -m dark" ]] ||
     fail "not switched to the black scheme once, or switched again as it: $(cat "$t/out")"
