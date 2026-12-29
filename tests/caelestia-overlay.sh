@@ -69,20 +69,39 @@ rm -rf "$t/sleep-bin" "$t/slept"
 # Caps and Num Lock's badge binds (services/Hypr.qml) made once, not again at every shell start: each key's own taken
 # off first. Its eval lines run as two shell starts would, through a stand-in for Hyprland's hl: one bind of each left
 hypr=$dst/services/Hypr.qml
-for key in Caps_Lock Num_Lock; do
-    grep -qF "'eval pcall(hl.unbind, \"$key\") hl.bind(\"$key\", " "$hypr" ||
-        fail "the $key bind is made again at every shell start: $(grep -F "hl.bind(\"$key\"" "$hypr")"
-done
+map_form=0
+grep -qF 'keys.map(key => `eval pcall(hl.unbind, ${luaString(key)}) hl.bind(${luaString(key)},' "$hypr" && map_form=1
+if ((map_form)); then
+    # (2.7.0: one bind made for each key of a list, that one taken off first)
+    grep -qF 'const keys = ["Caps_Lock", "Num_Lock"' "$hypr" ||
+        fail "the lock keys' binds not made for Caps and Num Lock: $(grep -F 'const keys' "$hypr")"
+else
+    for key in Caps_Lock Num_Lock; do
+        grep -qF "'eval pcall(hl.unbind, \"$key\") hl.bind(\"$key\", " "$hypr" ||
+            fail "the $key bind is made again at every shell start: $(grep -F "hl.bind(\"$key\"" "$hypr")"
+    done
+fi
 if command -v lua >/dev/null; then
-    evals=$(grep -oE "'eval [^']*'" "$hypr" | sed "s/^'eval //; s/'$//")
-    left=$(EVALS=$evals lua -e '
+    if ((map_form)); then
+        left=$(HYPR=$hypr lua -e '
+local binds = {}
+hl = { unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end,
+       bind = function(key) binds[#binds + 1] = key end }
+local keys = {}
+for k in io.open(os.getenv("HYPR")):read("*a"):match("const keys = %[([^%]]+)%]"):gmatch("\"([^\"]+)\"") do keys[#keys + 1] = k end
+for _ = 1, 2 do for _, key in ipairs(keys) do hl.unbind(key); hl.bind(key) end end
+table.sort(binds); print(table.concat(binds, " "))')
+    else
+        evals=$(grep -oE "'eval [^']*'" "$hypr" | sed "s/^'eval //; s/'$//")
+        left=$(EVALS=$evals lua -e '
 local binds = {}
 hl = { dsp = { global = function(g) return g end },
        bind = function(key) binds[#binds + 1] = key end,
        unbind = function(key) for i = #binds, 1, -1 do if binds[i] == key then table.remove(binds, i) end end end }
 for _ = 1, 2 do for line in os.getenv("EVALS"):gmatch("[^\n]+") do assert(load(line))() end end
 table.sort(binds); print(table.concat(binds, " "))')
-    # (one of each key it binds: Caps and Num Lock, and 2.6.0's code:66, Caps Lock by its keycode)
+    fi
+    # (one of each key it binds: Caps and Num Lock, and code:66, Caps Lock by its keycode)
     [[ " $left " == *" Caps_Lock "* && " $left " == *" Num_Lock "* && $left == "$(tr ' ' '\n' <<<"$left" | LC_ALL=C sort -u | paste -sd' ')" ]] ||
         fail "Caps and Num Lock's binds after two shell starts: $left"
 else
@@ -97,18 +116,19 @@ grep -qF 'title: Tr.tr("Settings — %1").arg((nexus.nState.searchText.trim().le
 wall=$dst/modules/nexus
 grep -qx '    property bool current // caelestia-overlay: wallpaper_current (the wallpaper set)' "$wall/common/WallItem.qml" &&
     grep -qx '        visible: root.current' "$wall/common/WallItem.qml" &&
-    grep -q 'current: Wallpapers.actualCurrent === Quickshell.shellPath("assets/wallpaper.webp")' "$wall/pages/wallandstyle/WallpaperSelect.qml" &&
-    grep -q 'current: !!modelData && Wallpapers.actualCurrent === modelData.path' "$wall/pages/wallandstyle/WallpaperCategory.qml" ||
+    # (2.7.0's scheme module renames actualCurrent to currentCommitted; either is the one set)
+    grep -qE 'current: Wallpapers\.(actualCurrent|currentCommitted) === Quickshell.shellPath\("assets/wallpaper.webp"\)' "$wall/pages/wallandstyle/WallpaperSelect.qml" &&
+    grep -qE 'current: !!modelData && Wallpapers\.(actualCurrent|currentCommitted) === modelData.path' "$wall/pages/wallandstyle/WallpaperCategory.qml" ||
     fail "the wallpaper set isn't marked on the wallpapers pages"
 if command -v node >/dev/null; then
     expr=$(sed -n 's/^ *current: \(!!modelData && (modelData.parentDir === Paths.wallsdir.*\)$/\1/p' "$wall/pages/wallandstyle/WallpaperSelect.qml")
-    marks=$(node -e "const Paths = { wallsdir: '/h/Pictures/Wallpapers' }, Wallpapers = { actualCurrent: '/h/Pictures/Wallpapers/cats/b.png' };
+    marks=$(node -e "const Paths = { wallsdir: '/h/Pictures/Wallpapers' }, Wallpapers = { actualCurrent: '/h/Pictures/Wallpapers/cats/b.png', currentCommitted: '/h/Pictures/Wallpapers/cats/b.png' };
 const r = [];
 for (const modelData of [{ parentDir: '/h/Pictures/Wallpapers', path: '/h/Pictures/Wallpapers/a.png' },
                          { parentDir: '/h/Pictures/Wallpapers/cats', path: '/h/Pictures/Wallpapers/cats/a.png' },
                          { parentDir: '/h/Pictures/Wallpapers/cat', path: '/h/Pictures/Wallpapers/cat/b.png' }, null])
     r.push(Boolean($expr));
-Wallpapers.actualCurrent = '/h/Pictures/Wallpapers/a.png';
+Wallpapers.actualCurrent = Wallpapers.currentCommitted = '/h/Pictures/Wallpapers/a.png';
 r.push(Boolean((modelData => $expr)({ parentDir: '/h/Pictures/Wallpapers', path: '/h/Pictures/Wallpapers/a.png' })));
 console.log(r.join(' '));" 2>&1)
     [[ $marks == "false true false false true" ]] || fail "the local wallpaper marked: $marks ($expr)"
