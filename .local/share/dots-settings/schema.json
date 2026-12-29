@@ -455,14 +455,14 @@
               "default": true
             },
             {
-              "key": "look.variant",
+              "key": "look.flavour",
               "label": "Color style",
               "description": "How colors are picked from the wallpaper or scheme: Tonal spot is calm, Vibrant and Expressive bolder.",
               "type": "choice",
               "open": true,
-              "get": "jq -r .variant ~/.local/state/caelestia/scheme.json 2>/dev/null",
-              "options_cmd": "caelestia scheme list -v | awk 'BEGIN {n[\"tonalspot\"] = \"Tonal spot\"; n[\"fruitsalad\"] = \"Fruit salad\"} {print $0 \"\\t\" ($0 in n ? n[$0] : toupper(substr($0,1,1)) substr($0,2))}'",
-              "set": "caelestia scheme set -v \"$VALUE\""
+              "get": "jq -r .flavour ~/.local/state/caelestia/scheme.json 2>/dev/null",
+              "options_cmd": "caelestia scheme list -f | awk 'BEGIN {n[\"tonalspot\"] = \"Tonal spot\"; n[\"fruitsalad\"] = \"Fruit salad\"} {print $0 \"\\t\" ($0 in n ? n[$0] : toupper(substr($0,1,1)) substr($0,2))}'",
+              "set": "caelestia scheme set -f \"$VALUE\""
             },
             {
               "key": "caelestia-shell.services.smartScheme",
