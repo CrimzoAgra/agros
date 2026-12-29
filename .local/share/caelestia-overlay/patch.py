@@ -55,6 +55,15 @@ def read(rel):
         raise LookupError(f"{rel} not found") from None  # moved or gone: this feature is skipped, not the whole build
 
 
+def palette_has_shadow():
+    # 2.7.0's colour scheme has no shadow colour: its Elevation.qml uses "black" where 2.6.0's used
+    # Colours.palette.m3shadow. Features writing a shadow colour use "black" instead, where it is missing
+    try:
+        return "Colours.palette.m3shadow" in read("components/effects/Elevation.qml")
+    except LookupError:
+        return True
+
+
 def first(*rels):
     """The first of these files that exists (Caelestia moves files between versions)"""
     for rel in rels:
@@ -2049,6 +2058,8 @@ def sidebar_shape():
     dock = read("modules/sidebar/NotifDock.qml")
     old = "                level: clearBtn.stateLayer.containsMouse ? 4 : 3\n"
     dock = swap(dock, old, "                level: 5\n                color: Qt.alpha(Colours.palette.m3shadow, 1)\n", "clear button shadow")
+    if not palette_has_shadow():  # 2.7.0: no shadow colour, "black" instead
+        dock = dock.replace("Colours.palette.m3shadow", '"black"')
     # Free-standing now, so the same gap under the notifications card as at its left (it had none: the panel ran on
     # into the utilities one)
     wrapper = read("modules/sidebar/Wrapper.qml")
@@ -2163,6 +2174,8 @@ def sidebar_fit():
             }
         }
 """, "notif dock list end")
+    if not palette_has_shadow():  # 2.7.0: no shadow colour, "black" instead
+        dock = dock.replace("Colours.palette.m3shadow", '"black"')
     content = swap(read("modules/sidebar/Content.qml"), """            NotifDock {
 """, """            NotifDock {
                 id: dock
@@ -3404,9 +3417,13 @@ def tray_over_dock():
 
 """)
     # Open, the bar's own colour behind it (what it covers hidden, the tray itself not set apart: grey, AMOLED's black),
-    # the dock's padding at its ends
-    tray = swap(tray, """    color: Qt.alpha(Colours.tPalette.m3surfaceContainer, (Config.bar.tray.background && items.count > 0) ? Colours.tPalette.m3surfaceContainer.a : 0)
-""", """    // caelestia-overlay (tray_over_dock): open, the bar's colour behind it; closed with no background of its own, that
+    # the dock's padding at its ends. (2.7.0 writes the colour as a ternary instead of Qt.alpha's, the same colour)
+    tray = swap_one_of(tray, [
+        """    color: Qt.alpha(Colours.tPalette.m3surfaceContainer, (Config.bar.tray.background && items.count > 0) ? Colours.tPalette.m3surfaceContainer.a : 0)
+""",
+        """    color: Config.bar.tray.background && items.count > 0 ? Colours.tPalette.m3surfaceContainer : Qt.alpha(Colours.tPalette.m3surfaceContainer, 0)
+""",
+    ], lambda old: """    // caelestia-overlay (tray_over_dock): open, the bar's colour behind it; closed with no background of its own, that
     // colour see-through (not the container's grey: opening and closing, the colour passed through a grey, a lighter
     // box round the icons for a moment)
     color: expanded && Config.bar.tray.compact ? Colours.tPalette.m3surface : Config.bar.tray.background && items.count > 0 ? Colours.tPalette.m3surfaceContainer : Qt.alpha(Colours.tPalette.m3surface, 0)
@@ -3434,6 +3451,8 @@ def split_windows():
     # Main's game mode (its state in Caelestia.State, not the GameMode service of 2.5.0): the border square while it
     # squares windows (Caelestia #2240), as its own ContentWindow has it
     part = "modules/drawers/PartWindow.qml"
+    if not palette_has_shadow():  # 2.7.0: no shadow colour, "black" instead (PartWindow.qml's shadow)
+        out[part] = out[part].replace("Colours.palette.m3shadow", '"black"')
     if "RuntimeState.gameMode" in read("modules/drawers/ContentWindow.qml"):
         out[part] = swap(out[part], "import Caelestia.Config\n", "import Caelestia.Config\nimport Caelestia.State\n",
                          "the part window's imports")
@@ -3449,8 +3468,34 @@ def split_windows():
 """, """    readonly property bool osdShowOnHover: config?.osd.showOnHover ?? true
     readonly property bool utilitiesShowOnHover: config?.utilities.showOnHover ?? true
 """, "the controller's hover switches")
+    # 2.7.0's Notifications.Wrapper requires fullscreen (its popups' place over a fullscreen window), as Caelestia's
+    # Panels takes it from ContentWindow's hasFullscreen: the windows' own hasFullscreen, through PanelsRight.qml and
+    # PanelsLeft.qml (the bar along the top or bottom's notifications are the left window's)
+    if "required property bool fullscreen" in read("modules/notifications/Wrapper.qml"):
+        for rel in ("modules/drawers/PanelsRight.qml", "modules/drawers/PanelsLeft.qml"):
+            out[rel] = swap(out[rel], "    required property real borderThickness\n",
+                            "    required property real borderThickness\n    // A fullscreen window on the screen (Caelestia's Panels, for Notifications.Wrapper)\n    required property bool fullscreen\n",
+                            f"the {rel.split('/')[-1]} fullscreen")
+        out["modules/drawers/PanelsRight.qml"] = swap(out["modules/drawers/PanelsRight.qml"],
+            '        screenState: root.screenState\n        height: root.away === "notifs" ? 0 : implicitHeight',
+            '        screenState: root.screenState\n        fullscreen: root.fullscreen\n        height: root.away === "notifs" ? 0 : implicitHeight',
+            "PanelsRight's fullscreen")
+        out["modules/drawers/PanelsLeft.qml"] = swap(out["modules/drawers/PanelsLeft.qml"],
+            "                screenState: root.screenState\n                sidebarPanel: sidebar",
+            "                screenState: root.screenState\n                fullscreen: root.fullscreen\n                sidebarPanel: sidebar",
+            "PanelsLeft's fullscreen")
+        drawers = out["modules/drawers/Drawers.qml"]
+        drawers = swap(drawers, "                borderThickness: right.borderThickness\n                popouts: leftPanels.popouts\n",
+                       "                borderThickness: right.borderThickness\n                fullscreen: right.hasFullscreen\n                popouts: leftPanels.popouts\n",
+                       "Drawers.qml's right fullscreen")
+        for win in ("top", "bottom"):
+            drawers = swap(drawers, f"                borderThickness: {win}.borderThickness\n                others: rightPanels\n",
+                           f"                borderThickness: {win}.borderThickness\n                fullscreen: {win}.hasFullscreen\n                others: rightPanels\n",
+                           f"Drawers.qml's {win} fullscreen")
+        out["modules/drawers/Drawers.qml"] = drawers
     # 2.6.0's screen rounding (border.screenRounding: the screen's corners drawn black, round): in each window that
-    # covers a corner, over the rest as in Caelestia's one window (each draws it where it draws the border there)
+    # covers a corner, over the rest as in Caelestia's one window (each draws it where it draws the border there).
+    # 2.7.0's InvertedCorners, the same drawing gathered into a component, is a Loader itself (active only at a radius)
     if os.path.exists(os.path.join(src, "modules/drawers/ScreenCorners.qml")):
         out[part] = append_block(out[part], """
     // caelestia-overlay (split_windows): Caelestia's screen corners, in screen coordinates
@@ -3465,6 +3510,20 @@ def split_windows():
         sourceComponent: ScreenCorners {
             radius: root.contentItem.Config.border.screenRounding * root.roundingScale
         }
+    }
+}
+""")
+    elif os.path.exists(os.path.join(src, "components/effects/InvertedCorners.qml")):
+        out[part] = swap(out[part], "import qs.components\n", "import qs.components\nimport qs.components.effects\n",
+                         "the part window's effects import")
+        out[part] = append_block(out[part], """
+    // caelestia-overlay (split_windows): Caelestia's screen corners, in screen coordinates
+    InvertedCorners {
+        x: -root.area.x
+        y: -root.area.y
+        width: root.screen.width
+        height: root.screen.height
+        radius: root.contentItem.Config.border.screenRounding * root.roundingScale
     }
 }
 """)
@@ -4212,13 +4271,18 @@ SPLIT_READS = ("ContentWindow.qml", "Drawers.qml", "Exclusions.qml", "Interactio
 # and main's as of 2026-12-04 (its Hyprland 0.57 update, #2260): ContentWindow finds the screen's special workspace by
 # address, Hypr.specialWorkspaceFor, where PartWindow keeps finding it by name, which 0.57 still gives (the same one);
 # and 2.6.0's (from main's of 12-04: its OSD and utilities showOnHover switches, Controller.qml's, bound above; its screen
-# rounding added above; its fullscreen test moved into Hypr.hasFullscreenWindow, the same test PartWindow makes))
+# rounding added above; its fullscreen test moved into Hypr.hasFullscreenWindow, the same test PartWindow makes);
+# and 2.7.0's (its blob backgrounds gathered into PanelBlobs.qml, the same BlobGroup and PanelBg as ContentWindow's were,
+# PartWindow's PartBg as before; its screen corners into InvertedCorners, the same drawing as ScreenCorners, added above;
+# its Panels' fullscreen, now required by Notifications.Wrapper, PanelsRight.qml and PanelsLeft.qml's, from the window's
+# own hasFullscreen, as ContentWindow passes its own))
 # Caelestia's LockStatus.qml the overlay's own was made from (2.5.0 and 2.6.0: the same file)
 LOCKSTATUS_FROM = ("d9b5b0af2957b0e7a78dad963d550bb7ab94b835a04eb5fdd42bbf9a39811342",)
 SPLIT_INPUTS = ("6246bdc1dac3708ca4f4346af41774cda15ebaef589feae10da9a13d2b40fa6e",
                 "2cf64777d852c57f27f2cbe1382046bd4f250669e66aa2438812d79b28c5245e",
                 "86132d4a63077e8856c9dbe50deb9ad6cae9ed75f8f5aca656309df7a47c5a83",
-                "3ec6e0222c081ac325aedab93c96b6c4ffbe69d727b1adbee085982110cfc2cd")
+                "3ec6e0222c081ac325aedab93c96b6c4ffbe69d727b1adbee085982110cfc2cd",
+                "3fff3cb9d2311d32a053c808eabc5deca55f35e4041d99854c1ad14f4d7687df")
 
 
 # The changes, in the order they're applied. Each can be turned off in the Settings app (Features page), which lists
