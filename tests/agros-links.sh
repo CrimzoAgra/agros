@@ -407,4 +407,16 @@ run >/dev/null
 rm "$t/home/.config/gtk-3.0/bookmarks"
 run >/dev/null
 [[ ! -e $t/home/.config/gtk-3.0/bookmarks ]] || fail "Files' pinned folders back after you deleted them"
+# Caelestia 2.0.0's config.json (was cli.json): an edited cli.json carried over as config.json, its edits kept, AgrOS's
+# record and post-hook added only where there's none; a config.json already there left alone, cli.json read by nothing
+mkdir -p "$h/caelestia"; rm -f "$t/home/.local/state/agros/caelestia-cli-json" "$h/caelestia/config.json"
+printf '{"theme": {"postHook": "~/mine"}, "mine": 1}' >"$h/caelestia/cli.json"; run >/dev/null
+[[ $(jq -c . "$h/caelestia/config.json") == '{"theme":{"postHook":"~/mine"},"mine":1,"record":{"extraArgs":["-fallback-cpu-encoding","yes"]}}' ]] ||
+    fail "an edited cli.json not carried over as config.json: $(cat "$h/caelestia/config.json")"
+echo '{"theme": {"postHook": "~/theirs"}}' >"$h/caelestia/config.json"; run >/dev/null
+[[ $(jq -r .theme.postHook "$h/caelestia/config.json") == '~/theirs' ]] || fail "a config.json already there changed"
+rm -f "$t/home/.local/state/agros/caelestia-cli-json" "$h/caelestia/config.json"; echo 'not json' >"$h/caelestia/cli.json"; run >/dev/null
+[[ ! -e $h/caelestia/config.json && ! -e $t/home/.local/state/agros/caelestia-cli-json ]] ||
+    fail "a cli.json jq can't read carried over or marked done"
+rm -f "$h/caelestia/cli.json"
 echo "ok agros-links"
