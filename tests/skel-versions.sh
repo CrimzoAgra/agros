@@ -21,6 +21,8 @@ printf '%s\n' '-- 1' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/
 commit "$d" one
 printf '%s\n' '-- 2' '    hl.exec_cmd("sleep 1 && gammastep")' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"
 commit "$d" two
+printf '%s\n' '-- 3' '    hl.exec_cmd("sleep 1 && gammastep")' '    hl.exec_cmd("caelestia shell start -d")' >"$d/hypr/hyprland/execs.lua"
+commit "$d" three
 
 # AgrOS: a setting in two versions, one of yours (shell.json), one deleted since; and what package() copies besides
 a=$t/repo
@@ -51,6 +53,11 @@ done
 # (and as AgrOS shipped it before its night light went off: started there, or that home's read as edited)
 has '-- 2'$'\n''    hl.exec_cmd("sleep 1 && gammastep")'$'\n''    hl.exec_cmd("~/.local/bin/caelestia-start")'$'\n' \
     .config/hypr/hyprland/execs.lua || fail "execs.lua as shipped with its night light not listed: $(grep execs "$v")"
+# (and with the shell's start in its new form, as Caelestia's dots now ship it: changed the same way)
+has '-- 3'$'\n''    hl.exec_cmd("sleep 1 && gammastep")'$'\n''    hl.exec_cmd("~/.local/bin/caelestia-start")'$'\n' \
+    .config/hypr/hyprland/execs.lua || fail "execs.lua with shell start -d not listed as package() changes it: $(grep execs "$v")"
+! has '-- 3'$'\n''    hl.exec_cmd("sleep 1 && gammastep")'$'\n''    hl.exec_cmd("caelestia shell start -d")'$'\n' \
+    .config/hypr/hyprland/execs.lua || fail "execs.lua's shell start -d version listed unchanged (never what /etc/skel has)"
 grep -q 'hl.exec_cmd("~/.local/bin/caelestia-start")' "$t/pkg/etc/skel/.config/hypr/hyprland/execs.lua" || fail "execs.lua not changed"
 ! grep -q gammastep "$t/pkg/etc/skel/.config/hypr/hyprland/execs.lua" || fail "the night light still started by execs.lua"
 ! grep -qE ' \.config/(caelestia/shell\.json|gone\.conf)$' "$v" || fail "yours (shell.json) or a deleted one listed: $(cat "$v")"

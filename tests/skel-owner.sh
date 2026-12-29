@@ -11,7 +11,7 @@ d=$t/src/caelestia-dots
 mkdir -p "$d/hypr/hyprland"
 for c in fish foot fastfetch micro thunar uwsm; do mkdir -p "$d/$c"; echo "$c" >"$d/$c/conf"; done
 echo 'x = 1' >"$d/starship.toml"
-printf '%s\n' '    hl.exec_cmd("caelestia shell -d")' >"$d/hypr/hyprland/execs.lua"
+printf '%s\n' '    hl.exec_cmd("caelestia shell start -d")' >"$d/hypr/hyprland/execs.lua"
 git init -q "$d" && g "$d" add -A && g "$d" commit -qm one
 a=$t/repo
 mkdir -p "$a/packages/agros-hyprland-settings" "$a/.local/share"

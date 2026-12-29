@@ -27,7 +27,7 @@ _components=(hypr fish foot fastfetch micro starship.toml uwsm)
 # when out of date or missing), else it came up on Caelestia's own config (no dock, the bar laid out otherwise) and
 # jumped when agros-welcome rebuilt it and restarted it; and each start logged. Its night light (gammastep) not started:
 # off by default, Settings > Startup turns it on (user/apps.lua)
-_execs_start='s|^\( *\)hl.exec_cmd("caelestia shell -d")$|\1hl.exec_cmd("~/.local/bin/caelestia-start")|'
+_execs_start='s|^\( *\)hl.exec_cmd("caelestia shell \(start \)\?-d")$|\1hl.exec_cmd("~/.local/bin/caelestia-start")|'
 _execs_sed="$_execs_start"'; /^ *hl.exec_cmd("sleep 1 && gammastep")$/d'
 # Settings that are yours to change, through the apps that write them (Caelestia's settings and weather location, the
 # dock's pins, default apps, Settings > Startup, VSCodium, Legion Control) or one machine's own (hosts/): copied into a

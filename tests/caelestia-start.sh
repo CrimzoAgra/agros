@@ -31,7 +31,7 @@ log=$t/home/.local/state/agros/caelestia-start.log
 
 run
 [[ $(cat "$t/home/overlay-runs") == built ]] || fail "first login: the overlay wasn't built"
-[[ $(tail -1 "$t/home/started") == "caelestia shell -d" ]] || fail "first login: the shell wasn't started last"
+[[ $(tail -1 "$t/home/started") == "caelestia shell start -d" ]] || fail "first login: the shell wasn't started last"
 grep -q '^caelestia scheme set -n dynamic$' "$t/home/started" || fail "first login: the colours weren't set"
 [[ -e $t/home/.local/state/agros/wallpaper-set ]] || fail "first login: the wallpaper's mark isn't there"
 # (the login screen's copy of them once they're set: at Hyprland's start, before, they weren't there yet)
@@ -47,13 +47,13 @@ grep -q 'overlay checked: exit 0' "$log" || fail "first login: the build isn't l
 # (with the overlay there too: a rebuild left waiting for a game, lost with the session, made at the next login)
 run
 [[ $(wc -l <"$t/home/overlay-runs") -eq 2 ]] || fail "next login: the overlay wasn't checked"
-[[ $(grep -c 'shell -d' "$t/home/started") -eq 2 ]] || fail "next login: the shell wasn't started"
+[[ $(grep -c 'shell start -d' "$t/home/started") -eq 2 ]] || fail "next login: the shell wasn't started"
 [[ $(grep -c '^caelestia wallpaper' "$t/home/started") -eq 1 ]] || fail "next login: the wallpaper was set again"
 [[ $(grep -c '^greeter-theme-sync' "$t/home/started") -eq 1 ]] || fail "next login: the login screen's copy made again"
 
 rm -rf "$t/home/.config/quickshell/caelestia"
 FAIL=1 run
-[[ $(grep -c 'shell -d' "$t/home/started") -eq 3 ]] || fail "a failed build: the shell wasn't started anyway"
+[[ $(grep -c 'shell start -d' "$t/home/started") -eq 3 ]] || fail "a failed build: the shell wasn't started anyway"
 grep -q 'overlay checked: exit 1' "$log" || fail "a failed build: its exit code isn't logged"
 # Caelestia's CLI failing (a Python update it isn't rebuilt for yet): the shell started by qs directly
 cp "$t/bin/caelestia" "$t/caelestia.ok"; cp "$t/bin/qs" "$t/qs.ok"
@@ -113,7 +113,7 @@ HOME=$t/home PATH=$t/bin:$PATH "$t/home/.local/bin/caelestia-start" --prepare
 [[ -e $t/home/.local/state/agros/scheme-again ]] || fail "--prepare: the colours not marked to be set again with Hyprland there"
 [[ $(cat "$t/home/overlay-runs") == built ]] || fail "--prepare: the overlay wasn't built"
 grep -q '^caelestia scheme set -n dynamic$' "$t/home/started" || fail "--prepare: the colours weren't set"
-grep -q 'shell -d' "$t/home/started" && fail "--prepare: the shell was started: $(cat "$t/home/started")"
+grep -q 'shell start -d' "$t/home/started" && fail "--prepare: the shell was started: $(cat "$t/home/started")"
 grep -q '(ahead of the desktop)' "$log" || fail "--prepare: not logged as such"
 printf '#!/bin/sh
 echo "Config path: /x/quickshell/caelestia/shell.qml"
@@ -130,7 +130,7 @@ for _ in $(seq 50); do [[ -e $t/home/.local/state/agros/scheme-again ]] || break
 HOME=$t/home PATH=$t/bin:$PATH "$t/home/.local/bin/caelestia-start" --prepare
 [[ $(wc -l <"$t/home/overlay-runs") -eq 2 ]] || fail "--prepare with the shell up: built under it"
 # (started by the run after it, --prepare never starts it: not necessarily last, the colours set again beside it)
-grep -qx 'caelestia shell -d' "$t/home/started" || fail "after --prepare: the shell wasn't started: $(cat "$t/home/started")"
+grep -qx 'caelestia shell start -d' "$t/home/started" || fail "after --prepare: the shell wasn't started: $(cat "$t/home/started")"
 # (the unit that runs it: packaged, wanted as the session starts, after agros-links and uwsm's environment loader.
 # Hyprland waits for it (graphical-session-pre.target is after what it wants, and uwsm starts Hyprland after that), so
 # a time limit: a oneshot has none, and one that hung kept the screen black after the login for good)
