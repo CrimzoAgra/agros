@@ -2,7 +2,11 @@
 Description=Mount the internal drives nothing mounts yet and add the Steam libraries on them to Steam
 # (people's accounts only: the login screen's own, greeter, gets a user manager too, and has no home)
 ConditionUser=!@system
-# (no ordering: nothing at login waits for a drive to spin up; Steam is started later, by you)
+# In the login session, before its apps (graphical-session-pre.target, as caelestia-prepare): Steam started at login
+# with a game came up before the drive was mounted, its library missing. And not at boot: polkit's rule mounts only
+# for an active session, which an account with lingering (Hermes' gateway turns it on) doesn't have yet when its user
+# services start at boot (default.target, "Not authorized"). A stuck drive holds the login back 20 s at most
+After=agros-links.service
 # Not on the live USB (the ISO's own session, /run/archiso; its user may do anything, polkit's rule there): it mounted
 # every Linux partition of the disks there, the one AgrOS goes on too, and the installer (Calamares) offers no "Erase
 # disk" for a disk with a partition mounted ("one of its partitions mounted")
@@ -11,6 +15,7 @@ ConditionPathExists=!/run/archiso
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/agros/bin/agros-drives
+TimeoutStartSec=20
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session-pre.target
