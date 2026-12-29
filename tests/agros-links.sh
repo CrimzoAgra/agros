@@ -315,9 +315,9 @@ for l in 'Operation = Install' 'Operation = Upgrade' 'Target = agros-hyprland-se
     'When = PostTransaction'; do
     grep -qxF "$l" "$sys/$links" || fail "$links: no \"$l\""
 done
-for h in $hooks; do
-    [[ $h == "$links" ]] && break
-    ! grep -q 'agros-each-user' "$sys/$h" || fail "$h, run for each user, comes before $links"
+for k in $hooks; do
+    [[ $k == "$links" ]] && break
+    ! grep -q 'agros-each-user' "$sys/$k" || fail "$k, run for each user, comes before $links"
 done
 # NVIDIA's shaders: Steam's games' from Lutris's folder moved into the driver's own (one already there kept), and a
 # replaced driver's folders gone once its version changed, not on a same-version reinstall

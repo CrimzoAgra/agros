@@ -27,7 +27,7 @@ mkdir -p "$state/caelestia"
 printf '{"name": "%s", "flavour": "%s", "mode": "%s"}\n' "$name" "$flavour" "$mode" >"$state/caelestia/scheme.json"
 printf '\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:%s/%s/%s\x1b\\' "${surface:0:2}" "${surface:2:2}" "${surface:4:2}" >"$state/caelestia/sequences.txt"
 exec 9>"$state/caelestia/theme.lock"; flock 9
-timeout 30 env SCHEME_NAME=$name SCHEME_FLAVOUR=$flavour SCHEME_MODE=$mode SCHEME_COLOURS=$colours "$AGROS_HERE/.local/bin/amoled-apps"
+timeout 30 env SCHEME_NAME="$name" SCHEME_FLAVOUR="$flavour" SCHEME_MODE="$mode" SCHEME_COLOURS="$colours" "$AGROS_HERE/.local/bin/amoled-apps"
 F
 chmod +x "$t/bin/caelestia"
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
@@ -170,22 +170,24 @@ mkdir -p "$fo" "$n2/.obsidian" && printf '{"vaults":{"b2":{"path":"%s"}}}\n' "$n
 run dark
 [[ -s $n2/.obsidian/snippets/agros-caelestia.css && -s $n/.obsidian/snippets/agros-caelestia.css ]] ||
     fail "a vault Obsidian's Flatpak knows not themed, or the package's lost"
-# (the real caelestia, when installed: a dark scheme set with AMOLED on ends within a time limit, scheme.json
-# keeps its name, light mode still works, and a themed app file has the black background)
-if [[ -x /usr/bin/caelestia ]]; then
+# (the real caelestia, 2.0.0's, when installed: a dark scheme set with AMOLED on ends within a time limit, scheme.json
+# keeps its name, light mode still works, and a themed app file has the black background. A built-in scheme, not
+# dynamic: that needs a wallpaper, which this home has none of)
+cli=$(pacman -Q caelestia-cli 2>/dev/null) || cli=
+if [[ -x /usr/bin/caelestia && -n $cli ]] && (($(vercmp "${cli#* }" 2.0.0) >= 0)); then
     r=$t/real; mkdir -p "$r/.local/bin" "$r/.config/dots" "$r/.config/caelestia"
     cp "$here/.local/bin/amoled-apps" "$r/.local/bin/amoled-apps"
     printf '{"theme": {"postHook": "%s/.local/bin/amoled-apps"}}\n' "$r" >"$r/.config/caelestia/config.json"
     echo '{"look.amoled": true}' >"$r/.config/dots/settings.json"
-    HOME=$r XDG_CONFIG_HOME=$r/.config XDG_STATE_HOME=$r/.local/state timeout 120 /usr/bin/caelestia scheme set -n dynamic -f tonalspot -m dark >/dev/null ||
+    HOME=$r XDG_CONFIG_HOME=$r/.config XDG_STATE_HOME=$r/.local/state timeout 120 /usr/bin/caelestia scheme set -n caelestia -f default -m dark >/dev/null ||
         fail "the real caelestia's dark scheme set with AMOLED on did not end"
-    [[ $(jq -r .name "$r/.local/state/caelestia/scheme.json") == dynamic ]] ||
+    [[ $(jq -r .name "$r/.local/state/caelestia/scheme.json") == caelestia ]] ||
         fail "the real scheme.json not the scheme set: $(cat "$r/.local/state/caelestia/scheme.json")"
     grep -qi '000000' "$r/.config/gtk-4.0/gtk.css" ||
         fail "the themed GTK file has no black background: $(grep -i 'background' "$r/.config/gtk-4.0/gtk.css" | head -3)"
     HOME=$r XDG_CONFIG_HOME=$r/.config XDG_STATE_HOME=$r/.local/state timeout 60 /usr/bin/caelestia scheme set -m light >/dev/null ||
         fail "the real caelestia's scheme set -m light did not work after the black scheme"
 else
-    skipped "no real caelestia: the black scheme not run through it"
+    skipped "no real caelestia 2.0.0: the black scheme not run through it"
 fi
 echo "ok amoled-apps"

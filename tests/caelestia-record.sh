@@ -8,6 +8,10 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 command -v caelestia >/dev/null || skipped "caelestia-cli not installed: its recorder's command not checked"
+# (2.0.0's: config.json, record.extraArgs; 1.x read cli.json)
+cli=$(pacman -Q caelestia-cli 2>/dev/null) || cli=
+[[ -z $cli ]] || (($(vercmp "${cli#* }" 2.0.0) >= 0)) ||
+    { skipped "caelestia-cli ${cli#* }, before 2.0.0: its recorder's command not checked"; echo "ok caelestia-record"; exit 0; }
 mkdir -p "$t/home/.config/caelestia" "$t/run" "$t/bin"
 cp "$here/.config/caelestia/config.json" "$t/home/.config/caelestia/"
 python3 -I - "$t/home/.config/caelestia/config.json" <<'P'

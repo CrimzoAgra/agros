@@ -48,7 +48,9 @@ if dots:
 BASE = {"bash", "coreutils", "util-linux", "systemd", "procps-ng"}
 PULLED = {"gtk3": "lutris", "glib2": "gvfs"}
 pkgbuild = open(f"{here}/packages/agros-desktop/PKGBUILD").read()
-depends = set(re.sub(r"#.*", "", re.search(r"^depends=\((.*?)^\)", pkgbuild, re.S | re.M).group(1)).split())
+# (names only: a quoted 'name>=version' as its name)
+depends = {re.split(r"[<>=]", d.strip("'\""))[0]
+           for d in re.sub(r"#.*", "", re.search(r"^depends=\((.*?)^\)", pkgbuild, re.S | re.M).group(1)).split()}
 failures = []
 
 # A Lua or JS call's arguments from the "(" or "[" at i: string literals as they are (a JS template's ${...} and any
@@ -150,8 +152,15 @@ def programs(line, where):
                 rest = rest[1:]
             if rest:
                 programs(shlex.join(rest), where)
+        elif name == "caelestia" and rest[:1] == ["app"] and len(rest) > 1:
+            # (caelestia-cli 2.0.0's app: config.json's apps.<kind>, else its own default)
+            programs(shlex.join(CLI_APPS.get(rest[1], CLI_DEFAULTS.get(rest[1], ["X"]))), f"{where} (caelestia app {rest[1]})")
         k = j
 
+# caelestia app's defaults (caelestia-lib's ConfigApps), and AgrOS's config.json's apps over them
+CLI_DEFAULTS = {"terminal": ["foot"], "browser": ["firefox"], "editor": ["codium"], "fileExplorer": ["thunar"],
+                "audioSettings": ["pwvucontrol"]}
+CLI_APPS = json.load(open(f"{here}/.config/caelestia/config.json")).get("apps", {})
 seen = set()
 lua = sorted(glob.glob(f"{here}/.config/caelestia/**/*.lua", recursive=True))
 for f in lua + (sorted(glob.glob(f"{dots}/hypr/**/*.lua", recursive=True)) if dots else []):

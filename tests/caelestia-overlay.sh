@@ -90,7 +90,7 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()
 keys = re.findall(r'"([^"]+)"', re.search(r"const keys = \[([^\]]+)\]", s).group(1))
 flags = re.search(r'const flags = "([^"]*)"', s).group(1)
-tmpl = re.search(r"keys\.map\(key => `(eval [^`]+)`\)", s).group(1)
+tmpl = re.search(r"keys\.map\(key => `eval ([^`]+)`\)", s).group(1)  # (the Lua after "eval")
 assert all('"' not in k and "\\" not in k for k in keys), keys
 for k in keys:
     print(tmpl.replace("${luaString(key)}", '"%s"' % k).replace("${flags}", flags))
@@ -690,6 +690,8 @@ missing='This may be due to a missing import statement or incomplete qmltypes fi
 
 # The colours in the shell's first frame: AMOLED's setting and the scheme read as Colours is made (blocking), not as
 # they load (Caelestia's default dark showed for a moment at every start)
+# (Caelestia after 2.6.0: its colours in C++, read before any QML; AgrosAmoled reads the setting, blocking, from DotsSettings)
+if [[ -f /etc/xdg/quickshell/caelestia/services/Colours.qml ]]; then
 c=$dst/services/Colours.qml
 on_start=$(sed -n '/^    Component.onCompleted: {$/,/^    }$/p' "$c")
 # (the setting from DotsSettings, the shell's one read of settings.json: read as it's made, blocking, before this)
@@ -698,11 +700,17 @@ ds=$dst/services/DotsSettings.qml
     grep -q '^        blockLoading: true' "$ds" && grep -q '^    Component.onCompleted: parse(file.text())$' "$ds" &&
     grep -q 'root.load(scheme, false);' <<<"$on_start" && grep -q 'const scheme = schemeFile.text();' <<<"$on_start"; } ||
     fail "the shell's first frame not in the scheme's colours: $on_start"
+else
+    grep -q '^        blockLoading: true' "$dst/services/DotsSettings.qml" && grep -q 'DotsSettings.values\["look.amoled"\]' "$dst/services/AgrosAmoled.qml" ||
+        fail "AMOLED's setting not read before the shell's first frame (AgrosAmoled, DotsSettings)"
+fi
 # What kept an open panel redrawing: a text field's cursor blinks for 10 s after the last key or focus, then stays
 # (an open Super menu redrew its window for as long as it was open); the dashboard's gauges jump small changes (each
 # reading glided into the next, an open dashboard never still)
 f=$dst/components/controls/TextFieldBase.qml
-{ grep -q '&& !cursor.disableBlink && blinking.running$' "$f" && grep -q '^            interval: 10000$' "$f" &&
+# (Caelestia after 2.6.0: the cursor a part of its own, TextCursor)
+[[ ! -f /etc/xdg/quickshell/caelestia/components/controls/TextCursor.qml ]] || f=$dst/components/controls/TextCursor.qml
+{ grep -q '&& !\(cursor\|root\).disableBlink && blinking.running$' "$f" && grep -q '^ *interval: 10000$' "$f" &&
     [[ $(grep -c 'blinking.restart();' "$f") == 2 ]]; } || fail "the text cursor blinks on for good: $(grep -n 'blink' "$f")"
 for f in dash/Resources.qml performance/HeroCard.qml performance/MemoryCard.qml performance/StorageCard.qml; do
     grep -q 'targetProperty.object as CircularProgress).clampedVal) < 0.05 ? 0 :' "$dst/modules/dashboard/$f" || fail "the gauges of $f glide every change"

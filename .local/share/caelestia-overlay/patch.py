@@ -1987,7 +1987,7 @@ def notif_click():
         # invokeDefaultAction): the app brought forward after it, as openApp below
         def focus(n, pad):
             return f"""{pad}// caelestia-overlay (notif_click): its app to the front (or opened): dots.focus_app in user/windows.lua
-{pad}const agrosEntry = {n}.hints?.["desktop-entry"] || ({n}.appName ? (DesktopEntries.heuristicLookup({n}.appName)?.id ?? "") : "");
+{pad}const agrosEntry = {n}.hints["desktop-entry"] || ({n}.appName ? (DesktopEntries.heuristicLookup({n}.appName)?.id ?? "") : "");
 {pad}const agrosLua = s => JSON.stringify(String(s ?? "").replace(/[\\x00-\\x1f]/g, " "));
 {pad}Quickshell.execDetached(["hyprctl", "eval", `dots.focus_app(${{agrosLua(agrosEntry)}}, ${{agrosLua({n}.appName)}}, ${{!{n}.actions.length}})`]);
 """
