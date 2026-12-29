@@ -419,4 +419,14 @@ rm -f "$t/home/.local/state/agros/caelestia-cli-json" "$h/caelestia/config.json"
 [[ ! -e $h/caelestia/config.json && ! -e $t/home/.local/state/agros/caelestia-cli-json ]] ||
     fail "a cli.json jq can't read carried over or marked done"
 rm -f "$h/caelestia/cli.json"
+# (an unedited cli.json: the same as skel's config.json by jq -S, however written. Not carried over (json-edit would
+# rewrite it and the skel-versions check would call it edited): the copy below puts AgrOS's file in byte for byte,
+# with no .agros-new beside it)
+cp "$here/.config/caelestia/config.json" "$s/caelestia/config.json"
+printf '{"theme": {"postHook": "~/.local/bin/amoled-apps"}, "record": {"extraArgs": ["-fallback-cpu-encoding", "yes"]}}' \
+    >"$h/caelestia/cli.json"
+run >/dev/null
+cmp -s "$h/caelestia/config.json" "$s/caelestia/config.json" || fail "an unedited cli.json not replaced by AgrOS's config.json byte for byte: $(cat "$h/caelestia/config.json")"
+[[ ! -e $h/caelestia/config.json.agros-new ]] || fail "an unedited cli.json left a config.json.agros-new beside it"
+rm -f "$h/caelestia/cli.json" "$s/caelestia/config.json"
 echo "ok agros-links"

@@ -84,12 +84,27 @@ while IFS= read -r n; do had[$n]=1; done <"$seen"
 # Caelestia 2.0.0 reads config.json (was cli.json, until 2.0.0): a home from before has only cli.json, its edits
 # included. Carried over as config.json before the copy below (which would put AgrOS's in instead, its edits lost),
 # once, its settings kept; AgrOS's record and post-hook added only where there's none. A config.json already there
-# (its own, or one Caelestia made): cli.json left as it is, read by nothing now
+# (its own, or one Caelestia made): cli.json left as it is, read by nothing now. One AgrOS's own (the same as skel's
+# by jq -S, however written): not carried over at all, so the copy below puts AgrOS's file in byte for byte, and the
+# skel-versions check further down sees it as AgrOS's, not edited
 old=$conf/caelestia/cli.json new=$conf/caelestia/config.json mark=$state/caelestia-cli-json
-if [[ ! -e $mark && -f $old && ! -L $new && ! -e $new ]] && jq -e 'type == "object"' "$old" >/dev/null 2>&1; then
-    cp -P "$old" "$new" && "$(dirname "$(readlink -f "$0")")/json-edit" "$new" \
-        'if .record.extraArgs == null then .record.extraArgs = ["-fallback-cpu-encoding", "yes"] else . end |
-         if .theme.postHook == null then .theme.postHook = "~/.local/bin/amoled-apps" else . end' && touch "$mark"
+if [[ ! -e $mark && -f $old && ! -L $new && ! -e $new ]] && jq -e 'type == "object"' "$old" >/dev/null 2>&1 &&
+    ! jq -S . "$old" 2>/dev/null | cmp -s - <(jq -S . "$root/.config/caelestia/config.json" 2>/dev/null); then
+    if cp -P "$old" "$new"; then
+        # (json-edit rewrites the file in jq's own format: only where a key is really missing, so a carried-over
+        # file that already has both keeps its bytes; a failed edit leaves no config.json, so it's retried)
+        if jq -e '(.record.extraArgs == null or .theme.postHook == null)' "$new" >/dev/null 2>&1; then
+            if "$(dirname "$(readlink -f "$0")")/json-edit" "$new" \
+                'if .record.extraArgs == null then .record.extraArgs = ["-fallback-cpu-encoding", "yes"] else . end |
+                 if .theme.postHook == null then .theme.postHook = "~/.local/bin/amoled-apps" else . end'; then
+                touch "$mark"
+            else
+                rm -f "$new"
+            fi
+        else
+            touch "$mark"
+        fi
+    fi
 fi
 for part in .config .local/share/applications .local/share/firefox Pictures/Wallpapers; do
     skel=$root/$part
