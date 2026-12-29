@@ -18,7 +18,7 @@ S
 # (the wallpaper written down where Caelestia does, path.txt; the scheme cut off, failing, with CUT set)
 # shellcheck disable=SC2016  # (expanded by the stand-ins)
 printf '#!/usr/bin/env bash\necho "caelestia $*" >>"$HOME/started"
-case $1 in wallpaper) mkdir -p "$HOME/.local/state/caelestia/wallpaper" && echo "$3" >"$HOME/.local/state/caelestia/wallpaper/path.txt" ;;
+case $1 in wallpaper) [[ $2 == set ]] || exit 1; mkdir -p "$HOME/.local/state/caelestia/wallpaper" && echo "$3" >"$HOME/.local/state/caelestia/wallpaper/path.txt" ;;
     scheme) [[ -z ${CUT:-} ]] || exit 1 ;; esac
 case $1 in wallpaper | scheme) sudo -n papirus-folders -C "$1" -u ;; esac\n' >"$t/bin/caelestia"
 printf '#!/bin/sh\necho "$*" >>"$HOME/folders"\n' >"$t/bin/sudo"

@@ -307,7 +307,7 @@ With the Windows ones they replace in brackets:
 - Photos (`agros-photos`, gThumb's place, after Windows' Photos): gdk-pixbuf reads the picture in a thread (glycin's
   loaders: HEIC, AVIF, JPEG XL, SVG; EXIF's orientation applied), the others in its folder in name order; zoom at the
   pointer (wheel, pinch, + and -, 0 fits, 1 is 100% of the screen's pixels), dragged when bigger; GIFs animate; details
-  pane; Recycle Bin, copy, desktop background (`caelestia wallpaper -f`), Show in folder (FileManager1's ShowItems),
+  pane; Recycle Bin, copy, desktop background (`caelestia wallpaper set`), Show in folder (FileManager1's ShowItems),
   Open with. Its editor turns, flips and crops (a frame on a 1600 px preview, free or at a shape), adjusts exposure,
   brightness, contrast, saturation and warmth, resizes; saved at full size in a thread, into a hidden file beside the
   target then moved over it (Save asks first: gdk-pixbuf keeps no EXIF), or as a copy (PNG for a kind it can't write)
@@ -503,7 +503,7 @@ Windows, Sound & network), each with a button to its whole page.
     with none: a VM's screen has no EDID, so VMware's Virtual-1 has no make, model or serial): on or off, resolution
     and refresh rate, scale (only those giving the mode a whole size in pixels, as Hyprland needs), position, and the
     main screen. Empty is AgrOS's own choice (the host file's rule, the fastest rate)
-  - **Look**: the wallpaper (pictures in `~/Pictures/Wallpapers`, `caelestia wallpaper -f`), the colour scheme, light
+  - **Look**: the wallpaper (pictures in `~/Pictures/Wallpapers`, `caelestia wallpaper set`), the colour scheme, light
     or dark and its style (`caelestia scheme set`), the shell's fonts and text size, window gaps, border, rounded
     corners, blur and shadows (Caelestia's Hyprland variables), the shell's transparency, rounding and screen frame
   - **Bar**, **Panels** (dashboard, sidebar, quick settings, the volume pop-up, desktop clock and visualiser),

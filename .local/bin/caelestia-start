@@ -53,7 +53,7 @@ fi
         mkdir -p "$later" && printf '%s\n' '#!/bin/sh' 'case $2 in papirus-folders | */papirus-folders) exit 0 ;; esac' 'exec /usr/bin/sudo "$@"' \
             >"$later/sudo" && chmod +x "$later/sudo"
         {
-            PATH=$later:$PATH caelestia wallpaper -f /etc/xdg/quickshell/caelestia/assets/wallpaper.webp &&
+            PATH=$later:$PATH caelestia wallpaper set /etc/xdg/quickshell/caelestia/assets/wallpaper.webp &&
                 PATH=${prepare:+$later:}$PATH caelestia scheme set -n dynamic &&
                 { [[ -z $prepare ]] || touch "$again"; } && touch "$mark" && echo "wallpaper and colors set" &&
                 { rm -f "$later/sudo"; rmdir "$later"; }

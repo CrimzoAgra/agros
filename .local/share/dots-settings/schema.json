@@ -407,7 +407,7 @@
               "open": true,
               "get": "cat ~/.local/state/caelestia/wallpaper/path.txt 2>/dev/null",
               "options_cmd": "find -L ~/Pictures/Wallpapers -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) 2>/dev/null | sort",
-              "set": "caelestia wallpaper -f \"$VALUE\""
+              "set": "caelestia wallpaper set \"$VALUE\""
             }
           ]
         },

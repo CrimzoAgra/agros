@@ -763,7 +763,7 @@ impl Viewer {
         let Some(p) = self.current().and_then(|f| f.path()) else { return };
         let v = self.clone();
         glib::spawn_future_local(async move {
-            let argv = ["caelestia".into(), "wallpaper".into(), "-f".into(), p.to_string_lossy().into_owned()];
+            let argv = ["caelestia".into(), "wallpaper".into(), "set".into(), p.to_string_lossy().into_owned()];
             let (ok, out) = ui::run(&argv, None, &[]).await;
             v.say(&if ok { "Set as the desktop background".to_string() } else { format!("Couldn't set the background: {}", ui::last_line(&out)) });
         });

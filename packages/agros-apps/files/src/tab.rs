@@ -1891,7 +1891,7 @@ impl Tab {
         let Some(path) = self.selected_files().first().and_then(|f| f.path()) else { return };
         let t = self.clone();
         glib::spawn_future_local(async move {
-            let argv = ["caelestia".into(), "wallpaper".into(), "-f".into(), path.to_string_lossy().into_owned()];
+            let argv = ["caelestia".into(), "wallpaper".into(), "set".into(), path.to_string_lossy().into_owned()];
             let (ok, text) = ui::run(&argv, None, &[]).await;
             if !ok {
                 t.toast(&format!("Couldn't set the background: {}", ui::last_line(&text)));
