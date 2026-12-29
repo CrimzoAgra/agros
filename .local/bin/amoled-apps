@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """amoled-apps: Settings' AMOLED black in the apps Caelestia themes too (GTK and Qt apps, the terminal, Discord,
-Spotify, btop, fuzzel, Zed...), not only the shell. Run by Caelestia's command after it themes them (cli.json:
+Spotify, btop, fuzzel, Zed...), not only the shell. Run by Caelestia's command after it themes them (config.json:
 theme.postHook, with the scheme in SCHEME_MODE and SCHEME_COLOURS), so also as the Settings app turns AMOLED on or off
 (it sets the mode again). In dark mode with look.amoled on (~/.config/dots/settings.json; on unless it says off), the
 apps themed again with the shell's AMOLED colours (the overlay's amoled, Colours.qml): its backgrounds black, the
@@ -14,8 +14,8 @@ import glob
 import json
 import os
 import shutil
+import subprocess
 import sys
-import types
 from pathlib import Path
 
 # (as the shell's: change both together)
@@ -291,6 +291,81 @@ def scheme_mode():
         return None
 
 
+# Caelestia's own theming with the blackened colours (2.0.0): a file scheme of them in its custom schemes
+# (~/.config/caelestia/schemes/agros-amoled/<flavour>/dark.txt, every scheme colour), switched to with
+# `caelestia scheme set`, which themes every app and runs this again as agros-amoled (not switched again). The
+# scheme it replaced is remembered, and put back when AMOLED goes off
+AMOLED_SCHEME = "agros-amoled"
+AMOLED_STATE = os.path.expanduser("~/.local/state/agros/amoled-scheme.json")
+
+
+def scheme_field(field):
+    """One field of the scheme Caelestia has now (its state file, as its command keeps it)"""
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    try:
+        with open(f"{state}/caelestia/scheme.json") as f:
+            return json.load(f).get(field)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def amoled_scheme(on, colours, flavour, name, mode):
+    if not on:
+        if name != AMOLED_SCHEME:
+            return  # (never switched, or already put back)
+        try:
+            with open(AMOLED_STATE) as f:
+                saved = json.load(f)
+        except (OSError, ValueError):
+            return
+        os.unlink(AMOLED_STATE)  # (before its post hook runs this again, as the scheme put back)
+        subprocess.run(["caelestia", "scheme", "set", "-n", saved["name"], "-f", saved["flavour"],
+                        "-m", saved["mode"]], capture_output=True)
+        return
+    if name == AMOLED_SCHEME:
+        solid_terminal()
+        return
+    flavour = flavour or scheme_field("flavour") or "tonalspot"
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    path = f"{config}/caelestia/schemes/{AMOLED_SCHEME}/{flavour}/dark.txt"
+    write(path, "".join(f"{k} {str(v).lstrip('#')}\n" for k, v in sorted(colours.items())))
+    write(AMOLED_STATE, json.dumps({"name": name, "flavour": flavour, "mode": mode}, indent=2) + "\n")
+    subprocess.run(["caelestia", "scheme", "set", "-n", AMOLED_SCHEME, "-f", flavour, "-m", "dark"],
+                   capture_output=True)
+
+
+def solid_terminal():
+    """The terminal's background black and solid, as every window (hypr-vars.lua): foot's own see-through
+    (Caelestia's foot.ini, alpha 0.78) let the wallpaper through the black. Caelestia's sequences.txt says the
+    background as rgb, which foot reads as its own alpha: as rgba (foot takes it), for the open terminals and
+    new ones (fish prints sequences.txt as it starts). shortcut: AMOLED turned off leaves open terminals solid
+    (only an alpha given changes it), new ones at foot's own 0.78 again, unblurred"""
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    path = f"{state}/caelestia/sequences.txt"
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return
+    patched = data.replace(b"\x1b]11;rgb:00/00/00\x1b\\", b"\x1b]11;rgba:00/00/00/ff\x1b\\")
+    if patched == data:
+        return
+    with open(path + ".new", "wb") as f:
+        f.write(patched)
+    os.replace(path + ".new", path)
+    try:
+        pts = os.listdir("/dev/pts")
+    except OSError:
+        return
+    for name in pts:
+        if name.isdigit():
+            try:
+                with open(f"/dev/pts/{name}", "wb") as f:
+                    f.write(patched)
+            except OSError:
+                pass
+
+
 def main():
     if sys.argv[1:] == ["--librewolf"]:
         return librewolf(scheme_mode() == "dark" and amoled_on())
@@ -303,27 +378,10 @@ def main():
     vscodium(on)
     librewolf(on)
     localsend(colours, mode, on)
-    obsidian(blackened(colours) if on else colours)
-    if not on:
-        return
-    from caelestia.utils import theme
-
-    # Caelestia's own theming, run again with these colours: without its lock (held by the run that called this, which
-    # would make this one do nothing) and without its post hook (this)
-    theme.fcntl = types.SimpleNamespace(flock=lambda *_: None, LOCK_EX=0, LOCK_NB=0)
-    config = theme.get_config()
-    hooked = {k: v for k, v in config.get("theme", {}).items() if k != "postHook"}
-    theme.get_config = lambda: {**config, "theme": hooked}
-    # The folder icons' colour (sudo -n papirus-folders, from the primary colour, which black leaves as it was) set by
-    # the run that called this already: not again, a second papirus-folders for each scheme change
-    theme.sync_papirus_colors = lambda *_: None
-    # The terminal's background black and solid, as every window (hypr-vars.lua): foot's own see-through (Caelestia's
-    # foot.ini, alpha 0.78) let the wallpaper through the black. As URxvt's rgba (foot takes it), for the open terminals
-    # and new ones (fish prints Caelestia's sequences.txt as it starts). shortcut: AMOLED turned off leaves open
-    # terminals solid (only an alpha given changes it), new ones at foot's own 0.78 again, unblurred
-    sequences = theme.gen_sequences
-    theme.gen_sequences = lambda c: sequences(c).replace("\x1b]11;rgb:00/00/00\x1b\\", "\x1b]11;rgba:00/00/00/ff\x1b\\")
-    theme.apply_colours(blackened(colours), mode)
+    # (the re-entrant run, as agros-amoled, has the blackened colours already: not blackened again)
+    obsidian(blackened(colours) if on and os.environ.get("SCHEME_NAME") != AMOLED_SCHEME else colours)
+    amoled_scheme(on, blackened(colours), os.environ.get("SCHEME_FLAVOUR"),
+                  os.environ.get("SCHEME_NAME"), mode)
 
 
 if __name__ == "__main__":

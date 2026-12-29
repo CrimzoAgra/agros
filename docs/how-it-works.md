@@ -360,7 +360,7 @@ The default wallpaper is Caelestia's own (`assets/wallpaper.webp` in its shell).
 | `packages/` | The PKGBUILDs of AgrOS's packages (and their system files: units, hooks, the boot update) |
 | `aur/packages.txt`, `ci/` | The AUR packages built into `[agros]`, and the script that builds the repo |
 | `system/` | Files the system packages install (Bluetooth after sleep, the screens on after sleep, the boot video mode, the ananicy rule, the night light's and Maps' location (geoclue), the time zone's and internal drives' permissions (polkit), resolved's settings, the `papirus-folders` sudoers rule, File Roller's first window wide enough for its file names, a gschema override) |
-| `.config/caelestia/` | Hyprland settings (`hypr-user.lua`, `hypr-vars.lua`, `user/`) and Caelestia settings (`shell.json`; `cli.json`: its command's, the screen recorder's) |
+| `.config/caelestia/` | Hyprland settings (`hypr-user.lua`, `hypr-vars.lua`, `user/`) and Caelestia settings (`shell.json`; `config.json`: its command's, the screen recorder's) |
 | `.config/quickshell/` | The switcher, desktop widgets, their shared colours (`common/`), and the dock's pins |
 | `.local/share/caelestia-overlay/` | My changes to Caelestia's own code, patched in by `caelestia-overlay` |
 | `.local/share/caelestia-greeter/` | The login screen |
@@ -593,7 +593,7 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     border, rounding, blur, the touchpad)
 - **`.config/caelestia/shell.json`**: Caelestia settings (AgrOS's; each account's copy changes from the Settings app,
   which puts AgrOS's value back as the default)
-- **`.config/caelestia/cli.json`**: the settings of Caelestia's command (`caelestia`): after it themes the apps,
+- **`.config/caelestia/config.json`**: the settings of Caelestia's command (`caelestia`): after it themes the apps,
   `amoled-apps` (AMOLED black in them too, below). Its screen recorder
   (`caelestia record`: Ctrl+Alt+R and the quick settings' recorder) runs gpu-screen-recorder with
   `-fallback-cpu-encoding yes` (`record.extraArgs`): without a hardware video encoder (a VM's graphics card, VMware's)
@@ -652,9 +652,11 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
       to match; read live from `settings.json`, and with the scheme before the shell's first frame (it started in
       Caelestia's default dark for a moment)
       The apps Caelestia themes (GTK and Qt apps, the terminal, Discord, Spotify, btop, fuzzel, Zed...) the same:
-      `.local/bin/amoled-apps`, Caelestia's command's `theme.postHook` (`cli.json`), themes them again with those colours
-      after each theming, and so as AMOLED is turned on or off (the mode set again); the folder icons' colour
-      (`sudo -n papirus-folders`, from the primary colour, which black keeps) left to the first theming, not set twice.
+      `.local/bin/amoled-apps`, Caelestia's command's `theme.postHook` (`config.json`), themes them again with those colours
+      after each theming, and so as AMOLED is turned on or off (the mode set again), through a file scheme of the
+      blackened colours in its custom schemes, switched to with `caelestia scheme set` (the scheme it replaced
+      remembered, and put back with AMOLED off); the folder icons' colour (`sudo -n papirus-folders`, from the
+      primary colour, which black keeps) set by that `scheme set`, not twice.
       Two apps whose colours GTK's and Qt's don't reach get the scheme from it too, AMOLED on or off: LocalSend (its
       settings file: dark or light, its black OLED colours with AMOLED, else the primary as its custom colour; a colour
       picked in it since kept) and Obsidian (a CSS snippet in each vault, `agros-caelestia.css`, turned on once)

@@ -1,48 +1,62 @@
 #!/usr/bin/env bash
-# AMOLED black in the apps (amoled-apps, cli.json's theme.postHook): in dark mode with look.amoled on (or unset),
-# Caelestia's theming run again with the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the
-# shell's), the terminal's background solid, the other colours kept, without its lock or the hook itself; light mode, or AMOLED off: nothing run.
-# Caelestia's command a stand-in here, recording what it's given
+# AMOLED black in the apps (amoled-apps, config.json's theme.postHook): in dark mode with look.amoled on (or unset),
+# a file scheme of the backgrounds black and the surfaces on them darkened (Qt.darker's 1.7, as the shell's), the
+# other colours kept, switched to with `caelestia scheme set` (which themes the apps, and runs this again as
+# agros-amoled: not switched again, the terminal's background made solid); the scheme it replaced remembered, and
+# put back when AMOLED goes off; light mode, or AMOLED off: nothing switched
+# `caelestia` a stand-in here, recording what it's given and running the post hook again, as 2.0.0 does
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-grep -q '"postHook": "~/.local/bin/amoled-apps"' "$here/.config/caelestia/cli.json" || fail "cli.json doesn't run amoled-apps after theming"
-mkdir -p "$t/py/caelestia/utils" "$t/home/.config/dots"
-: >"$t/py/caelestia/__init__.py"
-: >"$t/py/caelestia/utils/__init__.py"
-cat >"$t/py/caelestia/utils/theme.py" <<'P'
-import fcntl, json, os
-def get_config():
-    return {"theme": {"postHook": "~/.local/bin/amoled-apps", "enableGtk": False}, "record": {}}
-def gen_sequences(colours):
-    return f"\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:{colours['surface'][0:2]}/{colours['surface'][2:4]}/{colours['surface'][4:6]}\x1b\\"
-def sync_papirus_colors(hex_color):  # (the folder icons: sudo -n papirus-folders, from apply_gtk)
-    with open(os.environ["OUT"] + ".folders", "a") as f:
-        f.write(hex_color + "\n")
-def apply_colours(colours, mode):
-    fcntl.flock(0, fcntl.LOCK_EX | fcntl.LOCK_NB)  # (would fail here, as the calling run holds it)
-    sync_papirus_colors(colours["primary"])
-    with open(os.environ["OUT"], "w") as f:
-        json.dump({"colours": colours, "mode": mode, "config": get_config(), "terms": gen_sequences(colours)}, f)
-P
+grep -q '"postHook": "~/.local/bin/amoled-apps"' "$here/.config/caelestia/config.json" || fail "config.json doesn't run amoled-apps after theming"
+mkdir -p "$t/bin" "$t/home/.config/dots"
+cat >"$t/bin/caelestia" <<'F'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >>"$OUT"
+[[ $1 == scheme && $2 == set ]] || exit 0
+name= flavour= mode=
+while (($#)); do case $1 in -n) name=$2; shift 2;; -f) flavour=$2; shift 2;; -m) mode=$2; shift 2;; *) shift;; esac; done
+config=${XDG_CONFIG_HOME:-$HOME/.config} state=${XDG_STATE_HOME:-$HOME/.local/state}
+f=$config/caelestia/schemes/$name/$flavour/$mode.txt
+[[ -f $f ]] || f=  # (a built-in scheme like dynamic: no file, its colours are this run's)
+colours=$(if [[ $f ]]; then python3 -c 'import json,sys; print(json.dumps({l.split()[0]: l.split()[1] for l in open(sys.argv[1]) if l.split()}))' "$f"; else printf '%s' "$SCHEME_COLOURS"; fi)
+surface=$(python3 -c 'import json,os,sys; d = {l.split()[0]: l.split()[1] for l in open(sys.argv[1]) if l.split()} if sys.argv[1] else json.loads(os.environ["SCHEME_COLOURS"]); print(d["surface"])' "$f")
+mkdir -p "$state/caelestia"
+printf '{"name": "%s", "flavour": "%s", "mode": "%s"}\n' "$name" "$flavour" "$mode" >"$state/caelestia/scheme.json"
+printf '\x1b]10;rgb:ff/ff/ff\x1b\\\x1b]11;rgb:%s/%s/%s\x1b\\' "${surface:0:2}" "${surface:2:2}" "${surface:4:2}" >"$state/caelestia/sequences.txt"
+SCHEME_NAME=$name SCHEME_FLAVOUR=$flavour SCHEME_MODE=$mode SCHEME_COLOURS=$colours "$AGROS_HERE/.local/bin/amoled-apps"
+F
+chmod +x "$t/bin/caelestia"
 colours='{"background":"0d0e12","surface":"0d0e12","surfaceContainerLow":"1a1b20","surfaceContainer":"1e1f25","surfaceBright":"333333","primary":"b4c5ff"}'
-run() { rm -f "$t/out"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config OUT=$t/out PYTHONPATH=$t/py SCHEME_MODE=$1 SCHEME_COLOURS=$colours "$here/.local/bin/amoled-apps"; }
+colours_amoled='{"background":"000000","surface":"000000","surfaceContainerLow":"000000","surfaceContainer":"121216","surfaceBright":"1e1e1e","primary":"b4c5ff"}'
+run() { rm -f "$t/out"; HOME=$t/home XDG_CONFIG_HOME=$t/home/.config PATH=$t/bin:$PATH AGROS_HERE=$here OUT=$t/out \
+    SCHEME_MODE=$1 SCHEME_NAME=${2:-dynamic} SCHEME_FLAVOUR=tonalspot SCHEME_COLOURS=${3:-$colours} "$here/.local/bin/amoled-apps"; }
 run dark
-[[ -f $t/out ]] || fail "unset AMOLED in dark mode: the apps not themed again"
-got=$(jq -c '[.colours.background, .colours.surface, .colours.surfaceContainerLow, .colours.surfaceContainer, .colours.surfaceBright, .colours.primary, .mode, .config.theme.postHook, .config.theme.enableGtk]' "$t/out")
-[[ $got == '["000000","000000","000000","121216","1e1e1e","b4c5ff","dark",null,false]' ]] ||
-    fail "the apps' colours not the shell's AMOLED ones, or the hook run again / its settings lost: $got"
-[[ $(jq -r .terms "$t/out") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
-    fail "the terminal's background not solid black: $(jq .terms "$t/out")"
-# (the folder icons' colour, papirus-folders through sudo, left to the run that called this: its primary colour the
-# same, and a second papirus-folders ran at each scheme change)
-[[ ! -e $t/out.folders ]] || fail "the folder icons recoloured again: $(cat "$t/out.folders")"
+[[ -f $t/out ]] || fail "unset AMOLED in dark mode: the black scheme not switched to"
+[[ $(cat "$t/out") == "scheme set -n agros-amoled -f tonalspot -m dark" ]] ||
+    fail "not switched to the black scheme once, or switched again as it: $(cat "$t/out")"
+s=$t/home/.config/caelestia/schemes/agros-amoled/tonalspot/dark.txt
+[[ -f $s ]] || fail "the black scheme not written: $(find "$t/home/.config/caelestia" 2>/dev/null)"
+grep -qx 'background 000000' "$s" && grep -qx 'surface 000000' "$s" && grep -qx 'surfaceContainerLow 000000' "$s" &&
+    grep -qx 'surfaceContainer 121216' "$s" && grep -qx 'surfaceBright 1e1e1e' "$s" && grep -qx 'primary b4c5ff' "$s" ||
+    fail "the black scheme's colours not the shell's AMOLED ones (or kept ones changed): $(cat "$s")"
+[[ $(jq -c . "$t/home/.local/state/agros/amoled-scheme.json") == '{"name":"dynamic","flavour":"tonalspot","mode":"dark"}' ]] ||
+    fail "the scheme replaced not remembered: $(cat "$t/home/.local/state/agros/amoled-scheme.json" 2>/dev/null)"
+[[ $(cat "$t/home/.local/state/caelestia/scheme.json") == '{"name": "agros-amoled", "flavour": "tonalspot", "mode": "dark"}' ]] ||
+    fail "Caelestia's scheme not the black one now"
+[[ $(cat "$t/home/.local/state/caelestia/sequences.txt") == $'\e]10;rgb:ff/ff/ff\e\\\e]11;rgba:00/00/00/ff\e\\' ]] ||
+    fail "the terminal's background not solid black: $(cat "$t/home/.local/state/caelestia/sequences.txt")"
+# (already the black scheme: not switched again, the terminal left solid)
+run dark agros-amoled "$colours_amoled"
+[[ ! -e $t/out ]] || fail "already black: switched again: $(cat "$t/out")"
 echo '{"look.amoled": false}' >"$t/home/.config/dots/settings.json"
-run dark
-[[ ! -e $t/out ]] || fail "AMOLED off: the apps themed black anyway"
+run dark agros-amoled "$colours_amoled"
+[[ $(cat "$t/out") == "scheme set -n dynamic -f tonalspot -m dark" && ! -e $t/home/.local/state/agros/amoled-scheme.json ]] ||
+    fail "AMOLED off, the scheme replaced not put back (once): $(cat "$t/out" 2>/dev/null)"
 echo '{"look.amoled": true}' >"$t/home/.config/dots/settings.json"
 run light
-[[ ! -e $t/out ]] || fail "light mode: the apps themed black"
+[[ ! -e $t/out ]] || fail "light mode: switched to the black scheme"
 # VSCodium: AMOLED on, its main backgrounds black and pop-ups a shade above, in its settings.json beside what's there (a
 # colour you set yourself kept, not taken over); off, those taken out, yours and the rest left; not plain JSON
 # (comments), not touched
