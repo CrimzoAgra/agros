@@ -31,7 +31,8 @@ GIT_TERMINAL_PROMPT=0 timeout "${FETCH_TIMEOUT:-30}" git -C "$dots" fetch -q ori
 # its history, another clone) can't tell edited from not: said, nothing done
 base=$(cat "$mine" 2>/dev/null)
 if [[ -z $base ]] || ! g cat-file -e "$base^{commit}" 2>/dev/null; then
-    base=$(jq -er '.applied_rev // empty' "$state/caelestia/dots-state.json" 2>/dev/null) ||
+    # (2.0.0 writes appliedRev; the pre-2.0.0 snake_case, until its first update rewrites the file)
+    base=$(jq -er '.appliedRev // .applied_rev // empty' "$state/caelestia/dots-state.json" 2>/dev/null) ||
         { say "No version Caelestia installed in $state/caelestia/dots-state.json"; exit 2; }
     g cat-file -e "$base^{commit}" 2>/dev/null ||
         { say "The version Caelestia installed ($base) isn't in its clone ($dots): can't tell your edits from its files"; exit 2; }
@@ -53,7 +54,7 @@ live=$cfg/hypr
 declare -A dest_of
 while IFS=$'\t' read -r dest src; do
     [[ -n $src ]] && dest_of[$src]=$dest
-done < <(jq -r '.deployed_files // {} | to_entries[] | "\(.key)\t\(.value)"' "$state/caelestia/dots-state.json" 2>/dev/null)
+done < <(jq -r '(.deployedFiles // .deployed_files // {}) | to_entries[] | "\(.key)\t\(.value)"' "$state/caelestia/dots-state.json" 2>/dev/null)
 [[ -d $live ]] || { echo "No $live: nothing to refresh"; exit 2; }
 # Applied to a copy first, never the live folder: a home of its own (its config folder: the Hyprland config copied,
 # its contents themselves, never a link back; the rest of yours linked in, as the config loads it from there; caches

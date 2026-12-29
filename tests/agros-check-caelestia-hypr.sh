@@ -37,7 +37,7 @@ applied=$(git -C "$dots" rev-parse HEAD)
 mkdir -p "$HOME/.config/hypr/hyprland"
 cp "$work/hypr/hyprland/keybinds.lua" "$HOME/.config/hypr/hyprland/"; cp "$work/hypr/variables.lua" "$HOME/.config/hypr/"
 cat >"$XDG_STATE_HOME/caelestia/dots-state.json" <<EOF
-{"applied_rev": "$applied", "deployed_files": {"$HOME/.config/hypr/hyprland/keybinds.lua": "hypr/hyprland/keybinds.lua",
+{"appliedRev": "$applied", "deployedFiles": {"$HOME/.config/hypr/hyprland/keybinds.lua": "hypr/hyprland/keybinds.lua",
  "$HOME/.config/hypr/variables.lua": "hypr/variables.lua"}}
 EOF
 
@@ -203,7 +203,7 @@ rm "$HOME/.config/hypr"; mv "$t/stow/hypr" "$HOME/.config/hypr"
 # Its files where XDG_CONFIG_HOME says (Caelestia's record names them there): refreshed there, not in a stale
 # ~/.config/hypr. Its record naming none of the changed files where this looks: said, the version not taken as done
 mkdir -p "$t/xdg"; cp -a "$HOME/.config/hypr" "$t/xdg/hypr"
-jq --arg h "$HOME/.config/hypr/" --arg x "$t/xdg/hypr/" '.deployed_files |= with_entries(.key |= sub("^" + $h; $x))' \
+jq --arg h "$HOME/.config/hypr/" --arg x "$t/xdg/hypr/" '.deployedFiles |= with_entries(.key |= sub("^" + $h; $x))' \
     "$XDG_STATE_HOME/caelestia/dots-state.json" >"$t/s.json" && mv "$t/s.json" "$XDG_STATE_HOME/caelestia/dots-state.json"
 echo 'binds 5' >"$work/hypr/hyprland/keybinds.lua"; push xdg
 out=$(XDG_CONFIG_HOME=$t/xdg refresh) || fail "the refresh into XDG_CONFIG_HOME failed: $out"
@@ -219,11 +219,18 @@ unset TMPDIR
 # The version Caelestia installed unknown to its clone (upstream rewrote its history), none refreshed to: said,
 # nothing done; --check says so too (on stderr), not an update
 rm -f "$XDG_STATE_HOME/caelestia-hypr-refresh"
-jq '.applied_rev = "0123456789abcdef0123456789abcdef01234567"' "$XDG_STATE_HOME/caelestia/dots-state.json" >"$t/s.json" &&
+jq '.appliedRev = "0123456789abcdef0123456789abcdef01234567"' "$XDG_STATE_HOME/caelestia/dots-state.json" >"$t/s.json" &&
     mv "$t/s.json" "$XDG_STATE_HOME/caelestia/dots-state.json"
 rc=0; out=$(refresh) || rc=$?
 [[ $rc == 2 && $out == *"isn't in its clone"* && ! -e $XDG_STATE_HOME/caelestia-hypr-refresh ]] ||
     fail "an unknown installed version not said (rc $rc): $out"
 rc=0; out=$(PATH=$t:$PATH "$here/.local/bin/caelestia-hypr-refresh" --check 2>"$t/err") || rc=$?
 [[ $rc == 2 && -z $out && $(cat "$t/err") == *"isn't in its clone"* ]] || fail "--check claimed an update from an unknown version (rc $rc): $out"
+# (a pre-2.0.0 record, snake_case, until its first update rewrites it: read as 2.0.0's is)
+jq --arg rev "$(git -C "$dots" rev-parse HEAD)" \
+    '{applied_rev: $rev, deployed_files: (.deployedFiles // {})}' \
+    "$XDG_STATE_HOME/caelestia/dots-state.json" >"$t/s.json" && mv "$t/s.json" "$XDG_STATE_HOME/caelestia/dots-state.json"
+echo 'binds 7' >"$work/hypr/hyprland/keybinds.lua"; push snake
+out=$(PATH=$t:$PATH "$here/.local/bin/caelestia-hypr-refresh" --check) || fail "a pre-2.0.0 (snake_case) record not read: $out"
+[[ $out == "$(git -C "$work" rev-parse HEAD)" ]] || fail "a pre-2.0.0 record said the wrong newer version: $out"
 echo "ok agros-check-caelestia-hypr"
