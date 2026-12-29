@@ -286,7 +286,7 @@ aur_pins_verify() {
 # too, until a person listed it. Listed (its review), it's built at the next run
 new_deps_hold() {
     local f name known info d unknown=()
-    known=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$root/aur/packages.txt"; printf '%s\n' quickshell-git cachyos-calamares)
+    known=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e 's|^.*/||' "$root/aur/packages.txt"; printf '%s\n' quickshell-git cachyos-calamares-next)
     if pub_db >/dev/null 2>&1; then known+=$'\n'$(awk '/^%NAME%$/ { getline; print }' "$pubdb"/*/desc /dev/null); fi
     for f in "$out"/*.pkg.tar*; do
         [[ $f == *.sig ]] && continue

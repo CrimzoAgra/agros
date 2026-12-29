@@ -29,11 +29,11 @@ if ! curl -fsSL --retry 3 -m 60 -o "$t/PKGBUILD" \
     echo "ok ci-calamares (SKIPPED: CachyOS's installer recipe or code couldn't be fetched)"
     exit 0
 fi
-# (build-repo.sh's seds: its pkgrel a plain number, its source the cachyos branch, prepare()'s first line the cd into
+# (build-repo.sh's seds: its pkgrel a plain number, its source the cachyos-dev branch, prepare()'s first line the cd into
 # the code, after which the swaps go)
 grep -qx 'pkgrel=[0-9][0-9]*' "$t/PKGBUILD" || fail "the recipe's pkgrel isn't a plain number"
 # shellcheck disable=SC2016  # (the recipe's own variable)
-grep -qxF 'source=(calamares::"git+${url}.git#branch=cachyos")' "$t/PKGBUILD" || fail "the recipe's source isn't the cachyos branch"
+grep -qxF 'source=(calamares::"git+${url}.git#branch=cachyos-dev")' "$t/PKGBUILD" || fail "the recipe's source isn't the cachyos-dev branch"
 [[ $(sed -n '/^prepare() {$/{n;p;q}' "$t/PKGBUILD") =~ ^[[:space:]]*cd\ \"?\$\{?srcdir\}?/calamares\"?$ ]] ||
     fail "the recipe's prepare() doesn't start with the cd into the code"
 # prepare() as makepkg runs it (errexit on), in the code, with the patch beside the recipe
@@ -52,22 +52,22 @@ sed -i '0,/isEfiFilesystemRecommendedSize( efiPartition )/s//isEfiFilesystemReco
     "$t/cal/src/modules/partition/gui/ChoicePage.cpp"
 out=$(prep) && fail "an EFI size check left out passed"
 [[ $out == *"AgrOS's changes to Calamares no longer fit"* ]] || fail "an EFI size check left out not said: $out"
-# CachyOS's newest (their recipe on CachyOS-PKGBUILDS' master, the installer's code on its cachyos branch), which the
+# CachyOS's newest (their recipe on CachyOS-PKGBUILDS' master, the installer's code on its cachyos-dev branch), which the
 # weekly status says the pins lag: AgrOS's changes still fitting there or not, said (ahead, lib.sh), never a failure:
 # moving the pins on is then only a bump of them and calamares_rel, or a change to adapt first
 undo
 if curl -fsSL --retry 3 -m 60 -o "$t/PKGBUILD.new" \
     "https://raw.githubusercontent.com/CachyOS/CachyOS-PKGBUILDS/master/cachyos-calamares/PKGBUILD" 2>/dev/null &&
-    git -C "$t/cal" fetch -q --depth 1 --filter=blob:none https://github.com/CachyOS/cachyos-calamares.git cachyos 2>/dev/null &&
+    git -C "$t/cal" fetch -q --depth 1 --filter=blob:none https://github.com/CachyOS/cachyos-calamares.git cachyos-dev 2>/dev/null &&
     git -C "$t/cal" checkout -q FETCH_HEAD 2>/dev/null; then
     newest=$(git -C "$t/cal" rev-parse --short=8 HEAD)
     # shellcheck disable=SC2016  # (the recipe's own variable)
     if ! grep -qx 'pkgrel=[0-9][0-9]*' "$t/PKGBUILD.new" ||
-        ! grep -qxF 'source=(calamares::"git+${url}.git#branch=cachyos")' "$t/PKGBUILD.new" ||
+        ! grep -qxF 'source=(calamares::"git+${url}.git#branch=cachyos-dev")' "$t/PKGBUILD.new" ||
         [[ ! $(sed -n '/^prepare() {$/{n;p;q}' "$t/PKGBUILD.new") =~ ^[[:space:]]*cd\ \"?\$\{?srcdir\}?/calamares\"?$ ]]; then
         ahead "CachyOS's newest installer recipe no longer has the lines build-repo.sh edits (its pkgrel, source or prepare())"
     elif ! out=$(prep); then
-        ahead "AgrOS's changes to Calamares don't fit its newest code ($newest on cachyos): $(tail -n1 <<<"$out")"
+        ahead "AgrOS's changes to Calamares don't fit its newest code ($newest on cachyos-dev): $(tail -n1 <<<"$out")"
     fi
 else
     ahead "CachyOS's newest installer recipe or code couldn't be fetched: not checked"
