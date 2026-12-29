@@ -92,8 +92,8 @@ case "$*" in
     [[ $STATE == *gh-down* ]] && exit 1
     sha=@PIN@; [[ $STATE == *calamares-moved* ]] && sha=9999abcdaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     json "[{\"sha\": \"$sha\", \"commit\": {\"committer\": {\"date\": \"2026-11-17T08:10:48Z\"}}}]" ;;
-  # (...and its code: new commits on the cachyos branch since AgrOS's pinned one, none unless it has moved on)
-  "api repos/CachyOS/cachyos-calamares/compare/@SRC@...cachyos "*)
+  # (...and its code: new commits on the cachyos-dev branch since AgrOS's pinned one, none unless it has moved on)
+  "api repos/CachyOS/cachyos-calamares/compare/@SRC@...cachyos-dev "*)
     [[ $STATE == *gh-down* ]] && exit 1
     n=0; [[ $STATE == *calamares-src-moved* ]] && n=6
     json "{\"ahead_by\": $n, \"base_commit\": {\"commit\": {\"committer\": {\"date\": \"2026-11-16T20:00:00Z\"}}}}" ;;
@@ -271,7 +271,7 @@ grep -qxF -- "- No status went out last week (the last one: 2026-11-06): status.
 go "calamares-moved calamares-src-moved"
 grep -qxF -- "- CachyOS changed its installer's recipe (cachyos-calamares, 9999abcd, 2026-11-17) since AgrOS's pin (${cpin:0:8}): look at it, then move calamares_pkgbuild on (ci/build-repo.sh)" "$t/body" ||
     fail "CachyOS's installer recipe moving on not said: $(cat "$t/body")"
-grep -qxF -- "- CachyOS's installer has 6 new commit(s) on its cachyos branch since AgrOS's pin (${csrc:0:8}, 2026-11-16): look at them, then move calamares_src on (ci/build-repo.sh)" "$t/body" ||
+grep -qxF -- "- CachyOS's installer has 6 new commit(s) on its cachyos-dev branch since AgrOS's pin (${csrc:0:8}, 2026-11-16): look at them, then move calamares_src on (ci/build-repo.sh)" "$t/body" ||
     fail "CachyOS's installer code moving on not said: $(cat "$t/body")"
 go ""
 grep -q "CachyOS's installer\|CachyOS changed its installer" "$t/body" && fail "CachyOS's installer said to have moved when it hasn't: $(cat "$t/body")"

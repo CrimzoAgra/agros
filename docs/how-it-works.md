@@ -197,18 +197,19 @@ from the late answer and stayed listed for good (a game quit, its icon left in t
 (`auto-update-aur`) adds the same fix, and a patch that no longer applies fails the build rather than going out without
 it. Its AUR build files, then its own sources (Quickshell's git server, `makepkg --verifysource`), are fetched before
 the build, each tried three times a minute apart; one still failing holds it saying which, not that the fix failed.
-CachyOS's installer is built there too: `cachyos-calamares` rebuilt with AgrOS's changes (the live ISO installs it
+CachyOS's installer is built there too: `cachyos-calamares-next` rebuilt with AgrOS's changes (the live ISO installs it
 from `[agros]`; among them, an EFI partition already on the disk checked against the minimum size, agros-iso's 64 MB,
 not the 512 MB a new one gets, so it installs beside Windows' 100 MB one): its version is CachyOS's with a `.N` after
 the pkgrel (`calamares_rel` in `ci/build-repo.sh`), raised with any change to AgrOS's changes or to the pins below,
 beside their new checksum (`calamares_sum`, over both), or CI fails. A build whose settings name a module it wasn't
 built with (CMake leaves one out unsaid when its library is missing, and the installer stopped at that step) is held,
 the published one kept. CachyOS's recipe for it is taken at a fixed commit of CachyOS-PKGBUILDS (`calamares_pkgbuild`),
-and the installer's code at a fixed commit of its `cachyos` branch (`calamares_src`), not their newest: their changes
+and the installer's code at a fixed commit of its `cachyos-dev` branch (`calamares_src`), not their newest: their changes
 reach AgrOS's installer only once looked at, the pins moved on and `calamares_rel` raised; the weekly status says when
 either has moved. (On 2026-11-17 CachyOS moved the recipe from `cachyos-dev`, as `cachyos-calamares-next`, to `cachyos`;
 that branch's installer installs every package-list group, `platform:` or not, so AgrOS's list lost its handheld kernel
-group first. Their own ISO builds `cachyos-staging`: `cachyos` plus their newest work.) Most of AgrOS's own packages are
+group first. On 2026-12-24 they moved it back to `cachyos-dev`, as `cachyos-calamares-next` with
+`cachyos-installer-libs-next`, and AgrOS followed on 2026-12-29; the live ISO asks for `calamares`, which both provide.) Most of AgrOS's own packages are
 versioned by the repo's commits (one built again from the same commit with other contents fails CI: a build that isn't
 reproducible); `agros-vmware`, `agros-overlay-white` and `agros-apps`, compiled, by the commits that touch
 their own folder (`2.r<count>.<commit>`, `1.r<count>.<commit>`: the `2.` keeps `agros-vmware` above the `1-1`
@@ -2403,7 +2404,7 @@ testing ring; everyone else gets it a day later, or when the owner promotes it (
   output, their checksums; the release signs an `agros-*` package only when it's that job's, byte for byte
   (`ci/own-check.sh`, by file name and by `.PKGINFO`): an AUR build script, which runs as root in `repo`, can't slip one
   in to be signed with AgrOS's key. The other packages are checked too: each name one CI meant to build
-  (`aur/packages.txt`, quickshell-git, cachyos-calamares, or already in the published, signature-checked `agros.db`: a
+  (`aur/packages.txt`, quickshell-git, cachyos-calamares-next, or already in the published, signature-checked `agros.db`: a
   new AUR dependency is refused until it's listed there), one file per name, no `replaces`, and nothing in pacman's own
   settings or keyrings
 - **No package read as code.** pacman's `repo-add` reads each package's `.PKGINFO` line by line with bash's `declare`:

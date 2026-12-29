@@ -103,7 +103,7 @@ for set in iso inst; do
     pac -Fl "${pkgs[@]}" >"$d/$set.files" 2>"$w/err" || err >"$d/$set.fileserror"
 done
 # (only those a set takes from that other repo: the ISO asks for agros/calamares by its repo, so CachyOS's own
-# cachyos-calamares, the one AgrOS rebuilds, reaches neither)
+# cachyos-calamares-next, the one AgrOS rebuilds, reaches neither)
 cat "$w"/{iso,inst}.pkgs 2>/dev/null |
     awk 'NR == FNR { if (split($0, a, "/") == 2 && a[1] != "agros") taken[a[2]]; next } $1 in taken' - "$w/shadowed" \
     >"$d/shadowed" || true
