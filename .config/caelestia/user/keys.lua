@@ -115,8 +115,9 @@ function dots.task_manager()
 end
 dots.bind("task_manager", function() dots.task_manager() end)
 
--- Print Screen: dim the screen and select an area (like Windows)
-dots.bind("screenshot", hl.dsp.global("caelestia:screenshotFreeze"))
+-- Print Screen: freeze the screen and select an area, opened to draw on (like Windows), as Caelestia's Super+Shift+S.
+-- Caelestia 2.7.0 has no screenshotFreeze shortcut any more: caelestia-cli 2.0.0's region picker and editor are the shell's
+dots.bind("screenshot", hl.dsp.exec_cmd("caelestia screenshot region -e"))
 
 -- Restart Caelestia (Ctrl+Super+Alt+R) through caelestia-restart, which keeps Spotify's window hidden.
 -- Caelestia's shell restart bind has no hypr-vars.lua variable, so it's replaced here

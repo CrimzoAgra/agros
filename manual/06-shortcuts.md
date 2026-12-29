@@ -56,7 +56,6 @@ too, without Shift.
 | Shortcut | Does |
 |---|---|
 | Print, Super+Shift+S | Screenshot of an area, the screen frozen meanwhile |
-| Super+Shift+Alt+S | Screenshot of an area, the screen left moving |
 | Ctrl+Alt+R | Record the screen |
 | Super+Alt+R | Record the screen with sound |
 | Super+Shift+Alt+R | Record an area |
@@ -64,8 +63,7 @@ too, without Shift.
 | Super+V | Clipboard history |
 | Super+. | Emoji |
 
-A screenshot opens in an editor to draw on: **Save** puts it in `~/Pictures/Screenshots`, **Copy** (Ctrl+C) on the
-clipboard, and either closes it. Recordings go to `~/Videos/Recordings`; recording again stops it, and a notification
+A screenshot opens in Caelestia's editor to draw on, then is saved to `~/Pictures/Screenshots` or copied. Recordings go to `~/Videos/Recordings`; recording again stops it, and a notification
 offers to watch it or open its folder.
 
 ## Media and notifications

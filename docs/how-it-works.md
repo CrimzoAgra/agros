@@ -1091,10 +1091,9 @@ README asks: everything goes in the files Caelestia leaves for you, so its updat
     notification, and a new build (another hash) is tried as any (not at one crash: a session ended in those seconds
     looks the same)
 - **Keys** (`user/keys.lua`):
-  - Ctrl+Shift+Esc opens Mission Center (Task Manager; the open one if there is); Print selects an area to screenshot, opened
-    in swappy (`.config/swappy/config`): Save puts it in `~/Pictures/Screenshots` (swappy makes the folder), where
-    Caelestia's own screenshots go, not swappy's default `~/Desktop`, which nothing shows; Copy puts it on the
-    clipboard; either closes swappy (swappy has no copy on save)
+  - Ctrl+Shift+Esc opens Mission Center (Task Manager; the open one if there is); Print selects an area to screenshot, the
+    screen frozen, opened in Caelestia's editor: `caelestia screenshot region -e`, as Caelestia's own Super+Shift+S
+    (Caelestia 2.7.0 dropped the screenshotFreeze shortcut it used, and caelestia-cli 2.0.0 no longer opens swappy)
   - Ctrl+Super+Alt+R restarts the shell
   - Scroll Lock as a real lock with its keyboard light, like Caps and Num Lock (`.local/bin/scroll-lock`: builds your
     layout's keymap with Scroll Lock on a free modifier, which Hyprland loads, and keeps the bar's icon in step with
