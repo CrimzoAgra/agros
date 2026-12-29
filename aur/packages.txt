@@ -10,6 +10,8 @@ caelestia-shell
 # (Caelestia's AUR dependencies, which paru and ci/build-repo.sh build anyway: listed so ci/own-check.sh takes them
 # on a first build too, with no published database to find them in)
 caelestia-lib
+# CachyOS's ftxui-git claims to be ftxui, and its libraries are empty.
+aur/ftxui
 python-materialyoucolor
 libcava
 qt6-m3shapes-git
