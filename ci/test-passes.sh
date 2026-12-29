@@ -83,13 +83,14 @@ stopped() { echo "$1"; echo "    $1: not known which side broke the tests" >>"$r
 # server's hiccup: archive.archlinux.org's "Operation too slow" stopped pass C, a mirror caught mid-sync), then stopped.
 # Each try within AGROS_SYNC_TIMEOUT seconds (a download that hangs, with pacman's own timeout off: its lock then left
 # behind taken away, or the next try found the database locked). Its "downgrading from version" warnings left out: B and C
-# take packages back to the published or an older Arch's on purpose, hundreds of them, which buried the log
+# take packages back to the published or an older Arch's on purpose, hundreds of them, which buried the log; and --needed's
+# "is up to date -- skipping" (pass A's caelestia-shell, the same build as the published one)
 synced() {
     local why=$1 i rc
     shift
     for i in 1 2 3; do
         rc=0
-        timeout -k 10 "${AGROS_SYNC_TIMEOUT:-1200}" pacman "$@" >/dev/null 2> >(grep -v ': downgrading from version ' >&2) || rc=$?
+        timeout -k 10 "${AGROS_SYNC_TIMEOUT:-1200}" pacman "$@" >/dev/null 2> >(grep -v -e ': downgrading from version ' -e ' is up to date -- skipping$' >&2) || rc=$?
         ((rc)) || return 0
         ((rc != 124 && rc != 137)) || { echo "!! pacman $1 stopped at its time limit"; rm -f "${sync%/*}/db.lck"; }
         ((i == 3)) || sleep "${AGROS_RETRY_WAIT:-60}"
