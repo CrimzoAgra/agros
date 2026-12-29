@@ -44,7 +44,7 @@ lock=$t/home/.local/state/caelestia/theme.lock; rm -f "$t/lock-held"
 for _ in {1..50}; do [[ -e $t/lock-held ]] && break; sleep 0.1; done
 [[ -e $t/lock-held ]] || { kill "$holder" 2>/dev/null; fail "the theme.lock holder did not take the lock"; }
 export t here; export -f run
-timeout 30 bash -c 'run dark' || { kill "$holder" 2>/dev/null; fail "dark mode with the real theme.lock held did not end"; }
+timeout 30 bash -c 'run dark dynamic "$1"' _ "$colours" || { kill "$holder" 2>/dev/null; fail "dark mode with the real theme.lock held did not end"; }
 kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
 [[ -f $t/out ]] || fail "unset AMOLED in dark mode: the black scheme not switched to"
 [[ $(cat "$t/out") == "scheme set -n agros-amoled -f tonalspot -m dark" ]] ||
