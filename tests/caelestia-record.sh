@@ -1,53 +1,47 @@
 #!/usr/bin/env bash
-# The screen recorder (caelestia record: Ctrl+Alt+R, the quick settings' recorder) falls back to encoding on the CPU:
-# AgrOS's cli.json gives gpu-screen-recorder -fallback-cpu-encoding yes, as Caelestia's command reads it. Without it a
-# machine with no hardware video encoder (a VM) only got "Recording failed". The file parses, and the command
-# installed here (caelestia-cli) passes the option on to the recorder it starts
+# The screen recorder (caelestia record start: Ctrl+Alt+R, the quick settings' recorder) falls back to encoding on
+# the CPU: AgrOS's config.json gives gpu-screen-recorder -fallback-cpu-encoding yes, as Caelestia's command reads it.
+# Without it a machine with no hardware video encoder (a VM) only got "Recording failed". The real caelestia here,
+# with a stand-in gpu-screen-recorder (recording nothing, as a started one): its args, and its stop moving the
+# recording into Videos/Recordings
 set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
-mkdir -p "$t/home/.config/caelestia"
-cp "$here/.config/caelestia/cli.json" "$t/home/.config/caelestia/"
-python3 -I - "$t/home/.config/caelestia/cli.json" <<'P'
+command -v caelestia >/dev/null || skipped "caelestia-cli not installed: its recorder's command not checked"
+mkdir -p "$t/home/.config/caelestia" "$t/run" "$t/bin"
+cp "$here/.config/caelestia/config.json" "$t/home/.config/caelestia/"
+python3 -I - "$t/home/.config/caelestia/config.json" <<'P'
 import json, sys
 extra = json.load(open(sys.argv[1]))["record"]["extraArgs"]
 assert isinstance(extra, list) and all(isinstance(a, str) for a in extra), extra
 assert any(extra[i:i + 2] == ["-fallback-cpu-encoding", "yes"] for i in range(len(extra))), extra
 P
-# (77: no caelestia-cli here to run)
-rc=0
-HOME=$t/home python3 -I - <<'P' || rc=$?
-import subprocess, sys
-from argparse import Namespace
-try:
-    from caelestia.subcommands import record
-except ImportError:
-    sys.exit(77)
-started = []
-
-
-class Recorder:  # (gpu-screen-recorder's stand-in: still running a second later, as a started recording is)
-    def __init__(self, args, **_):
-        self.args, self.returncode = args, None
-        started.append(args)
-
-    def wait(self, timeout=None):
-        raise subprocess.TimeoutExpired(self.args, timeout)
-
-
-record.subprocess.Popen = Recorder
-record.hypr.message = lambda *a, **k: [{"name": "Virtual-1", "focused": True, "refreshRate": 60.0}]
-record.notify = lambda *a, **k: "1"
-record.close_notification = lambda *a, **k: None
-record.Command(Namespace(region=None, sound=False, pause=False, clipboard=False)).start()
-assert started and started[0][0] == "gpu-screen-recorder", started
-args = started[0]
-assert any(args[i:i + 2] == ["-fallback-cpu-encoding", "yes"] for i in range(len(args))), \
-    f"caelestia record didn't pass cli.json's option on: {args}"
-P
-case $rc in
-    0) ;;
-    77) skipped "caelestia-cli not installed: its recorder's command not checked" ;;
-    *) fail "caelestia record: see above" ;;
-esac
+cat >"$t/bin/gpu-screen-recorder" <<'F'
+#!/usr/bin/env bash
+# stand-in: records nothing, stays running until stopped (SIGINT, as the real one)
+set -euo pipefail
+echo "$*" >>"$RECLOG"
+out=
+while (($#)); do case $1 in -o) out=$2; shift 2;; *) shift;; esac; done
+mkdir -p "$(dirname "$out")"; : >"$out"
+trap 'exit 0' INT
+while :; do sleep 1; done
+F
+chmod +x "$t/bin/gpu-screen-recorder"
+export HOME=$t/home XDG_CONFIG_HOME=$t/home/.config XDG_STATE_HOME=$t/state XDG_RUNTIME_DIR=$t/run \
+    XDG_VIDEOS_DIR=$t/home/Videos PATH=$t/bin:$PATH RECLOG=$t/rec.log
+: >"$RECLOG"
+caelestia record start -q || fail "caelestia record start failed"
+[[ -s $RECLOG ]] || fail "no gpu-screen-recorder started"
+args=$(cat "$RECLOG")
+[[ $args == *"-fallback-cpu-encoding yes"* ]] || fail "the recorder not given config.json's fallback: $args"
+[[ $args == *"-w screen"* && $args == *"-o $t/state/caelestia/record/recording.mp4"* ]] ||
+    fail "the recorder not started on the screen, to Caelestia's recording path: $args"
+# (a second start refused: one recording at a time)
+rc=0; caelestia record start -q 2>/dev/null || rc=$?
+[[ $rc -ne 0 && $(wc -l <"$RECLOG") == 1 ]] || fail "a second recording started (rc=$rc): $(cat "$RECLOG")"
+# (stop: the recorder stopped, its recording moved into Videos/Recordings)
+caelestia record stop -q || fail "caelestia record stop failed"
+[[ $(find "$t/home/Videos/Recordings" -name 'recording_*.mp4' | wc -l) == 1 ]] ||
+    fail "the recording not moved into Videos/Recordings: $(find "$t/home/Videos" 2>/dev/null)"
 echo "ok caelestia-record"
