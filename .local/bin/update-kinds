@@ -244,9 +244,11 @@ mine=.agros-installed
 # (a download unpacking in $tools when this is cut off: removed on the way out, and one an earlier run left behind
 # (a power cut) at the next)
 proton_tmp=
-# (--list's folder too: its time limit, update-apps', stopped it mid-list and it stayed in /tmp; its lists' jobs stopped)
+# (--list's folder too: its time limit, update-apps', stopped it mid-list and it stayed in /tmp; its lists' jobs stopped.
+# A stop that comes twice, timeout's (to it, then to its process group), ignored once here: the second ran the trap's
+# "exit 143" mid-way and the folder stayed, CI's update-kinds-list-tmp under load, 2027-01-01)
 list_tmp=
-trap 'rm -rf "${proton_tmp:-}" "${list_tmp:-}"; [[ -z ${list_tmp:-} ]] || kill $(jobs -p) 2>/dev/null' EXIT
+trap 'trap "" TERM INT HUP; rm -rf "${proton_tmp:-}" "${list_tmp:-}"; [[ -z ${list_tmp:-} ]] || kill $(jobs -p) 2>/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
 update_proton() {
     local fam api pat where tag url sums top want d used label rc=0 steam_new='' lutris_new='' lutris_kept='' lutris_old new_here
