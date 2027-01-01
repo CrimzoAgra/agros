@@ -76,8 +76,12 @@ installed() { flatpak info "$@" >/dev/null 2>&1; }
 # lets an administrator (wheel) alone: the remote's add succeeds for anyone once it's there, an install then refused)
 where=--system
 [[ " $(id -nG 2>/dev/null) " == *" wheel "* ]] || where=--user
-[[ $where == --system ]] && { flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || where=--user; }
-[[ $where == --user ]] && { flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1; }
+# (Flathub's remote already there: not added again. remote-add downloads Flathub's file before --if-not-exists looks,
+# and at a login before the network was up (Proton VPN's kill switch) it failed, for a remote there all along: the
+# system-wide one taken for refused, then the whole run stopped, 2027-01-01)
+has_flathub() { flatpak remotes "$1" --columns=name 2>/dev/null | grep -x flathub >/dev/null; }
+[[ $where == --system ]] && { has_flathub --system || flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || where=--user; }
+[[ $where == --user ]] && { has_flathub --user || flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1; }
 get() { flatpak install "$where" -y --noninteractive flathub "$1" </dev/null >/dev/null; }
 
 # Caelestia's colours in Flatpaks' GTK: its gtk.css (GTK 3 and 4) readable in each, and its GTK theme (adw-gtk3, dark

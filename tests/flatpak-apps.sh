@@ -59,14 +59,17 @@ mkapp com.spotify.Client spotify 'grep -v "^#" "${XDG_CONFIG_HOME}/spotify-flags
 mkapp md.obsidian.Obsidian obsidian.sh 'export OBSIDIAN_USER_ARGS_FILE="${XDG_CONFIG_HOME}/obsidian/user-flags.conf"' 1
 mkapp me.proton.Pass start-proton-pass 'zypak-wrapper "/app/proton-pass/Proton Pass" "$@"' 1
 mkapp io.mpv.Mpv mpv 'cat "$XDG_CONFIG_HOME/mpv-flags.conf"'
-# (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install; every
-# call noted. dconf: Task Manager's settings)
+# (flatpak: installed in $t/installed-system and -user; NO_SYSTEM: system-wide refused; FAIL_ID fails its install;
+# OFFLINE: no network, remote-add fails; HAVE_REMOTE: Flathub's remote there already; every call noted. dconf: Task
+# Manager's settings)
 cat >"$sb/flatpak" <<S
 #!/bin/sh
 echo "\$*" >>"$t/calls"
 last=\$(eval echo \\\${\$#})
 case "\$1 \$2" in
-"remote-add --system") [ -z "\${NO_SYSTEM:-}" ] ;;
+"remote-add --system") [ -z "\${NO_SYSTEM:-}" ] && [ -z "\${OFFLINE:-}" ] ;;
+"remote-add --user") [ -z "\${OFFLINE:-}" ] ;;
+"remotes --system"|"remotes --user") [ -z "\${HAVE_REMOTE:-}" ] || echo flathub ;;
 "list --app") cat "$t/installed-system" "$t/installed-user" 2>/dev/null ;;
 "info --show-location") echo "$t/loc/\$3" ;;
 "list --system") cat "$t/runtimes-system" 2>/dev/null ;;
@@ -100,7 +103,8 @@ printf '#!/bin/sh\necho "$*" >>%q\n[ "$1" = startup-add ] && printf "[Desktop En
 # (game-hdr beside it: its calls noted)
 printf '#!/bin/sh\necho "$*" >>%q\n' "$t/game-hdr-calls" >"$lib/game-hdr"; chmod +x "$lib/game-hdr"
 fa() { HOME=$h XDG_CONFIG_HOME=$h/.config XDG_DATA_HOME=$h/.local/share XDG_STATE_HOME=$h/.local/state PATH=$sb:$PATH \
-    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} NO_WHEEL=${NO_WHEEL:-} "$lib/flatpak-apps"; }
+    FAIL_ID=${FAIL_ID:-} NO_SYSTEM=${NO_SYSTEM:-} NO_WHEEL=${NO_WHEEL:-} OFFLINE=${OFFLINE:-} HAVE_REMOTE=${HAVE_REMOTE:-} \
+    "$lib/flatpak-apps"; }
 FAIL_ID=com.github.Matoking.protontricks fa && fail "a failed install not said by its exit"
 v=$h/.var/app
 [[ $(cat "$v/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu") == profile ]] ||
@@ -233,4 +237,10 @@ rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
 NO_WHEEL=1 fa || fail "a standard account's run failed"
 grep -qx io.mpv.Mpv "$t/installed-user" && [[ ! -s $t/installed-system ]] || fail "a standard account's apps not installed for it alone"
 [[ $(cat "$st/.local/share/vulkan/implicit_layer.d/steamoverlay_i386.json") == own ]] || fail "Steam's overlay layer file, already there, overwritten by a later run"
+# A login before the network is up (Proton VPN's kill switch), Flathub's remote there already: not added again (its
+# download failed, and the run stopped), the apps system-wide as before
+rm -f "$done_file" "$t/installed-system" "$t/installed-user"; : >"$t/calls"
+OFFLINE=1 HAVE_REMOTE=1 fa || fail "a run before the network was up stopped, Flathub's remote there all along"
+! grep -q '^remote-add' "$t/calls" && grep -qx io.mpv.Mpv "$t/installed-system" ||
+    fail "Flathub's remote added again when there, or the apps not system-wide: $(grep -E '^(remote|install)' "$t/calls" | head -3)"
 echo "ok flatpak-apps"
