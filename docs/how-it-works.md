@@ -193,7 +193,11 @@ The AUR packages AgrOS uses (`aur/packages.txt`: Caelestia, darkly, ...) are bui
 repo. Quickshell is built first, on its own, with AgrOS's fix (`packages/agros-system/aur-patches/quickshell-git.patch`,
 added by `aur-agros-patch`, its pkgrel a `.<rel>` above the AUR's, raised when what it adds changes; stripped, as Arch's
 own packages are). Without it, a window that closed while Quickshell was asking Hyprland for the window list came back
-from the late answer and stayed listed for good (a game quit, its icon left in the dock). The boot's rebuild on a new Qt
+from the late answer and stayed listed for good (a game quit, its icon left in the dock); and a window capture (the
+dock's previews, the window peek) asked for a window that had just closed (a force quit, a game quitting) got the whole
+shell dropped by Hyprland 0.57.2, which made no frame for it and then took Quickshell's destroy() of that frame for a
+request on an unknown object: the bar, wallpaper and all gone until restarted (Hyprland's own fix, 8517a7a, is in no
+release yet). Quickshell now destroys a frame only once Hyprland has answered it. The boot's rebuild on a new Qt
 (`auto-update-aur`) adds the same fix, and a patch that no longer applies fails the build rather than going out without
 it. Its AUR build files, then its own sources (Quickshell's git server, `makepkg --verifysource`), are fetched before
 the build, each tried three times a minute apart; one still failing holds it saying which, not that the fix failed.

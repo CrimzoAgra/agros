@@ -4,6 +4,9 @@
 # - launcher entries: a rescan wrote each file of an id into the entry already held, the package's after your own
 #   override of it (Equibop as Discord, VSCodium's logo), then replaced it: the dock showed the package's icon; and
 #   any change in a parent of the applications folders (your home, ~/.local/share, /usr) started a full rescan
+# - a window capture asked for a window that had just closed (a force quit from the dock, a game quitting): Hyprland
+#   0.57.2 made no frame for it, and the destroy() Quickshell sent it later got the whole shell dropped (Hyprland's
+#   fix, 8517a7a, in no release yet)
 diff --git a/quickshell/src/core/desktopentry.cpp b/quickshell/src/core/desktopentry.cpp
 index 17e6057..f9ce9e4 100644
 --- a/quickshell/src/core/desktopentry.cpp
@@ -120,3 +123,120 @@ index 17959c1..7f68453 100644
  	bool monitorsRequested = false;
  
  	ObjectModel<HyprlandMonitor> mMonitors {this};
+diff --git a/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy.cpp b/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy.cpp
+index 678c000..c0de967 100644
+--- a/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy.cpp
++++ b/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy.cpp
+@@ -6,6 +6,7 @@
+ #include <qobject.h>
+ #include <qtmetamacros.h>
+ #include <qwaylandclientextension.h>
++#include <wayland-client-core.h>
+ #include <wayland-hyprland-toplevel-export-v1-client-protocol.h>
+ 
+ #include "../../../core/logcat.hpp"
+@@ -51,13 +52,24 @@ HyprlandScreencopyContext::HyprlandScreencopyContext(
+ 	);
+ }
+ 
+-HyprlandScreencopyContext::~HyprlandScreencopyContext() {
+-	if (this->object()) this->destroy();
++HyprlandScreencopyContext::~HyprlandScreencopyContext() { this->release(); }
++
++// AgrOS: a frame asked for a window Hyprland no longer had (it closed as the request went out) was never made there
++// (Hyprland 0.57.2: no failed sent, no object, fixed in its 8517a7a), and the destroy() sent for it later was a request
++// on an unknown object: Hyprland dropped the whole shell. Until Hyprland answers, the frame's proxy is let go of here
++// alone (its id kept unused); one Hyprland did make stays there until the shell exits (one small object)
++void HyprlandScreencopyContext::release() {
++	if (!this->object() || this->released) return;
++	if (this->answered) this->destroy();
++	else {
++		wl_proxy_destroy(reinterpret_cast<wl_proxy*>(this->object())); // NOLINT
++		this->released = true;
++	}
+ }
+ 
+ void HyprlandScreencopyContext::onToplevelDestroyed() {
+ 	qCWarning(logScreencopy) << "Toplevel destroyed while recording. Stopping" << this;
+-	if (this->object()) this->destroy();
++	this->release();
+ 	emit this->stopped();
+ }
+ 
+@@ -65,6 +77,7 @@ void HyprlandScreencopyContext::captureFrame() {
+ 	if (this->object()) return;
+ 
+ 	this->request.reset();
++	this->answered = false;
+ 
+ 	this->init(this->manager->capture_toplevel_with_wlr_toplevel_handle(
+ 	    this->paintCursors ? 1 : 0,
+@@ -78,6 +91,7 @@ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_buffer(
+     uint32_t height,
+     uint32_t /*stride*/
+ ) {
++	this->answered = true;
+ 	// While different sizes can technically be requested, that would be insane.
+ 	this->request.width = width;
+ 	this->request.height = height;
+@@ -89,6 +103,7 @@ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_linux_dmabuf(
+     uint32_t width,
+     uint32_t height
+ ) {
++	this->answered = true;
+ 	// While different sizes can technically be requested, that would be insane.
+ 	this->request.width = width;
+ 	this->request.height = height;
+@@ -96,12 +111,14 @@ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_linux_dmabuf(
+ }
+ 
+ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_flags(uint32_t flags) {
++	this->answered = true;
+ 	if (flags & HYPRLAND_TOPLEVEL_EXPORT_FRAME_V1_FLAGS_Y_INVERT) {
+ 		this->mSwapchain.backbuffer()->transform = buffer::WlBufferTransform::Flipped180;
+ 	}
+ }
+ 
+ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_buffer_done() {
++	this->answered = true;
+ 	auto* backbuffer = this->mSwapchain.createBackbuffer(this->request);
+ 
+ 	if (!backbuffer || !backbuffer->buffer()) {
+@@ -121,6 +138,7 @@ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_ready(
+     uint32_t /*tvSecLo*/,
+     uint32_t /*tvNsec*/
+ ) {
++	this->answered = true;
+ 	this->destroy();
+ 	this->copiedFirstFrame = true;
+ 	this->mSwapchain.swapBuffers();
+@@ -128,6 +146,7 @@ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_ready(
+ }
+ 
+ void HyprlandScreencopyContext::hyprland_toplevel_export_frame_v1_failed() {
++	this->answered = true;
+ 	qCWarning(logScreencopy) << "Ending recording due to screencopy failure for" << this;
+ 	emit this->stopped();
+ }
+diff --git a/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy_p.hpp b/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy_p.hpp
+index b3f588e..b535d88 100644
+--- a/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy_p.hpp
++++ b/quickshell/src/wayland/screencopy/hyprland_screencopy/hyprland_screencopy_p.hpp
+@@ -38,10 +38,17 @@ protected:
+ private slots:
+ 	void onToplevelDestroyed();
+ 
++private:
++	// AgrOS: the frame let go of; destroy() only once Hyprland has answered it (release())
++	void release();
++
+ private:
+ 	HyprlandScreencopyManager* manager;
+ 	buffer::WlBufferRequest request;
+ 	bool copiedFirstFrame = false;
++	// AgrOS: Hyprland sent anything for the frame asked for (answered), and one let go of without a request (released)
++	bool answered = false;
++	bool released = false;
+ 
+ 	toplevel::wlr::ToplevelHandle* handle;
+ 	bool paintCursors;
