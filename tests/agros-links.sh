@@ -429,5 +429,20 @@ printf '{"theme": {"postHook": "~/.local/bin/amoled-apps"}, "record": {"extraArg
 run >/dev/null
 cmp -s "$h/caelestia/config.json" "$s/caelestia/config.json" || fail "an unedited cli.json not replaced by AgrOS's config.json byte for byte: $(cat "$h/caelestia/config.json")"
 [[ ! -e $h/caelestia/config.json.agros-new ]] || fail "an unedited cli.json left a config.json.agros-new beside it"
-rm -f "$h/caelestia/cli.json" "$s/caelestia/config.json"
+rm -f "$h/caelestia/cli.json"
+# The keys' apps in config.json (Caelestia 2.7, no longer hypr-vars.lua's): a config.json of the user's without them
+# gets AgrOS's, once, each only where it has none, its other settings kept; AgrOS's own left byte for byte
+mark=$t/home/.local/state/agros/caelestia-apps-2027-01
+rm -f "$mark"; echo '{"scheme": {"smart": {"mode": false}}, "apps": {"browser": ["mine"]}}' >"$h/caelestia/config.json"; run >/dev/null
+[[ $(jq -c '[.scheme.smart.mode, .apps.browser, .apps.fileExplorer, .apps.audioSettings[1]]' "$h/caelestia/config.json") == \
+    '[false,["mine"],["agros-files"],"com.saivert.pwvucontrol"]' && -e $mark ]] ||
+    fail "the keys' apps not added to a config.json without them, or its own changed: $(cat "$h/caelestia/config.json")"
+echo '{"x": 1}' >"$h/caelestia/config.json"; run >/dev/null
+[[ $(jq -c . "$h/caelestia/config.json") == '{"x":1}' ]] || fail "the keys' apps added again once done"
+rm -f "$mark"; cp "$s/caelestia/config.json" "$h/caelestia/config.json"; run >/dev/null
+cmp -s "$h/caelestia/config.json" "$s/caelestia/config.json" && [[ -e $mark ]] ||
+    fail "AgrOS's own config.json rewritten for the keys' apps: $(cat "$h/caelestia/config.json")"
+grep -qE '^\s*(terminal|browser|editor|fileExplorer|audioSettings)\s*=' "$here/.config/caelestia/hypr-vars.lua" &&
+    fail "hypr-vars.lua sets an app Caelestia 2.7 reads from config.json (a notice at every start of Hyprland)"
+rm -f "$s/caelestia/config.json"
 echo "ok agros-links"

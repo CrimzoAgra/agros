@@ -4,5 +4,10 @@
     },
     "theme": {
         "postHook": "~/.local/bin/amoled-apps"
+    },
+    "apps": {
+        "browser": ["gtk-launch", "io.gitlab.librewolf-community"],
+        "fileExplorer": ["agros-files"],
+        "audioSettings": ["gtk-launch", "com.saivert.pwvucontrol"]
     }
 }

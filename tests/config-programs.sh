@@ -10,7 +10,7 @@ set -euo pipefail
 # shellcheck source=lib.sh source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 # Caelestia's own Hyprland config too, at the commit agros-hyprland-settings pins: its keys' and login starts' programs,
-# with the apps its variables name (hypr-vars.lua's over its own: Super+W's browser...)
+# with the apps its variables name (hypr-vars.lua's over its own; Super+W's browser: config.json's apps)
 if caelestia_dots; then
     dots=$t/dots
 else
@@ -28,7 +28,7 @@ PROGRAMS = {
     "sh": "bash", "sleep": "coreutils", "systemctl": "systemd", "cat": "coreutils",
     "mkdir": "coreutils", "mv": "coreutils", "timeout": "coreutils", "md5sum": "coreutils",
     "caelestia": "caelestia-cli", "loginctl": "systemd",
-    "agros-files": "agros-apps",  # (hypr-vars.lua's fileExplorer: Super+E)
+    "agros-files": "agros-apps",  # (config.json's apps.fileExplorer: Super+E)
     "agros-media-player": "agros-apps",  # (shell.json's general.apps.playback: what recordings play in)
     # (the widgets' GPU meter: only with NVIDIA's driver loaded, which brings it)
     "nvidia-smi": "optional:nvidia-utils",
@@ -255,7 +255,7 @@ if dots:
     NOT_TAKEN = {"firefox": "LibreWolf in its place, its settings AgrOS's own",
                  "btop": "Mission Center the Task Manager in its place",
                  "thunar": "File Explorer (agros-apps) in its place"}
-    REPLACED = {"spotify": "Flathub's, agros-welcome's", "pwvucontrol": "Flathub's, flatpak-apps' (hypr-vars.lua's audioSettings)"}
+    REPLACED = {"spotify": "Flathub's, agros-welcome's", "pwvucontrol": "Flathub's, flatpak-apps' (config.json's apps.audioSettings)"}
     manifest = tomllib.load(open(f"{dots}/manifest.toml", "rb"))
     settings = open(f"{here}/packages/agros-hyprland-settings/PKGBUILD").read()
     copied = {c.split("|")[0] for c in shlex.split(re.search(r"^_components=\((.*?)\)", settings, re.M).group(1))}

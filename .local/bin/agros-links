@@ -85,11 +85,11 @@ while IFS= read -r n; do had[$n]=1; done <"$seen"
 # included. Carried over as config.json before the copy below (which would put AgrOS's in instead, its edits lost),
 # once, its settings kept; AgrOS's record and post-hook added only where there's none. A config.json already there
 # (its own, or one Caelestia made): cli.json left as it is, read by nothing now. One AgrOS's own (the same as skel's
-# by jq -S, however written): not carried over at all, so the copy below puts AgrOS's file in byte for byte, and the
-# skel-versions check further down sees it as AgrOS's, not edited
+# by jq -S, however written, but for its apps, which cli.json never had): not carried over at all, so the copy below
+# puts AgrOS's file in byte for byte, and the skel-versions check further down sees it as AgrOS's, not edited
 old=$conf/caelestia/cli.json new=$conf/caelestia/config.json mark=$state/caelestia-cli-json
 if [[ ! -e $mark && -f $old && ! -L $new && ! -e $new ]] && jq -e 'type == "object"' "$old" >/dev/null 2>&1 &&
-    ! jq -S . "$old" 2>/dev/null | cmp -s - <(jq -S . "$root/.config/caelestia/config.json" 2>/dev/null); then
+    ! jq -S . "$old" 2>/dev/null | cmp -s - <(jq -S 'del(.apps)' "$root/.config/caelestia/config.json" 2>/dev/null); then
     if cp -P "$old" "$new"; then
         # (json-edit rewrites the file in jq's own format: only where a key is really missing, so a carried-over
         # file that already has both keeps its bytes; a failed edit leaves no config.json, so it's retried)
@@ -247,6 +247,21 @@ if [[ -r $versions ]]; then
             cp "$f" "$to.agros-new" && new+=("$n") && offer+=("$s $n")
         fi
     done < <(awk '!x[substr($0, 67)]++' "$versions")  # (each file once: by its name, after the sum and two spaces)
+fi
+# The browser, File Explorer and sound settings keys' apps (Super+W, Super+E) in Caelestia's config.json, where 2.7 reads
+# them (hypr-vars.lua set them before: each then a "deprecated option" notice at every start and reload of Hyprland). A
+# config.json of yours the update above kept (Settings' colour switches write to it) gets AgrOS's, once, each only
+# where it has none: without them, the new hypr-vars.lua's keys opened Caelestia's Firefox and Thunar, not installed
+conf_json=$HOME/.config/caelestia/config.json mark=$state/caelestia-apps-2027-01
+if [[ ! -e $mark && -f $conf_json && ! -L $conf_json ]] && jq -e 'type == "object"' "$conf_json" >/dev/null 2>&1 &&
+    apps=$(jq -c '.apps // empty' "$root/.config/caelestia/config.json" 2>/dev/null) && [[ -n $apps ]]; then
+    # (rewritten only where one's missing: json-edit writes jq's format, and AgrOS's own file would read as edited)
+    if jq -e --argjson a "$apps" '($a | keys) - ((.apps // {}) | keys) | length > 0' "$conf_json" >/dev/null; then
+        "$(dirname "$(readlink -f "$0")")/json-edit" "$conf_json" --indent 4 --argjson a "$apps" \
+            '.apps = ($a + (.apps // {}))' && touch "$mark"
+    else
+        touch "$mark"
+    fi
 fi
 # The bar's status icons, the sound one among them: Caelestia's shell.json is yours (copied in once, never updated), so
 # a home from before AgrOS listed them had Caelestia's own, without it. AgrOS's list (/etc/skel's) added once, only

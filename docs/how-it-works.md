@@ -280,7 +280,7 @@ With the Windows ones they replace in brackets:
 - Proton VPN (a Flatpak, `flatpak-apps`: its account carried over, its start at login moved to it)
 - With the device plugged in (`agros-welcome --system`): Boxflat (Moza Pit House), OpenRazer + Polychromatic (Razer
   Synapse), Solaar (Logitech G Hub, Logi Options+), OpenTabletDriver (tablet app)
-- File Explorer (AgrOS's own, `agros-apps`' `agros-files`; Super+E, `hypr-vars.lua`'s `fileExplorer`; folders'
+- File Explorer (AgrOS's own, `agros-apps`' `agros-files`; Super+E, Caelestia's `config.json`'s `apps.fileExplorer`; folders'
   default, `mimeapps.list`, and the dock's pin, both moved from Thunar in a home from before once by `agros-links`,
   Thunar picked again staying; apps' "Show in folder", `org.freedesktop.FileManager1`, its too: D-Bus starts it,
   `org.agros.Files.FileManager1.service`). Thunar, Caelestia's file manager, is left out: `agros-desktop` no longer
